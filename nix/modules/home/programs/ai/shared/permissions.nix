@@ -421,8 +421,13 @@ let
       let
         prefix = lib.concatStringsSep " " cmd;
       in
+      # A leading space keeps values such as `--search 'foo--web'` allowed;
+      # the denied prefixes cover a flag directly after the subcommand.
       [
-        "${prefix} *--web*"
+        "${prefix} * --web"
+        "${prefix} * --web *"
+        "${prefix} --web=*"
+        "${prefix} * --web=*"
         "${prefix} * -w"
         "${prefix} * -w *"
       ]
