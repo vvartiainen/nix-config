@@ -526,6 +526,17 @@ let
 
     workspaceSecrets = [ "**/.env" "**/.env.*" ] ++ paths.secretFiles;
 
+    # Git hooks and config, including linked worktrees' own, run outside the
+    # sandbox; keep them unwritable. Relative to any repository root.
+    gitProtected = [
+      ".git/hooks"
+      ".git/config"
+      ".git/config.worktree"
+      ".git/worktrees/*/config"
+      ".git/worktrees/*/config.worktree"
+      ".git/worktrees/*/hooks"
+    ];
+
     secretFiles = [
       "**/*.pem"
       "**/*.key"

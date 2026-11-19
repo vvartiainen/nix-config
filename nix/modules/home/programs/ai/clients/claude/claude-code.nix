@@ -253,14 +253,7 @@ let
       filesystem = {
         allowWrite = caches.writePaths ++ paths.tmp;
         # Git hooks and config run outside the sandbox.
-        denyWrite = [
-          "**/.git/hooks"
-          "**/.git/config"
-          "**/.git/config.worktree"
-          "**/.git/worktrees/*/config"
-          "**/.git/worktrees/*/config.worktree"
-          "**/.git/worktrees/*/hooks"
-        ];
+        denyWrite = map (path: "**/${path}") paths.gitProtected;
         # Like Codex, deny the home directory apart from the projects
         # directory and the tool paths. Sandboxed commands can hand what they
         # read to Nix daemon builds, which have network access. Claude applies

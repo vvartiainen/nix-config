@@ -51,7 +51,10 @@ let
         "read(${pattern})"
         "write(${pattern})"
       ]) paths.workspaceSecrets
-      ++ [ "write(**/.git/hooks/**)" ];
+      ++ lib.concatMap (path: [
+        "write(**/${path})"
+        "write(**/${path}/**)"
+      ]) paths.gitProtected;
     # Reads there need no path prompt, like Claude's Read(//nix/store/**).
     # File tools follow the sandbox policy on a best-effort basis; shell
     # writes to these paths remain blocked by the OS sandbox.

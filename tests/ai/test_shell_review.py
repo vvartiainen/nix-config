@@ -306,6 +306,15 @@ EOF
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
 
+    def test_git_metadata_is_protected_in_every_client(self):
+        claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
+        cursor = self.settings_file("cursor", "cursor-cli-config")["permissions"]["deny"]
+        for path in self.fixture["paths"]["gitProtected"]:
+            with self.subTest(path=path):
+                self.assertIn(f"**/{path}", claude["denyWrite"])
+                self.assertIn(f"Write(**/{path})", cursor)
+                self.assertIn(f"write(**/{path})", self.fixture["launch"])
+
     def test_claude_generated_rules_do_not_mix_globs_and_prefix_syntax(self):
         permissions = self.settings_file("claude", "claude-code-settings")["permissions"]
         for action in ("allow", "ask", "deny"):

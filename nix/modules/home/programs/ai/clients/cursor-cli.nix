@@ -50,10 +50,12 @@ let
         "Write(.env.*)"
         "Write(**/.env)"
         "Write(**/.env.*)"
-        # The sandbox protects these from shell writes; this covers file tools.
-        "Write(**/.git/hooks/**)"
-        "Write(**/.git/config)"
       ]
+      # The sandbox protects these from shell writes; this covers file tools.
+      ++ lib.concatMap (path: [
+        "Write(**/${path})"
+        "Write(**/${path}/**)"
+      ]) paths.gitProtected
       ++ lib.concatMap (path: [
         "Read(${path})"
         "Read(${path}/**)"
