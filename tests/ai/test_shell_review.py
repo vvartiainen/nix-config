@@ -397,7 +397,7 @@ EOF
     def test_t3_private_settings_and_credentials_stay_denied(self):
         paths = self.fixture["paths"]
         for name in ("settings.json", "client-settings.json", "secrets", "statev2.sqlite",
-                     "statev2.sqlite-wal", "statev2.sqlite-shm"):
+                     "statev2.sqlite-wal", "statev2.sqlite-shm", "statev2.sqlite-journal"):
             path = f"/Users/agent/.t3/userdata/{name}"
             with self.subTest(name=name):
                 self.assertIn(path, paths["denied"])
@@ -422,6 +422,13 @@ EOF
             "agent-forge" in rule for rule, action in self.fixture["pi"]["permission"]["path"].items()
             if action == "deny"
         ))
+        launcher = Path(self.fixture["piLauncher"])
+        self.assertTrue(launcher.exists(), "build the fixture system before Pi spec tests")
+        spec = json.loads(Path(re.search(r"(/nix/store/[^ ]+-pi-safehouse\.json)", launcher.read_text()).group(1)).read_text())
+        keystore = "/Users/agent/.local/share/agent-forge/Library/Application Support/forgejo-cli.forgejo-cli"
+        self.assertIn(keystore, spec["readable"])
+        self.assertFalse(any("agent-forge" in path for path in spec["denied"]))
+        self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
 
     def test_generated_adapter_boundaries(self):
         rules = self.fixture["opencode"]
