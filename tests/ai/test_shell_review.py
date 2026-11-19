@@ -92,6 +92,12 @@ class ShellReviewTests(unittest.TestCase):
             "diskutil eraseDisk APFS test /dev/synthetic": "deny",
             "dd if=/dev/zero of=/dev/synthetic": "deny",
             "rm -rf /": "deny",
+            "gh pr view 13": "allow",
+            "gh pr list --web": "deny",
+            "gh pr view 13 --web": "deny",
+            "gh issue view -w 13": "deny",
+            "gh pr diff 13 -w": "deny",
+            "gh run view 13 -w --log": "deny",
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
@@ -236,6 +242,8 @@ EOF
             (["fj", "pr", "create", "-r", "forge.example/owner/repo"], "prompt"),
             (["fj", "issue", "create", "-r", "forge.example/owner/repo"], "prompt"),
             (["gh", "pr", "checks", "13"], "allow"),
+            (["gh", "pr", "view", "--web", "13"], "forbidden"),
+            (["gh", "issue", "list", "-w"], "forbidden"),
             (["gh", "pr", "create"], "prompt"),
             (["gh", "auth", "status", "-t"], None),
             (["gh", "auth", "token"], "forbidden"),

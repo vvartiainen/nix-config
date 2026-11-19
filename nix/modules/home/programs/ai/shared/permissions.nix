@@ -31,6 +31,17 @@ let
   # exact invocations and whole-command patterns separate; never approximate an
   # exact allowance with a wider prefix.
   argv = map (lib.splitString " ");
+  # Read-only gh commands whose -w/--web opens the host browser. They run
+  # outside the sandbox where allowed, so deny that flag.
+  ghWeb = argv [
+    "gh pr view"
+    "gh pr diff"
+    "gh pr checks"
+    "gh pr list"
+    "gh issue view"
+    "gh issue list"
+    "gh run view"
+  ];
   commands = {
     inherit rexExecutables;
     # Fixed local operations inside the helper's own network-free Seatbelt.
@@ -385,7 +396,11 @@ let
       "newfs_apfs"
       "newfs_hfs"
       "mkfs"
-    ];
+    ]
+    ++ lib.concatMap (cmd: [
+      (cmd ++ [ "--web" ])
+      (cmd ++ [ "-w" ])
+    ]) ghWeb;
     deniedPatterns = [
       "gh auth status *--show-token*"
       "git push *--force*"
@@ -400,7 +415,18 @@ let
       "rm -rf ~"
       "rm -fr ~"
       "dd *of=/dev/*"
-    ];
+    ]
+    ++ lib.concatMap (
+      cmd:
+      let
+        prefix = lib.concatStringsSep " " cmd;
+      in
+      [
+        "${prefix} *--web*"
+        "${prefix} * -w"
+        "${prefix} * -w *"
+      ]
+    ) ghWeb;
   };
 
   paths = {

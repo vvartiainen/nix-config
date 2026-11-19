@@ -52,7 +52,8 @@ Run `gh`, `fj`, `git fetch` and `git push` as standalone commands, without
 prompt.
 
 - Read-only `gh` and `fj` views run without a prompt in Claude and Codex;
-  forge writes ask.
+  forge writes ask. Their `-w`/`--web` browser forms are denied; Codex matches
+  them only directly after the subcommand.
 - `git push` asks once in Claude, then runs outside the sandbox. Force pushes
   are denied. Do not retry a push with `allowed_domains`.
 - Claude runs `git fetch` from configured remotes without a prompt
@@ -141,9 +142,10 @@ op-item-from-secret --vault <vault> --title <title> [--category <category>] [--f
 ```
 
 It stores a `request_secret` file from `~/.t3/userdata/secrets` in 1Password
-and deletes it. `op read`, `op run`, `op inject`, `op item get`, keychain
-lookups and `op item create` with `$(cat ...)` are denied. File denies do not
-hide exported variables or readable files such as `*.tfvars`.
+and deletes it. `op read`, `op run`, `op inject`, `op item get` and keychain
+lookups are denied. No rule allows a direct `op item create`; use the
+wrapper. File denies do not hide exported variables or readable files such as
+`*.tfvars`.
 
 ## T3 Code permission modes
 
