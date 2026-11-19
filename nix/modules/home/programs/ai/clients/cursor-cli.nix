@@ -51,11 +51,12 @@ let
         "Write(**/.env)"
         "Write(**/.env.*)"
       ]
-      # The sandbox protects these from shell writes; this covers file tools.
-      ++ lib.concatMap (path: [
-        "Write(**/${path})"
-        "Write(**/${path}/**)"
-      ]) paths.gitProtected
+      # The sandbox protects these from shell writes; this covers file tools
+      # in the workspace. Relative patterns miss a linked checkout's metadata
+      # in the main checkout.
+      ++ lib.concatMap (
+        path: [ "Write(**/${path})" ] ++ lib.optional (lib.hasSuffix "hooks" path) "Write(**/${path}/**)"
+      ) paths.gitProtected
       ++ lib.concatMap (path: [
         "Read(${path})"
         "Read(${path}/**)"

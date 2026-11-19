@@ -37,10 +37,12 @@ let
     # A relative write() path matches trailing components in any directory.
     denyTools =
       map (cmd: "shell(${commandString cmd}:*)") commands.denied
-      ++ [
-        "write(.env)"
-        "write(.git/config)"
-      ]
+      ++ [ "write(.env)" ]
+      # Literal paths only: write() has no wildcards, so linked worktrees'
+      # metadata stays covered by the shell sandbox alone. The hooks glob
+      # predates this list and is kept as it was.
+      ++ map (path: "write(${path})") (lib.filter (path: !lib.hasInfix "*" path) paths.gitProtected)
+      ++ [ "write(**/.git/hooks/**)" ]
       ++ lib.concatMap (path: [
         "read(${path})"
         "read(${path}/**)"
@@ -50,11 +52,7 @@ let
       ++ lib.concatMap (pattern: [
         "read(${pattern})"
         "write(${pattern})"
-      ]) paths.workspaceSecrets
-      ++ lib.concatMap (path: [
-        "write(**/${path})"
-        "write(**/${path}/**)"
-      ]) paths.gitProtected;
+      ]) paths.workspaceSecrets;
     # Reads there need no path prompt, like Claude's Read(//nix/store/**).
     # File tools follow the sandbox policy on a best-effort basis; shell
     # writes to these paths remain blocked by the OS sandbox.

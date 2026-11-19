@@ -309,11 +309,21 @@ EOF
     def test_git_metadata_is_protected_in_every_client(self):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         cursor = self.settings_file("cursor", "cursor-cli-config")["permissions"]["deny"]
-        for path in self.fixture["paths"]["gitProtected"]:
+        copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
+        self.assertTrue(copilot, "Copilot launch flags not found")
+        expected = [".git/hooks", ".git/config", ".git/config.worktree", ".git/worktrees/*/config",
+                    ".git/worktrees/*/config.worktree", ".git/worktrees/*/hooks"]
+        for path in expected:
             with self.subTest(path=path):
                 self.assertIn(f"**/{path}", claude["denyWrite"])
                 self.assertIn(f"Write(**/{path})", cursor)
-                self.assertIn(f"write(**/{path})", self.fixture["launch"])
+        for path in (".git/hooks", ".git/worktrees/*/hooks"):
+            self.assertIn(f"Write(**/{path}/**)", cursor)
+        # Copilot's write() takes literal trailing path segments only.
+        for rule in ("write(.git/config)", "write(.git/config.worktree)", "write(.git/hooks)",
+                     "write(**/.git/hooks/**)"):
+            self.assertIn(rule, copilot)
+        self.assertFalse(any(rule.startswith("write(") and "worktrees/*" in rule for rule in copilot))
 
     def test_claude_generated_rules_do_not_mix_globs_and_prefix_syntax(self):
         permissions = self.settings_file("claude", "claude-code-settings")["permissions"]
