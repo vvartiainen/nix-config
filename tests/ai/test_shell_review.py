@@ -396,7 +396,8 @@ EOF
 
     def test_t3_private_settings_and_credentials_stay_denied(self):
         paths = self.fixture["paths"]
-        for name in ("settings.json", "client-settings.json", "secrets"):
+        for name in ("settings.json", "client-settings.json", "secrets", "statev2.sqlite",
+                     "statev2.sqlite-wal", "statev2.sqlite-shm"):
             path = f"/Users/agent/.t3/userdata/{name}"
             with self.subTest(name=name):
                 self.assertIn(path, paths["denied"])
@@ -404,6 +405,23 @@ EOF
                     path == readable or path.startswith(readable + "/")
                     for readable in paths["readable"]
                 ))
+
+    def test_denied_paths_are_plain_paths(self):
+        # Sandboxes that take `denied` match it literally, not as a glob.
+        for path in self.fixture["paths"]["denied"]:
+            with self.subTest(path=path):
+                self.assertNotIn("*", path)
+
+    def test_agent_forge_token_and_config_backups_stay_denied(self):
+        denied = self.fixture["paths"]["denied"]
+        self.assertIn("/Users/agent/.local/share/agent-forge", denied)
+        self.assertIn("/Users/agent/.local/state/nix-config/agent-config-backup", denied)
+        # Pi reads the agent token inside Safehouse; its permission layer
+        # mirrors the OS deny list, so neither may deny the forge home.
+        self.assertFalse(any(
+            "agent-forge" in rule for rule, action in self.fixture["pi"]["permission"]["path"].items()
+            if action == "deny"
+        ))
 
     def test_generated_adapter_boundaries(self):
         rules = self.fixture["opencode"]

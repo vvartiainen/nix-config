@@ -11,8 +11,11 @@ let
   sshDir = "${config.home.homeDirectory}/.ssh";
   # Safehouse's ssh integration denies the whole `~/.ssh` subtree and then
   # allows the connection files, so the shared directory deny would undo it.
-  # Drop it here and deny key material on the permission layer instead.
-  denied = builtins.filter (path: path != sshDir) policy.paths.denied;
+  # Drop it here and deny key material on the permission layer instead. Pi
+  # alone uses the agent forge token, through the keystore grant below.
+  denied = builtins.filter (
+    path: path != sshDir && path != forge.agentHome
+  ) policy.paths.denied;
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);

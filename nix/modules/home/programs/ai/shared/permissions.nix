@@ -479,6 +479,11 @@ let
       ".local/state/gh/**"
       ".local/state/opencode/**"
       ".local/state/.copilot/**"
+      # The agent Forgejo token (forge.nix agentHome; Pi reads it through its
+      # own grant) and cleanup-agent-config backups, which can hold removed
+      # MCP tokens.
+      ".local/share/agent-forge/**"
+      ".local/state/nix-config/agent-config-backup/**"
       ".config/github-copilot/**"
       ".claude/.credentials.json"
       ".gemini/oauth_creds.json"
@@ -491,7 +496,11 @@ let
       ".t3/userdata/secrets/**"
       ".t3/userdata/clerk/**"
       ".t3/userdata/opencode-servers/**"
-      ".t3/userdata/statev2.sqlite*"
+      # Exact names: `denied` renders plain paths, where a glob never matches.
+      ".t3/userdata/statev2.sqlite"
+      ".t3/userdata/statev2.sqlite-wal"
+      ".t3/userdata/statev2.sqlite-shm"
+      ".t3/userdata/statev2.sqlite-journal"
       ".kube/**"
       ".config/gcloud/**"
       ".git-credentials"
