@@ -23,7 +23,7 @@ just lint --base HEAD~1         # also include changes in the last commit
 just lint --all                 # audit all owned files
 just lint --format              # also check formatting without writing files
 just lint --tests               # also run fast behavior tests after code changes
-just test-fast                  # all fast behavior tests, without Nix
+just test-fast                  # all fast behavior tests, without Nix (needs python3 and node)
 just test                       # full behavior suite with pinned dependencies/fixtures
 just check-fixture              # Statix and public fixture evaluation, no build
 just build-fixture              # public fixture system build, no apply

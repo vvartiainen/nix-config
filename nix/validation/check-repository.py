@@ -29,19 +29,23 @@ def repository(cwd):
 
 
 def changed_names(root, base=None, all_files=False):
-    """Changed paths relative to the root, including deleted ones."""
+    """Changed paths relative to the root, including deleted ones.
+
+    Renames count as a deletion and an addition, so moving code out of a
+    tested directory still selects the behavior suites.
+    """
     names = git(root, "ls-files", "--others", "--exclude-standard", "-z")
     if all_files:
         names += git(root, "ls-files", "--cached", "-z")
     else:
-        names += git(root, "diff", "--name-only", "-z", base or "HEAD", "--")
-        names += git(root, "diff", "--cached", "--name-only", "-z", base or "HEAD", "--")
+        names += git(root, "diff", "--no-renames", "--name-only", "-z", base or "HEAD", "--")
+        names += git(root, "diff", "--cached", "--no-renames", "--name-only", "-z", base or "HEAD", "--")
     return sorted(set(os.fsdecode(names).split("\0")) - {""})
 
 
-def selected_files(root, base=None, all_files=False):
+def selected_files(root, base=None, all_files=False, names=None):
     selected = []
-    for name in changed_names(root, base, all_files):
+    for name in changed_names(root, base, all_files) if names is None else names:
         path = root / name
         if name.startswith(VENDORED) or path.suffix in {".key", ".pem"}:
             continue
@@ -116,7 +120,8 @@ def commands(root, files, formatting=False, base=None):
 
 
 def check(root, *, base=None, all_files=False, formatting=False, tests=False):
-    files = selected_files(root, base, all_files)
+    names = changed_names(root, base, all_files)
+    files = selected_files(root, base, all_files, names=names)
     failures = []
     deadline = time.monotonic() + 45
     selected = list(commands(root, files, formatting, base))
@@ -128,7 +133,7 @@ def check(root, *, base=None, all_files=False, formatting=False, tests=False):
             name.startswith(("nix/", "dotfiles/", "tests/"))
             or name in {"flake.nix", "flake.lock", "justfile", "ruff.toml"}
         )
-        for name in changed_names(root, base, all_files)
+        for name in names
     ):
         selected.append([sys.executable, "-B", "nix/validation/test-repository.py"])
     for command in selected:

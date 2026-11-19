@@ -233,6 +233,16 @@ class RepositoryChecksTest(unittest.TestCase):
             self.assertEqual(checks.check(self.root, tests=True), "")
         self.assertIn(suite, [call.args[0] for call in mock.call_args_list])
 
+    def test_moving_code_out_of_a_tested_directory_selects_behavior_tests(self):
+        self.write("dotfiles/tool.sh", "#!/bin/sh\ntrue\n")
+        self.commit()
+        before = self.git("rev-parse", "HEAD")
+        (self.root / "docs").mkdir()
+        self.git("mv", "dotfiles/tool.sh", "docs/tool.sh")
+        self.commit()
+        self.assertIn("dotfiles/tool.sh", checks.changed_names(self.root, base=before))
+        self.assertEqual(checks.selected_files(self.root, base=before), ["./docs/tool.sh"])
+
     def test_behavior_failure_blocks_stop_and_has_reproducible_command(self):
         self.hook("prompt")
         base = self.state.read_text().strip()

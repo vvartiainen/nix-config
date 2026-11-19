@@ -70,9 +70,13 @@ class BehaviorRunnerTests(unittest.TestCase):
         # The Pi extension check runs inside the permission fixture build.
         fixture_only = {ROOT / "tests/ai/test_pi_permissions.mjs"}
         for path in sorted((ROOT / "tests").rglob("test*")):
-            if path.is_file() and path not in fixture_only:
-                with self.subTest(path=path.relative_to(ROOT)):
-                    self.assertTrue(covered(path))
+            # Source files only; generated caches are not tests.
+            if path.suffix not in {".py", ".mjs", ".lua"} or path in fixture_only:
+                continue
+            with self.subTest(path=path.relative_to(ROOT)):
+                # unittest discovery skips modules that are not identifiers.
+                self.assertTrue(path.suffix != ".py" or path.stem.isidentifier())
+                self.assertTrue(covered(path))
 
     def test_failure_is_nonzero_and_remaining_suites_still_run(self):
         with (
