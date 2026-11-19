@@ -23,4 +23,20 @@
     | End-to-end testing | Fixture Claude | `fixture-sonnet` | Medium |
     | Architecture escalation | Fixture Claude | `fixture-opus` | High |
   '';
+  homeModules = [
+    {
+      # Evaluates 1Password signing and agent.toml. The private half of this
+      # key was discarded when it was generated.
+      programs.onepassword = {
+        signingKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIkoc19e0snmF+frEBHm+4xJ6TnRYFy2oEswawCHd0ci";
+        sshAgent.keys = [
+          {
+            item = "Fixture signing key";
+            vault = "Fixture";
+          }
+          { vault = "Fixture"; }
+        ];
+      };
+    }
+  ];
 }

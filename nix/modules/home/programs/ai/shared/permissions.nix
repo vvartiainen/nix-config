@@ -109,9 +109,15 @@ in
     CHECKPOINT_DISABLE = "1";
     NVIM_LOG_FILE = "/dev/null";
     # Branch creation can run without writing protected Git config.
-    GIT_CONFIG_COUNT = "1";
+    GIT_CONFIG_COUNT = "3";
     GIT_CONFIG_KEY_0 = "branch.autoSetupMerge";
     GIT_CONFIG_VALUE_0 = "false";
+    # Agent commits and tags stay unsigned, so they never wait on a
+    # 1Password signing prompt.
+    GIT_CONFIG_KEY_1 = "commit.gpgSign";
+    GIT_CONFIG_VALUE_1 = "false";
+    GIT_CONFIG_KEY_2 = "tag.gpgSign";
+    GIT_CONFIG_VALUE_2 = "false";
 
     # Tool installs go to the agents' own directory, not the user's PATH.
     # Agents that cannot extend PATH run these tools by full path.

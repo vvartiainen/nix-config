@@ -285,6 +285,11 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["deny"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
+        # Agent commits never wait on a 1Password signing prompt.
+        overrides = {claude["env"][f"GIT_CONFIG_KEY_{i}"]: claude["env"][f"GIT_CONFIG_VALUE_{i}"]
+                     for i in range(int(claude["env"]["GIT_CONFIG_COUNT"]))}
+        self.assertEqual(overrides["commit.gpgSign"], "false")
+        self.assertEqual(overrides["tag.gpgSign"], "false")
         # Sandboxed tools use their normal caches; nothing redirects them.
         for variable in ("XDG_CACHE_HOME", "npm_config_cache", "GOMODCACHE", "CARGO_HOME"):
             self.assertNotIn(variable, claude["env"])
