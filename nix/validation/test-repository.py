@@ -36,6 +36,9 @@ def main():
         parser.error("run from the repository root")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GIT_CONFIG_GLOBAL=os.devnull,
                GIT_CONFIG_NOSYSTEM="1")
+    # Only --integration runs the agent-git runtime probes, even when the
+    # caller's environment already enables them.
+    env.pop("AGENT_GIT_RUNTIME", None)
     commands = []
     # Unit suites run in parallel; runtime suites that launch apps run alone.
     serial = []
@@ -65,6 +68,8 @@ def main():
         for directory, patterns in FAST.items():
             for pattern in patterns:
                 suite(directory, pattern)
+        # Synthetic System Events objects; never sends Apple Events.
+        commands.append(["node", "tests/desktop/test_mission_control_space.mjs"])
         if args.full:
             for pattern in ("test_agent_config_validation.py", "test_cleanup_agent_config.py",
                             "test_shell_review.py"):

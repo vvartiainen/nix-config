@@ -28,15 +28,20 @@ def repository(cwd):
     return Path(os.fsdecode(git(cwd, "rev-parse", "--show-toplevel")).strip())
 
 
-def selected_files(root, base=None, all_files=False):
+def changed_names(root, base=None, all_files=False):
+    """Changed paths relative to the root, including deleted ones."""
     names = git(root, "ls-files", "--others", "--exclude-standard", "-z")
     if all_files:
         names += git(root, "ls-files", "--cached", "-z")
     else:
         names += git(root, "diff", "--name-only", "-z", base or "HEAD", "--")
         names += git(root, "diff", "--cached", "--name-only", "-z", base or "HEAD", "--")
+    return sorted(set(os.fsdecode(names).split("\0")) - {""})
+
+
+def selected_files(root, base=None, all_files=False):
     selected = []
-    for name in sorted(set(os.fsdecode(names).split("\0")) - {""}):
+    for name in changed_names(root, base, all_files):
         path = root / name
         if name.startswith(VENDORED) or path.suffix in {".key", ".pem"}:
             continue
@@ -115,10 +120,15 @@ def check(root, *, base=None, all_files=False, formatting=False, tests=False):
     failures = []
     deadline = time.monotonic() + 45
     selected = list(commands(root, files, formatting, base))
+    # Choose suites from every changed path: deleting a file can break tests
+    # too, though only existing files are linted.
     if tests and any(
-        path.startswith(("./nix/", "./dotfiles/", "./tests/"))
-        or path in {"./flake.nix", "./flake.lock", "./justfile", "./ruff.toml"}
-        for path in files
+        not name.startswith(VENDORED)
+        and (
+            name.startswith(("nix/", "dotfiles/", "tests/"))
+            or name in {"flake.nix", "flake.lock", "justfile", "ruff.toml"}
+        )
+        for name in changed_names(root, base, all_files)
     ):
         selected.append([sys.executable, "-B", "nix/validation/test-repository.py"])
     for command in selected:

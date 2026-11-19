@@ -204,15 +204,34 @@ class RepositoryChecksTest(unittest.TestCase):
 
     def test_behavior_tests_run_for_code_changes_but_not_documentation(self):
         success = subprocess.CompletedProcess([], 0, stdout="")
-        for files, expected in [(["./nix/module.nix"], True), (["./flake.nix"], True),
-                                (["./justfile"], True), (["./docs/usage.md"], False)]:
+        for names, expected in [(["nix/module.nix"], True), (["flake.nix"], True),
+                                (["justfile"], True), (["docs/usage.md"], False),
+                                (["dotfiles/yazi/plugins/vendor.lua"], False)]:
             with (
-                patch.object(checks, "selected_files", return_value=files),
+                patch.object(checks, "changed_names", return_value=names),
                 patch.object(checks, "commands", return_value=iter([])),
                 patch.object(checks.subprocess, "run", return_value=success) as run,
             ):
                 self.assertEqual(checks.check(self.root, tests=True), "")
                 self.assertEqual(run.called, expected)
+
+    def test_deleted_code_still_selects_behavior_tests(self):
+        self.write("tests/test_example.py", "pass\n")
+        self.commit()
+        (self.root / "tests/test_example.py").unlink()
+        self.assertEqual(checks.selected_files(self.root), [])
+        suite = [checks.sys.executable, "-B", "nix/validation/test-repository.py"]
+        real_run = subprocess.run
+
+        def run(command, *args, **kwargs):
+            # Git still answers; only the behavior suite is replaced.
+            if command == suite:
+                return subprocess.CompletedProcess(command, 0, stdout="")
+            return real_run(command, *args, **kwargs)
+
+        with patch.object(checks.subprocess, "run", side_effect=run) as mock:
+            self.assertEqual(checks.check(self.root, tests=True), "")
+        self.assertIn(suite, [call.args[0] for call in mock.call_args_list])
 
     def test_behavior_failure_blocks_stop_and_has_reproducible_command(self):
         self.hook("prompt")
