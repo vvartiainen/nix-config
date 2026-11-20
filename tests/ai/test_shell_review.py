@@ -317,13 +317,11 @@ EOF
             with self.subTest(path=path):
                 self.assertIn(f"**/{path}", claude["denyWrite"])
                 self.assertIn(f"Write(**/{path})", cursor)
+                self.assertIn(f"write(**/{path})", copilot)
+        # The directory rule alone does not cover the hook files inside it.
         for path in (".git/hooks", ".git/worktrees/*/hooks"):
             self.assertIn(f"Write(**/{path}/**)", cursor)
-        # Copilot's write() takes literal trailing path segments only.
-        for rule in ("write(.git/config)", "write(.git/config.worktree)", "write(.git/hooks)",
-                     "write(**/.git/hooks/**)"):
-            self.assertIn(rule, copilot)
-        self.assertFalse(any(rule.startswith("write(") and "worktrees/*" in rule for rule in copilot))
+            self.assertIn(f"write(**/{path}/**)", copilot)
 
     def test_claude_generated_rules_do_not_mix_globs_and_prefix_syntax(self):
         permissions = self.settings_file("claude", "claude-code-settings")["permissions"]

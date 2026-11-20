@@ -38,11 +38,11 @@ let
     denyTools =
       map (cmd: "shell(${commandString cmd}:*)") commands.denied
       ++ [ "write(.env)" ]
-      # Literal paths only: write() has no wildcards, so linked worktrees'
-      # metadata stays covered by the shell sandbox alone. The hooks glob
-      # predates this list and is kept as it was.
-      ++ map (path: "write(${path})") (lib.filter (path: !lib.hasInfix "*" path) paths.gitProtected)
-      ++ [ "write(**/.git/hooks/**)" ]
+      # Globs work in write(); a hook directory also needs `/**` for the
+      # files inside it.
+      ++ lib.concatMap (
+        path: [ "write(**/${path})" ] ++ lib.optional (lib.hasSuffix "hooks" path) "write(**/${path}/**)"
+      ) paths.gitProtected
       ++ lib.concatMap (path: [
         "read(${path})"
         "read(${path}/**)"
