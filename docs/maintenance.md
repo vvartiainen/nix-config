@@ -40,9 +40,6 @@ macOS runtime suites run separately, outside the agent sandbox if it blocks
 them:
 
 ```sh
-# agent-git sandbox tests, with synthetic repositories under /private/tmp
-AGENT_GIT_RUNTIME=1 python3 -B -m unittest discover -s tests/ai -p test_agent_git.py -v
-
 # needs a disposable directory outside /tmp and a lazy.nvim plugin directory
 # with LazyVim, mason.nvim and conform.nvim
 PI_SANDBOX_TEST_ROOT=/absolute/path/to/disposable-test-root \

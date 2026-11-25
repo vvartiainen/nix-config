@@ -63,59 +63,28 @@ command runs in its sandbox. An unrestricted retry still asks.
 
 ### Git and the forge
 
-Use plain Git to create a branch, edit and commit. In T3 Code, use the built-in
-worktree and pull request actions to publish and edit PRs. From a terminal,
-push a named topic branch with `git push origin <branch>`.
+Use plain Git to edit, stage and commit inside the assigned worktree. Let T3
+manage its worktrees. Hand off the branch and commit ID for the user to push
+and open a PR. The command rules deny direct `git push` invocations.
 
-Run `gh`, `fj`, `git fetch` and `git push` as standalone commands, without
-`cd`, pipes, loops, `-C` or `-H`; otherwise they run sandboxed and fail or
-prompt.
-
-- Read-only `gh` and `fj` views run without a prompt in Claude and Codex;
-  forge writes ask. The `gh` views' `-w`/`--web` browser forms are denied;
-  Codex and Copilot match the flag only directly after the subcommand.
-- `git push` asks once in Claude, then runs outside the sandbox. Force pushes
-  are denied. Do not retry a push with `allowed_domains`.
-- Claude runs `git fetch` from configured remotes without a prompt
-  ([fetch hook](#claudes-fetch-hook)); Codex asks.
-- Use `--body-file` with `fj pr create`, `fj pr comment`, `fj issue create`
-  and `fj issue comment`. Use T3's PR editing action to update a PR body.
-- Destructive `git rebase`, `reset` and `clean` forms are denied.
-- Git config and hooks are read-only. Create a branch with
-  `git switch --no-track -c <branch> origin/main` and push by name.
-  If you need to change an upstream, use [`agent-git`](#local-git-maintenance)
-  or approved host Git.
+- Start with `git fetch origin` or `git fetch --prune origin`. Pi fetches
+  inside Safehouse. Terminal Codex and Cursor try the sandbox first, and
+  Copilot allows the fetch command in its sandbox. Public HTTPS endpoints
+  can work there subject to each client's network policy. An SSH remote
+  may still need a reviewed host fetch if its agent socket is unavailable.
+- In Claude, run a configured-remote fetch as a standalone command so it can
+  use the host SSH agent. Run `gh` and `fj` views standalone in Claude and
+  Codex to use their read-only host grants. Other forge writes ask.
+- Git config and hooks stay read-only. Branch creation works with
+  `git switch --no-track -c <branch> origin/main`. Use your own terminal
+  for operations that edit Git config, such as setting an upstream.
 
 #### Claude's fetch hook
 
-A `PreToolUse` hook allows a standalone `git fetch` that names only configured
-remotes (with refspecs), `--all` or `--multiple`, with known option flags.
-URLs, paths, unknown remotes or options and `--upload-pack` ask. Configured
-remotes are trusted as configured. If the hook crashes or times out, every
-Bash call is blocked.
-
-### Local Git maintenance
-
-Use `agent-git` for occasional local Git maintenance. Run it standalone
-from the repository or a linked worktree.
-
-```sh
-agent-git worktree add topic origin/main   # branch agent/topic in .agent-worktrees/topic
-agent-git worktree move topic renamed
-agent-git worktree remove renamed
-agent-git branch -d agent/topic
-agent-git branch -m feature/old feature/new
-agent-git branch --set-upstream-to origin/main feature/topic
-agent-git branch --unset-upstream feature/topic
-```
-
-- `move` and `remove` accept only names under the main checkout's
-  `.agent-worktrees`; other operations are rejected.
-- It never touches T3 worktrees under `~/.t3/worktrees`. Do not remove another
-  live thread's worktree; T3 cleans up its own.
-- Claude and terminal Codex run it without a prompt; T3 Codex may ask; Pi uses
-  a session broker. Checkouts needing filters such as Git LFS need reviewed raw
-  Git.
+A `PreToolUse` hook permits standalone fetches from configured remotes,
+including ordinary options such as `--prune`. Direct URLs, paths, explicit
+destination refspecs and options outside its allowlist ask. If the hook
+crashes or times out, Bash is blocked.
 
 ### Forgejo repository discovery
 
@@ -179,7 +148,9 @@ and validate it in a Claude or Codex thread. See
 
 Commits need Git metadata writes; hooks and config stay protected. Codex app
 launches bypass the zsh wrapper, so other repositories may need an explicit
-metadata grant. In T3, attach each thread to its own worktree.
+metadata grant. In T3, attach each thread to its own worktree. T3's managed Codex sandbox
+can require an approved retry when `git add` or `git commit` reaches a Git
+directory outside the checkout.
 
 ## Pi
 
@@ -189,10 +160,8 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 - **Files**: writes only to the project, scratch, Pi state and agent caches.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
-  `git fetch origin`, `git push origin refs/heads/<branch>` for one branch
-  with a topic prefix such as `t3/`, `feat/` or `fix/`, and
-  `fj pr create`/`edit` run without a prompt. Other push forms, merges and
-  issue writes ask. Force pushes are denied.
+  Fetches and local commits run inside Safehouse. Forge writes ask and the
+  command policy denies direct `git push`.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
   new host once outside Pi to store its host key.
 - **Nix**: commands that reach the daemon fail; hand evaluation and builds to

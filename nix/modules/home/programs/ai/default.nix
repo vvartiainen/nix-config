@@ -14,7 +14,6 @@ in
     ./clients/cursor-cli.nix
     ./clients/github-copilot-cli.nix
     ./shared/mcp.nix
-    ./shared/agent-git.nix
     ./shared/betterleaks.nix
     ./clients/opencode.nix
     ./clients/pi/pi-coding-agent.nix

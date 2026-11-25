@@ -32,7 +32,6 @@ let
   unsandboxedPrograms = [
     "gh"
     "fj"
-    "agent-git"
   ];
 
   # Fetches from configured remotes run outside the sandbox without a prompt;
@@ -41,7 +40,6 @@ let
     "git"
     "fetch"
   ];
-  review = lib.remove fetch commands.review;
 
   permissionSettings = {
     # Allow rules only matter outside the sandbox, so keep them for the
@@ -58,14 +56,14 @@ let
       ++ map (cmd: "Bash(${commandString cmd})") (
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
-      ++ map (cmd: "Bash(${commandString cmd}:*)") ([ fetch ] ++ commands.gitMaintenance)
+      ++ map (cmd: "Bash(${commandString cmd}:*)") [ fetch ]
       ++ [ "Read(//nix/store/**)" ]
       # WebFetch allows also widen the Bash sandbox's network allowlist.
       ++ map (domain: "WebFetch(domain:${domain})") network.sandbox
       # Projects list these in .mcp.json (`ct agents sync`).
       ++ map (name: "mcp__${name}__*") permissions.mcpServers;
     ask =
-      map (cmd: "Bash(${commandString cmd}:*)") review
+      map (cmd: "Bash(${commandString cmd}:*)") commands.review
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
     deny =
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied
@@ -145,7 +143,7 @@ let
   };
 
   shellPolicy = pkgs.writeText "claude-shell-policy.json" (
-    builtins.toJSON (commands // { inherit review; })
+    builtins.toJSON commands
   );
   shellReview = pkgs.writeShellScript "nix-config-shell-review-claude" ''
     exec ${pkgs.python3}/bin/python3 ${../../shared/shell-review.py} claude ${shellPolicy}
@@ -244,15 +242,14 @@ let
       # approved retry.
       # Rex delegates to the host terminal server. Excluding it only selects
       # unsandboxed execution; the explicit ask rules above require approval.
-      # Git fetches and pushes need the SSH agent, which the sandbox blocks.
-      # Pushes keep their ask rule and shell-review hook, and force forms stay
-      # denied; excluding them only skips a sandboxed attempt that cannot work.
+      # Configured SSH remotes need the host's SSH agent. The fetch hook
+      # reviews URLs, shell indirection and other nonstandard forms.
       excludedCommands =
         map (exe: "${exe} *") (unsandboxedPrograms ++ commands.rexExecutables)
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"
-        ]) [ fetch [ "git" "push" ] ];
+        ]) [ fetch ];
       # Would let Go tools reach trustd inside the sandbox, at the cost of a
       # possible exfiltration channel through it.
       enableWeakerNetworkIsolation = false;

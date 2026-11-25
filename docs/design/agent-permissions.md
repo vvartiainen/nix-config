@@ -33,18 +33,14 @@ socket and network grants. File denies protect known credential paths, not
 exported variables or all project content, so any allowed host can receive
 readable data.
 
-## Local Git maintenance
+## Local Git work and publishing
 
-Git config and hooks stay read-only to sandboxed commands, because hooks,
-aliases, filters and includes would run later in an unsandboxed Git. That
-also blocks `branch -d` config cleanup and `git push -u` upstreams.
-
-`agent-git` covers those cases: a fixed grammar running pinned Git in its own
-network-free Seatbelt, with no caller-supplied flags, environment or absolute
-paths. A misused caller can create, move and remove its own worktrees, delete
-merged branches and change upstreams, but cannot install executable config or
-publish data. Pi reaches it through a broker bound to the launch repository.
-Its worktrees live in `.agent-worktrees`, away from T3's thread paths.
+Agents edit, fetch, stage and commit with plain Git in their worktrees.
+Commits need the per-worktree index and shared object and ref stores.
+Git config and hooks stay read-only because later Git commands can run with
+the user's full access. The user pushes and opens pull requests. The direct
+`git push` denial is a command guardrail, while sandbox and credential
+permissions govern what subprocesses can reach.
 
 ## Writable caches
 
@@ -70,5 +66,5 @@ terminal profile.
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 
 Broad store searches and SQLite contention need narrower or serialized
-commands, not grants. Remote writes and host-daemon builds stay reviewed,
-apart from Pi's bounded forge flow.
+commands, not grants. Host-daemon builds and direct forge writes require
+review.

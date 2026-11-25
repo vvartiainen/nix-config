@@ -24,19 +24,10 @@ class BehaviorRunnerTests(unittest.TestCase):
         ):
             self.assertEqual(runner.main(), 0)
         commands = [call.args[0] for call in run.call_args_list]
-        self.assertEqual(len(commands), 11)
-        self.assertEqual(sum("unittest" in command for command in commands), 10)
+        self.assertEqual(len(commands), 10)
+        self.assertEqual(sum("unittest" in command for command in commands), 9)
         self.assertIn(["node", "tests/desktop/test_mission_control_space.mjs"], commands)
         self.assertFalse(any("test_pi_safehouse.py" in command for command in commands))
-
-    def test_fast_mode_ignores_inherited_runtime_probes(self):
-        with (
-            patch.object(runner.sys, "argv", [str(SCRIPT)]),
-            patch.dict(os.environ, {"AGENT_GIT_RUNTIME": "1"}),
-            patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run,
-        ):
-            self.assertEqual(runner.main(), 0)
-        self.assertFalse(any("AGENT_GIT_RUNTIME" in call.kwargs["env"] for call in run.call_args_list))
 
     def test_every_test_file_belongs_to_a_suite(self):
         commands = []
@@ -83,11 +74,11 @@ class BehaviorRunnerTests(unittest.TestCase):
             patch.object(runner.sys, "argv", [str(SCRIPT)]),
             patch.object(runner.subprocess, "run", side_effect=[
                 subprocess.CompletedProcess([], 1),
-                *[subprocess.CompletedProcess([], 0) for _ in range(10)],
+                *[subprocess.CompletedProcess([], 0) for _ in range(9)],
             ]) as run,
         ):
             self.assertEqual(runner.main(), 1)
-            self.assertEqual(run.call_count, 11)
+            self.assertEqual(run.call_count, 10)
 
     def test_full_mode_without_fixture_fails_instead_of_skipping_policy(self):
         with (

@@ -33,12 +33,12 @@ class ClaudeFetchTests(unittest.TestCase):
 
     def test_decisions(self):
         passes = [
-            "git fetch", "git fetch origin", "git fetch origin main:main",
+            "git fetch", "git fetch origin",
             "git fetch origin feature/x", "git fetch origin feature/profile", "git fetch --prune origin",
             "git fetch --all", "git fetch --multiple origin github",
             "git fetch --prefetch origin github", "git fetch -qvp origin",
             "git fetch --depth 1 origin", "git fetch --depth=1 origin",
-            "git fetch 'origin' 'main:main'", "git fetch -- origin",
+            "git fetch 'origin' 'main'", "git fetch -- origin",
             "git fetch origin --prune", "git fetch --prune", "git status",
             "git fetch --recurse-submodules origin",
             "git fetch --no-recurse-submodules origin",
@@ -47,6 +47,8 @@ class ClaudeFetchTests(unittest.TestCase):
             "git fetch --recurse-submodules=no origin",
         ]
         asks = [
+            "git fetch origin main:main", "git fetch origin 'main:refs/heads/other'",
+            "git fetch --update-head-ok origin", "git fetch --refmap=refs/heads/main:refs/heads/main origin main",
             "git fetch example.invalid:repo.git", "git fetch repos/project.git",
             "git fetch ../x", "git fetch /tmp/x", "git fetch ~/x",
             "git fetch file:/tmp/x", "git fetch file:///x", "git fetch ssh://h/x", "git fetch git@h:x",

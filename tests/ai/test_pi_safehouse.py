@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 import subprocess
 import socket
-import shutil
 import sys
 import tempfile
 import unittest
@@ -62,13 +61,10 @@ class SafehouseTests(unittest.TestCase):
         cls.spec = cls.root / "spec.json"
         cls.spec.write_text(json.dumps({
             "agentDir": str(cls.agent),
-            "gitHelper": str(Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/agent-git.py"),
-            "gitExecutable": str(Path(shutil.which("git")).resolve()),
             # Match the production read-only toolchain grant. A Nix Python
             # environment wraps an interpreter whose dylibs live in other
             # store paths, so granting only its bin parent is insufficient.
-            "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent),
-                         str(Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/agent-git.py")],
+            "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
             "writable": [str(cls.agent), str(cls.cache)],
             "denied": [str(cls.home / ".aws")],
             "protected": [str(cls.policy)],
@@ -94,7 +90,7 @@ class SafehouseTests(unittest.TestCase):
             str(self.spec), os.environ["SAFEHOUSE"], sys.executable, "-c", source,
         ], cwd=workdir or self.work, env=env, text=True, capture_output=True)
 
-    def test_linked_worktree_can_commit_without_writing_main_sources_or_hooks(self):
+    def test_linked_worktree_can_fetch_and_commit_with_config_protected(self):
         repo = self.root / "main-repo"
         worktree = self.root / "linked-worktree"
         repo.mkdir()
@@ -103,15 +99,19 @@ class SafehouseTests(unittest.TestCase):
                 ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "-C", str(repo), *args],
                 stderr=subprocess.PIPE, text=True, env=self.env,
             ).removesuffix("\n")
-        git("init", "-q")
+        git("init", "-q", "-b", "main")
         git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
             "commit", "--allow-empty", "-qm", "fixture")
-        git("worktree", "add", "--detach", str(worktree))
+        git("worktree", "add", "-b", "topic", str(worktree))
+        remote = worktree / "remote.git"
+        git("clone", "--bare", str(repo), str(remote))
+        git("remote", "add", "origin", str(remote))
         metadata = subprocess.check_output([
             "/usr/bin/git", "-C", str(worktree), "rev-parse", "--path-format=absolute", "--git-dir",
         ], text=True, env=self.env).removesuffix("\n")
         source = (
             "from pathlib import Path; import subprocess\n"
+            "subprocess.run(['/usr/bin/git', 'fetch', '--prune', 'origin'], check=True)\n"
             "Path('change').write_text('fixture')\n"
             "subprocess.run(['/usr/bin/git', 'add', 'change'], check=True)\n"
             "subprocess.run(['/usr/bin/git', '-c', 'user.name=Fixture', '-c', "
@@ -123,6 +123,9 @@ class SafehouseTests(unittest.TestCase):
         )
         result = self.run_probe(source, workdir=worktree)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(git("rev-parse", "main"), git("rev-parse", "origin/main"))
+        self.assertNotEqual(git("rev-parse", "main"), git("rev-parse", "topic"))
+        self.assertEqual(git("show", "topic:change"), "fixture")
 
     def test_project_state_cache_and_environment(self):
         result = self.run_probe(
@@ -134,29 +137,6 @@ class SafehouseTests(unittest.TestCase):
             "assert os.environ['T3_PI_RUNTIME_MODE'] == 'approval-required'; "
             "assert Path('.env.example').read_text() == 'SYNTHETIC='"
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_git_maintenance_broker_keeps_direct_config_writes_blocked(self):
-        repo = self.root / "broker-repo"
-        repo.mkdir()
-        subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], env=self.env, check=True)
-        subprocess.run(["git", "-C", str(repo), "-c", "user.name=Fixture", "-c",
-                        "user.email=fixture@example.invalid", "commit", "--allow-empty", "-qm", "fixture"],
-                       env=self.env, check=True)
-        script = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/agent-git.py"
-        source = (
-            "import os, subprocess, sys\nfrom pathlib import Path\n"
-            f"helper = [sys.executable, '-I', {str(script)!r}, 'unused-client-binary']\n"
-            "assert os.environ.get('AGENT_GIT_SOCKET')\n"
-            "for args in [('worktree', 'add', 'pi', 'main'), ('worktree', 'remove', 'pi'), "
-            "('branch', '-d', 'agent/pi')]:\n"
-            " subprocess.run(helper + list(args), check=True)\n"
-            "for key in ['core.hooksPath', 'core.fsmonitor', 'alias.inject']:\n"
-            " result = subprocess.run(['git', 'config', key, '!injected'])\n"
-            " assert result.returncode != 0\n"
-            "assert 'agent/pi' not in Path('.git/config').read_text()\n"
-        )
-        result = self.run_probe(source, workdir=repo)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_system_ssh_configuration_and_nix_includes_are_readable(self):

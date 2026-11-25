@@ -14,7 +14,6 @@ FAST = {
     "darwin": ["test_default_apps.py"],
     "kitty": ["test_kitty_metrics.py", "test_kitty_tab_bar.py"],
     "ai": [
-        "test_agent_git.py",
         "test_betterleaks.py",
         "test_agent_hooks.py",
         "test_git_credential_forgejo.py",
@@ -35,9 +34,6 @@ def main():
         parser.error("run from the repository root")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GIT_CONFIG_GLOBAL=os.devnull,
                GIT_CONFIG_NOSYSTEM="1")
-    # Only --integration runs the agent-git runtime probes, even when the
-    # caller's environment already enables them.
-    env.pop("AGENT_GIT_RUNTIME", None)
     commands = []
     # Unit suites run in parallel; runtime suites that launch apps run alone.
     serial = []
@@ -54,8 +50,6 @@ def main():
         if sys.platform != "darwin":
             parser.error("Safehouse integration tests require macOS")
         suite("ai", "test_pi_safehouse.py")
-        env["AGENT_GIT_RUNTIME"] = "1"
-        suite("ai", "test_agent_git.py")
         commands.append(["nvim", "--headless", "-u", "NONE", "-i", "NONE",
                          "-l", "tests/neovim/test-tools.lua"])
     else:

@@ -114,12 +114,7 @@ def rule_decision(argv, policy):
         fnmatch.fnmatchcase(text, pattern) for pattern in policy["deniedPatterns"]
     ):
         return "deny"
-    # Catch combined short flags, reordered options and --force=... forms.
-    if argv[:2] == ["git", "push"] and any(
-        arg.startswith("--force") or (arg.startswith("-") and not arg.startswith("--") and "f" in arg[1:])
-        for arg in argv[2:]
-    ):
-        return "deny"
+    # Catch combined short flags and reordered options for git clean.
     if argv[:2] == ["git", "clean"] and any(
         arg == "--force" or (arg.startswith("-") and not arg.startswith("--") and "f" in arg[1:])
         for arg in argv[2:]

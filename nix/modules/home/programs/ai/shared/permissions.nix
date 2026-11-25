@@ -98,12 +98,10 @@ in
     SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
     CHECKPOINT_DISABLE = "1";
     NVIM_LOG_FILE = "/dev/null";
-    # Branch creation and pushes can run without writing protected Git config.
-    GIT_CONFIG_COUNT = "2";
+    # Branch creation can run without writing protected Git config.
+    GIT_CONFIG_COUNT = "1";
     GIT_CONFIG_KEY_0 = "branch.autoSetupMerge";
     GIT_CONFIG_VALUE_0 = "false";
-    GIT_CONFIG_KEY_1 = "push.autoSetupRemote";
-    GIT_CONFIG_VALUE_1 = "false";
   };
 
   # Catalog tools are allowed where a project enables their MCP server.

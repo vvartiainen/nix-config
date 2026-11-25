@@ -15,8 +15,8 @@ each use, and **denied** means no approval can allow it.
 | The same, with downloads from arbitrary hosts | Codex in the terminal | Sandboxed with ordinary internet access |
 | T3 work that needs a Codex model | Codex in T3 | Use the [T3 permission mode guidance](permissions.md#t3-code-permission-modes) |
 | Code you do not trust, or an untrusted extension or MCP server | Pi | The whole process is confined and no approval can leave the sandbox |
-| Nix builds, pushes to other remotes, `tofu apply`, local dev servers | Claude Code or Codex | They can run one approved command outside the sandbox; Pi cannot |
-| Cursor or Copilot models | Cursor, Copilot | Sandboxed like Claude, but `gh`, `fj` and fetches need an approved retry |
+| Nix builds, `tofu apply`, local dev servers | Claude Code or Codex | They can run one approved command outside the sandbox; Pi cannot |
+| Cursor or Copilot models | Cursor, Copilot | Sandboxed like Claude. Forge views and fetches requiring host credentials may need an approved retry |
 | OpenCode models | OpenCode, on trusted repositories only | No OS sandbox: its command rules are the only boundary, so read each prompt |
 
 ## Boundary
@@ -24,7 +24,7 @@ each use, and **denied** means no approval can allow it.
 | | Claude Code | Codex | Cursor | Copilot | OpenCode | Pi |
 | --- | --- | --- | --- | --- | --- | --- |
 | OS sandbox | Each Bash command | Each command | Each command | Each command and hook (experimental) | None | Whole process, with extensions and MCP servers |
-| Outside the sandbox | File tools, MCP servers, `gh`, `fj`, `git fetch`, Rex | File tools, MCP servers, allowed `gh`/`fj` views | File tools, MCP servers | File tools, MCP servers | Everything | SSH agent and fixed session-scoped Git maintenance broker |
+| Outside the sandbox | File tools, MCP servers, `gh`, `fj`, `git fetch`, Rex | File tools, MCP servers, allowed `gh`/`fj` views | File tools, MCP servers | File tools, MCP servers | Everything | SSH agent |
 | Mode | Accept edits | On request, reviewed by you | Allowlist, with a shell hook | Allow and deny flags from the `copilot` shell function | Ordered rules, last match wins | Permission extension, YOLO off |
 | Approved run outside the sandbox | Yes | Yes | Yes | Yes | Not applicable | Never |
 | Start it | `claude` | `codex`, through the zsh wrapper in linked worktrees | `cursor-agent` | `copilot` from zsh; other shells skip the flags | `opencode` | `pi` from the project root |
@@ -45,7 +45,7 @@ each use, and **denied** means no approval can allow it.
 | --- | --- | --- | --- | --- | --- | --- |
 | Commands | Shared package/source hosts; other hosts ask | Any host | Shared package/source hosts and Cursor's defaults | Shared package/source hosts | Any host | Any host |
 | Services on this Mac | Asks | Blocked | Client default | Blocked | Reachable | Blocked |
-| Unix sockets | Nix daemon and the OpenTofu plugin directory | Nix daemon and the OpenTofu plugin directory | Client default | Nix daemon, OpenTofu plugin directory and Herdr | Any | Injected SSH agent, system DNS and session Git broker; no Nix |
+| Unix sockets | Nix daemon and the OpenTofu plugin directory | Nix daemon and the OpenTofu plugin directory | Client default | Nix daemon, OpenTofu plugin directory and Herdr | Any | Injected SSH agent and system DNS |
 | Web tools | Search and fetch run | Live web search | Documentation domains run | Documentation domains run | Client default | Search and fetch run |
 
 The [shared host list](permissions.md#network) allows every request to its
@@ -61,12 +61,12 @@ hosts, not only downloads.
 | Nix build, run, develop and store | Asks | Asks | Asks | Asks | Asks | Fails |
 | `nix fmt`, `npm ci`, `pnpm install`, `uv sync` | Runs in sandbox | Runs in sandbox | Runs in sandbox | Runs in sandbox | Asks | Runs in sandbox; Nix daemon unavailable |
 | Host installs, publishing, `sudo`, `ssh`, `open`, `tofu apply` | Asks | Asks | Asks | Asks | Asks | Asks; SSH works through the agent, other host services fail |
-| `git push`, forge writes | Asks | Asks | Asks | Asks | Asks | Named topic-branch pushes to `origin` and PR create/edit run; merges, other remotes and destructive remote forms ask |
-| [Local Git maintenance](permissions.md#local-git-maintenance): `agent-git` | Runs | Runs (T3 may ask) | Approved retry | Approved retry | Asks | Runs through session broker |
-| [`git fetch` from a configured remote](permissions.md#claudes-fetch-hook) | Runs | Asks | Asks | Asks | Asks | Runs for `origin`; other remotes ask |
+| Direct `git push` | Denied | Denied | Denied | Denied | Denied | Denied |
+| Forge writes | Asks | Asks | Asks | Asks | Asks | Asks |
+| `git fetch` | [Configured remotes run](permissions.md#claudes-fetch-hook); other forms ask | Sandboxed; host retry asks | Sandboxed; host retry asks | Sandboxed; host retry asks | Asks | Sandboxed |
 | `gh` and `fj` read-only views | Runs | Runs | Approved retry | Approved retry | Runs | `fj` runs with the forge token; `gh` fails |
 | Rex, Kitty, Incus | Rex always asks; others ask beyond help and listings | Always asks | Asks beyond help and listings | Asks beyond help and listings | Asks beyond help and listings | Asks, then fails |
-| `op read`, keychain lookups, force push, `git reset --hard`, `git clean -f`, disk erase | Denied | Denied, exact prefixes only | Denied | Denied, exact prefixes only | Denied | Denied |
+| `op read`, keychain lookups, `git reset --hard`, `git clean -f`, disk erase | Denied | Denied, exact prefixes only | Denied | Denied, exact prefixes only | Denied | Denied |
 | Catalog MCP tools | Runs | Client prompt | Runs | Runs | Client default | Asks |
 
 Where a client matches exact prefixes only, a reordered form such as

@@ -1,8 +1,6 @@
 """Launch all of Pi inside Safehouse with the repository's final-deny policy."""
 
 import ipaddress
-import importlib.util
-from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -119,8 +117,7 @@ def ssh_agent_sockets(value):
     return paths
 
 
-def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=(), git_socket=None):
-    allowed_sockets = [*ssh_sockets, *([git_socket] if git_socket else [])]
+def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
     writable = [workdir, tmpdir, "/tmp", "/private/tmp", "/dev", *spec["writable"]]
     extensions = f'{spec["agentDir"]}/extensions'
     extension_logs = f"{extensions}/pi-permission-system/logs"
@@ -158,10 +155,10 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=(), git_soc
         # and the directories leading to it are granted. Safehouse's ssh
         # integration supplies the rest of the connection files.
         *(
-            [f"(allow file-read* (literal {sb_string(path)}))" for path in allowed_sockets]
+            [f"(allow file-read* (literal {sb_string(path)}))" for path in ssh_sockets]
             + [
                 f"(allow network-outbound (remote unix-socket (path-literal {sb_string(path)})))"
-                for path in allowed_sockets
+                for path in ssh_sockets
             ]
             + [
                 "(allow file-read-metadata\n"
@@ -170,7 +167,7 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=(), git_soc
                     for ancestor in sorted(
                         {
                             str(parent)
-                            for path in allowed_sockets
+                            for path in ssh_sockets
                             for parent in Path(path).parents
                             if str(parent) != "/"
                         }
@@ -178,15 +175,15 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=(), git_soc
                 )
                 + ")"
             ]
-            if allowed_sockets
+            if ssh_sockets
             else []
         ),
         # Do not grant access to host daemons, including the Nix daemon and Rex,
         # through UNIX sockets. DNS uses Safehouse's separate resolver grant, and
-        # the SSH agent and fixed Git maintenance broker are session-scoped.
+        # only the configured SSH agent socket is reachable.
         "(deny network-outbound (require-all (remote unix-socket) "
         '(require-not (literal "/private/var/run/mDNSResponder"))'
-        + "".join(f" (require-not (literal {sb_string(path)}))" for path in allowed_sockets)
+        + "".join(f" (require-not (literal {sb_string(path)}))" for path in ssh_sockets)
         + "))",
         # Seatbelt's localhost selector covers host addresses (IPv4 and IPv6),
         # not arbitrary LAN CIDRs. Keep host TCP/UDP services unreachable even
@@ -248,28 +245,16 @@ def main():
     }
     env.update(spec["env"])
     with tempfile.TemporaryDirectory(prefix="pi-safehouse-", dir="/private/tmp") as scratch:
-        maintenance = nullcontext(None)
-        if git_dirs and spec.get("gitHelper"):
-            module_spec = importlib.util.spec_from_file_location("agent_git", spec["gitHelper"])
-            helper = importlib.util.module_from_spec(module_spec)
-            module_spec.loader.exec_module(helper)
-            maintenance = helper.broker(spec["gitExecutable"], cwd, scratch)
-        with maintenance as git_socket:
-            return launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable, git_socket)
+        return launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable)
 
 
-def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable, git_socket):
-    # The broker only accepts fixed Git maintenance operations for the
-    # launch repository. It dies when this Safehouse session exits.
-    if git_socket:
-        env["AGENT_GIT_SOCKET"] = git_socket
+def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     overlay = Path(scratch) / "policy.sb"
     t3_service = loopback_service(os.environ.get("T3_MCP_URL", ""))
     overlay.write_text(
         make_profile(
             spec, workdir, tmpdir, t3_service,
             ssh_agent_sockets(env.get("SSH_AUTH_SOCK", "")),
-            git_socket,
         )
     )
     # Safehouse sanitizes the inherited environment; pass only the selected
@@ -288,7 +273,6 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable, g
         "DEEPSEEK_API_KEY",
         "PI_CODING_AGENT_DIR",
         "SSH_AUTH_SOCK",
-        *(["AGENT_GIT_SOCKET"] if git_socket else []),
         *spec["env"],
         *t3_env,
     ]

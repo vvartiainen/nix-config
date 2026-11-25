@@ -19,60 +19,6 @@ let
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);
-  # Pi uses the repository-limited Forgejo token over HTTPS. Ordinary pushes
-  # name one ref under refs/heads/ so even a similarly named tag cannot match.
-  # Outside Pi, use T3 publishing or reviewed Git.
-  topicBranches = [
-    "agent"
-    "build"
-    "chore"
-    "ci"
-    "docs"
-    "feat"
-    "fix"
-    "perf"
-    "refactor"
-    "t3"
-    "test"
-  ];
-  # Fetching is routine and only adds objects and refs, but agents put option
-  # flags before the remote (`git fetch --prune origin`), which a remote-first
-  # allow does not match. List those spellings instead of a `git fetch -*`
-  # wildcard, so options such as `--upload-pack` still fall through to the ask.
-  fetchPrefixes = [
-    "git fetch origin"
-    "git fetch --quiet origin"
-    "git fetch -q origin"
-    "git fetch --prune origin"
-    "git fetch -p origin"
-    "git fetch --prune --quiet origin"
-    "git fetch --quiet --prune origin"
-  ];
-  fetchGuards = lib.genAttrs (
-    lib.concatMap (prefix: [
-      "${prefix}*--upload-pack*"
-      "${prefix}*://*"
-      "${prefix}*@*"
-    ]) fetchPrefixes
-  ) (_: "ask");
-  forgeRules =
-    lib.genAttrs (map (prefix: "${prefix} *") fetchPrefixes) (_: "allow")
-    // rules "allow" (map (subcommand: [ "fj" "pr" subcommand ]) [ "create" "edit" ])
-    // fetchGuards
-    // lib.genAttrs (map (prefix: "git push origin refs/heads/${prefix}/?*") topicBranches) (_: "allow")
-    // {
-      # Require a single argument and no explicit destination. Pi uses the
-      # last matching sorted JSON key, so these ? patterns follow the allows.
-      "git push origin?* ?*" = "ask";
-      "git push origin?*:*" = "ask";
-    };
-  # These sort after the forge rules so a force push stays denied even
-  # when its arguments would otherwise require review.
-  forcePushDenies = {
-    "git push?*--force*" = "deny";
-    "git push?* -f" = "deny";
-    "git push?* -f *" = "deny";
-  };
   # Pi matches the command name as typed, so a path with spaces also needs
   # its quoted and escaped spellings, e.g. Rex's app-bundled CLI. Rules are
   # last-match-wins and toJSON sorts keys, so a key must not sort before the
@@ -136,8 +82,7 @@ let
       # work that leaves the sandbox: Nix hands builds to the host daemon, and
       # Rex can type into an unsandboxed terminal. The extension still floors
       # `sh -c`/`eval`, indirection wrappers (`sudo`, `xargs`, `find -exec`) and
-      # unparseable input to ask, and the deny list still denies. The routine
-      # forge workflow in `forgeRules` is the narrow exception.
+      # unparseable input to ask. Git fetch stays inside Safehouse.
       bash =
         {
           "*" = "allow";
@@ -148,10 +93,8 @@ let
         )
         // rules "allow" policy.commands.hostInspection
         // lib.genAttrs (map commandString policy.commands.hostExact) (_: "allow")
-        // forgeRules
         // rules "deny" policy.commands.denied
-        // lib.genAttrs policy.commands.deniedPatterns (_: "deny")
-        // forcePushDenies;
+        // lib.genAttrs policy.commands.deniedPatterns (_: "deny");
       path =
         {
           "*" = "allow";
@@ -174,8 +117,6 @@ let
   sandboxSpec = pkgs.writeText "pi-safehouse.json" (
     builtins.toJSON {
       inherit agentDir;
-      gitHelper = ../../shared/agent-git.py;
-      gitExecutable = "${pkgs.git}/bin/git";
       readable =
         policy.paths.readonly
         ++ policy.paths.runtime

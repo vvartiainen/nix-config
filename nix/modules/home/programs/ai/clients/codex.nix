@@ -116,14 +116,14 @@ let
 
   # Leave routine commands to the sandbox and on-request approval policy.
   # Explicit prompt rules also prompt inside the sandbox, while allow rules
-  # can authorize leaving it. Only the stand-alone forge reads and fixed
-  # helpers below get that allowance. Codex cannot express exact-only rules.
+  # can authorize leaving it. Only standalone forge reads get that allowance.
+  # Codex cannot express exact-only rules.
   commandRules = pkgs.writeText "codex-nix-config.rules" (
     lib.concatMapStringsSep "\n" (toCodexRule "prompt") (
       commands.review ++ map (exe: [ exe ]) commands.hostExecutables
     )
     + "\n"
-    + lib.concatMapStringsSep "\n" (toCodexRule "allow") (commands.hostReads ++ commands.gitMaintenance)
+    + lib.concatMapStringsSep "\n" (toCodexRule "allow") commands.hostReads
     + "\n"
     + lib.concatMapStringsSep "\n" (toCodexRule "forbidden") commands.denied
     + "\n"

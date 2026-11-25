@@ -16,7 +16,7 @@ _: {
       "**/.claude/.cc-writes/"
       "**/.claude/settings.local.json"
       "**/.claude/worktrees"
-      # Local worktrees managed by the fixed agent-git helper.
+      # Older agent-managed worktree directories.
       ".agent-worktrees/"
     ];
 

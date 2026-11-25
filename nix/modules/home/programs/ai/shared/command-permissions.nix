@@ -113,6 +113,7 @@ in
     "git add"
     "git clean"
     "git commit"
+    "git fetch"
     "git rebase"
     "git reset"
     "git restore"
@@ -190,9 +191,6 @@ in
     "gh auth status"
   ];
 
-  # Fixed local Git operations run in the helper's own network-free sandbox.
-  gitMaintenance = argv [ "agent-git" ];
-
   inherit rexExecutables hostExecutables;
 
   # Listing host metadata is permitted where the adapter supports it.
@@ -233,12 +231,9 @@ in
       ]
     ];
 
-  # Claude has a configured-remote fetch hook. Pi has a bounded forge flow.
   review = argv [
     # Git transport and builds through the Nix daemon.
-    "git fetch"
     "git pull"
-    "git push"
     "nix build"
     "nix copy"
     "nix develop"
@@ -353,10 +348,8 @@ in
       "gh auth status --show-token"
       "gh auth status -t"
 
-      # Destructive Git operations.
-      "git push --force"
-      "git push --force-with-lease"
-      "git push -f"
+      # Publishing and destructive Git operations.
+      "git push"
       "git reset --hard"
       "git clean -f"
       "git clean -fd"
@@ -386,9 +379,6 @@ in
     "gh auth status *--show-token*"
     "gh auth status * -t"
     "gh auth status * -t *"
-    "git push *--force*"
-    "git push * -f"
-    "git push * -f *"
     "git reset *--hard*"
     "git clean *-f*"
     "git clean *-df*"

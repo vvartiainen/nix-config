@@ -14,13 +14,13 @@ import sys
 
 FLAGS = set("""--all --append --atomic --dry-run --force --keep --multiple
 --prefetch --prune --prune-tags --no-prune --no-prune-tags --tags --no-tags
---quiet --verbose --progress --no-progress --update-head-ok --update-shallow
+--quiet --verbose --progress --no-progress --update-shallow
 --unshallow --no-recurse-submodules --recurse-submodules --no-write-fetch-head
 --write-fetch-head --no-auto-maintenance --auto-maintenance --no-auto-gc
 --auto-gc --no-write-commit-graph --write-commit-graph --no-show-forced-updates
 --show-forced-updates --ipv4 --ipv6 --negotiate-only --no-keep""".split())
 VALUES = set("""--depth --deepen --shallow-since --shallow-exclude --jobs
---negotiation-tip --refmap --filter --server-option --submodule-prefix""".split())
+--negotiation-tip --filter --server-option --submodule-prefix""".split())
 OPTIONAL_VALUES = {"--recurse-submodules": {"yes", "on-demand", "no"}}
 
 
@@ -80,7 +80,9 @@ def needs_review(command, cwd, git="git"):
                 return True
         else:
             operands.append(arg)
-    if not isinstance(cwd, str) or not cwd:
+    # Explicit destinations can update local branches and refs outside the
+    # active worktree. Let native Git use the configured tracking refspec.
+    if any(":" in operand for operand in operands) or not isinstance(cwd, str) or not cwd:
         return True
     try:
         result = subprocess.run(

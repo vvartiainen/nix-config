@@ -58,7 +58,7 @@ class ShellReviewTests(unittest.TestCase):
             "npm i": "allow",
             "uv sync": "allow",
             "mise install node": "ask",
-            "git push origin main": "ask",
+            "git push origin main": "deny",
             "nix fmt": "allow",
             "nix build .#system": "ask",
             "gh api repos/example/project": "ask",
@@ -129,15 +129,15 @@ class ShellReviewTests(unittest.TestCase):
             "echo `rex capture`": "ask",
             "cat <(rex capture)": "ask",
             "env NAME=value rex run -- id": "ask",
-            "timeout 5 git push origin main": "ask",
+            "timeout 5 git push origin main": "deny",
             "sh -c 'rex run -- id'": "ask",
             "bash -lc 'nix build .#system'": "ask",
-            "eval git push": "ask",
+            "eval git push": "deny",
             "if true; then rex run -- id; fi": "ask",
-            "git -C elsewhere push": "ask",
-            "git -c core.pager=cat push": "ask",
+            "git -C elsewhere push": "deny",
+            "git -c core.pager=cat push": "deny",
             "find . -exec rex run -- id ;": "ask",
-            "FOO=1 git push origin main 2>/dev/null": "ask",
+            "FOO=1 git push origin main 2>/dev/null": "deny",
             "git -C elsewhere push --force": "deny",
             "xargs git clean -xfd": "deny",
             "bash -c 'gh auth token'": "deny",
@@ -185,7 +185,7 @@ EOF
             "cat <<'A' <<B\nopen(file)\nA\n$(rex run -- id)\nB\n": "ask",
             "cat <<'END'\n$(rex run -- id)\nEND\n": "allow",
             "cat <<'END'\ntext\nEND\nrex run -- id": "ask",
-            "cat <<'END'; git push\ntext\nEND\n": "ask",
+            "cat <<'END'; git push\ntext\nEND\n": "deny",
             "rex run <<'END'\ntext\nEND\n": "ask",
             "cat <<END\n$(rex run -- id)\nEND\n": "ask",
             "cat <<'END'\ntext\nEND\ncat <<END\n$(git push --force)\nEND\n": "deny",
@@ -241,8 +241,8 @@ EOF
             (["rex", "--help"], "prompt"),
             (["kitty", "@", "send-text", "payload"], "prompt"),
             (["incus", "exec", "guest", "--", "id"], "prompt"),
-            (["git", "push", "origin", "main"], "prompt"),
-            (["git", "fetch", "origin"], "prompt"),
+            (["git", "push", "origin", "main"], "forbidden"),
+            (["git", "fetch", "origin"], None),
             (["fj", "pr", "view", "13"], "allow"),
             (["fj", "pr", "search", "-r", "forge.example/owner/repo"], "allow"),
             (["fj", "issue", "search", "-r", "forge.example/owner/repo"], "allow"),
@@ -263,8 +263,7 @@ EOF
             (["gh", "auth", "status", "--show-token"], "forbidden"),
             (["git", "reset", "--hard"], "forbidden"),
             (["git", "push", "--force", "origin", "main"], "forbidden"),
-            # Native prefix limitation: a trailing flag is still reviewed.
-            (["git", "push", "origin", "main", "--force"], "prompt"),
+            (["git", "push", "origin", "main", "--force"], "forbidden"),
             (["rm", "-rf", "/"], "forbidden"),
         ]:
             with self.subTest(argv=argv):
@@ -318,14 +317,6 @@ EOF
         # per-worktree config protected when granting the index and refs.
         for path in ("$c/config.worktree", "$c/worktrees", "$g/config.worktree", "$g/config", "$g/hooks"):
             self.assertIn(path, self.fixture["launch"])
-
-    def test_git_maintenance_has_a_narrow_unsandboxed_entry(self):
-        self.assertEqual(self.policy["gitMaintenance"], [["agent-git"]])
-        rules = Path(re.search(r"install -m 0644 (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)).read_text()
-        self.assertIn('pattern = ["agent-git"], decision = "allow"', rules)
-        claude = self.settings_file("claude", "claude-code-settings")
-        self.assertIn("agent-git *", claude["sandbox"]["excludedCommands"])
-        self.assertIn("Bash(agent-git:*)", claude["permissions"]["allow"])
 
     def settings_file(self, client, name):
         path = Path(re.search(rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client]).group(1))
@@ -393,15 +384,11 @@ EOF
         self.assertIn("Bash(git fetch:*)", claude["permissions"]["allow"])
         self.assertNotIn("Bash(git fetch:*)", claude["permissions"]["ask"])
         self.assertIn("git fetch *", claude["sandbox"]["excludedCommands"])
-        # SSH pushes leave the sandbox but still ask; force pushes stay denied.
-        self.assertIn("git push *", claude["sandbox"]["excludedCommands"])
-        self.assertIn("Bash(git push:*)", claude["permissions"]["ask"])
+        self.assertNotIn("git push *", claude["sandbox"]["excludedCommands"])
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["allow"])
-        self.assertIn("Bash(git push --force:*)", claude["permissions"]["deny"])
+        self.assertIn("Bash(git push:*)", claude["permissions"]["deny"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
-        self.assertEqual(claude["env"]["GIT_CONFIG_KEY_1"], "push.autoSetupRemote")
-        self.assertEqual(claude["env"]["GIT_CONFIG_VALUE_1"], "false")
         self.assertEqual(claude["env"]["XDG_CACHE_HOME"], f"{cache_root}/xdg")
         self.assertEqual(claude["env"]["npm_config_cache"], f"{cache_root}/npm")
         self.assertEqual(
@@ -477,6 +464,8 @@ EOF
         launch = self.fixture["launch"]
         self.assertIn("--sandbox", launch)
         self.assertIn("shell(cargo test:*)", launch)
+        self.assertIn("shell(git fetch:*)", launch)
+        self.assertNotIn("shell(git push:*)", launch.split("--deny-tool", 1)[0])
         self.assertIn("shell(npm ci:*)", launch)
         self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
