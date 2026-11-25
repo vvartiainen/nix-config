@@ -133,19 +133,6 @@ fj repo view '<forge-host>/<owner>/<repo>'
 These match the read-only rules; writes still ask. In Pi the host can be
 omitted (`fj pr view owner/repo#28`).
 
-## Flake update previews
-
-```sh
-flake-update-preview                        # all inputs
-flake-update-preview nixpkgs home-manager   # selected inputs
-```
-
-Previews the flake embedded in the applied configuration, not the working
-directory, and writes `/private/tmp/flake-update-review/flake.lock.new`. The
-repository lock stays untouched. Claude and terminal Codex run it without a
-prompt; T3 Codex may ask; Cursor and Copilot need an approved retry; Pi cannot.
-Raw `nix flake update` stays reviewed.
-
 ## Secrets
 
 Personal credentials belong in 1Password, Keychain or a protected credential

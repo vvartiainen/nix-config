@@ -59,9 +59,8 @@ just rollback-to <GENERATION>
 just clean                     # remove generations older than 7 days and GC
 ```
 
-Review `flake.lock` and `just build` before switching. Agents use
-[`flake-update-preview`](agents/permissions.md#flake-update-previews). Some
-inputs have their own steps: [Rosetta image](programs/linux-builders.md#update-the-rosetta-image),
+Use `git diff -- flake.lock` to review updates in the checkout, then run
+`just build` before switching. Some inputs have their own steps: [Rosetta image](programs/linux-builders.md#update-the-rosetta-image),
 [Neovim nightly](programs/neovim.md#change-or-update-nightly) and
 [Rex](programs/rex.md#update).
 

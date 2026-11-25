@@ -62,7 +62,6 @@ hosts, not only downloads.
 | `nix fmt`, `npm ci`, `pnpm install`, `uv sync` | Runs in sandbox | Runs in sandbox | Runs in sandbox | Runs in sandbox | Asks | Runs in sandbox; Nix daemon unavailable |
 | Host installs, publishing, `sudo`, `ssh`, `open`, `tofu apply` | Asks | Asks | Asks | Asks | Asks | Asks; SSH works through the agent, other host services fail |
 | `git push`, forge writes | Asks | Asks | Asks | Asks | Asks | Named topic-branch pushes to `origin` and PR create/edit run; merges, other remotes and destructive remote forms ask |
-| [Flake update preview](permissions.md#flake-update-previews) | Runs outside sandbox | Runs outside sandbox (T3 may ask) | Approved retry | Approved retry | Runs, unsandboxed | Fails |
 | [Local Git maintenance](permissions.md#local-git-maintenance): `agent-git` | Runs | Runs (T3 may ask) | Approved retry | Approved retry | Asks | Runs through session broker |
 | [`git fetch` from a configured remote](permissions.md#claudes-fetch-hook) | Runs | Asks | Asks | Asks | Asks | Runs for `origin`; other remotes ask |
 | `gh` and `fj` read-only views | Runs | Runs | Approved retry | Approved retry | Runs | `fj` runs with the forge token; `gh` fails |

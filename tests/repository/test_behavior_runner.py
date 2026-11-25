@@ -24,8 +24,8 @@ class BehaviorRunnerTests(unittest.TestCase):
         ):
             self.assertEqual(runner.main(), 0)
         commands = [call.args[0] for call in run.call_args_list]
-        self.assertEqual(len(commands), 12)
-        self.assertEqual(sum("unittest" in command for command in commands), 11)
+        self.assertEqual(len(commands), 11)
+        self.assertEqual(sum("unittest" in command for command in commands), 10)
         self.assertIn(["node", "tests/desktop/test_mission_control_space.mjs"], commands)
         self.assertFalse(any("test_pi_safehouse.py" in command for command in commands))
 
@@ -83,11 +83,11 @@ class BehaviorRunnerTests(unittest.TestCase):
             patch.object(runner.sys, "argv", [str(SCRIPT)]),
             patch.object(runner.subprocess, "run", side_effect=[
                 subprocess.CompletedProcess([], 1),
-                *[subprocess.CompletedProcess([], 0) for _ in range(11)],
+                *[subprocess.CompletedProcess([], 0) for _ in range(10)],
             ]) as run,
         ):
             self.assertEqual(runner.main(), 1)
-            self.assertEqual(run.call_count, 12)
+            self.assertEqual(run.call_count, 11)
 
     def test_full_mode_without_fixture_fails_instead_of_skipping_policy(self):
         with (

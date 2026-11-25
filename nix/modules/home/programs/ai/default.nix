@@ -14,7 +14,6 @@ in
     ./clients/cursor-cli.nix
     ./clients/github-copilot-cli.nix
     ./shared/mcp.nix
-    ./shared/flake-update-preview.nix
     ./shared/agent-git.nix
     ./shared/betterleaks.nix
     ./clients/opencode.nix

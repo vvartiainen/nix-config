@@ -170,11 +170,9 @@ in
     "yarn install"
   ];
 
-  # Forge reads need host authentication. The preview writes only its fixed
-  # scratch output. Adapters decide whether to approve a host run.
+  # Forge reads need authentication. Adapters decide whether to allow a host run.
   hostReads =
     argv [
-      "flake-update-preview"
       "fj issue search"
       "fj issue view"
       "fj pr search"

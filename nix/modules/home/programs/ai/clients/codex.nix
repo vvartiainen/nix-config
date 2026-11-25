@@ -72,22 +72,16 @@ let
           ".git/config" = "read";
           ".git/config.worktree" = "read";
           ".git/worktrees" = "read";
-          "**/.env" = "deny";
-          "**/.env.*" = "deny";
         }
-        // lib.genAttrs paths.secretFiles (_: "deny");
+        // lib.genAttrs paths.workspaceSecrets (_: "deny");
       }
       // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
       // lib.genAttrs caches.writePaths (_: "write")
       // lib.genAttrs paths.denied (_: "deny")
-      // lib.genAttrs (map (pattern: "${projects}/${pattern}") paths.workspaceSecrets) (_: "deny")
-      // lib.genAttrs (map (pattern: "${worktrees}/${pattern}") (
-        [
-          "**/.env"
-          "**/.env.*"
-        ]
-        ++ paths.secretFiles
-      )) (_: "deny")
+      // lib.genAttrs (lib.concatMap (dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets) [
+        projects
+        worktrees
+      ]) (_: "deny")
       // {
         # Match Claude's project reads without granting sibling writes. Linked
         # worktrees need to read Git metadata outside their workspace root.

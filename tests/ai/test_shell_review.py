@@ -32,8 +32,6 @@ class ShellReviewTests(unittest.TestCase):
     def test_decision_matrix(self):
         cases = {
             "git status && rg -n TODO .": "allow",
-            "flake-update-preview": "allow",
-            "flake-update-preview nixpkgs": "allow",
             "nix flake update": "ask",
             "git status\n": "allow",
             "python3 -m unittest discover": "allow",
@@ -111,8 +109,6 @@ class ShellReviewTests(unittest.TestCase):
     def test_lenient_decision_matrix(self):
         # Claude mode: "allow" defers to native rules and the sandbox.
         cases = {
-            "flake-update-preview": "allow",
-            "flake-update-preview nixpkgs": "allow",
             "nix flake update": "ask",
             "ls 2>/dev/null": "allow",
             "make test 2>&1 | tail -20": "allow",
@@ -232,8 +228,6 @@ EOF
         rules = re.search(r"install -m 0644 (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         self.assertTrue(Path(rules).exists(), "build the fixture system before native policy tests")
         for argv, expected in [
-            (["flake-update-preview"], "allow"),
-            (["flake-update-preview", "nixpkgs"], "allow"),
             (["nix", "flake", "update"], "prompt"),
             (["git", "status"], None),
             (["git", "rebase", "main"], None),
@@ -308,6 +302,11 @@ EOF
         config = json.loads(Path(settings).read_text())
         filesystem = config["permissions"]["workspace-only"]["filesystem"]
         workspace = filesystem[":workspace_roots"]
+        for pattern in ("**/.env", "**/.env.*", "**/*.pem", "**/*.key"):
+            with self.subTest(pattern=pattern):
+                self.assertEqual(workspace[pattern], "deny")
+                self.assertEqual(filesystem[f"/Users/agent/prog/{pattern}"], "deny")
+                self.assertEqual(filesystem[f"/Users/agent/.codex/worktrees/{pattern}"], "deny")
         for path in (".git/config", ".git/config.worktree", ".git/hooks", ".git/worktrees"):
             self.assertEqual(workspace[path], "read")
         shared_configs = [path for path in filesystem if path.endswith("/.git/config")]
@@ -408,11 +407,6 @@ EOF
         self.assertEqual(
             claude["sandbox"]["filesystem"]["allowWrite"], [cache_root, *self.fixture["paths"]["tmp"]]
         )
-        self.assertIn("flake-update-preview", claude["sandbox"]["excludedCommands"])
-        self.assertIn("flake-update-preview *", claude["sandbox"]["excludedCommands"])
-        self.assertIn("Bash(flake-update-preview)", claude["permissions"]["allow"])
-        self.assertIn("Bash(flake-update-preview:*)", claude["permissions"]["allow"])
-        self.assertNotIn("Bash(flake-update-preview:*)", claude["permissions"]["ask"])
         hosts = claude["sandbox"]["network"]["allowedDomains"]
         self.assertIn("wthziax2yejsqc4k.public.blob.vercel-storage.com", hosts)
         for host in ["api.github.com", "raw.githubusercontent.com"]:

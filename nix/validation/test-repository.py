@@ -16,7 +16,6 @@ FAST = {
     "ai": [
         "test_agent_git.py",
         "test_betterleaks.py",
-        "test_flake_update_preview.py",
         "test_agent_hooks.py",
         "test_git_credential_forgejo.py",
         "test_pi_safehouse_startup.py",
