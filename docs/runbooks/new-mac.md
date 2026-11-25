@@ -56,6 +56,7 @@ xcrun --find clang
 
 ## After the first activation
 
+- Add an [Xcode simulator](../programs/xcode.md) if you need one.
 - Grant Accessibility to `/opt/yabai/bin/yabai` and `/Applications/skhd.app` in
   System Settings → Privacy & Security. Grant skhd Input Monitoring if
   requested.

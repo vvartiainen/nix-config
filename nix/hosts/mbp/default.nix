@@ -26,6 +26,7 @@
     ../../modules/darwin/programs/spotlight.nix
     ../../modules/darwin/programs/skhd.nix
     ../../modules/darwin/programs/spotify.nix
+    ../../modules/darwin/programs/xcode.nix
     ../../modules/darwin/programs/yabai.nix
   ];
 
