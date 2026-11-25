@@ -15,6 +15,13 @@ ct agents sync
 Codex and Pi load project servers after project trust. See the cli-toolbox
 [agent tools guide](https://github.com/vvartiainen/cli-toolbox/blob/main/docs/agent-tools.md).
 
+## Global instructions
+
+Claude Code, Codex, Copilot CLI, Cursor CLI, OpenCode, and Pi share the
+[global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
+Keep that file applicable across projects. Forgejo, sandbox, and secret
+handling procedures live in [agent permissions](permissions.md).
+
 ## Skills and plugins
 
 Skills live in the private `agent-skills` repository and are installed with

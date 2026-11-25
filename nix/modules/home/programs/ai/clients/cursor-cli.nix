@@ -144,6 +144,13 @@ in
 
     packages = [ cursorCli ];
 
+    file."${cursorConfigDir}/rules/global-instructions.mdc".text = ''
+      ---
+      alwaysApply: true
+      ---
+
+      ${builtins.readFile ../shared/instructions.md}'';
+
     activation.cursorCliConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
       mergeConfig {
         name = "cursor-cli-config";

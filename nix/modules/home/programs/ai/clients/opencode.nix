@@ -109,6 +109,7 @@ in
 {
   programs.opencode = {
     enable = true;
+    context = ../shared/instructions.md;
     package = null;
     # OpenCode updates opencode.json and cli.json through commands such as
     # `opencode mcp add`. Keep them app-owned; Home Manager loads these

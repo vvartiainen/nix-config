@@ -342,36 +342,7 @@ in
     # The launcher delegates to the claude-code@latest Homebrew cask.
     package = claudeLauncher;
     configDir = "${config.home.homeDirectory}/.claude";
-    # Global ~/.claude/CLAUDE.md; repo instructions add to or narrow these.
-    context = ''
-      # Global instructions
-
-      - Never add trailers to git commit messages or PR descriptions, such as
-        Co-Authored-By or Claude-Session.
-      - In Bash commands, avoid shell variables, `$(...)` and backticks: Claude
-        Code can't check them against permission rules and prompts. Use literal
-        absolute paths and split dependent steps into separate tool calls.
-      - For temporary files, use literal paths under `/tmp` instead of
-        `$TMPDIR`; `/tmp` is writable in the sandbox.
-      - Run `gh`, `fj`, `git fetch` and `git push` as standalone commands
-        from the repository, without `cd`, pipes, loops, `-C` or `-H`. Only
-        then do they run outside the sandbox and match the allow or ask
-        rules; otherwise they fail in the sandbox or prompt. Pushes ask once;
-        do not retry them with `allowed_domains`. Run one command per call
-        instead of a loop.
-      - With multiple remotes and no branch upstream, include the Forgejo host
-        after the allowed subcommand: `fj pr search -r host/owner/repo`,
-        `fj issue search -r host/owner/repo`, `fj pr view 'host/owner/repo#number'`,
-        `fj pr status 'host/owner/repo#number'`, `fj issue view 'host/owner/repo#number'`
-        or `fj repo view host/owner/repo`. Replace the host, owner, repo and
-        number with the target. These forms keep the existing read-only rules;
-        writes such as `fj pr create -r host/owner/repo ...` still ask.
-      - Set a Forgejo PR or issue body from a file with
-        `fj-edit-body pr|issue <number> <file>`.
-      - Save a T3 `request_secret` file to 1Password with
-        `op-item-from-secret --vault <vault> --title <title> <file>`; it
-        deletes the file. Never pass a secret through `$(cat ...)`.
-    '';
+    context = ../../shared/instructions.md;
   };
 
   home = {

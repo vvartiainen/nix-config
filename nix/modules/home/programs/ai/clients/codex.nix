@@ -268,6 +268,7 @@ in
 {
   programs.codex = {
     enable = true;
+    context = ../shared/instructions.md;
     # The Homebrew cask provides the CLI; it updates sooner than nixpkgs.
     package = null;
   };

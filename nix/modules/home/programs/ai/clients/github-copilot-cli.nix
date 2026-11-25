@@ -184,6 +184,7 @@ in
 {
   programs.github-copilot-cli = {
     enable = true;
+    context = ../shared/instructions.md;
     # The wrapper execs node, so the process is named `node` and herdr can't
     # detect Copilot. Exec node through a symlink named `copilot` instead;
     # macOS takes the process name from the exec'd path. The package also

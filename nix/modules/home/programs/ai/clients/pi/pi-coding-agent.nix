@@ -12,6 +12,7 @@ in
 
   programs.pi-coding-agent = {
     enable = true;
+    context = ../../shared/instructions.md;
 
     # Pi installs configured npm packages on first launch. Make npm/npx
     # available to both the package manager and extensions such as MCP.
