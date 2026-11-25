@@ -72,6 +72,7 @@ let
   settings = {
     model = "claude-opus-5.5";
     effortLevel = "medium";
+    memory = false;
     # Local sandboxing is experimental. PATH dirs are auto-granted read-only,
     # but Nix binaries resolve into the store and mise shims into XDG dirs.
     experimental = true;

@@ -21,6 +21,11 @@ Skills live in the private `agent-skills` repository and are installed with
 Claude Code or Codex's marketplace commands; see its README. Nix does not
 manage them. Rex's skill and hooks come with its CLI.
 
+## Cross-session memory
+
+Nix disables Copilot Memory in Copilot CLI, Memories in Codex, and auto memory
+in Claude Code. Start fresh sessions after switching to pick up the settings.
+
 ## Global cleanup
 
 Close agent CLIs before switching and restart them afterwards. Every switch

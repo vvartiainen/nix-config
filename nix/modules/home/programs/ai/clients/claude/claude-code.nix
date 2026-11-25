@@ -171,6 +171,7 @@ let
     "$schema" = "https://json.schemastore.org/claude-code-settings.json";
     model = "opus";
     effortLevel = "medium";
+    autoMemoryEnabled = false;
     theme = "custom:catppuccin-mocha";
     statusLine = {
       type = "command";

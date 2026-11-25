@@ -163,10 +163,13 @@ let
       NODE_USE_SYSTEM_CA = "0";
       NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
     };
-    # Keep @ focused on files; plugins and skills remain available through $.
-    features.mentions_v2 = false;
-    # MCP servers come from the projects (`ct agents`), not ChatGPT apps.
-    features.apps = false;
+    features = {
+      # Keep @ focused on files; plugins and skills remain available through $.
+      mentions_v2 = false;
+      # MCP servers come from the projects (`ct agents`), not ChatGPT apps.
+      apps = false;
+      memories = false;
+    };
     # Custom skills are managed outside Nix; keep bundled system skills off.
     skills.bundled.enabled = false;
     # Also record the individual choices shown by /skills. Use paths so a
