@@ -210,8 +210,8 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
   `git fetch origin`, `git push origin refs/heads/<branch>` for one branch
   with a topic prefix such as `t3/`, `feat/` or `fix/`, and
-  `fj pr create`/`edit` run without a prompt. Other push forms, merges and issue writes ask. Force
-  pushes are denied.
+  `fj pr create`/`edit` run without a prompt. Other push forms, merges and
+  issue writes ask. Force pushes are denied.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
   new host once outside Pi to store its host key.
 - **Nix**: commands that reach the daemon fail; hand evaluation and builds to

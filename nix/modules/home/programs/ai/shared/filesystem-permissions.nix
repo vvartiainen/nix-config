@@ -87,6 +87,31 @@ rec {
     ".yarnrc"
   ];
 
+  workspaceSecrets = [
+    "**/.env"
+    "**/.env.*"
+  ]
+  ++ secretFiles;
+
+  secretFiles = [
+    "**/*.pem"
+    "**/*.key"
+  ];
+
+  # homeSecrets as plain paths, for sandboxes that don't take globs.
+  denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;
+
+  # Git hooks and config, including linked worktrees' own, run outside the
+  # sandbox; keep them unwritable. Relative to any repository root.
+  gitProtected = [
+    ".git/hooks"
+    ".git/config"
+    ".git/config.worktree"
+    ".git/worktrees/*/config"
+    ".git/worktrees/*/config.worktree"
+    ".git/worktrees/*/hooks"
+  ];
+
   # Extra home reads for clients that use this grant. Credential denies
   # still apply inside these directories.
   homeReadable = [
@@ -119,31 +144,6 @@ rec {
     "golang"
     "bin"
   ];
-
-  workspaceSecrets = [
-    "**/.env"
-    "**/.env.*"
-  ]
-  ++ secretFiles;
-
-  # Git hooks and config, including linked worktrees' own, run outside the
-  # sandbox; keep them unwritable. Relative to any repository root.
-  gitProtected = [
-    ".git/hooks"
-    ".git/config"
-    ".git/config.worktree"
-    ".git/worktrees/*/config"
-    ".git/worktrees/*/config.worktree"
-    ".git/worktrees/*/hooks"
-  ];
-
-  secretFiles = [
-    "**/*.pem"
-    "**/*.key"
-  ];
-
-  # homeSecrets as plain paths, for sandboxes that don't take globs.
-  denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;
 
   # homeReadable as absolute paths, plus state an agent host app shares.
   readable = map (path: "${home}/${path}") homeReadable ++ hostShared;

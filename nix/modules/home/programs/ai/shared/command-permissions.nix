@@ -185,6 +185,7 @@ in
     ]
     ++ ghWeb;
 
+  # These invocations are allowed only where an adapter can match every argument.
   exact = argv [
     "git branch --show-current"
     "git remote -v"
@@ -193,6 +194,46 @@ in
 
   # Fixed local Git operations run in the helper's own network-free sandbox.
   gitMaintenance = argv [ "agent-git" ];
+
+  inherit rexExecutables hostExecutables;
+
+  # Listing host metadata is permitted where the adapter supports it.
+  hostInspection = argv [
+    "rex ls"
+    "rex whoami"
+    "rex window ls"
+    "rex block ls"
+    "rex client ls"
+    "incus list"
+    "incus project list"
+    "incus remote list"
+  ];
+  hostExact =
+    lib.concatMap
+      (exe: [
+        [
+          exe
+          "--help"
+        ]
+        [
+          exe
+          "--version"
+        ]
+      ])
+      [
+        "rex"
+        "kitty"
+        "kitten"
+        "incus"
+      ]
+    ++ [
+      [
+        "rex"
+        "__internal"
+        "skill"
+        "--feature-session-naming=false"
+      ]
+    ];
 
   # Claude has a configured-remote fetch hook. Pi has a bounded forge flow.
   review = argv [
@@ -295,46 +336,6 @@ in
     "tofu apply"
     "tofu destroy"
   ];
-
-  inherit rexExecutables hostExecutables;
-
-  # Listing host metadata is permitted where the adapter supports it.
-  hostInspection = argv [
-    "rex ls"
-    "rex whoami"
-    "rex window ls"
-    "rex block ls"
-    "rex client ls"
-    "incus list"
-    "incus project list"
-    "incus remote list"
-  ];
-  hostExact =
-    lib.concatMap
-      (exe: [
-        [
-          exe
-          "--help"
-        ]
-        [
-          exe
-          "--version"
-        ]
-      ])
-      [
-        "rex"
-        "kitty"
-        "kitten"
-        "incus"
-      ]
-    ++ [
-      [
-        "rex"
-        "__internal"
-        "skill"
-        "--feature-session-naming=false"
-      ]
-    ];
 
   # Command rules guard against common mistakes. The filesystem and socket
   # policy provide the boundary for sandboxed programs.

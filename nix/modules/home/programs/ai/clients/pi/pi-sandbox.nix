@@ -55,17 +55,24 @@ let
       "${prefix}*@*"
     ]) fetchPrefixes
   ) (_: "ask");
-  routineBash =
+  forgeRules =
     lib.genAttrs (map (prefix: "${prefix} *") fetchPrefixes) (_: "allow")
     // rules "allow" (map (subcommand: [ "fj" "pr" subcommand ]) [ "create" "edit" ])
     // fetchGuards
     // lib.genAttrs (map (prefix: "git push origin refs/heads/${prefix}/?*") topicBranches) (_: "allow")
     // {
-      # Pi uses the last match in sorted JSON keys. The ? after origin
-      # places both guards after the topic allowances.
+      # Require a single argument and no explicit destination. Pi uses the
+      # last matching sorted JSON key, so these ? patterns follow the allows.
       "git push origin?* ?*" = "ask";
       "git push origin?*:*" = "ask";
     };
+  # These sort after the forge rules so a force push stays denied even
+  # when its arguments would otherwise require review.
+  forcePushDenies = {
+    "git push?*--force*" = "deny";
+    "git push?* -f" = "deny";
+    "git push?* -f *" = "deny";
+  };
   # Pi matches the command name as typed, so a path with spaces also needs
   # its quoted and escaped spellings, e.g. Rex's app-bundled CLI. Rules are
   # last-match-wins and toJSON sorts keys, so a key must not sort before the
@@ -130,7 +137,7 @@ let
       # Rex can type into an unsandboxed terminal. The extension still floors
       # `sh -c`/`eval`, indirection wrappers (`sudo`, `xargs`, `find -exec`) and
       # unparseable input to ask, and the deny list still denies. The routine
-      # forge workflow in `routineBash` is the narrow exception.
+      # forge workflow in `forgeRules` is the narrow exception.
       bash =
         {
           "*" = "allow";
@@ -141,17 +148,10 @@ let
         )
         // rules "allow" policy.commands.hostInspection
         // lib.genAttrs (map commandString policy.commands.hostExact) (_: "allow")
-        // routineBash
+        // forgeRules
         // rules "deny" policy.commands.denied
         // lib.genAttrs policy.commands.deniedPatterns (_: "deny")
-        // {
-          # JSON sorts keys and Pi uses the last match. `?` matches the space
-          # after push but sorts after every `git push ...` routine guard, so
-          # an ask for main/deletion cannot override an explicit force deny.
-          "git push?*--force*" = "deny";
-          "git push?* -f" = "deny";
-          "git push?* -f *" = "deny";
-        };
+        // forcePushDenies;
       path =
         {
           "*" = "allow";
