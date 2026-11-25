@@ -21,6 +21,17 @@ Skills live in the private `agent-skills` repository and are installed with
 Claude Code or Codex's marketplace commands; see its README. Nix does not
 manage them. Rex's skill and hooks come with its CLI.
 
+Codex leaves the skill catalog out of the model context. Use `$skill-name`
+to invoke a skill directly. OpenCode asks before loading a skill through the
+model's skill tool. Use `@skill-id` to select one explicitly. Claude Code keeps
+the bundled skills listed in `skillOverrides` available through `/skill-name`
+and out of its model's skill list.
+
+For skills you maintain, set `disable-model-invocation: true` in `SKILL.md`
+frontmatter for Claude Code, Copilot CLI, Cursor, OpenCode, and Pi. For Codex,
+set `policy.allow_implicit_invocation: false` in the skill's
+`agents/openai.yaml`.
+
 ## Cross-session memory
 
 Nix disables Copilot Memory in Copilot CLI, Memories in Codex, and auto memory

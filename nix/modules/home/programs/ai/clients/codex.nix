@@ -170,23 +170,26 @@ let
       apps = false;
       memories = false;
     };
-    # Custom skills are managed outside Nix; keep bundled system skills off.
-    skills.bundled.enabled = false;
-    # Also record the individual choices shown by /skills. Use paths so a
-    # project's skill with the same name is still available.
-    skills.config =
-      map
-        (name: {
-          path = "${config.home.homeDirectory}/.codex/skills/.system/${name}/SKILL.md";
-          enabled = false;
-        })
-        [
-          "review-agent"
-          "skill-creator"
-          "skill-installer"
-          "openai-docs"
-          "imagegen"
-        ];
+    skills = {
+      # Keep $skill-name available without putting the catalog in context.
+      include_instructions = false;
+      bundled.enabled = false;
+      # Record the individual choices shown by /skills. Use paths so a
+      # project's skill with the same name is still available.
+      config =
+        map
+          (name: {
+            path = "${config.home.homeDirectory}/.codex/skills/.system/${name}/SKILL.md";
+            enabled = false;
+          })
+          [
+            "review-agent"
+            "skill-creator"
+            "skill-installer"
+            "openai-docs"
+            "imagegen"
+          ];
+    };
     # Keep these bundled plugins off; private marketplace choices stay mutable.
     plugins =
       lib.genAttrs

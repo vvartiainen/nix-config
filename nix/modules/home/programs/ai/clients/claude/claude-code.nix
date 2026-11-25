@@ -206,25 +206,39 @@ let
     # MCP servers come from the projects (`ct agents`), not claude.ai.
     disableClaudeAiConnectors = true;
     # Manage private marketplace skills/plugins in the CLI. Nothing syncs from
-    # claude.ai; bundled skills stay out of context but typable with `/`.
-    # disableBundledSkills would also drop the artifact skills, which stay on.
+    # claude.ai. Keep the named bundled skills available through `/` only.
     syncClaudeAiPlugins = false;
     syncClaudeAiSkills = false;
     skillOverrides = lib.genAttrs [
+      "artifact-capabilities"
+      "artifact-diagramming"
+      "batch"
       "claude-api"
+      "claude-approvals"
       "claude-in-chrome"
       "code-review"
       "dataviz"
+      "debug"
+      "design"
+      "design-sync"
+      "doctor"
       "fewer-permission-prompts"
       "init"
       "keybindings-help"
       "loop"
       "plugin-authoring"
       "run"
+      "run-skill-generator"
       "schedule"
       "security-review"
+      "ship"
       "simplify"
+      "slides"
+      "steward"
       "update-config"
+      "verify"
+      "whiteboard"
+      "workflow-authoring"
     ] (_: "user-invocable-only");
     sandbox = {
       enabled = true;

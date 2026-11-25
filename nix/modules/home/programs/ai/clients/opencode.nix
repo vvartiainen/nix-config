@@ -18,6 +18,7 @@ let
     (rule "external_directory" "/nix/store/*" "allow")
     (rule "read" "*" "allow")
     (rule "edit" "*" "allow")
+    (rule "skill" "*" "ask")
   ]
   ++ shellRules "allow" commands.inspection
   ++ map (cmd: rule "shell" (commandString cmd) "allow") commands.exact
