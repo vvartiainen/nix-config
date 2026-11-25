@@ -131,7 +131,7 @@ in
     "sed"
 
     # Project runners, checks and formatting.
-    "agent-betterleaks"
+    "betterleaks"
     "cargo build"
     "cargo check"
     "cargo clippy"
@@ -252,7 +252,6 @@ in
     "fj repo create"
     "fj repo delete"
     "fj repo edit"
-    "fj-edit-body"
     "gh api"
     "gh auth login"
     "gh auth logout"

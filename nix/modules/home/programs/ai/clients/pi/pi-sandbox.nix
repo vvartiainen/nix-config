@@ -19,22 +19,22 @@ let
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);
-  # Pi is the only client that reaches the forge from inside a sandbox with a
-  # repository-restricted token, and this repository's workflow fetches, pushes
-  # a branch and opens a pull request on every task. Allow those routine forms.
-  # Guard keys continue an allowed prefix without the space before the
-  # wildcard: that also matches an option directly after the remote, and sorts
-  # after the allow (a space sorts before `*`), so the generated
-  # last-match-wins order puts the guard last.
-  pushPrefixes = [
-    "git push origin"
-    "git push -u origin"
+  # Pi uses the repository-limited Forgejo token over HTTPS. Ordinary pushes
+  # name one ref under refs/heads/ so even a similarly named tag cannot match.
+  # Outside Pi, use T3 publishing or reviewed Git.
+  topicBranches = [
+    "agent"
+    "build"
+    "chore"
+    "ci"
+    "docs"
+    "feat"
+    "fix"
+    "perf"
+    "refactor"
+    "t3"
+    "test"
   ];
-  pushGuards =
-    action: suffixes:
-    lib.genAttrs (
-      lib.concatMap (prefix: map (suffix: "${prefix}${suffix}") suffixes) pushPrefixes
-    ) (_: action);
   # Fetching is routine and only adds objects and refs, but agents put option
   # flags before the remote (`git fetch --prune origin`), which a remote-first
   # allow does not match. List those spellings instead of a `git fetch -*`
@@ -56,32 +56,16 @@ let
     ]) fetchPrefixes
   ) (_: "ask");
   routineBash =
-    lib.genAttrs (map (prefix: "${prefix} *") (pushPrefixes ++ fetchPrefixes)) (_: "allow")
+    lib.genAttrs (map (prefix: "${prefix} *") fetchPrefixes) (_: "allow")
     // rules "allow" (map (subcommand: [ "fj" "pr" subcommand ]) [ "create" "edit" ])
-    // pushGuards "deny" [
-      "*--force*"
-      "* -f*"
-    ]
-    // pushGuards "ask" [
-      # Destructive or broad remote mutations.
-      "*--delete*"
-      "*--mirror*"
-      "*--prune*"
-      "*--all*"
-      "*--tags*"
-      # Options that run a command on the remote.
-      "*--exec*"
-      "*--receive-pack*"
-      # Refspecs that rename, delete or force an update, and direct main pushes.
-      "*:*"
-      "*+*"
-      "* main*"
-      "* master*"
-      "*refs/heads/main*"
-      # Short-flag clusters such as -qf, and long flags the exact denies miss.
-      "* -?f*"
-    ]
-    // fetchGuards;
+    // fetchGuards
+    // lib.genAttrs (map (prefix: "git push origin refs/heads/${prefix}/?*") topicBranches) (_: "allow")
+    // {
+      # Pi uses the last match in sorted JSON keys. The ? after origin
+      # places both guards after the topic allowances.
+      "git push origin?* ?*" = "ask";
+      "git push origin?*:*" = "ask";
+    };
   # Pi matches the command name as typed, so a path with spaces also needs
   # its quoted and escaped spellings, e.g. Rex's app-bundled CLI. Rules are
   # last-match-wins and toJSON sorts keys, so a key must not sort before the

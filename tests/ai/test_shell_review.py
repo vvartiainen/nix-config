@@ -38,7 +38,7 @@ class ShellReviewTests(unittest.TestCase):
             "git status\n": "allow",
             "python3 -m unittest discover": "allow",
             "go test ./...": "allow",
-            "agent-betterleaks git .": "allow",
+            "betterleaks git .": "allow",
             "rm -rf /tmp/disposable-workspace-output": "allow",
             "rex ls --json": "allow",
             "rex --help": "allow",
@@ -64,7 +64,6 @@ class ShellReviewTests(unittest.TestCase):
             "nix fmt": "allow",
             "nix build .#system": "ask",
             "gh api repos/example/project": "ask",
-            "fj-edit-body pr 1 /tmp/body.md": "ask",
             "fj pr search -r forge.example/owner/repo": "allow",
             "fj issue search -r forge.example/owner/repo": "allow",
             "fj pr view 'forge.example/owner/repo#13'": "allow",
@@ -384,9 +383,8 @@ EOF
         ):
             self.assertIn(path, claude["sandbox"]["filesystem"]["denyWrite"])
         self.assertEqual(claude["env"]["PLUGIN_UNIX_SOCKET_DIR"], socket_dirs[0])
-        for wrapper in ["fj-edit-body", "op-item-from-secret"]:
-            self.assertIn(f"{wrapper} *", claude["sandbox"]["excludedCommands"])
-            self.assertIn(f"Bash({wrapper}:*)", claude["permissions"]["ask"])
+        self.assertIn("op-item-from-secret *", claude["sandbox"]["excludedCommands"])
+        self.assertIn("Bash(op-item-from-secret:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["permissions"]["defaultMode"], "acceptEdits")
         self.assertIn("Bash(npm publish:*)", claude["permissions"]["ask"])
         for executable in self.fixture["commands"]["rexExecutables"]:
@@ -406,6 +404,8 @@ EOF
         self.assertIn("Bash(git push --force:*)", claude["permissions"]["deny"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
+        self.assertEqual(claude["env"]["GIT_CONFIG_KEY_1"], "push.autoSetupRemote")
+        self.assertEqual(claude["env"]["GIT_CONFIG_VALUE_1"], "false")
         self.assertEqual(claude["env"]["XDG_CACHE_HOME"], f"{cache_root}/xdg")
         self.assertEqual(claude["env"]["npm_config_cache"], f"{cache_root}/npm")
         self.assertEqual(

@@ -70,8 +70,12 @@ overwritten. Close T3 before switching.
   startup. [Upstream telemetry documentation](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md#relay-connection-diagnostics)
 - Theme: Catppuccin Mocha is the default; bump `defaultThemeSetAt` to apply it
   again.
-- Worktrees: T3 removes a thread's worktree when its linked pull requests
-  merge, so agents link the pull request they open to the thread.
+- Worktrees: link pull requests to their T3 threads for merge cleanup. In
+  **Settings → Worktrees → Cleanup**, select the `nix-config` project and
+  choose **Custom**. Set settled worktree retention to **3 days** and leave
+  **Keep worktrees with local changes** on **Uncommitted changes**. This also covers settled
+  threads whose Forgejo rebase changed the commit IDs. T3 keeps local
+  branches so threads can reopen.
 - Merge method: the default is **Rebase and merge**
   ([why](../design/t3-code.md#pull-request-merge-method)).
 

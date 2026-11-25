@@ -35,8 +35,7 @@ let
     # Fixed scratch lock output; allow via shared inspection rules.
     "flake-update-preview"
     "agent-git"
-    # Need fj's keychain token and the 1Password app; both stay reviewed.
-    "fj-edit-body"
+    # Needs the 1Password app and stays reviewed.
     "op-item-from-secret"
   ];
 

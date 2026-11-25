@@ -28,9 +28,8 @@ changes manually and start fresh sessions. In Copilot, run
   database and secrets. Use the declared T3 module to inspect configuration.
 - Claude and Codex read sibling projects; add one to a Claude session with
   `/add-dir` or `--add-dir` before working on it.
-- Run `agent-betterleaks` with the usual `betterleaks` arguments: plain
-  `betterleaks` crashes in the sandbox on its regex cache under
-  `~/Library/Caches`.
+- Run `betterleaks` normally. It uses a temporary home for its regex cache
+  when the sandbox blocks writes to `~/Library/Caches`.
 
 Approved host commands and daemons can reach beyond the sandbox. OpenCode
 runs shell commands on the host and asks for local inspection and project
@@ -64,6 +63,10 @@ command runs in its sandbox. An unrestricted retry still asks.
 
 ### Git and the forge
 
+Use plain Git to create a branch, edit and commit. In T3 Code, use the built-in
+worktree and pull request actions to publish and edit PRs. From a terminal,
+push a named topic branch with `git push origin <branch>`.
+
 Run `gh`, `fj`, `git fetch` and `git push` as standalone commands, without
 `cd`, pipes, loops, `-C` or `-H`; otherwise they run sandboxed and fail or
 prompt.
@@ -75,13 +78,13 @@ prompt.
   are denied. Do not retry a push with `allowed_domains`.
 - Claude runs `git fetch` from configured remotes without a prompt
   ([fetch hook](#claudes-fetch-hook)); Codex asks.
-- Set bodies from files: `fj-edit-body pr|issue <n> <file>`, or
-  `--body-file` on `fj pr create`, `fj pr comment`, `fj issue create` and
-  `fj issue comment`.
+- Use `--body-file` with `fj pr create`, `fj pr comment`, `fj issue create`
+  and `fj issue comment`. Use T3's PR editing action to update a PR body.
 - Destructive `git rebase`, `reset` and `clean` forms are denied.
-- Git config and hooks are read-only, so `git push -u` cannot record the
-  upstream. Create branches with `git switch --no-track -c <branch> origin/main`
-  and set upstreams with [`agent-git`](#local-git-maintenance).
+- Git config and hooks are read-only. Create a branch with
+  `git switch --no-track -c <branch> origin/main` and push by name.
+  If you need to change an upstream, use [`agent-git`](#local-git-maintenance)
+  or approved host Git.
 
 #### Claude's fetch hook
 
@@ -93,7 +96,8 @@ Bash call is blocked.
 
 ### Local Git maintenance
 
-Run `agent-git` standalone from the repository or a linked worktree:
+Use `agent-git` for occasional local Git maintenance. Run it standalone
+from the repository or a linked worktree.
 
 ```sh
 agent-git worktree add topic origin/main   # branch agent/topic in .agent-worktrees/topic
@@ -204,9 +208,10 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 - **Files**: writes only to the project, scratch, Pi state and agent caches.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
-  `git fetch origin`, branch pushes to `origin` and `fj pr create`/`edit` run
-  without a prompt; merges, issue writes, other remotes and `main` pushes ask.
-  Push without `-u`.
+  `git fetch origin`, `git push origin refs/heads/<branch>` for one branch
+  with a topic prefix such as `t3/`, `feat/` or `fix/`, and
+  `fj pr create`/`edit` run without a prompt. Other push forms, merges and issue writes ask. Force
+  pushes are denied.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
   new host once outside Pi to store its host key.
 - **Nix**: commands that reach the daemon fail; hand evaluation and builds to
