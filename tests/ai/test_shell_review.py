@@ -72,7 +72,6 @@ class ShellReviewTests(unittest.TestCase):
             "fj repo view forge.example/owner/repo": "allow",
             "fj pr create -r forge.example/owner/repo --body-file /tmp/body.md title": "ask",
             "fj issue create -r forge.example/owner/repo --body-file /tmp/body.md title": "ask",
-            "op-item-from-secret --vault Synthetic --title Example /tmp/secret": "ask",
             "sh -c 'rex run -- id'": "ask",
             "env NAME=value rex run -- id": "ask",
             "echo $(rex ls)": "ask",
@@ -383,8 +382,6 @@ EOF
         ):
             self.assertIn(path, claude["sandbox"]["filesystem"]["denyWrite"])
         self.assertEqual(claude["env"]["PLUGIN_UNIX_SOCKET_DIR"], socket_dirs[0])
-        self.assertIn("op-item-from-secret *", claude["sandbox"]["excludedCommands"])
-        self.assertIn("Bash(op-item-from-secret:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["permissions"]["defaultMode"], "acceptEdits")
         self.assertIn("Bash(npm publish:*)", claude["permissions"]["ask"])
         for executable in self.fixture["commands"]["rexExecutables"]:

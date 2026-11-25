@@ -35,8 +35,6 @@ let
     # Fixed scratch lock output; allow via shared inspection rules.
     "flake-update-preview"
     "agent-git"
-    # Needs the 1Password app and stays reviewed.
-    "op-item-from-secret"
   ];
 
   # Fetches from configured remotes run outside the sandbox without a prompt;

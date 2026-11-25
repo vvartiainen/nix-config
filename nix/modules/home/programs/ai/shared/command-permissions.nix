@@ -324,7 +324,6 @@ in
     "just rollback"
     "just rollback-to"
     "just switch"
-    "op-item-from-secret"
     "open"
     "osascript"
     "rsync"

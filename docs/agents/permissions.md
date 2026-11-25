@@ -158,17 +158,11 @@ inside its sandbox and has access only to selected repositories.
 | `gh`, Git over SSH | Keychain token or SSH agent; writes and pushes ask |
 | `fj` and forge HTTPS | Agent token in `~/.local/share/agent-forge`, limited to selected repositories ([runbook](../runbooks/forge-token.md)) |
 | Provider or cloud credentials, such as `tofu apply` | Approved retry outside the sandbox; 1Password supplies the credential |
-| A new value only the user has | T3 `request_secret` file delivery, then `op-item-from-secret` |
+| Store a new credential | Create the item directly in the 1Password app |
 
-```sh
-op-item-from-secret --vault <vault> --title <title> [--category <category>] [--field <field>] <file>
-```
-
-It stores a `request_secret` file from `~/.t3/userdata/secrets` in 1Password
-and deletes it. `op read`, `op run`, `op inject`, `op item get` and keychain
-lookups are denied. There is no dedicated allowance for a direct
-`op item create`; use the wrapper. File denies do not hide exported variables
-or readable files such as `*.tfvars`.
+`op read`, `op run`, `op inject`, `op item get` and keychain lookups are denied.
+Keep secrets out of exported variables and readable project files such as
+`*.tfvars`.
 
 ## T3 Code permission modes
 

@@ -17,7 +17,6 @@ in
     ./shared/flake-update-preview.nix
     ./shared/agent-git.nix
     ./shared/betterleaks.nix
-    ./shared/op-item-from-secret.nix
     ./clients/opencode.nix
     ./clients/pi/pi-coding-agent.nix
     ./clients/t3-code.nix
