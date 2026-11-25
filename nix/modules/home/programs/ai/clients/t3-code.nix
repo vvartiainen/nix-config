@@ -334,27 +334,31 @@ let
   };
 in
 {
-  # Merge shortcuts and settings into the files T3 also writes.
-  home.activation.t3CodeConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
-    ''
-      run ${publishTheme} ${lib.escapeShellArg themePath}
-    ''
-    + serverConfig
-    + ''
-      run ${mergeKeybindings} ${lib.escapeShellArg "${config.home.homeDirectory}/.t3/userdata/keybindings.json"}
-    ''
-  );
+  home = {
+    sessionVariables.T3CODE_TELEMETRY_ENABLED = "false";
 
-  home.activation.t3CodeClientConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
-    name = "t3-code-client";
-    path = "${config.home.homeDirectory}/.t3/userdata/client-settings.json";
-    settings = {
-      notificationMode = "notifications-and-sound";
-      inAppNotificationsEnabled = true;
-      browserLinkTarget = "app";
-      confirmQuit = "direct";
-      proactivePanelsEnabled = true;
-      threadDetailsItems.openIn = false;
-    };
-  });
+    # Merge shortcuts and settings into the files T3 also writes.
+    activation.t3CodeConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+      ''
+        run ${publishTheme} ${lib.escapeShellArg themePath}
+      ''
+      + serverConfig
+      + ''
+        run ${mergeKeybindings} ${lib.escapeShellArg "${config.home.homeDirectory}/.t3/userdata/keybindings.json"}
+      ''
+    );
+
+    activation.t3CodeClientConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
+      name = "t3-code-client";
+      path = "${config.home.homeDirectory}/.t3/userdata/client-settings.json";
+      settings = {
+        notificationMode = "notifications-and-sound";
+        inAppNotificationsEnabled = true;
+        browserLinkTarget = "app";
+        confirmQuit = "direct";
+        proactivePanelsEnabled = true;
+        threadDetailsItems.openIn = false;
+      };
+    });
+  };
 }

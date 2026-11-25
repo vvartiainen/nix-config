@@ -65,6 +65,9 @@ Every switch merges the values declared in
 Declare a value in the module to keep it; changes made in the app are
 overwritten. Close T3 before switching.
 
+- Home Manager exports `T3CODE_TELEMETRY_ENABLED=false` to disable product
+  usage events and relay connection tracing. T3 Code reads the variable at
+  startup. [Upstream telemetry documentation](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md#relay-connection-diagnostics)
 - Theme: Catppuccin Mocha is the default; bump `defaultThemeSetAt` to apply it
   again.
 - Worktrees: T3 removes a thread's worktree when its linked pull requests
