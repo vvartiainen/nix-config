@@ -21,6 +21,7 @@
     ../../modules/darwin/programs/iina.nix
     ../../modules/darwin/programs/vicinae.nix
     ../../modules/darwin/programs/rex.nix
+    ../../modules/darwin/programs/sf-symbols.nix
     ../../modules/darwin/programs/sketchybar.nix
     ../../modules/darwin/programs/spotlight.nix
     ../../modules/darwin/programs/skhd.nix

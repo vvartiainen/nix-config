@@ -51,7 +51,8 @@ The rest of `docs/`:
   [desktop](docs/programs/desktop.md), [terminal and files](docs/programs/terminal.md),
   [Neovim](docs/programs/neovim.md), [Rex](docs/programs/rex.md),
   [Spotify](docs/programs/spotify.md), [IINA](docs/programs/iina.md),
-  [Amphetamine](docs/programs/amphetamine.md), [direnv](docs/programs/direnv.md)
+  [SF Symbols](docs/programs/sf-symbols.md), [Amphetamine](docs/programs/amphetamine.md),
+  [direnv](docs/programs/direnv.md)
   and [Linux builders](docs/programs/linux-builders.md)
 - [`agents/`](docs/agents/): coding agents:
   [comparison](docs/agents/comparison.md),

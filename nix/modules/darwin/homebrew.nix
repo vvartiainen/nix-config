@@ -75,7 +75,6 @@
       "obsidian"
       "podman-desktop"
       "radix"
-      "sf-symbols"
       "slack"
       "t3-code"
       "tidal"
