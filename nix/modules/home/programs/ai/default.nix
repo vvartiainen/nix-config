@@ -24,10 +24,9 @@ in
     ../../../../validation/repository-check-hooks.nix
   ];
 
-  # Homebrew checks that its cache (or its parent) is writable before use.
-  # Create the granted directories before sessions start; their parent is
-  # intentionally read-only in the sandbox.
+  # The parent cache is read-only in the sandbox. Create the writable root
+  # and the provider socket directory before sessions start.
   home.activation.agentCaches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run mkdir -p ${lib.escapeShellArgs permissions.caches.writePaths}
+    run mkdir -p ${lib.escapeShellArgs (permissions.caches.writePaths ++ permissions.caches.socketDirs)}
   '';
 }

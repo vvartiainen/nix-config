@@ -10,8 +10,8 @@ let
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rule = action: resource: effect: { inherit action resource effect; };
   shellRules = effect: cmds: map (cmd: rule "shell" "${commandString cmd} *" effect) cmds;
-  # V2 evaluates ordered rules, last match wins. Never route project runners
-  # through an allowlist without an OS sandbox.
+  # V2 uses the last matching rule. This client has no OS sandbox, so the
+  # default ask covers local shell inspection and project runners alike.
   permissionSettings = [
     (rule "shell" "*" "ask")
     (rule "external_directory" "*" "ask")
@@ -20,11 +20,8 @@ let
     (rule "edit" "*" "allow")
     (rule "skill" "*" "ask")
   ]
-  ++ shellRules "allow" commands.inspection
+  ++ shellRules "allow" commands.hostReads
   ++ map (cmd: rule "shell" (commandString cmd) "allow") commands.exact
-  ++ shellRules "ask" (
-    commands.development ++ commands.review ++ map (exe: [ exe ]) commands.hostExecutables
-  )
   ++ shellRules "allow" commands.hostInspection
   ++ map (cmd: rule "shell" (commandString cmd) "allow") commands.hostExact
   ++ shellRules "deny" commands.denied

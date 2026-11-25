@@ -17,13 +17,18 @@ How the agent clients are restricted and why. Day-to-day behavior is in
 
 ## One policy, one adapter per client
 
-Shared policy lives in
-[permissions.nix](../../nix/modules/home/programs/ai/shared/permissions.nix);
-each client module renders it in the client's native format.
+[permissions.nix](../../nix/modules/home/programs/ai/shared/permissions.nix)
+assembles the network policy, cache settings,
+[command rules](../../nix/modules/home/programs/ai/shared/command-permissions.nix)
+and [filesystem rules](../../nix/modules/home/programs/ai/shared/filesystem-permissions.nix).
+Each client module renders those rules in its native format.
 
-The OS sandbox is the boundary. Command rules cannot recognize every spelling,
-so they only supplement it; OpenCode has no OS sandbox, so its rules are best
-effort. Rex, Kitty and Incus control host services, so they stay out of
+The command rules distinguish routine sandboxed work, specific host reads,
+operations that ask and denied invocations. Project dependency setup uses the
+same sandbox as tests and formatters. Host installs and publishing ask.
+
+The OS sandbox provides filesystem and network isolation. Command rules match
+common invocations. OpenCode relies on file-tool rules and shell approvals. Rex, Kitty and Incus control host services, so they stay out of
 socket and network grants. File denies protect known credential paths, not
 exported variables or all project content, so any allowed host can receive
 readable data.
@@ -40,6 +45,14 @@ paths. A misused caller can create, move and remove its own worktrees, delete
 merged branches and change upstreams, but cannot install executable config or
 publish data. Pi reaches it through a broker bound to the launch repository.
 Its worktrees live in `.agent-worktrees`, away from T3's thread paths.
+
+## Writable caches
+
+Sandboxed tools share one writable cache root with tool-specific
+subdirectories. Tools run from the user's shell keep their usual caches. Keeping those
+read-only prevents an agent from changing cached code those tools may use.
+Approved retries from an agent can inherit its cache settings. Only the
+OpenTofu subdirectory gets a plugin socket grant.
 
 ## When friction does not justify a grant
 

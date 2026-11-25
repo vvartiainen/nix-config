@@ -22,6 +22,7 @@ let
     paths
     network
     caches
+    sandboxEnv
     ;
 
   commandString = lib.concatStringsSep " ";
@@ -40,18 +41,19 @@ let
   ];
 
   # Fetches from configured remotes run outside the sandbox without a prompt;
-  # the fetch hook and shared review patterns still ask for other forms.
-  review = lib.filter (cmd: !(lib.elem cmd commands.fetch)) commands.review;
+  # the fetch hook still asks for other forms.
+  fetch = [
+    "git"
+    "fetch"
+  ];
+  review = lib.remove fetch commands.review;
 
   permissionSettings = {
     # Allow rules only matter outside the sandbox, so keep them for the
     # excluded programs and narrow host metadata calls. Broad runner allows
-    # would let a retry outside the
-    # sandbox, e.g. a read under a denied home path, run without a prompt.
+    # would let a retry outside the sandbox read denied paths without a prompt.
     allow =
-      map (cmd: "Bash(${commandString cmd}:*)") (
-        lib.filter (cmd: lib.elem (lib.head cmd) unsandboxedPrograms) commands.inspection
-      )
+      map (cmd: "Bash(${commandString cmd}:*)") commands.hostReads
       ++ map (cmd: "Bash(${commandString cmd})") (
         lib.filter (cmd: lib.elem (lib.head cmd) unsandboxedPrograms) commands.exact
       )
@@ -61,7 +63,7 @@ let
       ++ map (cmd: "Bash(${commandString cmd})") (
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
-      ++ map (cmd: "Bash(${commandString cmd}:*)") (commands.fetch ++ commands.gitMaintenance)
+      ++ map (cmd: "Bash(${commandString cmd}:*)") ([ fetch ] ++ commands.gitMaintenance)
       # Keep the no-argument scheduled invocation explicit too.
       ++ [
         "Bash(flake-update-preview)"
@@ -73,7 +75,6 @@ let
       ++ map (name: "mcp__${name}__*") permissions.mcpServers;
     ask =
       map (cmd: "Bash(${commandString cmd}:*)") review
-      ++ map (pattern: "Bash(${pattern})") commands.fetchReviewPatterns
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
     deny =
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied
@@ -191,7 +192,7 @@ let
       # prompts; ask rules and sandbox escapes still prompt.
       defaultMode = "acceptEdits";
     };
-    env = caches.env // {
+    env = sandboxEnv // {
       # nixpkgs sets CLAUDE_CODE_CERT_STORE=system, which on macOS holds only
       # keychain certificates, not Apple's roots. Add the Nix bundle, which
       # follows cacert and nix-darwin distrust updates.
@@ -261,7 +262,7 @@ let
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"
-        ]) (commands.fetch ++ [ [ "git" "push" ] ]);
+        ]) [ fetch [ "git" "push" ] ];
       # Would let Go tools reach trustd inside the sandbox, at the cost of a
       # possible exfiltration channel through it.
       enableWeakerNetworkIsolation = false;

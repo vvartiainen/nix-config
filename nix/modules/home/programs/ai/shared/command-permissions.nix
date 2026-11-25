@@ -1,0 +1,421 @@
+{ lib, config }:
+let
+  home = config.home.homeDirectory;
+  profileBins = [
+    "${config.home.profileDirectory}/bin"
+    "${home}/.nix-profile/bin"
+    "/etc/profiles/per-user/${config.home.username}/bin"
+    "/run/current-system/sw/bin"
+  ];
+  # Prefix rules may match the executable as spelled, without resolving PATH.
+  executables = bin: [ bin ] ++ map (dir: "${dir}/${bin}") profileBins;
+  rexExecutables = lib.unique (
+    executables "rex"
+    ++ lib.optional (
+      (config.programs.rex.enable or false) && (config.programs.rex.package or null) != null
+    ) (lib.getExe config.programs.rex.package)
+    ++ map (app: "${app}/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex") [
+      "/Applications/Rex.app"
+      "/Applications/Rex Beta.app"
+      "/Applications/Nix Apps/Rex.app"
+      "/Applications/Nix Apps/Rex Beta.app"
+      "${home}/Applications/Rex.app"
+      "${home}/Applications/Rex Beta.app"
+    ]
+  );
+  hostExecutables = lib.unique (
+    rexExecutables
+    ++ lib.concatMap (bin: executables bin ++ [ "/opt/homebrew/bin/${bin}" ]) [
+      "kitty"
+      "kitten"
+      "incus"
+    ]
+    ++ [
+      "/Applications/kitty.app/Contents/MacOS/kitty"
+      "/Applications/kitty.app/Contents/MacOS/kitten"
+    ]
+  );
+
+  argv = map (lib.splitString " ");
+  # These forge views can open the host browser with -w or --web.
+  ghWeb = argv [
+    "gh pr view"
+    "gh pr diff"
+    "gh pr checks"
+    "gh pr list"
+    "gh issue view"
+    "gh issue list"
+    "gh run view"
+  ];
+in
+{
+  # Routine work stays in the OS sandbox. Claude, Codex, Cursor and Pi use
+  # sandbox defaults. Copilot needs explicit prefixes for these commands.
+  inspection = argv [
+    # Repository and toolchain inspection.
+    "git blame"
+    "git check-ignore"
+    "git describe"
+    "git diff"
+    "git log"
+    "git ls-files"
+    "git ls-tree"
+    "git rev-list"
+    "git rev-parse"
+    "git show"
+    "git status"
+    "mise current"
+    "mise ls"
+    "mise where"
+    "mise which"
+    "nix derivation show"
+    "nix eval"
+    "nix flake metadata"
+    "nix flake show"
+    "nix log"
+    "nix path-info"
+    "nix why-depends"
+
+    # Local shell utilities.
+    "base64"
+    "basename"
+    "cat"
+    "cut"
+    "date"
+    "df"
+    "diff"
+    "dirname"
+    "du"
+    "echo"
+    "file"
+    "grep"
+    "head"
+    "jq"
+    "ls"
+    "printf"
+    "pwd"
+    "readlink"
+    "realpath"
+    "sort"
+    "stat"
+    "tail"
+    "tr"
+    "type"
+    "uname"
+    "uniq"
+    "wc"
+    "which"
+  ];
+
+  development = argv [
+    # Workspace edits and local Git operations.
+    "cp"
+    "git add"
+    "git clean"
+    "git commit"
+    "git rebase"
+    "git reset"
+    "git restore"
+    "git switch"
+    "mkdir"
+    "mv"
+    "rm"
+    "rmdir"
+    "touch"
+
+    # Search and text processing can execute code through flags.
+    "awk"
+    "fd"
+    "find"
+    "rg"
+    "sed"
+
+    # Project runners, checks and formatting.
+    "agent-betterleaks"
+    "cargo build"
+    "cargo check"
+    "cargo clippy"
+    "cargo fmt"
+    "cargo test"
+    "go build"
+    "go test"
+    "go vet"
+    "just lint"
+    "make"
+    "nix fmt"
+    "node --test"
+    "npm run"
+    "npm test"
+    "pnpm run"
+    "pnpm test"
+    "pytest"
+    "python3 -m pytest"
+    "python3 -m unittest"
+    "statix check"
+    "terraform fmt"
+    "terraform validate"
+    "tofu fmt"
+    "tofu validate"
+    "yarn run"
+    "yarn test"
+
+    # Project dependency setup. System and user installs need writes beyond
+    # the sandbox, and dependency downloads use its network policy.
+    "npm ci"
+    "npm i"
+    "npm install"
+    "pnpm i"
+    "pnpm install"
+    "uv sync"
+    "yarn install"
+  ];
+
+  # Forge reads need host authentication. The preview writes only its fixed
+  # scratch output. Adapters decide whether to approve a host run.
+  hostReads =
+    argv [
+      "flake-update-preview"
+      "fj issue search"
+      "fj issue view"
+      "fj pr search"
+      "fj pr status"
+      "fj pr view"
+      "fj repo view"
+      "gh run list"
+    ]
+    ++ ghWeb;
+
+  exact = argv [
+    "git branch --show-current"
+    "git remote -v"
+    "gh auth status"
+  ];
+
+  # Fixed local Git operations run in the helper's own network-free sandbox.
+  gitMaintenance = argv [ "agent-git" ];
+
+  # Claude has a configured-remote fetch hook. Pi has a bounded forge flow.
+  review = argv [
+    # Git transport and builds through the Nix daemon.
+    "git fetch"
+    "git pull"
+    "git push"
+    "nix build"
+    "nix copy"
+    "nix develop"
+    "nix flake check"
+    "nix flake update"
+    "nix profile"
+    "nix run"
+    "nix shell"
+    "nix store"
+
+    # Host tool installation, package runners and dependency changes.
+    "brew"
+    "cargo install"
+    "go install"
+    "mise install"
+    "mise trust"
+    "mise use"
+    "npm add"
+    "npm exec"
+    "npm update"
+    "npx"
+    "pip"
+    "pip3"
+    "pipx"
+    "pnpm add"
+    "pnpm dlx"
+    "pnpm update"
+    "python3 -m pip"
+    "uv add"
+    "uv pip"
+    "uv tool"
+    "yarn add"
+    "yarn dlx"
+    "yarn up"
+
+    # Publishing and forge mutations.
+    "cargo publish"
+    "fj auth"
+    "fj issue close"
+    "fj issue comment"
+    "fj issue create"
+    "fj issue edit"
+    "fj pr close"
+    "fj pr comment"
+    "fj pr create"
+    "fj pr edit"
+    "fj pr merge"
+    "fj pr review"
+    "fj release"
+    "fj repo create"
+    "fj repo delete"
+    "fj repo edit"
+    "fj-edit-body"
+    "gh api"
+    "gh auth login"
+    "gh auth logout"
+    "gh auth refresh"
+    "gh auth setup-git"
+    "gh auth switch"
+    "gh issue close"
+    "gh issue comment"
+    "gh issue create"
+    "gh issue edit"
+    "gh pr close"
+    "gh pr comment"
+    "gh pr create"
+    "gh pr edit"
+    "gh pr merge"
+    "gh pr review"
+    "gh release"
+    "gh run cancel"
+    "gh run rerun"
+    "gh workflow run"
+    "npm publish"
+    "pnpm publish"
+    "yarn publish"
+
+    # Credentials, host control, system changes and deployment.
+    "darwin-rebuild"
+    "doas"
+    "just bootstrap"
+    "just rollback"
+    "just rollback-to"
+    "just switch"
+    "op-item-from-secret"
+    "open"
+    "osascript"
+    "rsync"
+    "scp"
+    "ssh"
+    "sudo"
+    "terraform apply"
+    "terraform destroy"
+    "tofu apply"
+    "tofu destroy"
+  ];
+
+  inherit rexExecutables hostExecutables;
+
+  # Listing host metadata is permitted where the adapter supports it.
+  hostInspection = argv [
+    "rex ls"
+    "rex whoami"
+    "rex window ls"
+    "rex block ls"
+    "rex client ls"
+    "incus list"
+    "incus project list"
+    "incus remote list"
+  ];
+  hostExact =
+    lib.concatMap
+      (exe: [
+        [
+          exe
+          "--help"
+        ]
+        [
+          exe
+          "--version"
+        ]
+      ])
+      [
+        "rex"
+        "kitty"
+        "kitten"
+        "incus"
+      ]
+    ++ [
+      [
+        "rex"
+        "__internal"
+        "skill"
+        "--feature-session-naming=false"
+      ]
+    ];
+
+  # Command rules guard against common mistakes. The filesystem and socket
+  # policy provide the boundary for sandboxed programs.
+  denied =
+    argv [
+      # Credential disclosure.
+      "op read"
+      "op item get"
+      "op document get"
+      "op run"
+      "op inject"
+      "op plugin run"
+      "security find-generic-password"
+      "security find-internet-password"
+      "security dump-keychain"
+      "security export"
+      "gh auth token"
+      "gh auth status --show-token"
+      "gh auth status -t"
+
+      # Destructive Git operations.
+      "git push --force"
+      "git push --force-with-lease"
+      "git push -f"
+      "git reset --hard"
+      "git clean -f"
+      "git clean -fd"
+      "git clean -df"
+      "git clean -fdx"
+      "git clean -xdf"
+
+      # Disk and root filesystem deletion.
+      "diskutil eraseDisk"
+      "diskutil eraseVolume"
+      "diskutil partitionDisk"
+      "diskutil zeroDisk"
+      "diskutil secureErase"
+      "diskutil apfs deleteContainer"
+      "diskutil apfs deleteVolume"
+      "rm -rf /"
+      "rm -fr /"
+      "newfs_apfs"
+      "newfs_hfs"
+      "mkfs"
+    ]
+    ++ lib.concatMap (cmd: [
+      (cmd ++ [ "--web" ])
+      (cmd ++ [ "-w" ])
+    ]) ghWeb;
+  deniedPatterns = [
+    "gh auth status *--show-token*"
+    "gh auth status * -t"
+    "gh auth status * -t *"
+    "git push *--force*"
+    "git push * -f"
+    "git push * -f *"
+    "git reset *--hard*"
+    "git clean *-f*"
+    "git clean *-df*"
+    "git clean *-xdf*"
+    "rm -rf /"
+    "rm -fr /"
+    "rm -rf ~"
+    "rm -fr ~"
+    "dd *of=/dev/*"
+  ]
+  ++ lib.concatMap (
+    cmd:
+    let
+      prefix = lib.concatStringsSep " " cmd;
+    in
+    # A leading space keeps values such as `--search 'foo--web'` allowed;
+    # the denied prefixes cover a flag directly after the subcommand.
+    [
+      "${prefix} * --web"
+      "${prefix} * --web *"
+      "${prefix} --web=*"
+      "${prefix} * --web=*"
+      "${prefix} * -w"
+      "${prefix} * -w *"
+    ]
+  ) ghWeb;
+}

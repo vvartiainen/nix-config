@@ -12,23 +12,11 @@ let
     commands
     paths
     caches
+    sandboxEnv
     ;
   quote = s: ''"${s}"'';
   worktrees = "${config.home.homeDirectory}/.codex/worktrees";
   projects = builtins.dirOf repoRoot;
-  # The fixed scratch-lock resolver needs public download hosts.
-  # gh and fj need the user's token outside the sandbox. Like Claude, run
-  # their read-only commands there without prompting; Codex's allow rules
-  # bypass the sandbox, so never add broader prefixes here. Exact invocations
-  # are left out: a prefix rule would also allow `gh auth status -t`.
-  unsandboxedInspection = lib.filter (
-    cmd:
-    lib.elem (lib.head cmd) [
-      "gh"
-      "fj"
-      "flake-update-preview"
-    ]
-  ) commands.inspection;
   toCodexRule =
     decision: cmd:
     ''prefix_rule(pattern = [${lib.concatMapStringsSep ", " quote cmd}], decision = "${decision}")'';
@@ -134,15 +122,14 @@ let
 
   # Leave routine commands to the sandbox and on-request approval policy.
   # Explicit prompt rules also prompt inside the sandbox, while allow rules
-  # can authorize leaving it. Host-control CLIs need review even inside it.
+  # can authorize leaving it. Only the stand-alone forge reads and fixed
+  # helpers below get that allowance. Codex cannot express exact-only rules.
   commandRules = pkgs.writeText "codex-nix-config.rules" (
     lib.concatMapStringsSep "\n" (toCodexRule "prompt") (
       commands.review ++ map (exe: [ exe ]) commands.hostExecutables
     )
     + "\n"
-    + lib.concatMapStringsSep "\n" (toCodexRule "allow") (
-      unsandboxedInspection ++ commands.gitMaintenance
-    )
+    + lib.concatMapStringsSep "\n" (toCodexRule "allow") (commands.hostReads ++ commands.gitMaintenance)
     + "\n"
     + lib.concatMapStringsSep "\n" (toCodexRule "forbidden") commands.denied
     + "\n"
@@ -157,7 +144,7 @@ let
     # CLIs. The limit is in tokens, so revisit it when the model changes.
     model_auto_compact_token_limit = 400000;
     web_search = "live";
-    shell_environment_policy.set = caches.env // {
+    shell_environment_policy.set = sandboxEnv // {
       # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
       # certificate verification and add the same Nix roots used by Go.
       NODE_USE_SYSTEM_CA = "0";

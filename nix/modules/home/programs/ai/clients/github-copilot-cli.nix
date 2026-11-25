@@ -13,6 +13,7 @@ let
     paths
     network
     caches
+    sandboxEnv
     ;
 
   commandString = lib.concatStringsSep " ";
@@ -29,7 +30,7 @@ let
     # Keep host control, arbitrary runners and wrappers subject to approval.
     allowTools =
       map (cmd: "shell(${commandString cmd}:*)") (
-        commands.inspection ++ sandboxedDevelopment ++ commands.hostInspection
+        commands.inspection ++ sandboxedDevelopment ++ commands.hostReads ++ commands.hostInspection
       )
       ++ map (cmd: "shell(${commandString cmd})") (commands.exact ++ commands.hostExact)
       ++ [ "write" ]
@@ -178,7 +179,7 @@ let
   ]) toolPermissions.addDirs;
 
   cacheEnv = lib.concatStringsSep " " (
-    lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}") caches.env
+    lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}") sandboxEnv
   );
 in
 {

@@ -1,0 +1,202 @@
+{ lib, config }:
+let
+  home = config.home.homeDirectory;
+in
+rec {
+  # Known credential locations, relative to home. Keep the Terraform directory
+  # readable so OpenTofu can probe it. ~/.npmrc links to a tracked file, and
+  # Claude would deny the link's target as well.
+  homeSecrets = [
+    # Shell history and local shell secrets.
+    ".bash_history"
+    ".zsh_history"
+    ".zsh_local"
+
+    # T3 provider settings, sign-in state, thread history and database sidecars.
+    ".t3/service.env"
+    ".t3/userdata/clerk/**"
+    ".t3/userdata/client-settings.json"
+    ".t3/userdata/opencode-servers/**"
+    ".t3/userdata/secrets/**"
+    ".t3/userdata/settings.json"
+    ".t3/userdata/statev2.sqlite"
+    ".t3/userdata/statev2.sqlite-journal"
+    ".t3/userdata/statev2.sqlite-shm"
+    ".t3/userdata/statev2.sqlite-wal"
+
+    # Keychains and browser sessions.
+    "Library/Application Support/BraveSoftware/**"
+    "Library/Application Support/Firefox/**"
+    "Library/Application Support/Google/Chrome/**"
+    "Library/Cookies/**"
+    "Library/Keychains/**"
+
+    # Agent and application credentials, settings and state.
+    ".claude/.credentials.json"
+    ".codex/auth.json"
+    ".config/1Password/**"
+    ".config/agent-proxy/**"
+    ".config/anthropic/**"
+    ".config/codexbar/**"
+    ".config/containers/**"
+    ".config/cursor/mcp.json"
+    ".config/gh/**"
+    ".config/github-copilot/**"
+    ".config/nix-config-host/**"
+    ".config/op/**"
+    ".config/opencode/opencode.json"
+    ".config/raycast/**"
+    ".config/rclone/**"
+    ".gemini/oauth_creds.json"
+    ".local/share/agent-forge/**"
+    ".local/share/atuin/**"
+    ".local/share/containers/**"
+    ".local/share/opencode/**"
+    ".local/state/.copilot/**"
+    ".local/state/agent-proxy/**"
+    ".local/state/agent-sandbox/**"
+    ".local/state/gh/**"
+    ".local/state/nix-config/agent-config-backup/**"
+    ".local/state/opencode/**"
+
+    # Credential stores and tool login files.
+    ".amplify/**"
+    ".android/**"
+    ".aws/**"
+    ".azure/**"
+    ".cargo/credentials.toml"
+    ".config/age/**"
+    ".config/gcloud/**"
+    ".config/git/credentials"
+    ".config/sops/**"
+    ".docker/**"
+    ".emulator_console_auth_token"
+    ".gem/credentials"
+    ".git-credentials"
+    ".gnupg/**"
+    ".kube/**"
+    ".netrc"
+    ".password-store/**"
+    ".pgpass"
+    ".pypirc"
+    ".snowsql/**"
+    ".ssh/**"
+    ".terraform.d/credentials.tfrc.json"
+    ".terraformrc"
+    ".vault-token"
+    ".yarnrc"
+  ];
+
+  # Extra home reads for clients that use this grant. Credential denies
+  # still apply inside these directories.
+  homeReadable = [
+    # Shared skills and installed native marketplace skill helpers.
+    ".agents"
+    ".claude/plugins/cache"
+    ".codex/plugins/cache"
+    # Codex's managed worktrees, for inspecting them from other agents.
+    # Removing one still writes the main repository's Git metadata.
+    ".codex/worktrees"
+    ".config"
+    ".local/share"
+    ".local/state"
+    ".cache"
+    # Home Manager links and shell startup files.
+    ".gitconfig"
+    ".zshenv"
+    ".zprofile"
+    ".zshrc"
+    ".bunfig.toml"
+    ".yarnrc.yml"
+    ".rgignore"
+    ".tmux.conf"
+    ".nix-profile"
+    ".nix-defexpr"
+    # Toolchains.
+    ".cargo"
+    ".rustup"
+    "go"
+    "golang"
+    "bin"
+  ];
+
+  workspaceSecrets = [
+    "**/.env"
+    "**/.env.*"
+  ]
+  ++ secretFiles;
+
+  # Git hooks and config, including linked worktrees' own, run outside the
+  # sandbox; keep them unwritable. Relative to any repository root.
+  gitProtected = [
+    ".git/hooks"
+    ".git/config"
+    ".git/config.worktree"
+    ".git/worktrees/*/config"
+    ".git/worktrees/*/config.worktree"
+    ".git/worktrees/*/hooks"
+  ];
+
+  secretFiles = [
+    "**/*.pem"
+    "**/*.key"
+  ];
+
+  # homeSecrets as plain paths, for sandboxes that don't take globs.
+  denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;
+
+  # homeReadable as absolute paths, plus state an agent host app shares.
+  readable = map (path: "${home}/${path}") homeReadable ++ hostShared;
+
+  readonly = [
+    "/nix/store"
+    "/opt/homebrew"
+    "${config.xdg.dataHome}/mise"
+    "${config.xdg.configHome}/mise"
+    # Package stores outside the sandboxes' built-in grants: aube's virtual
+    # store, which project node_modules symlink into.
+    "${config.xdg.cacheHome}/aube/virtual-store"
+    "${config.xdg.configHome}/git"
+  ];
+
+  # Paths git and Nix probe at startup, for sandboxes that deny reads outside
+  # their grants.
+  runtime = [
+    # Git probes ~/.gitconfig even when Home Manager writes the config
+    # under ~/.config/git. A denied probe prevents all git commands.
+    "${home}/.gitconfig"
+
+    # PATH entries reach Nix tools through these profile symlinks. Current
+    # Home Manager releases link the profile under XDG state, and /run is a
+    # symlink to /private/var/run, so both spellings need a grant.
+    "${home}/.nix-profile"
+    "${config.xdg.stateHome}/nix/profiles"
+    "/etc/profiles/per-user/${config.home.username}"
+    "/run/current-system"
+    "/private/var/run/current-system"
+    "/nix/var/nix/profiles"
+    "/etc/nix"
+  ];
+
+  # Read-only paths an agent host app shares with the CLI it runs. T3 Code
+  # injects Pi's extension from its cache, hands attachment and browser
+  # artifact paths to the model, and creates thread worktrees in its own
+  # root. Settings can contain literal provider environment values and custom
+  # configuration; keep them private along with the credential store.
+  hostShared = [
+    "${home}/.t3/caches"
+    "${home}/.t3/userdata/attachments"
+    "${home}/.t3/userdata/browser-artifacts"
+    "${home}/.t3/worktrees"
+  ];
+
+  # Shared scratch space, writable in every sandbox so agents can use
+  # literal temp paths. /tmp links to /private/tmp; sandboxes may match
+  # either spelling.
+  tmp = [
+    "/tmp"
+    "/private/tmp"
+  ];
+
+  nixDaemonSocket = "/nix/var/nix/daemon-socket/socket";
+}

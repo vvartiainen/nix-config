@@ -188,7 +188,7 @@ def lenient_decision(argv, policy, depth, scan=True):
 
 
 def decide(command, policy, strict=True, depth=0):
-    # In lenient mode "allow" means no hook opinion, not an approval.
+    # In lenient mode unmatched commands defer to the sandbox.
     unknown = "ask" if strict else "allow"
     if not isinstance(command, str) or not command.strip():
         return unknown
@@ -247,9 +247,10 @@ def main():
             policy = json.load(source)
         request = json.load(sys.stdin)
         command = request.get("command") if client == "cursor" else request.get("tool_input", {}).get("command")
-        decision = decide(command, policy, strict=client != "claude")
+        sandboxed = client == "cursor" and request.get("sandbox") is True
+        decision = decide(command, policy, strict=client != "claude" and not sandboxed)
         # Missing sandbox metadata must not authorize an unrestricted retry.
-        if client == "cursor" and request.get("sandbox") is not True and decision == "allow":
+        if client == "cursor" and not sandboxed and decision == "allow":
             argv = shlex.split(command)
             if argv not in policy["hostExact"] and not prefix(argv, policy["hostInspection"]):
                 decision = "ask"

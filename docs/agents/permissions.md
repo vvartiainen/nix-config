@@ -12,24 +12,29 @@ changes manually and start fresh sessions. In Copilot, run
 
 ### Files
 
-- Writable: the workspace, `$TMPDIR`, `/tmp` and `~/.cache/<tool>-agent`.
-  Normal caches and tool installs are read-only; install tools manually.
-- Tools without their own cache variable (treefmt, uv, pre-commit) use
-  `XDG_CACHE_HOME=~/.cache/xdg-agent`. Under T3, Claude and Codex keep
-  `~/.cache`, so set the tool's own cache variable to an agent-cache path.
+- The workspace, scratch space and `${XDG_CACHE_HOME:-$HOME/.cache}/agents`
+  are writable. Tools use subdirectories such as `npm`, `nix` and `xdg`
+  under that root. Your usual caches and tool installs are read-only.
+  The new cache starts cold. Existing `~/.cache/<tool>-agent` directories
+  remain on disk for older sessions.
+- Tools without a dedicated setting (treefmt, uv, pre-commit) use the
+  `xdg` subdirectory. Under T3, Claude and Codex can keep the host's
+  `XDG_CACHE_HOME`. Use a tool-specific cache variable if a write fails.
 - T3 Codex uses its own managed writable roots: inherited cache variables are
   not grants there, and Nix `fetcher-locks/*.lock` can fail. Use a reviewed
   retry or a terminal session.
-- Unreadable: credentials, shell history, browser profiles, private host data,
-  keys, environment files and T3's settings, database and secrets. Inspect
-  the declared T3 module instead.
+- The policy blocks known credential paths, shell history, browser profiles,
+  private host data, project keys and environment files, and T3's settings,
+  database and secrets. Use the declared T3 module to inspect configuration.
 - Claude and Codex read sibling projects; add one to a Claude session with
   `/add-dir` or `--add-dir` before working on it.
 - Run `agent-betterleaks` with the usual `betterleaks` arguments: plain
   `betterleaks` crashes in the sandbox on its regex cache under
   `~/Library/Caches`.
 
-Approved unsandboxed commands and host daemons reach beyond all of this.
+Approved host commands and daemons can reach beyond the sandbox. OpenCode
+runs shell commands on the host and asks for local inspection and project
+runners.
 
 ### Network
 
@@ -42,8 +47,20 @@ Approved unsandboxed commands and host daemons reach beyond all of this.
   files and the environment.
 - Nix build, run, develop and store commands ask, because they use the host
   daemon; so do recipes such as `just check` and `just build`.
-- Unix sockets are blocked except the Nix daemon and `~/.cache/tofu-agent`
-  (OpenTofu provider sockets, so `tofu validate` runs sandboxed).
+- In Claude and terminal Codex, the Nix daemon and `~/.cache/agents/tofu`
+  are the socket grants. The latter lets OpenTofu contact providers in
+  sandboxed commands such as `tofu validate`.
+
+### Routine shell commands
+
+In sandboxed clients, `nix fmt`, `npm ci`, `npm install`, `pnpm install`,
+`yarn install` and `uv sync` can run with the sandbox's file and network
+limits. Installs can still fail if a registry is outside the network allowlist
+or a tool needs to write outside its granted paths. Publishing, host tool
+installation and system changes ask.
+
+Cursor allows ordinary pipes, redirects and variable assignments when the
+command runs in its sandbox. An unrestricted retry still asks.
 
 ### Git and the forge
 
@@ -127,8 +144,10 @@ Raw `nix flake update` stays reviewed.
 
 ## Secrets
 
-Agents never see secret values; the tool that needs a credential fetches it
-outside the sandbox.
+Personal credentials belong in 1Password, Keychain or a protected credential
+path. Host tools can use those credentials after approval or through the
+specific forge read grants below. Pi's dedicated Forgejo token is readable
+inside its sandbox and has access only to selected repositories.
 
 | Need | How |
 | --- | --- |

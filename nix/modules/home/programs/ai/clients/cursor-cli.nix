@@ -12,6 +12,7 @@ let
     paths
     network
     caches
+    sandboxEnv
     ;
   commandString = lib.concatStringsSep " ";
 
@@ -126,7 +127,7 @@ let
     postBuild = ''
       wrapProgram $out/bin/cursor-agent ${
         lib.concatStringsSep " " (
-          lib.mapAttrsToList (name: value: "--set ${name} ${lib.escapeShellArg value}") caches.env
+          lib.mapAttrsToList (name: value: "--set ${name} ${lib.escapeShellArg value}") sandboxEnv
         )
       }
       ln -s $out/bin/cursor-agent $out/bin/agent

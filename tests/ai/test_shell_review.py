@@ -56,11 +56,12 @@ class ShellReviewTests(unittest.TestCase):
             "sudo launchctl list": "ask",
             "darwin-rebuild switch": "ask",
             "just switch fixture": "ask",
-            "npm install": "ask",
-            "npm i": "ask",
-            "uv sync": "ask",
+            "npm install": "allow",
+            "npm i": "allow",
+            "uv sync": "allow",
             "mise install node": "ask",
             "git push origin main": "ask",
+            "nix fmt": "allow",
             "nix build .#system": "ask",
             "gh api repos/example/project": "ask",
             "fj-edit-body pr 1 /tmp/body.md": "ask",
@@ -81,6 +82,7 @@ class ShellReviewTests(unittest.TestCase):
             "git status &&": "ask",
             "unterminated '": "ask",
             "gh auth token": "deny",
+            "gh auth status -t": "deny",
             "gh auth status --hostname github.com --show-token": "deny",
             "security export -t privKeys": "deny",
             "op read op://synthetic/item": "deny",
@@ -211,7 +213,17 @@ EOF
         self.assertEqual(self.run_hook("cursor", ["malformed"])["permission"], "deny")
         self.assertEqual(self.run_hook("claude", {"tool_input": {"command": "cat README.md"}}), {})
         self.assertEqual(self.run_hook("claude", {"tool_input": {"command": "ls 2>/dev/null | head"}}), {})
-        self.assertEqual(self.run_hook("cursor", {"command": "ls 2>/dev/null | head", "sandbox": True})["permission"], "ask")
+        for command, expected in [
+            ("ls 2>/dev/null | head", "allow"),
+            ("MODE=test git -C project status", "allow"),
+            ("git status 2>&1 && npm publish", "ask"),
+            ("sh -c 'rex run -- id'", "ask"),
+            ("ls 2>&1 && gh auth status -t", "deny"),
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(self.run_hook("cursor", {"command": command, "sandbox": True})["permission"], expected)
+                if expected == "allow":
+                    self.assertEqual(self.run_hook("cursor", {"command": command})["permission"], "ask")
         response = self.run_hook("claude", {"tool_input": {"command": "rex send-key enter"}})
         self.assertEqual(response["hookSpecificOutput"]["permissionDecision"], "ask")
 
@@ -229,7 +241,9 @@ EOF
             (["git", "rebase", "main"], None),
             (["git", "reset", "--soft", "HEAD~1"], None),
             (["git", "clean", "--dry-run"], None),
-            (["npm", "i"], "prompt"),
+            (["npm", "i"], None),
+            (["npm", "publish"], "prompt"),
+            (["nix", "fmt"], None),
             (["sudo", "id"], "prompt"),
             (["rex", "run", "--", "id"], "prompt"),
             (["rex", "--help"], "prompt"),
@@ -252,7 +266,7 @@ EOF
             # Native prefix limitation: a later browser flag is still allowed.
             (["gh", "pr", "view", "13", "--web"], "allow"),
             (["gh", "pr", "create"], "prompt"),
-            (["gh", "auth", "status", "-t"], None),
+            (["gh", "auth", "status", "-t"], "forbidden"),
             (["gh", "auth", "token"], "forbidden"),
             (["gh", "auth", "status", "--show-token"], "forbidden"),
             (["git", "reset", "--hard"], "forbidden"),
@@ -350,8 +364,8 @@ EOF
         # reachable; Rex and localhost stay out.
         socket = self.fixture["paths"]["nixDaemonSocket"]
         socket_dirs = self.fixture["socketDirs"]
-        self.assertTrue(socket_dirs)
-        self.assertTrue(all(path.endswith("-agent") for path in socket_dirs))
+        cache_root = "/Users/agent/.cache/agents"
+        self.assertEqual(socket_dirs, [f"{cache_root}/tofu"])
         claude = self.settings_file("claude", "claude-code-settings")
         self.assertTrue(claude["sandbox"]["enabled"])
         self.assertIn("fj *", claude["sandbox"]["excludedCommands"])
@@ -384,8 +398,6 @@ EOF
         # sandboxed.
         self.assertIn("Bash(git fetch:*)", claude["permissions"]["allow"])
         self.assertNotIn("Bash(git fetch:*)", claude["permissions"]["ask"])
-        for pattern in self.fixture["commands"]["fetchReviewPatterns"]:
-            self.assertIn(f"Bash({pattern})", claude["permissions"]["ask"])
         self.assertIn("git fetch *", claude["sandbox"]["excludedCommands"])
         # SSH pushes leave the sandbox but still ask; force pushes stay denied.
         self.assertIn("git push *", claude["sandbox"]["excludedCommands"])
@@ -394,9 +406,11 @@ EOF
         self.assertIn("Bash(git push --force:*)", claude["permissions"]["deny"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
-        xdg_cache = claude["env"]["XDG_CACHE_HOME"]
-        self.assertTrue(xdg_cache.endswith("/.cache/xdg-agent"))
-        self.assertIn(xdg_cache, claude["sandbox"]["filesystem"]["allowWrite"])
+        self.assertEqual(claude["env"]["XDG_CACHE_HOME"], f"{cache_root}/xdg")
+        self.assertEqual(claude["env"]["npm_config_cache"], f"{cache_root}/npm")
+        self.assertEqual(
+            claude["sandbox"]["filesystem"]["allowWrite"], [cache_root, *self.fixture["paths"]["tmp"]]
+        )
         self.assertIn("flake-update-preview", claude["sandbox"]["excludedCommands"])
         self.assertIn("flake-update-preview *", claude["sandbox"]["excludedCommands"])
         self.assertIn("Bash(flake-update-preview)", claude["permissions"]["allow"])
@@ -467,11 +481,13 @@ EOF
         self.assertIn({"action": "shell", "resource": "*", "effect": "ask"}, rules)
         for action in ["read", "edit", "external_directory"]:
             self.assertIn({"action": action, "resource": "/Users/agent/.ssh/*", "effect": "deny"}, rules)
-        for command in ["just", "npm run", "rg", "find", "awk", "rm"]:
+        for command in ["cat", "git diff", "nix eval", "just", "npm run", "npm ci", "rg", "find", "awk", "rm"]:
             self.assertNotIn({"action": "shell", "resource": command + " *", "effect": "allow"}, rules)
         launch = self.fixture["launch"]
         self.assertIn("--sandbox", launch)
         self.assertIn("shell(cargo test:*)", launch)
+        self.assertIn("shell(npm ci:*)", launch)
+        self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
         self.assertIn("read(**/.env)", launch)
         self.assertIn("read(/Users/agent/.ssh/**)", launch)
