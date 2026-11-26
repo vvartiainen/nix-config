@@ -109,13 +109,10 @@ def config_files(home, xdg):
         (home / ".copilot/config.json", "jsonc", None),
         (home / ".copilot/lsp-config.json", "json", None),
         (home / ".copilot/permissions-config.json", "json", None),
-        (xdg / "cursor/cli-config.json", "json", None),
-        (xdg / "cursor/sandbox.json", "json", None),
         (home / "Library/Application Support/Claude/claude_desktop_config.json",
          "json", None),
     ]
-    for base in [home / ".pi/agent", home / ".copilot", home / ".cursor",
-                 xdg / "cursor"]:
+    for base in [home / ".pi/agent", home / ".copilot"]:
         name = "mcp-config.json" if base.name == ".copilot" else "mcp.json"
         files.append((base / name, "json", None))
     for name in ["settings", "keybindings", "models"]:

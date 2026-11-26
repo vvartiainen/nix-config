@@ -11,7 +11,6 @@ in
     ./shared/cleanup-agent-config.nix
     ../../../../validation/validate-agent-config.nix
     ./clients/codex.nix
-    ./clients/cursor-cli.nix
     ./clients/github-copilot-cli.nix
     ./shared/mcp.nix
     ./shared/betterleaks.nix

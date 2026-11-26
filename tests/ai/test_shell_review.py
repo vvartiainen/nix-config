@@ -72,11 +72,11 @@ class ShellReviewTests(unittest.TestCase):
             "fj issue create -r forge.example/owner/repo --body-file /tmp/body.md title": "ask",
             "sh -c 'rex run -- id'": "ask",
             "env NAME=value rex run -- id": "ask",
-            "echo $(rex ls)": "ask",
+            "echo $(rex ls)": "allow",
             "if true; then rex run -- id; fi": "ask",
-            "git -C elsewhere push": "ask",
-            "git status &&": "ask",
-            "unterminated '": "ask",
+            "git -C elsewhere push": "deny",
+            "git status &&": "allow",
+            "unterminated '": "allow",
             "gh auth token": "deny",
             "gh auth status -t": "deny",
             "gh auth status --hostname github.com --show-token": "deny",
@@ -106,7 +106,7 @@ class ShellReviewTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(review.decide(command, self.policy), expected)
 
-    def test_lenient_decision_matrix(self):
+    def test_wrapped_commands_and_shell_syntax(self):
         # Claude mode: "allow" defers to native rules and the sandbox.
         cases = {
             "nix flake update": "ask",
@@ -145,14 +145,14 @@ class ShellReviewTests(unittest.TestCase):
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
-                self.assertEqual(review.decide(command, self.policy, strict=False), expected)
+                self.assertEqual(review.decide(command, self.policy), expected)
 
-    def run_hook(self, client, request):
+    def run_hook(self, request):
         with tempfile.TemporaryDirectory() as scratch:
             policy = Path(scratch) / "policy.json"
             policy.write_text(json.dumps(self.policy))
             result = subprocess.run(
-                [sys.executable, str(SCRIPT), client, str(policy)],
+                [sys.executable, str(SCRIPT), str(policy)],
                 input=json.dumps(request), text=True, capture_output=True, check=True,
             )
         return json.loads(result.stdout)
@@ -173,9 +173,7 @@ open(p,'w').write(s)
 EOF
 """ + checks
             with self.subTest(checks=checks):
-                self.assertEqual(self.run_hook("claude", {"tool_input": {"command": command}}), {})
-                # Cursor still asks for syntax it cannot inspect.
-                self.assertEqual(review.decide(command, self.policy), "ask")
+                self.assertEqual(self.run_hook({"tool_input": {"command": command}}), {})
 
         cases = {
             'cat <<"END"\nopen(file)\nEND\n': "allow",
@@ -195,31 +193,20 @@ EOF
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
-                self.assertEqual(review.decide(command, self.policy, strict=False), expected)
+                self.assertEqual(review.decide(command, self.policy), expected)
 
-    def test_hook_outputs_and_unsandboxed_retries(self):
-        for sandbox, expected in [(True, "allow"), (False, "ask"), (None, "ask")]:
-            response = self.run_hook("cursor", {"command": "cat README.md", "sandbox": sandbox})
-            self.assertEqual(response["permission"], expected)
-        self.assertEqual(self.run_hook("cursor", {"command": "rex --help"})["permission"], "allow")
-        self.assertEqual(self.run_hook("cursor", {"command": "npm publish", "sandbox": True})["permission"], "ask")
-        self.assertEqual(self.run_hook("cursor", {"command": 123})["permission"], "ask")
-        self.assertEqual(self.run_hook("cursor", ["malformed"])["permission"], "deny")
-        self.assertEqual(self.run_hook("claude", {"tool_input": {"command": "cat README.md"}}), {})
-        self.assertEqual(self.run_hook("claude", {"tool_input": {"command": "ls 2>/dev/null | head"}}), {})
-        for command, expected in [
-            ("ls 2>/dev/null | head", "allow"),
-            ("MODE=test git -C project status", "allow"),
-            ("git status 2>&1 && npm publish", "ask"),
-            ("sh -c 'rex run -- id'", "ask"),
-            ("ls 2>&1 && gh auth status -t", "deny"),
+    def test_claude_hook_outputs(self):
+        self.assertEqual(self.run_hook({"tool_input": {"command": "cat README.md"}}), {})
+        self.assertEqual(self.run_hook({"tool_input": {"command": "ls 2>/dev/null | head"}}), {})
+        for request, expected in [
+            ({"tool_input": {"command": "rex send-key enter"}}, "ask"),
+            ({"tool_input": {"command": "git push origin main"}}, "deny"),
+            (["malformed"], "deny"),
         ]:
-            with self.subTest(command=command):
-                self.assertEqual(self.run_hook("cursor", {"command": command, "sandbox": True})["permission"], expected)
-                if expected == "allow":
-                    self.assertEqual(self.run_hook("cursor", {"command": command})["permission"], "ask")
-        response = self.run_hook("claude", {"tool_input": {"command": "rex send-key enter"}})
-        self.assertEqual(response["hookSpecificOutput"]["permissionDecision"], "ask")
+            with self.subTest(request=request):
+                output = self.run_hook(request)["hookSpecificOutput"]
+                self.assertEqual(output["hookEventName"], "PreToolUse")
+                self.assertEqual(output["permissionDecision"], expected)
 
     @unittest.skipUnless(shutil.which("codex"), "requires Codex's native rule evaluator")
     def test_codex_native_rules(self):
@@ -325,7 +312,6 @@ EOF
 
     def test_git_metadata_is_protected_in_every_client(self):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
-        cursor = self.settings_file("cursor", "cursor-cli-config")["permissions"]["deny"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertTrue(copilot, "Copilot launch flags not found")
         expected = [".git/hooks", ".git/config", ".git/config.worktree", ".git/worktrees/*/config",
@@ -333,11 +319,9 @@ EOF
         for path in expected:
             with self.subTest(path=path):
                 self.assertIn(f"**/{path}", claude["denyWrite"])
-                self.assertIn(f"Write(**/{path})", cursor)
                 self.assertIn(f"write(**/{path})", copilot)
         # The directory rule alone does not cover the hook files inside it.
         for path in (".git/hooks", ".git/worktrees/*/hooks"):
-            self.assertIn(f"Write(**/{path}/**)", cursor)
             self.assertIn(f"write(**/{path}/**)", copilot)
 
     def test_claude_generated_rules_do_not_mix_globs_and_prefix_syntax(self):
@@ -404,8 +388,6 @@ EOF
             "*.githubusercontent.com", "*.vercel-storage.com", "*",
         ]:
             self.assertNotIn(host, hosts)
-        cursor = self.settings_file("cursor", "cursor-cli-config")
-        self.assertEqual(cursor["sandbox"]["networkAllowlist"], hosts)
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         policy = copilot["sandbox"]["userPolicy"]
         self.assertTrue(copilot["sandbox"]["enabled"])
@@ -471,7 +453,6 @@ EOF
         self.assertNotIn("shell(just:*)", launch)
         self.assertIn("read(**/.env)", launch)
         self.assertIn("read(/Users/agent/.ssh/**)", launch)
-        self.assertIn("beforeShellExecution", self.fixture["hooks"]["cursor"])
         self.assertIn("PreToolUse", self.fixture["hooks"]["claude"])
         bash_hooks = [handler for group in self.fixture["hooks"]["claude"]["PreToolUse"]
                       if group.get("matcher") == "Bash" for handler in group["hooks"]]

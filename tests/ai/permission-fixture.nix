@@ -41,6 +41,5 @@ in
   launch = config.programs.zsh.initContent;
   codex = config.home.activation.codexMutableConfig.data;
   claude = config.home.activation.claudeCodeConfig.data;
-  cursor = config.home.activation.cursorCliConfig.data;
   copilot = config.home.activation.githubCopilotCliSettings.data;
 }

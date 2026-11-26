@@ -49,7 +49,7 @@ let
   ];
 in
 {
-  # Routine work stays in the OS sandbox. Claude, Codex, Cursor and Pi use
+  # Routine work stays in the OS sandbox. Claude, Codex and Pi use
   # sandbox defaults. Copilot needs explicit prefixes for these commands.
   inspection = argv [
     # Repository and toolchain inspection.

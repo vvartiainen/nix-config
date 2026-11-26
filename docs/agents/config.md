@@ -17,7 +17,7 @@ Codex and Pi load project servers after project trust. See the cli-toolbox
 
 ## Global instructions
 
-Claude Code, Codex, Copilot CLI, Cursor CLI, OpenCode, and Pi share the
+Claude Code, Codex, Copilot CLI, OpenCode, and Pi share the
 [global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
 Keep that file applicable across projects. Forgejo, sandbox, and secret
 handling procedures live in [agent permissions](permissions.md).
@@ -35,7 +35,7 @@ the bundled skills listed in `skillOverrides` available through `/skill-name`
 and out of its model's skill list.
 
 For skills you maintain, set `disable-model-invocation: true` in `SKILL.md`
-frontmatter for Claude Code, Copilot CLI, Cursor, OpenCode, and Pi. For Codex,
+frontmatter for Claude Code, Copilot CLI, OpenCode, and Pi. For Codex,
 set `policy.allow_implicit_invocation: false` in the skill's
 `agents/openai.yaml`.
 

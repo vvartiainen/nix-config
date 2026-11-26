@@ -176,7 +176,7 @@ class ValidationTest(unittest.TestCase):
 
     def test_scan_reports_coverage_missing_and_multiple_failures(self):
         self.write(self.home / ".codex/config.toml", 'model = 12')
-        self.write(self.xdg / "cursor/sandbox.json", '{}')
+        self.write(self.home / ".copilot/config.json", '{}')
         self.write(self.home / ".claude/settings.json", '{"model":12}')
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

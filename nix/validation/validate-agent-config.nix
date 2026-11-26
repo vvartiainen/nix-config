@@ -19,7 +19,6 @@ in
           "claudeCodeConfig"
           "claudeDesktopConfig"
           "codexMutableConfig"
-          "cursorCliConfig"
           "githubCopilotCliSettings"
           "rexAgentHooks"
           "herdrAgentIntegrations"

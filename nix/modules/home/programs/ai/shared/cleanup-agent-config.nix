@@ -23,7 +23,6 @@ in
         "linkGeneration"
         "claudeCodeConfig"
         "codexMutableConfig"
-        "cursorCliConfig"
         "githubCopilotCliSettings"
       ]
       [ "writeBoundary" ]

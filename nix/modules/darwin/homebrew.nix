@@ -58,7 +58,6 @@
       "drawio"
       "android-platform-tools"
       "android-studio"
-      "cursor"
       "devtoys"
       "discord"
       "font-hack-nerd-font"

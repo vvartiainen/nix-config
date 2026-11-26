@@ -9,10 +9,10 @@ Desktop, browser, terminal and Herdr navigation are in
 
 | Action | Binding | Coverage and exceptions |
 | --- | --- | --- |
-| Send prompt | Enter | All six CLIs |
-| Insert newline | Shift+Enter | All six; Ctrl+J is also available in Codex, Claude, OpenCode, Pi, and Cursor |
-| Interrupt a running turn | Esc | Codex, Claude, OpenCode, and Pi; Copilot uses Esc twice, Cursor uses Ctrl+C |
-| Edit prompt externally | Ctrl+G | Codex, Claude, OpenCode, Pi, and Copilot; no verified Cursor equivalent |
+| Send prompt | Enter | All five CLIs |
+| Insert newline | Shift+Enter | All five; Ctrl+J is also available in Codex, Claude, OpenCode, and Pi |
+| Interrupt a running turn | Esc | Codex, Claude, OpenCode, and Pi; Copilot uses Esc twice |
+| Edit prompt externally | Ctrl+G | Codex, Claude, OpenCode, Pi, and Copilot |
 | Inspect output | Ctrl+O | Codex/Claude open the transcript, Pi expands tools, Copilot expands recent output with an empty prompt |
 | Copy last response | Alt+Y | Codex and Claude; Claude runs `/copy` |
 
@@ -27,7 +27,6 @@ Other controls follow each CLI's defaults.
 | Claude Code | Alt+P opens the model picker | Alt+T opens `/effort`; Left/Right adjusts the level, Enter confirms, Esc cancels |
 | Pi | Alt+P opens the model picker; Ctrl+L remains available | Alt+T cycles thinking effort |
 | Copilot CLI | Ctrl+X → / opens draft-preserving command entry; run `/model` | Use the same model/effort picker |
-| Cursor CLI | `/model` | Keep native model controls; no separate effort binding is configured |
 
 Codex Alt+P presets: 0 `/model`, 1 `/review`, 2 `/subagents`.
 

@@ -78,7 +78,6 @@ command = "other"
             self.home / ".claude.json", self.home / ".pi/agent/mcp.json",
             self.home / ".claude/.claude.json",
             self.home / ".copilot/mcp-config.json",
-            self.xdg / "cursor/mcp.json", self.home / ".cursor/mcp.json",
         ]
         for path in mcp_files:
             self.write(path, '{"mcpServers":{"global":{}},"keep":true}')

@@ -146,7 +146,7 @@ let
     builtins.toJSON commands
   );
   shellReview = pkgs.writeShellScript "nix-config-shell-review-claude" ''
-    exec ${pkgs.python3}/bin/python3 ${../../shared/shell-review.py} claude ${shellPolicy}
+    exec ${pkgs.python3}/bin/python3 ${../../shared/shell-review.py} ${shellPolicy}
   '';
   fetchReview = pkgs.writeShellScript "nix-config-fetch-review-claude" ''
     exec ${pkgs.python3}/bin/python3 ${./fetch-review.py} ${pkgs.git}/bin/git

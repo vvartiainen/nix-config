@@ -1,10 +1,7 @@
-"""Shell approval hook shared by Cursor and Claude.
+"""Classify Claude shell commands before native permission and sandbox checks.
 
-This classifies shell commands, never executes them. OS sandboxes remain the
-security boundary. Strict mode (Cursor, no native ask exceptions) asks for any
-syntax or wrapper it cannot see through. Lenient mode (Claude, which has native
-ask rules) asks only when a command part matches a review, deny or host rule
-and otherwise defers to the client's own permission and sandbox flow.
+Apply the shared review, deny and host rules to each command part.
+Unmatched commands defer to Claude's native rules and sandbox.
 """
 
 import fnmatch
@@ -39,7 +36,7 @@ def mask_literal_heredocs(command):
 
     Unquoted bodies can expand shell commands, so keep scanning those. Fall
     back to the original input for headers we cannot parse or missing endings.
-    This is only for Claude's lenient scan, never a grant of permission.
+    This is only for Claude's shell scan, never a grant of permission.
     """
     lines = iter(command.splitlines(keepends=True))
     output = []
@@ -129,20 +126,6 @@ def rule_decision(argv, policy):
     return None
 
 
-def unit_decision(argv, policy):
-    decision = rule_decision(argv, policy)
-    if decision:
-        return decision
-    # Do not mistake opaque wrappers or option-bearing Git invocations for a
-    # reviewed inner command. Leave ordinary scripts to the sandbox.
-    name = PurePosixPath(argv[0]).name
-    if name in SHELLS | WRAPPERS | KEYWORDS | {"eval"} or (
-        name == "git" and len(argv) > 1 and argv[1].startswith("-")
-    ):
-        return "ask"
-    return "allow"
-
-
 def strip_git_options(argv):
     i = 1
     while i < len(argv) and argv[i].startswith("-"):
@@ -150,7 +133,7 @@ def strip_git_options(argv):
     return [argv[0], *argv[i:]]
 
 
-def lenient_decision(argv, policy, depth, scan=True):
+def scan_command(argv, policy, depth, scan=True):
     """Look through wrappers for a matching rule; unmatched parts are allowed."""
     if depth > MAX_DEPTH:
         return "ask"
@@ -163,57 +146,40 @@ def lenient_decision(argv, policy, depth, scan=True):
         return decision
     name = PurePosixPath(argv[0]).name
     if name == "git" and len(argv) > 1 and argv[1].startswith("-"):
-        return lenient_decision(strip_git_options(argv), policy, depth + 1)
+        return scan_command(strip_git_options(argv), policy, depth + 1)
     if name == "eval":
-        return decide(" ".join(argv[1:]), policy, strict=False, depth=depth + 1)
+        return decide(" ".join(argv[1:]), policy, depth=depth + 1)
     if name in SHELLS:
         for i, arg in enumerate(argv[1:-1], start=1):
             if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", arg):
-                return decide(argv[i + 1], policy, strict=False, depth=depth + 1)
+                return decide(argv[i + 1], policy, depth=depth + 1)
         return "allow"
     if (name in WRAPPERS or name == "find") and scan:
         # Wrapper options vary; check every possible inner command start,
         # including find -exec.
         decisions = [
-            lenient_decision(argv[i:], policy, depth + 1, scan=False)
+            scan_command(argv[i:], policy, depth + 1, scan=False)
             for i in range(1, len(argv))
         ]
         return max(decisions, key=RANK.get, default="allow")
     return "allow"
 
 
-def decide(command, policy, strict=True, depth=0):
-    # In lenient mode unmatched commands defer to the sandbox.
-    unknown = "ask" if strict else "allow"
+def decide(command, policy, depth=0):
     if not isinstance(command, str) or not command.strip():
-        return unknown
-    if not strict:
-        command = mask_literal_heredocs(command)
+        return "allow"
+    command = mask_literal_heredocs(command)
     try:
         lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
         lexer.whitespace = " \t\r"
         tokens = list(lexer)
     except ValueError:
-        return unknown
-    if not strict:
-        # Split at operators, redirects, substitutions and expansions so that
-        # inner commands are checked on their own.
-        units, current = [], []
-        for token in tokens:
-            if token in ("$", "`") or (token and all(char in PUNCTUATION for char in token)):
-                if current:
-                    units.append(current)
-                    current = []
-            else:
-                current.append(token)
-        if current:
-            units.append(current)
-        decisions = [lenient_decision(unit, policy, depth) for unit in units]
-        return max(decisions, key=RANK.get, default="allow")
+        return "allow"
+    # Split at operators, redirects, substitutions and expansions so that
+    # inner commands are checked on their own.
     units, current = [], []
-    uncertain = bool(re.search(r"[$`<>]|[()]", command))
     for token in tokens:
-        if token and all(char in ";&|\n" for char in token):
+        if token in ("$", "`") or (token and all(char in PUNCTUATION for char in token)):
             if current:
                 units.append(current)
                 current = []
@@ -221,44 +187,22 @@ def decide(command, policy, strict=True, depth=0):
             current.append(token)
     if current:
         units.append(current)
-    elif tokens and tokens[-1] in ("&&", "||", "|", "|&"):
-        uncertain = True
-    if not units:
-        return "ask"
-    decisions = [unit_decision(unit, policy) for unit in units if unit]
-    if "deny" in decisions:
-        return "deny"
-    if uncertain or "ask" in decisions or any(
-        re.match(r"[A-Za-z_][A-Za-z_0-9]*=", unit[0]) for unit in units
-    ):
-        return "ask"
-    return "allow"
+    decisions = [scan_command(unit, policy, depth) for unit in units]
+    return max(decisions, key=RANK.get, default="allow")
 
 
 def main():
-    client, policy_file = sys.argv[1:]
+    (policy_file,) = sys.argv[1:]
     try:
         with open(policy_file) as source:
             policy = json.load(source)
         request = json.load(sys.stdin)
-        command = request.get("command") if client == "cursor" else request.get("tool_input", {}).get("command")
-        sandboxed = client == "cursor" and request.get("sandbox") is True
-        decision = decide(command, policy, strict=client != "claude" and not sandboxed)
-        # Missing sandbox metadata must not authorize an unrestricted retry.
-        if client == "cursor" and not sandboxed and decision == "allow":
-            argv = shlex.split(command)
-            if argv not in policy["hostExact"] and not prefix(argv, policy["hostInspection"]):
-                decision = "ask"
+        decision = decide(request.get("tool_input", {}).get("command"), policy)
     except Exception:
-        # Cursor treats most nonzero hook exits as fail-open. Return a valid
-        # denial instead, without echoing potentially sensitive command text.
+        # Report a denial without echoing potentially sensitive command text.
         decision = "deny"
     reason = "Shared AI policy: review host/remote operations; protect credentials and destructive actions."
-    if client == "cursor":
-        response = {"permission": decision}
-        if decision != "allow":
-            response["user_message"] = reason
-    elif decision == "allow":
+    if decision == "allow":
         # Defer to Claude's normal permission/sandbox flow; never grant an
         # unsandboxed retry from a hook.
         response = {}

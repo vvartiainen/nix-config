@@ -100,8 +100,6 @@ class Cleanup:
         for path in [
             home / ".pi/agent/mcp.json",
             home / ".copilot/mcp-config.json",
-            xdg / "cursor/mcp.json",
-            home / ".cursor/mcp.json",
         ]:
             edits.append((path, lambda d: clear_keys(d, ["mcpServers"])))
         # Parse and validate every file before making any changes. A malformed

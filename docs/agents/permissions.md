@@ -39,7 +39,7 @@ runners.
 
 - Terminal Codex and Pi: ordinary internet access. T3 Codex: its managed
   policy.
-- Claude, Cursor and Copilot: a shared package/source host list plus
+- Claude and Copilot: a shared package/source host list plus
   `api.github.com`, `raw.githubusercontent.com`, `pkgs.superlogical.com` and
   Rex's tarball host. No wildcards; GitHub web, archive and release hosts need
   review. A listed host accepts any request, so keep secrets out of readable
@@ -58,9 +58,6 @@ limits. Installs can still fail if a registry is outside the network allowlist
 or a tool needs to write outside its granted paths. Publishing, host tool
 installation and system changes ask.
 
-Cursor allows ordinary pipes, redirects and variable assignments when the
-command runs in its sandbox. An unrestricted retry still asks.
-
 ### Git and the forge
 
 Use plain Git to edit, stage and commit inside the assigned worktree. Let T3
@@ -68,7 +65,7 @@ manage its worktrees. Hand off the branch and commit ID for the user to push
 and open a PR. The command rules deny direct `git push` invocations.
 
 - Start with `git fetch origin` or `git fetch --prune origin`. Pi fetches
-  inside Safehouse. Terminal Codex and Cursor try the sandbox first, and
+  inside Safehouse. Terminal Codex tries the sandbox first, and
   Copilot allows the fetch command in its sandbox. Public HTTPS endpoints
   can work there subject to each client's network policy. An SSH remote
   may still need a reviewed host fetch if its agent socket is unavailable.
@@ -143,7 +140,6 @@ and validate it in a Claude or Codex thread. See
 | Codex | `~/.codex/worktrees` |
 | Claude | `<repo>/.claude/worktrees` |
 | Copilot | `<repo>.worktrees/` |
-| Cursor | `~/.cursor/worktrees` |
 | Pi | Launch inside the worktree |
 
 Commits need Git metadata writes; hooks and config stay protected. Codex app
