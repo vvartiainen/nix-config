@@ -137,16 +137,26 @@ and validate it in a Claude or Codex thread. See
 
 | Client | Managed worktrees |
 | --- | --- |
-| Codex | `~/.codex/worktrees` |
-| Claude | `<repo>/.claude/worktrees` |
-| Copilot | `<repo>.worktrees/` |
-| Pi | Launch inside the worktree |
+| Codex in zsh | `codex --worktree` or `codex exec --worktree` |
+| Claude Code | `claude --worktree [name]` |
+| Copilot | `copilot --worktree[=name]` |
+| Any of the CLIs | `agent-worktree <command> [args...]` from zsh, for example `agent-worktree pi` or `agent-worktree opencode` |
 
-Commits need Git metadata writes; hooks and config stay protected. Codex app
-launches bypass the zsh wrapper, so other repositories may need an explicit
-metadata grant. In T3, attach each thread to its own worktree. T3's managed Codex sandbox
-can require an approved retry when `git add` or `git commit` reaches a Git
-directory outside the checkout.
+The Codex zsh wrapper creates the checkout before launch so it can grant writes
+to that worktree's Git directory. It shares the repository's refs and objects
+and keeps Git configuration and hooks read-only. Start Codex from an existing
+worktree with `codex` to use the same grant.
+
+The wrapper and `agent-worktree` create a detached checkout at the source's
+`HEAD` under `${XDG_STATE_HOME:-$HOME/.local/state}/nix-config/worktrees` and
+print its path. Create a branch there to keep your commits. When you're done,
+run `git worktree remove <printed-path>` from the repository. These checkouts
+use Git's worktree list and manual cleanup. The Codex app manages its own
+checkouts under `~/.codex/worktrees`.
+
+In T3, attach each thread to its own worktree. Its managed Codex sandbox can
+require an approved retry when `git add` or `git commit` reaches a Git directory
+outside the checkout.
 
 ## Pi
 

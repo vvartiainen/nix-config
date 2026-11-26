@@ -259,15 +259,50 @@ in
   # per launch. Config keys split on dots, so key the rule on the nearest
   # dot-free ancestor and pass the git dirs as subpaths.
   programs.zsh.initContent = ''
+    ${builtins.readFile ../shared/agent-worktree.zsh}
+
     codex() {
-      local git_dir common_dir base
+      local git_dir common_dir base arg launch_dir
+      local -a cli_args
+      if [[ $1 == --worktree || ( ( $1 == exec || $1 == e ) && $2 == --worktree ) ]]; then
+        if [[ $1 != --worktree ]]; then
+          cli_args+=("$1")
+          shift
+        fi
+        shift
+        launch_dir=$PWD
+        while (( $# )); do
+          arg=$1
+          shift
+          case $arg in
+            -C|--cd)
+              if (( ! $# )); then
+                print -u2 -- "$arg requires a directory"
+                return 2
+              fi
+              launch_dir=$1
+              shift ;;
+            --cd=*|-C=*) launch_dir=''${arg#*=} ;;
+            -C?*) launch_dir=''${arg#-C} ;;
+            -h|--help|-V|--version)
+              command codex "''${cli_args[@]}" "$arg" "$@"
+              return ;;
+            --)
+              cli_args+=("$arg" "$@")
+              break ;;
+            *) cli_args+=("$arg") ;;
+          esac
+        done
+        ( cd -- "$launch_dir" && agent-worktree codex "''${cli_args[@]}" )
+        return
+      fi
       if git_dir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null) &&
         common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
         [[ $git_dir != "$common_dir" ]]; then
         base=''${common_dir:h}
         while [[ $base == *.* ]]; do base=''${base:h}; done
         local c=''${common_dir#$base/} g=''${git_dir#$base/}
-        command codex -c "permissions.${profile}.filesystem.$base={\"$c\"=\"write\", \"$c/hooks\"=\"read\", \"$c/config\"=\"read\", \"$c/config.worktree\"=\"read\", \"$c/worktrees\"=\"read\", \"$g\"=\"write\", \"$g/hooks\"=\"read\", \"$g/config\"=\"read\", \"$g/config.worktree\"=\"read\"}" "$@"
+        command codex -c "permissions.${profile}.filesystem.$base={\"$c\"=\"write\", \"$c/hooks\"=\"read\", \"$c/config\"=\"read\", \"$c/config.worktree\"=\"read\", \"$c/worktrees\"=\"read\", \"$g\"=\"write\", \"$g/hooks\"=\"read\", \"$g/config\"=\"read\", \"$g/config.worktree\"=\"read\", \"$g/commondir\"=\"read\", \"$g/gitdir\"=\"read\"}" "$@"
       else
         command codex "$@"
       fi
