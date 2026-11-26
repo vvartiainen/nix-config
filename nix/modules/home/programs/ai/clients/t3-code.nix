@@ -356,6 +356,7 @@ in
         inAppNotificationsEnabled = true;
         browserLinkTarget = "app";
         confirmQuit = "direct";
+        fontSizeInterface = 18;
         proactivePanelsEnabled = true;
         threadDetailsItems.openIn = false;
       };

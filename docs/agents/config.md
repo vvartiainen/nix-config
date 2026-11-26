@@ -70,6 +70,7 @@ overwritten. Close T3 before switching.
   startup. [Upstream telemetry documentation](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md#relay-connection-diagnostics)
 - Theme: Catppuccin Mocha is the default; bump `defaultThemeSetAt` to apply it
   again.
+- Nix sets the desktop interface font size to 18.
 - Worktrees: link pull requests to their T3 threads for merge cleanup. In
   **Settings → Worktrees → Cleanup**, select the `nix-config` project and
   choose **Custom**. Set settled worktree retention to **3 days** and leave
