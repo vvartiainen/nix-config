@@ -31,9 +31,9 @@ The OS sandbox provides filesystem and network isolation. Command rules match
 common invocations. Rex, Kitty and Incus control host services, so the default
 profiles omit their sockets. Terminal Codex offers an explicit
 [`host-sockets` profile](../agents/permissions.md#terminal-and-vm-control) for
-sessions that need Rex or Kitty. File denies protect known credential paths, not
-exported variables or all project content, so any allowed host can receive
-readable data.
+sessions that need Rex, Kitty or local networking. File denies protect known
+credential paths, not exported variables or all project content, so any
+allowed host can receive readable data.
 
 ## Local Git work and publishing
 

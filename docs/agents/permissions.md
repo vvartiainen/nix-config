@@ -177,9 +177,14 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 ## Terminal and VM control
 
 Start terminal Codex with `codex -p host-sockets` when you want it to reach
-Rex or Kitty. Use plain `codex` for the default profile, or
+Rex or Kitty, start a dev server, or connect to a local service.
+Use plain `codex` for the default profile, or
 `codex --worktree -p host-sockets` for a new worktree with these grants.
 This startup option is for the terminal CLI. T3 uses its own managed sandbox.
+
+Codex's `allow_local_binding` setting allows processes to listen on local
+ports and reach loopback and private-network services. Bind dev servers to
+`127.0.0.1` when they are only needed on this Mac.
 
 The profile adds Rex's local server socket and the sockets in
 `~/.local/state/kitty`, where Kitty creates a separate `rc-<pid>` socket per

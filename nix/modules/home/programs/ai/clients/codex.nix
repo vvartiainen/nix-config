@@ -116,12 +116,15 @@ let
     };
     permissions.host-sockets = {
       extends = permissionSettings.default_permissions;
-      description = "Workspace access with Rex and Kitty control sockets";
+      description = "Workspace access with local networking and host control sockets";
       filesystem.${rexSocket} = "read";
-      network.unix_sockets = {
-        ${rexSocket} = "allow";
-        # Kitty appends the process ID to its configured socket path.
-        ${kittySocketDir} = "allow";
+      network = {
+        allow_local_binding = true;
+        unix_sockets = {
+          ${rexSocket} = "allow";
+          # Kitty appends the process ID to its configured socket path.
+          ${kittySocketDir} = "allow";
+        };
       };
     };
   };

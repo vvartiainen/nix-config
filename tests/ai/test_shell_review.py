@@ -275,6 +275,7 @@ EOF
         self.assertEqual(network["domains"], {"*": "allow"})
         self.assertEqual(config["approval_policy"], "on-request")
         self.assertEqual(config["approvals_reviewer"], "user")
+        self.assertFalse(network["allow_local_binding"])
         self.assertFalse(network["dangerously_allow_all_unix_sockets"])
         self.assertEqual(
             network["unix_sockets"],
@@ -288,6 +289,7 @@ EOF
         rex_socket = "/Users/agent/Library/Application Support/rex/server.sock"
         self.assertEqual(host_sockets["filesystem"], {rex_socket: "read"})
         self.assertEqual(host_sockets["network"], {
+            "allow_local_binding": True,
             "unix_sockets": {
                 rex_socket: "allow",
                 "/Users/agent/.local/state/kitty": "allow",
