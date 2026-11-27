@@ -9,9 +9,10 @@ closed-lid sessions, see [Amphetamine](amphetamine.md).
 ## Reload after changes
 
 ```sh
-reloadall      # yabai rules, skhd bindings, SketchyBar and Rex Lua config
-reloadyabai    # after removing or renaming yabai rules or signals
-reloadskhd     # restart skhd
+reloadall        # yabai rules, skhd bindings, SketchyBar and Rex Lua config
+reloadyabai      # after removing or renaming yabai rules or signals
+reloadskhd       # restart skhd
+reloadsketchybar # after editing linked SketchyBar files
 ```
 
 JankyBorders restarts during activation. Quit Zen before applying its
@@ -30,6 +31,9 @@ retrying after a timeout. Diagnose without adding a Space:
 
 SketchyBar shows Spaces 1–10. Remove Spaces in Mission Control when
 `yabai -m space --destroy` cannot.
+
+SketchyBar maps T3 Code (Beta) to the T3 Code icon in the focused-app item
+and the Spaces app strips.
 
 ## Window borders
 

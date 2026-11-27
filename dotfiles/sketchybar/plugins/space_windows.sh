@@ -1,6 +1,7 @@
 #!/bin/bash
 
 source "$CONFIG_DIR/colors.sh"
+source "$CONFIG_DIR/app_icons.sh"
 
 if [ "$SENDER" = "space_windows_change" ]; then
 	space="$(echo "$INFO" | jq -r '.space')"
@@ -18,7 +19,7 @@ if [ "$SENDER" = "space_windows_change" ]; then
 		done <<<"${apps}"
 		# icon_map.sh maps each argument and prints them space-separated, with
 		# a trailing space.
-		icon_strip="$(icon_map.sh "${app_list[@]}")"
+		icon_strip="$(app_icons "${app_list[@]}")"
 		icon_strip="${icon_strip% }"
 	else
 		icon_strip="—"

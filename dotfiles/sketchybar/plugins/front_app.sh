@@ -13,6 +13,8 @@ forced) APP="$(lsappinfo info "$(lsappinfo front)" | sed -n '1s/^"\(.*\)" ASN:.*
 *) exit 0 ;;
 esac
 
+. "$CONFIG_DIR/app_icons.sh"
+
 # icon_map.sh prints a trailing space after each icon.
-ICON="$(icon_map.sh "$APP")"
+ICON="$(app_icons "$APP")"
 sketchybar --set "$NAME" label="$APP" icon="${ICON% }"
