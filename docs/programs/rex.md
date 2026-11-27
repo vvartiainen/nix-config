@@ -21,6 +21,9 @@ details private, and check access from the phone on cellular.
 
 ## Update
 
-`just up rex` moves the CLI to the newest preview. Bump the pinned GUI build in
-`nix/modules/darwin/programs/rex.nix` in the same change; both share an API
-revision.
+Run `just up rex` to check for a new CLI preview. Use the
+[macOS preview appcast](https://blob.superlogical.com/public/rex-app/preview/appcast.xml)
+to find the latest GUI build and its bundled server version. Update the GUI
+pin in `nix/modules/darwin/programs/rex.nix` and keep the CLI in `flake.lock`
+on the same preview version as the bundled server. Several GUI builds can
+share a single CLI preview.
