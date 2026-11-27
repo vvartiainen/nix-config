@@ -31,9 +31,7 @@ changes manually and start fresh sessions. In Copilot, run
 - Run `betterleaks` normally. It uses a temporary home for its regex cache
   when the sandbox blocks writes to `~/Library/Caches`.
 
-Approved host commands and daemons can reach beyond the sandbox. OpenCode
-runs shell commands on the host and asks for local inspection and project
-runners.
+Approved host commands and daemons can reach beyond the sandbox.
 
 ### Network
 
@@ -140,7 +138,7 @@ and validate it in a Claude or Codex thread. See
 | Codex in zsh | `codex --worktree` or `codex exec --worktree` |
 | Claude Code | `claude --worktree [name]` |
 | Copilot | `copilot --worktree[=name]` |
-| Any of the CLIs | `agent-worktree <command> [args...]` from zsh, for example `agent-worktree pi` or `agent-worktree opencode` |
+| Any of the CLIs | `agent-worktree <command> [args...]` from zsh, for example `agent-worktree pi` |
 
 The Codex zsh wrapper creates the checkout before launch so it can grant writes
 to that worktree's Git directory. It shares the repository's refs and objects

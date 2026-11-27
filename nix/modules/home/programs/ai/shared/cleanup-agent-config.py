@@ -25,14 +25,9 @@ def codex_tools(data):
         codex_tools(profile)
 
 
-def opencode_tools(data):
-    clear_keys(data, ["mcp"])
-
-
 class Cleanup:
-    def __init__(self, home, config_home, state_home, dry_run=False):
+    def __init__(self, home, state_home, dry_run=False):
         self.home = home
-        self.config_home = config_home
         self.state_home = state_home
         self.dry_run = dry_run
         self.backup = None
@@ -61,7 +56,7 @@ class Cleanup:
         before = copy.deepcopy(data)
         transform(data)
         schema = next((schema for file, _, schema in
-                       config_files(self.home, self.config_home)
+                       config_files(self.home)
                        if file == path), None)
         validate(data, schema, path)
         if check_only or data == before:
@@ -88,14 +83,12 @@ class Cleanup:
                 os.unlink(tmp)
 
     def run(self):
-        home, xdg = self.home, self.config_home
+        home = self.home
         edits = [
             (home / ".codex/config.toml", codex_tools),
             (home / ".claude.json", lambda d: clear_keys(d, ["mcpServers"])),
             (home / ".claude/.claude.json",
              lambda d: clear_keys(d, ["mcpServers"])),
-            (xdg / "opencode/opencode.json", opencode_tools),
-            (xdg / "opencode/opencode.jsonc", opencode_tools),
         ]
         for path in [
             home / ".pi/agent/mcp.json",
@@ -122,7 +115,6 @@ def main():
     home = Path.home()
     cleanup = Cleanup(
         home,
-        Path(os.environ.get("XDG_CONFIG_HOME", home / ".config")),
         Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")),
         args.dry_run,
     )

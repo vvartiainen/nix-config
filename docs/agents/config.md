@@ -17,7 +17,7 @@ Codex and Pi load project servers after project trust. See the cli-toolbox
 
 ## Global instructions
 
-Claude Code, Codex, Copilot CLI, OpenCode, and Pi share the
+Claude Code, Codex, Copilot CLI, and Pi share the
 [global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
 Keep that file applicable across projects. Forgejo, sandbox, and secret
 handling procedures live in [agent permissions](permissions.md).
@@ -29,13 +29,12 @@ Claude Code or Codex's marketplace commands; see its README. Nix does not
 manage them. Rex's skill and hooks come with its CLI.
 
 Codex leaves the skill catalog out of the model context. Use `$skill-name`
-to invoke a skill directly. OpenCode asks before loading a skill through the
-model's skill tool. Use `@skill-id` to select one explicitly. Claude Code keeps
-the bundled skills listed in `skillOverrides` available through `/skill-name`
-and out of its model's skill list.
+to invoke a skill directly. Claude Code keeps the bundled skills listed in
+`skillOverrides` available through `/skill-name` and out of its model's skill
+list.
 
 For skills you maintain, set `disable-model-invocation: true` in `SKILL.md`
-frontmatter for Claude Code, Copilot CLI, OpenCode, and Pi. For Codex,
+frontmatter for Claude Code, Copilot CLI, and Pi. For Codex,
 set `policy.allow_implicit_invocation: false` in the skill's
 `agents/openai.yaml`.
 
@@ -71,6 +70,8 @@ overwritten. Close T3 before switching.
 - Theme: Catppuccin Mocha is the default; bump `defaultThemeSetAt` to apply it
   again.
 - Nix sets the desktop interface font size to 18.
+- Nix disables the built-in OpenCode provider. The Homebrew bundle removes
+  the CLI on switch, and existing sessions and archives stay on disk.
 - Worktrees: link pull requests to their T3 threads for merge cleanup. In
   **Settings → Worktrees → Cleanup**, select the `nix-config` project and
   choose **Custom**. Set settled worktree retention to **3 days** and leave

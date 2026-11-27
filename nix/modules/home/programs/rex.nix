@@ -32,7 +32,7 @@ in
   home = {
     packages = [ zshCompletion ];
 
-    # Codex, OpenCode and Pi share .agents/skills; Claude uses its own directory.
+    # Codex and Pi share .agents/skills; Claude uses its own directory.
     file = lib.genAttrs [ ".agents/skills/rex" ".claude/skills/rex" ] (_: {
       source = skill;
       force = true;

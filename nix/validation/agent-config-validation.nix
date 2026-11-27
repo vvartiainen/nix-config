@@ -10,9 +10,6 @@ let
       url = "https://raw.githubusercontent.com/SchemaStore/schemastore/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json";
       hash = "sha256-8m8CitlKHioo6drR+AgyqxlqjggL06fXoy5kKKFeBhE=";
     };
-    # Vendored snapshots of the published schemas, which have no immutable URL.
-    opencode = ./schemas/opencode-config.json;
-    opencode-cli = ./schemas/opencode-cli.json;
   }
   // builtins.listToAttrs (
     map

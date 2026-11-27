@@ -35,7 +35,6 @@ class ValidationTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.home = self.root / "user"
-        self.xdg = self.root / "config"
         self.state = self.root / "state/merged.json"
 
     def write(self, path, text):
@@ -55,8 +54,6 @@ class ValidationTest(unittest.TestCase):
         for schema, data in [
             ("codex", {"model": 12}),
             ("claude", {"permissions": {"allow": "wrong"}}),
-            ("opencode", {"model": 12}),
-            ("opencode-cli", {"theme": {"mode": "wrong"}}),
             ("pi-settings", {"defaultThinkingLevel": "typo"}),
             ("pi-keybindings", {"app.model.select": 12}),
             ("pi-models", {"providers": []}),
@@ -137,14 +134,14 @@ class ValidationTest(unittest.TestCase):
         path = self.write(self.home / ".copilot/config.json", original)
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            failures = validation.check_files(self.home, self.xdg)
+            failures = validation.check_files(self.home)
         self.assertEqual(failures, [])
         self.assertIn(f"ok (parse only; no schema): {path}", output.getvalue())
         self.assertEqual(path.read_text(), original)
 
         path.write_text(original + "broken {")
         with contextlib.redirect_stdout(io.StringIO()):
-            failures = validation.check_files(self.home, self.xdg)
+            failures = validation.check_files(self.home)
         self.assertEqual(failures, [f"{path}: invalid jsonc syntax"])
         self.assertEqual(path.read_text(), original + "broken {")
 
@@ -162,16 +159,16 @@ class ValidationTest(unittest.TestCase):
     def test_relocated_claude_state_is_validated(self):
         path = self.write(self.home / ".claude/.claude.json", "broken {")
         with contextlib.redirect_stdout(io.StringIO()):
-            failures = validation.check_files(self.home, self.xdg)
+            failures = validation.check_files(self.home)
         self.assertEqual(failures, [f"{path}: invalid json syntax"])
 
-    def test_cleanup_preflights_schema_failures_before_any_writes(self):
-        first = self.write(self.home / ".codex/config.toml", "mcp_servers={}")
-        self.write(self.xdg / "opencode/opencode.jsonc", '{"model":12}')
+    def test_cleanup_rejects_invalid_config_without_writing(self):
+        original = "model=12\nmcp_servers={}"
+        path = self.write(self.home / ".codex/config.toml", original)
         for dry_run in [False, True]:
             with self.subTest(dry_run=dry_run), self.assertRaises(ValueError):
-                cleanup.Cleanup(self.home, self.xdg, self.state, dry_run).run()
-        self.assertEqual(first.read_text(), "mcp_servers={}")
+                cleanup.Cleanup(self.home, self.state, dry_run).run()
+        self.assertEqual(path.read_text(), original)
         self.assertFalse(self.state.exists())
 
     def test_scan_reports_coverage_missing_and_multiple_failures(self):
@@ -180,19 +177,16 @@ class ValidationTest(unittest.TestCase):
         self.write(self.home / ".claude/settings.json", '{"model":12}')
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            failures = validation.check_files(self.home, self.xdg)
+            failures = validation.check_files(self.home)
         self.assertEqual(len(failures), 2)
         self.assertIn("parse only; no schema", output.getvalue())
         self.assertIn("missing:", output.getvalue())
         self.assertFalse(self.state.exists())
 
-    def test_opencode_layer_does_not_hide_invalid_user_file(self):
-        self.write(self.xdg / "opencode/opencode.jsonc", '{"model":12}')
-        self.write(self.xdg / "opencode/home-manager.json", '{"model":"test/model"}')
+    def test_opencode_settings_are_outside_global_validation(self):
+        self.write(self.home / ".config/opencode/opencode.jsonc", "broken {")
         with contextlib.redirect_stdout(io.StringIO()):
-            failures = validation.check_files(self.home, self.xdg)
-        self.assertEqual(len(failures), 1)
-        self.assertIn("opencode.jsonc", failures[0])
+            self.assertEqual(validation.check_files(self.home), [])
 
     def test_schema_uri_cannot_trigger_network_and_errors_hide_values(self):
         validation.validate({"$schema": "https://invalid.example/schema"}, "claude")
@@ -208,7 +202,7 @@ class ValidationTest(unittest.TestCase):
         path = self.write(self.home / ".claude/settings.json", '{"model":12}')
         args = [sys.executable, "-c",
                 "from agent_config_validation import main; main()",
-                "--home", str(self.home), "--config-home", str(self.xdg)]
+                "--home", str(self.home)]
         result = subprocess.run(args, capture_output=True, text=True)
         self.assertEqual(result.returncode, 1)
         self.assertIn("expected type string", result.stderr)

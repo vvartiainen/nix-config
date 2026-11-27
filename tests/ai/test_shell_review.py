@@ -437,12 +437,6 @@ EOF
         self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
 
     def test_generated_adapter_boundaries(self):
-        rules = self.fixture["opencode"]
-        self.assertIn({"action": "shell", "resource": "*", "effect": "ask"}, rules)
-        for action in ["read", "edit", "external_directory"]:
-            self.assertIn({"action": action, "resource": "/Users/agent/.ssh/*", "effect": "deny"}, rules)
-        for command in ["cat", "git diff", "nix eval", "just", "npm run", "npm ci", "rg", "find", "awk", "rm"]:
-            self.assertNotIn({"action": "shell", "resource": command + " *", "effect": "allow"}, rules)
         launch = self.fixture["launch"]
         self.assertIn("--sandbox", launch)
         self.assertIn("shell(cargo test:*)", launch)

@@ -79,7 +79,6 @@ in
       ''
         run mkdir -p ${lib.escapeShellArgs [
           config.programs.github-copilot-cli.configDir
-          "${config.xdg.configHome}/opencode"
           "${config.home.homeDirectory}/.pi/agent/extensions"
         ]}
         ${lib.concatMapStringsSep "\n" (agent: ''
@@ -88,7 +87,6 @@ in
           "claude"
           "codex"
           "copilot"
-          "opencode"
           "pi"
         ]}
       '';

@@ -3,7 +3,6 @@
 import argparse
 from functools import lru_cache
 import json
-import os
 from pathlib import Path
 import sys
 import tomllib
@@ -98,7 +97,7 @@ def validate(data, schema=None, label="config"):
         raise ValueError(f"{label} ({schema}): " + "; ".join(details[:10]))
 
 
-def config_files(home, xdg):
+def config_files(home):
     """Default locations managed by this repository; never auth or history."""
     files = [
         (home / ".codex/config.toml", "toml", "codex"),
@@ -119,28 +118,12 @@ def config_files(home, xdg):
         files.append((home / f".pi/agent/{name}.json", "json", f"pi-{name}"))
     files.append((home / ".pi/agent/themes/catppuccin-mocha.json",
                   "json", "pi-theme"))
-    for name, schema in [("opencode", "opencode"), ("cli", "opencode-cli")]:
-        for suffix in ["json", "jsonc"]:
-            files.append((xdg / f"opencode/{name}.{suffix}", "jsonc", schema))
-        layer = "home-manager" if name == "opencode" else f"home-manager-{name}"
-        files.append((xdg / f"opencode/{layer}.json", "json", schema))
     return files
 
 
-def merge_layers(current, new):
-    # Objects merge recursively; scalar values and arrays are replaced.
-    # Key order matters for OpenCode permission rules.
-    if not isinstance(current, dict) or not isinstance(new, dict):
-        return new
-    result = dict(current)
-    for key, value in new.items():
-        result[key] = merge_layers(result.get(key), value)
-    return result
-
-
-def check_files(home, xdg):
+def check_files(home):
     failures = []
-    for path, fmt, schema in config_files(home, xdg):
+    for path, fmt, schema in config_files(home):
         if not path.exists() and not path.is_symlink():
             print(f"missing: {path}")
             continue
@@ -149,36 +132,14 @@ def check_files(home, xdg):
             print(f"ok ({schema or 'parse only; no schema'}): {path}")
         except (OSError, ValueError) as error:
             failures.append(str(error))
-    # Validate the effective global OpenCode layers as well as their sources.
-    # Project configs and process-specific inline overrides are out of scope.
-    for name, schema in [("opencode", "opencode"), ("cli", "opencode-cli")]:
-        root = xdg / "opencode"
-        layer = "home-manager" if name == "opencode" else "home-manager-cli"
-        paths = [root / f"{name}.json", root / f"{name}.jsonc",
-                 root / f"{layer}.json"]
-        try:
-            data = {}
-            present = False
-            for path in paths:
-                if path.exists():
-                    data = merge_layers(data, load(path, "jsonc"))
-                    present = True
-            if present:
-                validate(data, schema, f"effective OpenCode {name}")
-                print(f"ok ({schema}): effective global OpenCode {name}")
-        except (OSError, ValueError) as error:
-            failures.append(str(error))
     return failures
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, default=Path.home())
-    parser.add_argument("--config-home", type=Path)
     args = parser.parse_args()
-    xdg = args.config_home or Path(os.environ.get("XDG_CONFIG_HOME",
-                                               args.home / ".config"))
-    failures = check_files(args.home, xdg)
+    failures = check_files(args.home)
     if failures:
         for failure in failures:
             print(f"validate-agent-config: {failure}", file=sys.stderr)

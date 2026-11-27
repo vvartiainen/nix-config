@@ -28,7 +28,6 @@ class CleanupTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.home = self.root / "user"
-        self.xdg = self.root / "config"
         self.state = self.root / "state"
 
     def write(self, path, text):
@@ -37,7 +36,7 @@ class CleanupTest(unittest.TestCase):
         return path
 
     def run_cleanup(self, dry_run=False):
-        job = cleanup.Cleanup(self.home, self.xdg, self.state, dry_run)
+        job = cleanup.Cleanup(self.home, self.state, dry_run)
         with contextlib.redirect_stdout(io.StringIO()):
             job.run()
         return job
@@ -69,11 +68,6 @@ command = "other"
             "installedPlugins": [{"name": "extra", "enabled": True}],
             "loggedInUsers": ["keep"], "trustedFolders": ["keep"],
         }))
-        opencode = self.write(self.xdg / "opencode/opencode.jsonc", '''{
-// comment accepted
-"mcp": {"global": {}}, "plugin": ["extra"],
-"skills": {"paths": ["/extra"]}, "model": "test/keep",
-}''')
         mcp_files = [
             self.home / ".claude.json", self.home / ".pi/agent/mcp.json",
             self.home / ".claude/.claude.json",
@@ -88,13 +82,9 @@ command = "other"
         system = self.write(
             self.home / ".codex/skills/.system/tool/SKILL.md", "keep"
         )
-        herdr = [
-            self.write(self.home / ".pi/agent/extensions/herdr-agent-state.ts",
-                       "keep"),
-            self.write(self.xdg / "opencode/plugins/herdr-agent-state.js",
-                       "keep"),
-        ]
-        plugin = self.write(self.xdg / "opencode/plugins/extra.js", "keep")
+        herdr = self.write(
+            self.home / ".pi/agent/extensions/herdr-agent-state.ts", "keep"
+        )
         original = codex.read_text()
         self.run_cleanup(dry_run=True)
         self.assertEqual(codex.read_text(), original)
@@ -118,16 +108,11 @@ command = "other"
         self.assertEqual(data["installedPlugins"], [{"name": "extra", "enabled": True}])
         self.assertEqual(data["loggedInUsers"], ["keep"])
         self.assertEqual(data["trustedFolders"], ["keep"])
-        self.assertEqual(json.loads(opencode.read_text()), {
-            "plugin": ["extra"], "skills": {"paths": ["/extra"]},
-            "model": "test/keep",
-        })
         for path in mcp_files:
             self.assertEqual(json.loads(path.read_text()), {"keep": True})
-        for path in [project, auth, history, system, *herdr]:
+        for path in [project, auth, history, system, herdr]:
             self.assertEqual(path.read_text(), "keep")
         self.assertTrue(skill.exists())
-        self.assertTrue(plugin.exists())
         backup = job.backup / str(codex).lstrip("/")
         self.assertEqual(backup.read_text(), original)
         self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
@@ -141,11 +126,17 @@ command = "other"
 
     def test_invalid_config_stops_before_writes(self):
         first = self.write(self.home / ".codex/config.toml", "mcp_servers={}")
-        self.write(self.xdg / "opencode/opencode.jsonc", "broken {")
+        self.write(self.home / ".claude.json", "broken {")
         with self.assertRaises(ValueError):
             self.run_cleanup()
         self.assertEqual(first.read_text(), "mcp_servers={}")
         self.assertFalse(self.state.exists())
+
+    def test_preserves_opencode_config(self):
+        original = '{"mcp":{"global":{}}}'
+        path = self.write(self.home / ".config/opencode/opencode.jsonc", original)
+        self.assertIsNone(self.run_cleanup().backup)
+        self.assertEqual(path.read_text(), original)
 
     def test_symlinks_preserve_targets(self):
         target = self.write(self.root / "source/config.toml", "mcp_servers={}")

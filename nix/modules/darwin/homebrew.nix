@@ -32,7 +32,6 @@
       "mas"
       "mise"
       "neovim"
-      "opencode"
       "pnpm"
       "poppler"
       "ripgrep"

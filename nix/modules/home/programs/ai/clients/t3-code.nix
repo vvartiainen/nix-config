@@ -211,67 +211,6 @@ let
         model = "deepseek/deepseek-flash";
       };
       providerModelPreferences = {
-        opencode = {
-          hiddenModels = [
-            "github-copilot/auto"
-            "opencode/beam-free"
-            "opencode/big-pickle"
-            "github-copilot/claude-haiku-4.5"
-            "github-copilot/claude-haiku-5.5"
-            "github-copilot/claude-opus-4.8"
-            "github-copilot/claude-opus-4.8-fast"
-            "github-copilot/claude-opus-5"
-            "github-copilot/claude-opus-5.5"
-            "github-copilot/claude-sonnet-5"
-            "github-copilot/claude-sonnet-5.5"
-            "deepseek/deepseek-v4-pro"
-            "opencode/deepseek-v4.1-flash-free"
-            "opencode/flint-40b-free"
-            "github-copilot/gemini-3.8-flash"
-            "github-copilot/gemini-4-argon"
-            "github-copilot/gemini-4-carbon"
-            "github-copilot/gemini-4-hydrogen"
-            "opencode/glm-5.3-flash-free"
-            "github-copilot/gpt-5.3-codex"
-            "openai/gpt-5.6-cyber"
-            "openai/gpt-5.6-luna"
-            "github-copilot/gpt-5.6-luna"
-            "openai/gpt-5.6-luna-fast"
-            "openai/gpt-5.6-sol"
-            "github-copilot/gpt-5.6-sol"
-            "openai/gpt-5.6-sol-fast"
-            "openai/gpt-5.6-terra"
-            "github-copilot/gpt-5.6-terra"
-            "openai/gpt-5.6-terra-fast"
-            "openai/gpt-6-astra"
-            "github-copilot/gpt-6-astra"
-            "openai/gpt-6-astra-fast"
-            "openai/gpt-6-astra-ultrafast"
-            "openai/gpt-6-luna"
-            "github-copilot/gpt-6-luna"
-            "openai/gpt-6-luna-fast"
-            "openai/gpt-6-sol"
-            "github-copilot/gpt-6-sol"
-            "openai/gpt-6-sol-fast"
-            "openai/gpt-6.1-sol"
-            "github-copilot/gpt-6.1-sol"
-            "openai/gpt-6.1-sol-fast"
-            "openai/gpt-6.1-sol-ultrafast"
-            "openai/gpt-6.1-terra"
-            "github-copilot/gpt-6.1-terra"
-            "openai/gpt-6.1-terra-fast"
-            "github-copilot/grok-4.6"
-            "github-copilot/grok-4.7"
-            "opencode/iceman-free"
-            "opencode/inkling-2-small-free"
-            "opencode/longcat-2.5-free"
-            "github-copilot/mai-code-1.1-flash"
-            "opencode/mimo-v2.6-flash-free"
-            "opencode/minimax-m3.1-flash-free"
-            "opencode/nemotron-3.5-lightning-free"
-            "opencode/nemotron-3.5-super-vl-free"
-          ];
-        };
         pi = {
           hiddenModels = [
             "default"
@@ -320,9 +259,10 @@ let
             autoCompactWindow = "400000";
           };
         };
+        # Override T3's built-in instance after removing the CLI.
         opencode = {
           driver = "opencode";
-          enabled = true;
+          enabled = false;
         };
         pi = {
           enabled = true;

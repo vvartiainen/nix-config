@@ -14,7 +14,6 @@ in
     ./clients/github-copilot-cli.nix
     ./shared/mcp.nix
     ./shared/betterleaks.nix
-    ./clients/opencode.nix
     ./clients/pi/pi-coding-agent.nix
     ./clients/t3-code.nix
     ../../../../validation/repository-check-hooks.nix

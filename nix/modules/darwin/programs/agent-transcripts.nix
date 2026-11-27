@@ -32,16 +32,6 @@ let
       copy codex "${home}/.codex/sessions"
       copy copilot "${home}/.copilot/session-state"
       copy pi "${home}/.pi/agent/sessions"
-
-      # OpenCode keeps sessions in SQLite; take a consistent online backup.
-      # This snapshot is replaced each run, so sessions deleted in OpenCode
-      # drop out of it.
-      db="${config.xdg.dataHome}/opencode/opencode.db"
-      if [ -f "$db" ]; then
-        mkdir -p "$dest/opencode"
-        /usr/bin/sqlite3 "$db" ".backup '$dest/opencode/opencode.db.tmp'"
-        mv -f "$dest/opencode/opencode.db.tmp" "$dest/opencode/opencode.db"
-      fi
     '';
   };
 
