@@ -1,56 +1,51 @@
-#!/bin/bash
+#!/usr/bin/env lua
 
-source "$CONFIG_DIR/colors.sh"
+package.path = os.getenv("CONFIG_DIR") .. "/?.lua;" .. package.path
 
-export PLUGIN_DIR="$CONFIG_DIR/plugins"
-ITEM_DIR="$CONFIG_DIR/items"
+local sbar = require("sketchybar")
+local colors = require("colors")
 
-bar=(
-  height=39
-  color="$BASE"
-  shadow=on
-  position=top
-  sticky=on
-  padding_right=10
-  padding_left=10
-  corner_radius=9
-  y_offset=10
-  margin=10
-  blur_radius=20
-  notch_width=200
+sbar.begin_config()
+sbar.bar({
+	height = 39,
+	color = colors.BASE,
+	shadow = true,
+	position = "top",
+	sticky = true,
+	padding_right = 10,
+	padding_left = 10,
+	corner_radius = 9,
+	y_offset = 10,
+	margin = 10,
+	blur_radius = 20,
+	notch_width = 200,
+})
+sbar.default({
+	icon = { font = "SF Pro:Semibold:15.0", color = colors.TEXT, padding_left = 4, padding_right = 4 },
+	label = { font = "SF Pro:Semibold:15.0", color = colors.TEXT, padding_left = 4, padding_right = 4 },
+	background = { corner_radius = 5, height = 24 },
+	padding_left = 5,
+	padding_right = 5,
+})
+
+require("items.spaces")
+require("items.front_app")
+require("items.keyboard_mode")
+
+-- Right-side items are added from right to left.
+require("items.calendar")
+require("items.network")
+require("items.audio")
+require("items.battery")
+require("items.resources")
+
+local pill = { background = { color = colors.SURFACE0, corner_radius = 7, height = 28 } }
+sbar.add("bracket", "left_side", { [[/space\..*/]], "space_separator", "front_app" }, pill)
+sbar.add(
+	"bracket",
+	"right_side",
+	{ "cpu", "ram", "battery", "volume", "mic", "vpn", "wifi", "calendar", "clock" },
+	pill
 )
-
-sketchybar --bar "${bar[@]}"
-
-sketchybar --default icon.font="SF Pro:Semibold:15.0" \
-  icon.color="$ICON_COLOR" \
-  label.font="SF Pro:Semibold:15.0" \
-  label.color="$TEXT" \
-  background.corner_radius=5 \
-  background.height=24 \
-  padding_left=5 \
-  padding_right=5 \
-  label.padding_left=4 \
-  label.padding_right=4 \
-  icon.padding_left=4 \
-  icon.padding_right=4
-
-# -- Left Side Items --
-source "$ITEM_DIR"/spaces.sh
-source "$ITEM_DIR"/front_app.sh
-source "$ITEM_DIR"/keyboard_mode.sh
-
-# -- Right Side Items, added right to left --
-source "$ITEM_DIR"/calendar.sh
-source "$ITEM_DIR"/wifi.sh
-source "$ITEM_DIR"/vpn.sh
-source "$ITEM_DIR"/mic.sh
-source "$ITEM_DIR"/volume.sh
-source "$ITEM_DIR"/battery.sh
-source "$ITEM_DIR"/ram.sh
-source "$ITEM_DIR"/cpu.sh
-
-# -- Shared backgrounds, after their members exist --
-source "$ITEM_DIR"/brackets.sh
-
-sketchybar --update
+sbar.end_config()
+sbar.event_loop()
