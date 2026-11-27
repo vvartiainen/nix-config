@@ -60,7 +60,7 @@ in
       PathState.${yabaiBin} = true;
     };
     # Without its Accessibility grant, yabai exits at once and prompts on every launch.
-    ThrottleInterval = 60;
+    ThrottleInterval = 10;
     StandardOutPath = "/tmp/yabai_${userName}.out.log";
     StandardErrorPath = "/tmp/yabai_${userName}.err.log";
   };
