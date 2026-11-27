@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zen Tab Shortcuts",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "browser_specific_settings": {
     "gecko": {
       "id": "tab-shortcuts@nix-config.local"
@@ -14,6 +14,10 @@
     "toggle-folders": {
       "description": "Toggle all folders in the active space",
       "suggested_key": { "mac": "MacCtrl+Shift+G" }
+    },
+    "toggle-pinned-section": {
+      "description": "Toggle the pinned tabs and folders section in the active space",
+      "suggested_key": { "mac": "MacCtrl+Shift+P" }
     },
     "first-regular-tab": {
       "description": "Select the first regular tab",

@@ -9,6 +9,12 @@
         "parameters": [{ "name": "windowId", "type": "integer" }]
       },
       {
+        "name": "togglePinnedSection",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "windowId", "type": "integer" }]
+      },
+      {
         "name": "selectFirstRegularTab",
         "type": "function",
         "async": true,

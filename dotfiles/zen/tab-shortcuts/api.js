@@ -24,6 +24,14 @@ this.zenTabShortcuts = class extends ExtensionAPI {
           }
         },
 
+        async togglePinnedSection(windowId) {
+          const { window } = windowManager.get(windowId, context);
+          const workspaces = window.gZenWorkspaces;
+          if (workspaces && !workspaces.privateWindowOrDisabled) {
+            workspaces.activeWorkspaceElement?.collapsiblePins?.toggle();
+          }
+        },
+
         async selectFirstRegularTab(windowId) {
           const { window } = windowManager.get(windowId, context);
           const browser = window.gBrowser;
