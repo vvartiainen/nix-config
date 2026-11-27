@@ -8,5 +8,11 @@
 | Cmd+Option+0 | Reset page zoom. |
 
 Quit Zen before applying the configuration and reopen it afterward. The local
-Zen Tab Shortcuts extension uses Zen's folder commands and tab list. Rebind its
-shortcuts in `about:addons` under **Manage Extension Shortcuts**.
+Zen Tab Shortcuts extension uses Zen's folder commands and tab list through a
+WebExtension Experiment. The managed Zen profile allows unsigned add-ons and
+experimental APIs for all extensions in that profile so it can load the local
+XPI.
+
+Find **Zen Tab Shortcuts** in `about:addons` and rebind its keys under
+**Manage Extension Shortcuts**. If it is missing, check `about:policies` for
+installation errors.

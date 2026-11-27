@@ -171,6 +171,9 @@ in
       settings = {
         "browser.ctrlTab.sortByRecentlyUsed" = false;
         "browser.translations.automaticallyPopup" = false;
+        # The policy-installed local XPI is unsigned and provides a WebExtension Experiment.
+        "xpinstall.signatures.required" = false;
+        "extensions.experiments.enabled" = true;
         # Ctrl+Tab cycles within essentials or within space tabs, depending on the current tab.
         "zen.tabs.ctrl-tab.ignore-essential-tabs" = true;
       };
