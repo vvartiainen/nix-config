@@ -31,6 +31,11 @@ let
     "addon@darkreader.org".addSite = "MacCtrl+Shift+D";
   };
 
+  tabShortcuts = pkgs.runCommand "zen-tab-shortcuts.xpi" { nativeBuildInputs = [ pkgs.zip ]; } ''
+    cd ${../../../../dotfiles/zen/tab-shortcuts}
+    zip -X "$out" manifest.json background.js api.js schema.json
+  '';
+
   mergeConfig = import ../merge-config.nix { inherit lib pkgs config; };
 in
 {
@@ -124,7 +129,13 @@ in
             "sponsorBlocker@ajay.app" = "sponsorblock";
             # Hands the current page, link or video to IINA, which can cast it to AirPlay.
             "open_in_iina_firefox@iina.io" = "open-in-iina-x";
+          }
+        // {
+          "tab-shortcuts@nix-config.local" = {
+            install_url = "file://${tabShortcuts}";
+            installation_mode = "force_installed";
           };
+        };
 
       # Tracking protection blocks Outlook Web's background sign-in, which signs it out right after login.
       EnableTrackingProtection.Exceptions = [

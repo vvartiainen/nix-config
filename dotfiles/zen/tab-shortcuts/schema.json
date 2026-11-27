@@ -1,0 +1,19 @@
+[
+  {
+    "namespace": "zenTabShortcuts",
+    "functions": [
+      {
+        "name": "toggleFolders",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "windowId", "type": "integer" }]
+      },
+      {
+        "name": "selectFirstRegularTab",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "windowId", "type": "integer" }]
+      }
+    ]
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Zen Tab Shortcuts",
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tab-shortcuts@nix-config.local"
+    }
+  },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "commands": {
+    "toggle-folders": {
+      "description": "Toggle all folders in the active space",
+      "suggested_key": { "mac": "MacCtrl+Shift+G" }
+    },
+    "first-regular-tab": {
+      "description": "Select the first regular tab",
+      "suggested_key": { "mac": "MacCtrl+Shift+U" }
+    }
+  },
+  "experiment_apis": {
+    "zenTabShortcuts": {
+      "schema": "schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["zenTabShortcuts"]],
+        "script": "api.js"
+      }
+    }
+  }
+}

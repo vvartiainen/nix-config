@@ -63,6 +63,8 @@ clicking a text field. SketchyBar must run for automatic exit on app switch.
 
 ### Zen
 
+For folder and regular-tab shortcuts, see [Zen Browser](programs/zen.md).
+
 | Key in Zen mode | Action |
 | --- | --- |
 | H / L | Previous / next horizontal workspace |
