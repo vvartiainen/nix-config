@@ -1,9 +1,8 @@
 # Terminal and files
 
 Kitty is the terminal, Yazi the file manager and [Neovim](neovim.md) the
-editor. See the [Kitty](../keybindings.md#kitty) and
-[Herdr](../keybindings.md#herdr) shortcuts. In zsh, press **Ctrl+G** to open
-the CLI Toolbox launcher or run `ct` to use its CLI.
+editor. See the [Kitty](../keybindings.md#kitty) shortcuts. In zsh, press
+**Ctrl+G** to open the CLI Toolbox launcher or run `ct` to use its CLI.
 
 ## Opening files and directories
 
@@ -47,4 +46,4 @@ kitty --detach --session ~/.local/state/kitty/restart-<old-pid>.kitty-session
 ## Reload changes
 
 Reload Kitty with **Ctrl+Shift+F5**; restart it after remote-control or menu
-changes. Reload Herdr with `herdr server reload-config`.
+changes.

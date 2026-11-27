@@ -21,7 +21,6 @@ in
           "codexMutableConfig"
           "githubCopilotCliSettings"
           "rexAgentHooks"
-          "herdrAgentIntegrations"
           "agentHooks"
         ]
         ''

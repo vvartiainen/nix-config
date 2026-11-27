@@ -37,7 +37,6 @@ ctrl + shift - k [
 
 # Right Option+1–9 jumps to a Kitty (or its quick-access window) or Rex tab;
 # Left Option keeps layout characters, which Kitty mappings cannot tell apart.
-# This takes Herdr's direct Alt+1–9 in Kitty; Herdr mode still jumps to agents.
 ralt - 1 [
   "kitty" | ctrl + shift - 1
   "kitty-quick-access" | ctrl + shift - 1

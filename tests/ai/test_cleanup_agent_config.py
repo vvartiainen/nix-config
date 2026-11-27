@@ -82,8 +82,8 @@ command = "other"
         system = self.write(
             self.home / ".codex/skills/.system/tool/SKILL.md", "keep"
         )
-        herdr = self.write(
-            self.home / ".pi/agent/extensions/herdr-agent-state.ts", "keep"
+        extension = self.write(
+            self.home / ".pi/agent/extensions/custom.ts", "keep"
         )
         original = codex.read_text()
         self.run_cleanup(dry_run=True)
@@ -110,7 +110,7 @@ command = "other"
         self.assertEqual(data["trustedFolders"], ["keep"])
         for path in mcp_files:
             self.assertEqual(json.loads(path.read_text()), {"keep": True})
-        for path in [project, auth, history, system, herdr]:
+        for path in [project, auth, history, system, extension]:
             self.assertEqual(path.read_text(), "keep")
         self.assertTrue(skill.exists())
         backup = job.backup / str(codex).lstrip("/")

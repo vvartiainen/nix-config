@@ -42,6 +42,9 @@ just cleanup-agent-config
 Changed files are backed up under
 `~/.local/state/nix-config/agent-config-backup/` (latest run only).
 
+If you previously used Herdr, [remove its installed hooks](../runbooks/remove-herdr-hooks.md)
+before the first switch without it.
+
 ## T3 Code settings
 
 Every switch merges the values declared in

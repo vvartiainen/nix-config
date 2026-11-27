@@ -2,7 +2,7 @@
 
 These controls are configured inside the agent CLIs. In Kitty and Rex,
 **Alt means Right Option**; Left Option keeps keyboard-layout characters.
-Desktop, browser, terminal and Herdr navigation are in
+Desktop, browser and terminal navigation are in
 [general keybindings](../keybindings.md).
 
 ## Prompt and output
@@ -52,7 +52,7 @@ in its own thread.
 | Move between agents | Up/Down or J/K in the panel below the prompt | Alt+Left / Alt+Right with an empty prompt |
 | Open selected agent | Enter opens its transcript; messages go to that agent | Select it in the picker |
 | Return to the prompt | Esc | Alt+Left/Right or the picker back to the main thread |
-| Background running work | Ctrl+X Ctrl+B; Ctrl+B outside Herdr | Subagents always run in the background |
+| Background running work | Ctrl+B or Ctrl+X Ctrl+B | Subagents always run in the background |
 | Stop | X stops the selected row; Ctrl+X Ctrl+K twice stops all | Ask the main agent |
 | Side chat | `/btw` | Ctrl+/ switches between `/side` and its parent |
 

@@ -8,13 +8,6 @@ kitty_mode < cmd - 0x18 [
   * ~
 ]
 
-# kitty.sh posts F17 for Herdr windows and F18 otherwise. The modifiers of the
-# entry chord may still be held when the key arrives.
-default, winmode, resize < f17 ; herdr_mode
-default, winmode, resize < cmd + alt - f17 ; herdr_mode
-default, winmode, resize < f18 ; kitty_mode
-default, winmode, resize < cmd + alt - f18 ; kitty_mode
-
 kitty_mode < h | ctrl + shift - h
 kitty_mode < l | ctrl + shift - l
 kitty_mode < j : /bin/bash "$HOME/.config/skhd/kitty.sh" action next_window

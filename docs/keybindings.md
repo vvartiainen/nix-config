@@ -55,9 +55,9 @@ Ctrl+Alt+Cmd controls are in [the bindings](../dotfiles/skhd/yabai).
 ## App navigation modes
 
 With **Zen, Kitty or Rex** focused (including the Kitty quick-access window),
-press **Right Cmd+Right Option+Space**, then release the modifiers. A Herdr
-window in Kitty enters Herdr mode. **Escape, Return or the entry chord**
-exits; Right Cmd+Right Option+W/R switches to window/resize mode. Pickers and
+press **Right Cmd+Right Option+Space**, then release the modifiers.
+**Escape, Return or the entry chord** exits the mode.
+Right Cmd+Right Option+W/R switches to window/resize mode. Pickers and
 typing actions exit the mode; exit it before answering a confirmation or
 clicking a text field. SketchyBar must run for automatic exit on app switch.
 
@@ -133,49 +133,6 @@ Outside navigation mode:
 
 Exit the mode before answering Rex's close confirmation. Remote hosts need
 the same Lua bindings.
-
-### Herdr
-
-| Key in Herdr mode | Action |
-| --- | --- |
-| H / L | Previous / next Herdr tab |
-| J / K | Next / previous agent |
-| Shift+J / K | Next / previous Herdr workspace |
-| Ctrl+H / J / K / L | Swap pane with its neighbour in that direction |
-| 1–9 | Jump to agent |
-| Shift+1–9 | Jump to Herdr tab |
-| T / W | Create a Herdr tab / workspace |
-| V / Shift+V | Split the pane side by side / stacked |
-| Ctrl+V / Ctrl+T | Close pane / tab, without confirmation |
-| Ctrl+W | Exit mode and close the workspace after Herdr's confirmation |
-| G | Exit mode and open searchable Go To picker |
-| S | Exit mode and open workspace picker |
-
-Numbered agents follow the panel order. Outside the mode:
-
-| Action | Binding |
-| --- | --- |
-| Previous / next agent | Alt+K / Alt+J |
-| Jump to agent 1–9 | Herdr mode 1–9; in Kitty, skhd turns Alt+1–9 into tab jumps |
-| Go To picker | Alt+G |
-| Workspace picker | Alt+W |
-| Previous / next workspace | Alt+Shift+K / Alt+Shift+J |
-| Jump to workspace 1–9 | Ctrl+B → Shift+1–9 |
-| Previous / next tab | Alt+H / Alt+L; also Ctrl+B → P / Ctrl+B → N |
-| New tab | Alt+N |
-| New workspace | Alt+Shift+N |
-| Clear pane / new conversation | Alt+C |
-| Jump to tab 1–9 | Alt+Shift+1–9; also Ctrl+B → 1–9 |
-| Focus pane | Ctrl+B → H/J/K/L |
-| Swap pane | Ctrl+Alt+Shift+H/J/K/L; also Ctrl+B → Shift+H/J/K/L |
-| Split side by side / stacked | Ctrl+Alt+V / Ctrl+Alt+Shift+V; also Ctrl+B → V / Ctrl+B → - |
-| Close pane / tab | Ctrl+Alt+X / Ctrl+Alt+Shift+X; also Ctrl+B → X for panes |
-| Close workspace | F16, with confirmation |
-| Show active shortcuts | Ctrl+B → ? |
-
-Alt+C needs an empty prompt and an idle agent; it runs `/clear` in Claude
-and `/new` in other agents. In the Go To picker, `/` searches, B/W/I/D filters
-blocked/working/idle/done and A shows all.
 
 To load changed bindings, see the reload steps for the
 [desktop](programs/desktop.md#reload-after-changes),

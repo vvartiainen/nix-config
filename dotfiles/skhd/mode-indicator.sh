@@ -12,7 +12,7 @@ fi
 if [ "$#" -gt 0 ]; then
   case "$1" in
     default) rm -f "$state_file" ;;
-    window|resize|herdr|kitty|zen|rex)
+    window|resize|kitty|zen|rex)
       # skhd writes its PID before loading the configuration.
       case "$daemon_pid" in
         ''|*[!0-9]*) exit 0 ;;
@@ -44,7 +44,7 @@ esac
 
 # App-specific capture follows its app. Events provide the app immediately;
 # polling also recovers if the bar restarted or missed an app-switch event.
-if [ "$mode" = herdr ] || [ "$mode" = kitty ] || [ "$mode" = zen ] || [ "$mode" = rex ]; then
+if [ "$mode" = kitty ] || [ "$mode" = zen ] || [ "$mode" = rex ]; then
   if [ "${SENDER:-}" = front_app_switched ]; then
     front_app="${INFO:-}"
   else
@@ -52,17 +52,8 @@ if [ "$mode" = herdr ] || [ "$mode" = kitty ] || [ "$mode" = zen ] || [ "$mode" 
   fi
   in_app=
   case "$mode:$front_app" in
-    *:|herdr:kitty|herdr:Kitty|kitty:kitty|kitty:Kitty|kitty:kitty-quick-access|zen:zen|zen:Zen|zen:'Zen Browser'|zen:'Zen Browser (Beta)'|rex:Rex|rex:'Rex Beta') in_app=1 ;;
+    *:|kitty:kitty|kitty:Kitty|kitty:kitty-quick-access|zen:zen|zen:Zen|zen:'Zen Browser'|zen:'Zen Browser (Beta)'|rex:Rex|rex:'Rex Beta') in_app=1 ;;
   esac
-  # Herdr prefixes the Kitty title with "herdr · " (window_title in
-  # herdr.nix), including remote sessions. An unknown title keeps the mode.
-  if [ -n "$in_app" ] && [ "$mode" = herdr ]; then
-    title=$(/opt/yabai/bin/yabai -m query --windows --window 2>/dev/null | jq -r '.title // empty')
-    case "$title" in
-      ''|'herdr · '*) ;;
-      *) in_app= ;;
-    esac
-  fi
   # A reload returns skhd to default; its native callback clears the state.
   if [ -z "$in_app" ] && /opt/skhd/bin/skhd --reload >/dev/null 2>&1; then
     mode=default
@@ -89,15 +80,6 @@ case "$mode" in
     actions=
     extra_rows=off
     navigation="W window mode    Esc / Return exit"
-    ;;
-  herdr)
-    title=HERDR
-    color="$TEAL"
-    keys="H / L tabs    J / K agents    Ctrl+HJKL swap pane"
-    resize_keys="Shift+J / K workspaces    1-9 agents    Shift+1-9 tabs"
-    actions="T tab    W workspace    V / Shift+V split    Ctrl+ closes    G Go To    S workspaces"
-    extra_rows=on
-    navigation="Esc / Return exit    Right Cmd+Option+Space toggle"
     ;;
   kitty)
     title=KITTY

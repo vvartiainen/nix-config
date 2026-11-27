@@ -78,8 +78,6 @@ let
     experimental = true;
     sandbox = {
       enabled = true;
-      # Hooks run inside the sandbox; herdr installs its hook script here and
-      # the hook reports the session over herdr's socket (connect needs write).
       userPolicy.filesystem = {
         # Copilot resolves symlinks and fails to start a sandbox on a dangling
         # one. ~/.nix-profile dangles when packages live in the per-user
@@ -93,10 +91,7 @@ let
           ];
         # Connecting to a socket needs write. Nix builds run unprivileged
         # through the daemon, outside the agent sandbox.
-        readwritePaths = [
-          "${config.xdg.configHome}/herdr/herdr.sock"
-          paths.nixDaemonSocket
-        ]
+        readwritePaths = [ paths.nixDaemonSocket ]
         # allowDevToolAccess grants a moved cache instead of its default
         # location, but only to its own ecosystem; mise has none.
         ++ caches.writePaths
@@ -184,10 +179,7 @@ in
   programs.github-copilot-cli = {
     enable = true;
     context = ../shared/instructions.md;
-    # The wrapper execs node, so the process is named `node` and herdr can't
-    # detect Copilot. Exec node through a symlink named `copilot` instead;
-    # macOS takes the process name from the exec'd path. The package also
-    # ships no shell completions, so generate them from the CLI.
+    # Generate the shell completions missing from the upstream package.
     package = pkgs.github-copilot-cli.overrideAttrs (old: {
       # Temporary release pin until nixpkgs catches up (Apple Silicon host).
       version = "1.0.110";
@@ -196,12 +188,7 @@ in
         hash = "sha256-GJ4ljgK3rgMd15moSoVX5zoNStgva3AVhusbd7Uv1i8=";
       };
       nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.installShellFiles ];
-      postInstall = ''
-        mkdir -p "$out"/libexec
-        ln -s ${pkgs.nodejs}/bin/node "$out"/libexec/copilot
-      ''
-      + lib.replaceStrings [ "${pkgs.nodejs}/bin/node" ] [ ''"$out"/libexec/copilot'' ] old.postInstall
-      + ''
+      postInstall = old.postInstall + ''
         export HOME="$TMPDIR"
         installShellCompletion --cmd copilot \
           --zsh <("$out"/bin/copilot completion zsh) \

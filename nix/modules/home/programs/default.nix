@@ -10,7 +10,6 @@
     ./fzf.nix
     ./git.nix
     ./go.nix
-    ./herdr.nix
     ./kitty.nix
     ./language-tools.nix
     ./lazygit.nix

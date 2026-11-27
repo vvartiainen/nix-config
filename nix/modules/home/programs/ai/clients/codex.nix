@@ -194,8 +194,6 @@ let
     tui = {
       theme = "catppuccin-mocha";
       resume_cwd = "current";
-      # Notify from background Herdr panes even while the terminal has focus.
-      notification_condition = "always";
       presets = {
         "0" = {
           label = "Model";

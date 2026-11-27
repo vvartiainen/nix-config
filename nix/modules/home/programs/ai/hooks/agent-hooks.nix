@@ -54,7 +54,6 @@ in
           "claudeCodeConfig"
           "codexMutableConfig"
           "rexAgentHooks"
-          "herdrAgentIntegrations"
         ]
         (
           install "claude" "${config.programs.claude-code.configDir}/settings.json"
