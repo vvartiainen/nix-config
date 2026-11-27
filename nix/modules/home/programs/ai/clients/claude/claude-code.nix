@@ -59,9 +59,7 @@ let
       ++ map (cmd: "Bash(${commandString cmd}:*)") [ fetch ]
       ++ [ "Read(//nix/store/**)" ]
       # WebFetch allows also widen the Bash sandbox's network allowlist.
-      ++ map (domain: "WebFetch(domain:${domain})") network.sandbox
-      # Projects list these in .mcp.json (`ct agents sync`).
-      ++ map (name: "mcp__${name}__*") permissions.mcpServers;
+      ++ map (domain: "WebFetch(domain:${domain})") network.sandbox;
     ask =
       map (cmd: "Bash(${commandString cmd}:*)") commands.review
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
@@ -193,7 +191,6 @@ let
       # Interactive terminal sessions only; SDK hosts such as T3 Code ignore it.
       CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
     };
-    # MCP servers come from the projects (`ct agents`), not claude.ai.
     disableClaudeAiConnectors = true;
     # Manage private marketplace skills/plugins in the CLI. Nothing syncs from
     # claude.ai. Keep the named bundled skills available through `/` only.

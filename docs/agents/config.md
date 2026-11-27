@@ -1,20 +1,5 @@
 # Agent configuration
 
-## Select project tools
-
-Nix supplies an MCP catalog; `ct agents` enables agents and MCP servers per
-project and writes their (Git-ignored) project files. Review them before use.
-
-```sh
-ct agents set targets claude enable
-ct agents set mcp nixos enable
-ct agents sync --dry-run
-ct agents sync
-```
-
-Codex and Pi load project servers after project trust. See the cli-toolbox
-[agent tools guide](https://github.com/vvartiainen/cli-toolbox/blob/main/docs/agent-tools.md).
-
 ## Global instructions
 
 Claude Code, Codex, Copilot CLI, and Pi share the
@@ -22,11 +7,11 @@ Claude Code, Codex, Copilot CLI, and Pi share the
 Keep that file applicable across projects. Forgejo, sandbox, and secret
 handling procedures live in [agent permissions](permissions.md).
 
-## Skills and plugins
+## Skills, plugins, and project tools
 
-Skills live in the private `agent-skills` repository and are installed with
-Claude Code or Codex's marketplace commands; see its README. Nix does not
-manage them. Rex's skill and hooks come with its CLI.
+Manage project tools, skills, and plugins through the custom Forgejo
+marketplace and catalog. Follow the catalog's setup instructions for your
+agent client. Rex's skill and hooks come with its CLI.
 
 Codex leaves the skill catalog out of the model context. Use `$skill-name`
 to invoke a skill directly. Claude Code keeps the bundled skills listed in

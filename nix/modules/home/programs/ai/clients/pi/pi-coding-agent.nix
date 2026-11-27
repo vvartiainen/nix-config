@@ -18,7 +18,7 @@ in
     # available to both the package manager and extensions such as MCP.
     extraPackages = [ pkgs.nodejs ];
 
-    # MCP is built in; projects list their servers in .pi/mcp.json (`ct agents`).
+    # MCP is built in. Projects list their servers in .pi/mcp.json.
     settings = {
       theme = "catppuccin-mocha";
       defaultProvider = "deepseek";

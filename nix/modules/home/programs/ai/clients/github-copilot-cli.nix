@@ -33,8 +33,7 @@ let
         commands.inspection ++ sandboxedDevelopment ++ commands.hostReads ++ commands.hostInspection
       )
       ++ map (cmd: "shell(${commandString cmd})") (commands.exact ++ commands.hostExact)
-      ++ [ "write" ]
-      ++ permissions.mcpServers;
+      ++ [ "write" ];
     # A relative write() path matches trailing components in any directory.
     denyTools =
       map (cmd: "shell(${commandString cmd}:*)") commands.denied
@@ -159,8 +158,7 @@ let
   };
   permissionSettings.locations.${repoRoot}.tool_approvals = [ { kind = "read"; } ];
 
-  # Copilot reads tool rules only from CLI flags. MCP servers come from the
-  # projects (`ct agents`), not the built-in GitHub ones.
+  # Copilot reads tool rules only from CLI flags.
   toolFlags = [
     "--disable-builtin-mcps"
     "--sandbox"

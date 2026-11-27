@@ -66,7 +66,6 @@ hosts, not only downloads.
 | `gh` and `fj` read-only views | Runs | Runs | Approved retry | `fj` runs with the forge token; `gh` fails |
 | Rex, Kitty, Incus | Rex always asks; others ask beyond help and listings | Always asks | Asks beyond help and listings | Asks, then fails |
 | `op read`, keychain lookups, `git reset --hard`, `git clean -f`, disk erase | Denied | Denied, exact prefixes only | Denied, exact prefixes only | Denied |
-| Catalog MCP tools | Runs | Client prompt | Runs | Asks |
 
 Where a client matches exact prefixes only, a reordered form such as
 `git reset HEAD~1 --hard` is not denied: it runs in the sandbox or asks.

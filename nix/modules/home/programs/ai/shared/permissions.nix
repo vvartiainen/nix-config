@@ -103,7 +103,4 @@ in
     GIT_CONFIG_KEY_0 = "branch.autoSetupMerge";
     GIT_CONFIG_VALUE_0 = "false";
   };
-
-  # Catalog tools are allowed where a project enables their MCP server.
-  mcpServers = lib.attrNames config.agents.mcpServers;
 }

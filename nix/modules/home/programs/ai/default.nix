@@ -5,7 +5,6 @@ in
 {
   imports = [
     ./hooks/agent-hooks.nix
-    ./shared/agents-catalog.nix
     ./clients/claude/claude.nix
     ./clients/claude/claude-code.nix
     ./shared/cleanup-agent-config.nix

@@ -147,7 +147,6 @@ let
     features = {
       # Keep @ focused on files; plugins and skills remain available through $.
       mentions_v2 = false;
-      # MCP servers come from the projects (`ct agents`), not ChatGPT apps.
       apps = false;
       memories = false;
     };
