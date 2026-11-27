@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zen Tab Shortcuts",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "browser_specific_settings": {
     "gecko": {
       "id": "tab-shortcuts@nix-config.local"
@@ -28,6 +28,7 @@
     "zenTabShortcuts": {
       "schema": "schema.json",
       "parent": {
+        "events": ["startup"],
         "scopes": ["addon_parent"],
         "paths": [["zenTabShortcuts"]],
         "script": "api.js"
