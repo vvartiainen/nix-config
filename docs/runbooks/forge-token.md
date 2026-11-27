@@ -1,12 +1,12 @@
 # Create or rotate the agent forge token
 
-Sandboxed agents use their own Forgejo HTTPS token, limited to selected
-repositories and kept apart from your own `fj` login. Repeat these steps to
+Pi uses a dedicated Forgejo HTTPS token, limited to selected repositories
+and kept apart from your own `fj` login. Repeat these steps to
 rotate it or change its repositories.
 
 1. In Forgejo, open **Settings → Applications → Generate new token**:
    - **Repository access**: **Specific repositories**, only those agents may
-     push to.
+     access.
    - **Permissions**: `read:repository`, `write:repository`, `read:issue`,
      `write:issue`.
 

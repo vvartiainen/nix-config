@@ -19,9 +19,9 @@ just up                   # update all flake inputs; pass names for a subset
 just rollback             # return to the previous generation
 ```
 
-`<HOSTNAME>` defaults to the machine's hostname. See
-[maintenance](docs/maintenance.md) for checks, updates and backups. Agents
-follow [AGENTS.md](AGENTS.md).
+`<HOSTNAME>` defaults to the exported `HOST` value or the machine's hostname.
+See [maintenance](docs/maintenance.md) for checks, updates and backups.
+Agents follow [AGENTS.md](AGENTS.md).
 
 ## Repository layout
 
@@ -39,32 +39,13 @@ the workstation configuration.
 
 ## Documentation
 
-Everyday pages:
-
-- [Maintenance](docs/maintenance.md): validate, apply, lint, update, roll back,
-  Homebrew data, backups
-- [Keybindings](docs/keybindings.md): desktop, browser and terminal shortcuts
-
-The rest of `docs/`:
-
-- [`programs/`](docs/programs/): everyday use of one program or area:
-  [desktop](docs/programs/desktop.md), [terminal and files](docs/programs/terminal.md),
-  [Neovim](docs/programs/neovim.md), [Rex](docs/programs/rex.md),
-  [Spotify](docs/programs/spotify.md), [IINA](docs/programs/iina.md),
-  [SF Symbols](docs/programs/sf-symbols.md), [Amphetamine](docs/programs/amphetamine.md),
-  [direnv](docs/programs/direnv.md)
-  and [Linux builders](docs/programs/linux-builders.md)
-- [`agents/`](docs/agents/): coding agents:
-  [comparison](docs/agents/comparison.md),
-  [permissions and sandboxes](docs/agents/permissions.md),
-  [configuration](docs/agents/config.md), [keybindings](docs/agents/keybindings.md)
-  and [quotas, status and history](docs/agents/sessions.md)
-- [`runbooks/`](docs/runbooks/): procedures done rarely:
-  [new Mac setup](docs/runbooks/new-mac.md),
-  [agent forge token](docs/runbooks/forge-token.md) and
-  [transcript uploads](docs/runbooks/agent-transcript-uploads.md)
-- [`design/`](docs/design/): how things are built and why:
-  [host data](docs/design/host-data.md), [modules and dotfiles](docs/design/modules.md),
-  [tool ownership](docs/design/tool-ownership.md),
-  [T3 Code settings](docs/design/t3-code.md) and
-  [agent permissions](docs/design/agent-permissions.md)
+- [Maintenance](docs/maintenance.md) covers validation, updates, rollback and
+  backups.
+- [Keybindings](docs/keybindings.md) covers desktop, browser and terminal
+  shortcuts.
+- [Program guides](docs/programs/) cover setup and everyday use.
+- [Agent configuration](docs/agents/config.md) covers CLI and T3 Code settings
+  and links to permissions, shortcuts and session history.
+- [Runbooks](docs/runbooks/) cover new Macs, the Forgejo token and transcript
+  uploads.
+- [Design notes](docs/design/) explain host data, modules and policy choices.

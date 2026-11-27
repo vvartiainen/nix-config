@@ -1,8 +1,9 @@
 # Terminal and files
 
 Kitty is the terminal, Yazi the file manager and [Neovim](neovim.md) the
-editor; Herdr runs inside Kitty. Keybindings are in
-[keybindings](../keybindings.md#kitty).
+editor. See the [Kitty](../keybindings.md#kitty) and
+[Herdr](../keybindings.md#herdr) shortcuts. In zsh, press **Ctrl+G** to open
+the CLI Toolbox launcher or run `ct` to use its CLI.
 
 ## Opening files and directories
 

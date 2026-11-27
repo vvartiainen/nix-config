@@ -5,14 +5,11 @@ Each kind of tool has one owner. When two owners provide the same command, use
 
 | Owner | Owns |
 | --- | --- |
-| Nix | System and Home Manager configuration, the common language-server baseline, btop, Neovim nightly with its plugins and parsers, IINA with its AirPlay plugin, and the repository check tools |
+| Nix | System and Home Manager configuration, shared language servers, Neovim nightly, selected GUI apps (including IINA, Rex, SF Symbols and Spotify), and the repository check tools |
 | Homebrew | GUI apps (casks), Mac App Store apps and a set of CLIs, including mise and the default Neovim |
 | mise | Language runtimes, project tool versions and uv |
 | Mason | Formatter and debugger fallbacks in the default Neovim only |
 | Projects | Project-only formatters, debuggers and test runners, or a dev shell that overrides the baseline |
-
-IINA comes from nixpkgs, unlike other GUI apps, so its AirPlay plugin can be
-declared.
 
 Nix never installs or prunes mise or Mason tools; removing a declaration
 leaves them and their shims. Homebrew removes undeclared packages but keeps

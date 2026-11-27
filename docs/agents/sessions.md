@@ -16,9 +16,9 @@ themselves.
 
 ## Session history
 
-Claude, Codex and Pi sessions are copied hourly into
-`~/.local/share/agent-transcripts/<host>/`, keeping files deleted at the
-source.
+Claude, Codex, Copilot and Pi JSONL sessions are copied hourly into
+`~/.local/share/agent-transcripts/<host>/`. The archive keeps files deleted
+at the source.
 
 ```sh
 agent-transcripts-archive              # sync now
@@ -27,7 +27,8 @@ agent-transcripts-upload               # upload now
 agentsview --offline                   # local search and analytics
 ```
 
-Uploads need [setup](../runbooks/agent-transcript-uploads.md), run hourly and
-never delete remote files. An unreachable server is skipped silently. Logs:
+After [setup](../runbooks/agent-transcript-uploads.md), uploads send Claude,
+Codex and Pi sessions hourly. Copilot sessions stay in the local archive.
+Uploads preserve remote files and skip unreachable servers. Check
 `~/Library/Logs/agent-transcripts-archive.log` and
-`~/Library/Logs/agent-transcripts-upload.log`.
+`~/Library/Logs/agent-transcripts-upload.log` for errors.

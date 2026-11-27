@@ -15,8 +15,6 @@ changes manually and start fresh sessions. In Copilot, run
 - The workspace, scratch space and `${XDG_CACHE_HOME:-$HOME/.cache}/agents`
   are writable. Tools use subdirectories such as `npm`, `nix` and `xdg`
   under that root. Your usual caches and tool installs are read-only.
-  The new cache starts cold. Existing `~/.cache/<tool>-agent` directories
-  remain on disk for older sessions.
 - Tools without a dedicated setting (treefmt, uv, pre-commit) use the
   `xdg` subdirectory. Under T3, Claude and Codex can keep the host's
   `XDG_CACHE_HOME`. Use a tool-specific cache variable if a write fails.
@@ -37,11 +35,10 @@ Approved host commands and daemons can reach beyond the sandbox.
 
 - Terminal Codex and Pi: ordinary internet access. T3 Codex: its managed
   policy.
-- Claude and Copilot: a shared package/source host list plus
-  `api.github.com`, `raw.githubusercontent.com`, `pkgs.superlogical.com` and
-  Rex's tarball host. No wildcards; GitHub web, archive and release hosts need
-  review. A listed host accepts any request, so keep secrets out of readable
-  files and the environment.
+- Claude and Copilot use the exact shell hosts in
+  [`network.sandbox`](../../nix/modules/home/programs/ai/shared/permissions.nix).
+  The allowlist covers any request to those hosts. GitHub web, archive and
+  release hosts need review for shell commands.
 - Nix build, run, develop and store commands ask, because they use the host
   daemon; so do recipes such as `just check` and `just build`.
 - In Claude and terminal Codex, the Nix daemon and `~/.cache/agents/tofu`
@@ -70,6 +67,8 @@ and open a PR. The command rules deny direct `git push` invocations.
 - In Claude, run a configured-remote fetch as a standalone command so it can
   use the host SSH agent. Run `gh` and `fj` views standalone in Claude and
   Codex to use their read-only host grants. Other forge writes ask.
+- Use CLI output for forge views. The `gh` browser forms (`-w` and `--web`)
+  are restricted by the command rules.
 - Git config and hooks stay read-only. Branch creation works with
   `git switch --no-track -c <branch> origin/main`. Use your own terminal
   for operations that edit Git config, such as setting an upstream.
@@ -164,8 +163,7 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 - **Files**: writes only to the project, scratch, Pi state and agent caches.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
-  Fetches and local commits run inside Safehouse. Forge writes ask and the
-  command policy denies direct `git push`.
+  Fetches and local commits run inside Safehouse.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
   new host once outside Pi to store its host key.
 - **Nix**: commands that reach the daemon fail; hand evaluation and builds to
@@ -186,7 +184,6 @@ approved retry still fails, report it instead of widening access.
 | Error | Action |
 | --- | --- |
 | `Operation not permitted` | Check the path and grants; use workspace or temp paths |
-| `could not write config file …/.git/config` after a push | Only the upstream write failed; confirm with `git ls-remote origin <branch>` |
 | `403`, `Forbidden`, `CONNECT tunnel failed` | Host not allowlisted; ask for a scoped approval |
 | `curl: (6) Could not resolve host` | DNS or sandbox network policy |
 | Nix `fetcher-locks/*.lock` denied | Check writable roots, especially in T3 Codex |

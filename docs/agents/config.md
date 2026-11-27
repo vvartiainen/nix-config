@@ -4,19 +4,20 @@
 
 Claude Code, Codex, Copilot CLI, and Pi share the
 [global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
-Keep that file applicable across projects. Forgejo, sandbox, and secret
-handling procedures live in [agent permissions](permissions.md).
+Keep that file applicable across projects.
+
+[Agent comparison](comparison.md) · [Permissions and Forgejo](permissions.md) ·
+[Keybindings](keybindings.md) · [Quotas and session history](sessions.md)
 
 ## Skills, plugins, and project tools
 
-Manage project tools, skills, and plugins through the custom Forgejo
-marketplace and catalog. Follow the catalog's setup instructions for your
-agent client. Rex's skill and hooks come with its CLI.
+Install skills and plugins through the agent client. Declare MCP servers in
+the project's agent configuration, such as `.pi/mcp.json` for Pi. The Nix
+configuration installs `mcp-nixos` and registers it with Claude Desktop.
+Rex's CLI supplies its skill and hooks.
 
-Codex leaves the skill catalog out of the model context. Use `$skill-name`
-to invoke a skill directly. Claude Code keeps the bundled skills listed in
-`skillOverrides` available through `/skill-name` and out of its model's skill
-list.
+Use `$skill-name` to invoke a skill in Codex. In Claude Code, the bundled
+skills listed in `skillOverrides` are available through `/skill-name`.
 
 For skills you maintain, set `disable-model-invocation: true` in `SKILL.md`
 frontmatter for Claude Code, Copilot CLI, and Pi. For Codex,
@@ -25,13 +26,13 @@ set `policy.allow_implicit_invocation: false` in the skill's
 
 ## Cross-session memory
 
-Nix disables Copilot Memory in Copilot CLI, Memories in Codex, and auto memory
-in Claude Code. Start fresh sessions after switching to pick up the settings.
+Nix disables Memory in Copilot CLI and Codex, and auto memory in Claude Code.
 
 ## Global cleanup
 
-Close agent CLIs before switching and restart them afterwards. Every switch
-removes global MCP registrations except the declared Rex and Herdr ones.
+Close agent CLIs before switching and start fresh sessions afterwards.
+Activation clears global CLI MCP registrations before applying declared
+settings and integrations. Project MCP settings, skills and plugins are kept.
 
 ```sh
 just cleanup-agent-config --dry-run
@@ -46,8 +47,8 @@ Changed files are backed up under
 Every switch merges the values declared in
 [`t3-code.nix`](../../nix/modules/home/programs/ai/clients/t3-code.nix) into
 `~/.t3/userdata/` settings and keybindings ([how](../design/t3-code.md)).
-Declare a value in the module to keep it; changes made in the app are
-overwritten. Close T3 before switching.
+Close T3 before switching so activation can write its settings files.
+Change managed values in the module to keep them across switches.
 
 - Home Manager exports `T3CODE_TELEMETRY_ENABLED=false` to disable product
   usage events and relay connection tracing. T3 Code reads the variable at
@@ -55,8 +56,6 @@ overwritten. Close T3 before switching.
 - Theme: Catppuccin Mocha is the default; bump `defaultThemeSetAt` to apply it
   again.
 - Nix sets the desktop interface font size to 18.
-- Nix disables the built-in OpenCode provider. The Homebrew bundle removes
-  the CLI on switch, and existing sessions and archives stay on disk.
 - Worktrees: link pull requests to their T3 threads for merge cleanup. In
   **Settings → Worktrees → Cleanup**, select the `nix-config` project and
   choose **Custom**. Set settled worktree retention to **3 days** and leave
@@ -72,7 +71,6 @@ overwritten. Close T3 before switching.
 just validate-agent-config
 ```
 
-Checks the installed global config files offline for structure and supported
-values; `just check`, `just build` and activation also run it. It does not
-check that commands, models or servers work, nor project settings or private
-modules.
+Checks the structure and supported values of the installed global config
+files offline. `just check`, `just build` and activation also run it.
+Test commands, models and servers in the client.

@@ -9,11 +9,9 @@ just switch <HOSTNAME>     # apply
 just switch <HOSTNAME> 1   # apply without Homebrew bundle
 ```
 
-The package diff covers Nix only, not Homebrew or mise. After applying, reload
-the [desktop](programs/desktop.md#reload-after-changes),
-[terminal](programs/terminal.md#reload-changes) and
-[Rex](programs/rex.md#reload) as needed, and start fresh agent sessions to
-load the validation hooks.
+The package diff covers Nix packages. After applying, follow the reload
+steps in the [keybindings guide](keybindings.md) and start fresh agent sessions
+to load the validation hooks.
 
 ## Repository checks
 
@@ -24,7 +22,7 @@ just lint --all                 # audit all owned files
 just lint --format              # also check formatting without writing files
 just lint --tests               # also run fast behavior tests after code changes
 just test-fast                  # all fast behavior tests, without Nix (needs python3 and node)
-just test                       # full behavior suite with pinned dependencies/fixtures
+just test                       # full suite with pinned dependencies and Kitty on PATH
 just check-fixture              # Statix and public fixture evaluation, no build
 just build-fixture              # public fixture system build, no apply
 ```
@@ -51,7 +49,7 @@ NVIM_TEST_PLUGINS=/absolute/path/to/existing/lazy/plugins just test-integration
 ```sh
 just up <INPUT>...             # selected inputs; omit names to update all
 just generations
-just rollback                  # previous system and Home Manager generation
+just rollback                  # previous nix-darwin system generation
 just rollback-to <GENERATION>
 just clean                     # remove generations older than 7 days and GC
 ```
@@ -82,6 +80,5 @@ brew uninstall --cask --zap --force CASK_NAME
 
 Time Machine excludes the Nix store, VM disks and rebuildable caches; check
 with `tmutil isexcluded /nix`. Agent sessions are archived separately
-([session history](agents/sessions.md#session-history)). Activation disables
-Spotlight on the `/nix` volume; exclude other caches in System Settings →
-Spotlight → Search Privacy.
+([session history](agents/sessions.md#session-history)). Activation turns
+off Spotlight indexing if `/nix` is mounted separately and indexing is enabled.

@@ -2,12 +2,13 @@
 
 ## Composition
 
-`nix/hosts/<host>/` only composes: it explicitly imports the darwin modules it
-uses and sets host facts from [host data](host-data.md). Program configuration
-lives in one module per program under `nix/modules/home/programs/` or
-`nix/modules/darwin/programs/`; a darwin program module also declares the
-Homebrew cask it needs. AI tools are grouped under
-`nix/modules/home/programs/ai/` into clients, hooks and shared tooling.
+`nix/hosts/mbp/` imports the Darwin modules used by this setup and sets host
+facts from [host data](host-data.md). Program configuration
+lives under `nix/modules/home/programs/` or `nix/modules/darwin/programs/`.
+Homebrew packages and casks live in
+[homebrew.nix](../../nix/modules/darwin/homebrew.nix) or the program module.
+AI tools are grouped under `nix/modules/home/programs/ai/` into clients,
+hooks and shared tooling.
 
 Keep each program module importable on its own. Other flakes, such as private
 workstations or agent sandboxes, import single modules instead of the whole

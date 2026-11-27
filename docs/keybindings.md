@@ -71,8 +71,6 @@ clicking a text field. SketchyBar must run for automatic exit on app switch.
 | O | Exit mode and focus the address bar |
 | F | Exit mode and find in the page |
 | Cmd+T / Cmd+L / Cmd+K / Cmd+F | Exit mode and perform the native action |
-| Escape / Return / Right Cmd+Right Option+Space | Exit mode |
-| Right Cmd+Right Option+W / R | Switch to window / resize mode |
 
 ### Kitty
 
@@ -91,8 +89,6 @@ clicking a text field. SketchyBar must run for automatic exit on app switch.
 | N / T | New window / tab in the current directory |
 | Ctrl+N / Ctrl+T | Close window / tab; Kitty may ask to confirm closing a tab with running programs |
 | F | Exit mode and open the fuzzy tab switcher |
-| Escape / Return / Right Cmd+Right Option+Space | Exit mode |
-| Right Cmd+Right Option+W / R | Switch to window / resize mode |
 
 Outside mode:
 
@@ -119,8 +115,6 @@ Outside mode:
 | Z / B | Zoom pane / balance splits |
 | Ctrl+N or Ctrl+V / Ctrl+T | Close pane / tab; stay in mode for repeated closes |
 | G or F / S | Exit mode and open command palette / session picker |
-| Escape / Return / Right Cmd+Right Option+Space | Exit mode |
-| Right Cmd+Right Option+W / R | Switch to window / resize mode |
 
 Outside navigation mode:
 
@@ -154,8 +148,6 @@ the same Lua bindings.
 | Ctrl+W | Exit mode and close the workspace after Herdr's confirmation |
 | G | Exit mode and open searchable Go To picker |
 | S | Exit mode and open workspace picker |
-| Escape / Return / Right Cmd+Right Option+Space | Exit mode |
-| Right Cmd+Right Option+W / R | Switch to window / resize mode |
 
 Numbered agents follow the panel order. Outside the mode:
 

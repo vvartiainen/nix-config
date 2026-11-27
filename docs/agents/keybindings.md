@@ -60,7 +60,7 @@ In Codex approval prompts from another thread, O opens that thread.
 
 ## T3 Code
 
-Nix manages these shortcuts in `~/.t3/userdata/keybindings.json`:
+These shortcuts work while the T3 terminal and preview are unfocused.
 
 | Action | Binding |
 | --- | --- |

@@ -1,7 +1,5 @@
 # Set up a new Mac
 
-Set the configuration up from scratch on a new or wiped Mac.
-
 ## Prerequisites
 
 - macOS on Apple Silicon
@@ -38,6 +36,10 @@ xcrun --find clang
    nix --version
    ```
 
+   If your installer left flakes disabled, add `experimental-features =
+   nix-command flakes` to the system Nix configuration before bootstrapping.
+   The bootstrap recipe runs Nix with `sudo`.
+
 3. Clone this repository and `cd` into it.
 
 4. Generate [host data](../design/host-data.md), then review the file:
@@ -51,8 +53,6 @@ xcrun --find clang
    ```sh
    just bootstrap <HOSTNAME>
    ```
-
-   Add private modules and SFTP hosts to the host file later as needed.
 
 ## After the first activation
 
@@ -69,9 +69,8 @@ xcrun --find clang
   Notes apps use Space 5; Mail and Calendar use Space 6.
 - Complete Vicinae's onboarding and grant the permissions it asks for. Leave
   its login item disabled; launchd starts it.
-- Run `rex terminfo setup` once for the SSH fallback, then
-  [select the Rex theme](../programs/rex.md#theme) and
-  [add remote hosts](../programs/rex.md#remote-access).
+- [Select the Rex theme](../programs/rex.md#theme) and follow the
+  [remote access setup](../programs/rex.md#remote-access) if needed.
 - Open T3 Code and sign in to the providers you use
   ([permission modes](../agents/permissions.md#t3-code-permission-modes)).
 - Sign in to Codex and Claude Code so [CodexBar](../agents/sessions.md#quotas)
