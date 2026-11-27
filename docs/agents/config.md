@@ -16,6 +16,13 @@ the project's agent configuration, such as `.pi/mcp.json` for Pi. The Nix
 configuration installs `mcp-nixos` and registers it with Claude Desktop.
 Rex's CLI supplies its skill and hooks.
 
+On each switch, Home Manager refreshes the registered Git-backed
+`ville-skills` marketplace and its installed user plugins in Codex and
+Claude Code. Register the marketplace and choose which plugins to install
+once in each client. Activation uses your SSH agent for SSH sources and
+warns if the refresh fails, then continues the switch. Start fresh agent
+sessions to load the updates.
+
 Use `$skill-name` to invoke a skill in Codex. In Claude Code, the bundled
 skills listed in `skillOverrides` are available through `/skill-name`.
 

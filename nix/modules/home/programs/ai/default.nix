@@ -8,6 +8,7 @@ in
     ./clients/claude/claude.nix
     ./clients/claude/claude-code.nix
     ./shared/cleanup-agent-config.nix
+    ./shared/agent-skills.nix
     ../../../../validation/validate-agent-config.nix
     ./clients/codex.nix
     ./clients/github-copilot-cli.nix
