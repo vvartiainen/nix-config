@@ -3,8 +3,8 @@ let
   schemas = {
     # Match the Homebrew Codex CLI.
     codex = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/openai/codex/rust-v0.167.0/codex-rs/core/config.schema.json";
-      hash = "sha256-Zu15U1LTLyRkd4rNLjMrf6/mRCRtVAzc7sRmPFbPvBY=";
+      url = "https://raw.githubusercontent.com/openai/codex/rust-v0.172.0/codex-rs/core/config.schema.json";
+      hash = "sha256-UvuWsf95pRv5zjFpWkoi1OgPV1kdkbrVdHtlf05hK6w=";
     };
     claude = pkgs.fetchurl {
       url = "https://raw.githubusercontent.com/SchemaStore/schemastore/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json";
@@ -31,18 +31,34 @@ let
     ${builtins.concatStringsSep "\n" (
       map (name: ''cp ${schemas.${name}} "$out/${name}.json"'') (builtins.attrNames schemas)
     )}
-    # SchemaStore lacks onFailure, which Claude Code 2.1.295 added to
-    # command and http hooks. Fail the build once upstream adds it.
+    # Fill gaps in SchemaStore for Homebrew Claude Code 2.1.326.
+    # onFailure is supported for command and HTTP hooks since 2.1.295.
+    # MCP tool hooks gain it in 2.1.328. Revisit once upstream adds it.
     jq -e '[.["$defs"].hookCommand.anyOf[] | select(.properties.onFailure)] | length == 0' \
       "$out/claude.json" >/dev/null
-    jq '.["$defs"].hookCommand.anyOf |= map(
+    jq '
+        .["$defs"].hookCommand.anyOf |= map(
           if (.properties.type.const | IN("command", "http"))
           then .properties.onFailure = {
             type: "string",
             enum: ["continue", "block"],
             description: "Whether the triggering action goes ahead when the hook fails"
           }
-          else . end)' "$out/claude.json" > claude.json
+          else . end)
+        # 2.1.251 added hooks around model switches.
+        | .properties.hooks.properties.PreModelSwitch //= {
+            type: "array",
+            items: {"$ref": "#/$defs/hookMatcher"}
+          }
+        | .properties.hooks.properties.PostModelSwitch //= {
+            type: "array",
+            items: {"$ref": "#/$defs/hookMatcher"}
+          }
+        # 2.1.281 added attribution: false alongside the object form.
+        | .properties.attribution |= if .type == "object"
+          then {anyOf: [., {const: false}]}
+          else . end
+      ' "$out/claude.json" > claude.json
     jq -e '[.["$defs"].hookCommand.anyOf[] | select(.properties.onFailure)] | length == 2' \
       claude.json >/dev/null
     mv claude.json "$out/claude.json"

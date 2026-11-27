@@ -77,3 +77,7 @@ just validate-agent-config
 Checks the structure and supported values of the installed global config
 files offline. `just check`, `just build` and activation also run it.
 Test commands, models and servers in the client.
+
+The validator uses the schema from the Homebrew Codex 0.172.0 release and
+SchemaStore's Claude Code schema with patches for settings supported by
+Homebrew Claude Code 2.1.326. Pi schemas come from the Nix Pi package.

@@ -62,6 +62,11 @@ class ValidationTest(unittest.TestCase):
             with self.subTest(schema=schema), self.assertRaises(ValueError):
                 validation.validate(data, schema)
 
+    def test_codex_status_line_provider(self):
+        validation.validate({"tui": {"status_line_provider": "default"}}, "codex")
+        with self.assertRaises(ValueError):
+            validation.validate({"tui": {"status_line_provider": 12}}, "codex")
+
     def test_claude_hooks_accept_on_failure(self):
         def settings(hook):
             return {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [hook]}]}}
@@ -75,9 +80,27 @@ class ValidationTest(unittest.TestCase):
         for hook in [
             {"type": "command", "command": "true", "onFailure": "stop"},
             {"type": "prompt", "prompt": "check", "onFailure": "block"},
+            {"type": "mcp_tool", "server": "example", "tool": "check", "onFailure": "block"},
         ]:
             with self.subTest(hook=hook), self.assertRaises(ValueError):
                 validation.validate(settings(hook), "claude")
+
+    def test_claude_model_switch_hooks_use_hook_matchers(self):
+        for event in ["PreModelSwitch", "PostModelSwitch"]:
+            with self.subTest(event=event):
+                validation.validate({
+                    "hooks": {event: [{"hooks": [{"type": "command", "command": "true"}]}]},
+                }, "claude")
+                with self.assertRaises(ValueError):
+                    validation.validate({"hooks": {event: [{"hooks": "wrong"}]}}, "claude")
+
+    def test_claude_attribution_accepts_object_or_false(self):
+        for attribution in [False, {"commit": "", "pr": "", "sessionUrl": False}]:
+            with self.subTest(attribution=attribution):
+                validation.validate({"attribution": attribution}, "claude")
+        for attribution in [True, {"commit": False}]:
+            with self.subTest(attribution=attribution), self.assertRaises(ValueError):
+                validation.validate({"attribution": attribution}, "claude")
 
     def test_codex_globs_need_deny_access(self):
         def config(filesystem):
