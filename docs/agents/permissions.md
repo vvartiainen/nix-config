@@ -41,7 +41,7 @@ Approved host commands and daemons can reach beyond the sandbox.
   release hosts need review for shell commands.
 - Nix build, run, develop and store commands ask, because they use the host
   daemon; so do recipes such as `just check` and `just build`.
-- In Claude and terminal Codex, the Nix daemon and `~/.cache/agents/tofu`
+- In Claude and default terminal Codex sessions, the Nix daemon and `~/.cache/agents/tofu`
   are the socket grants. The latter lets OpenTofu contact providers in
   sandboxed commands such as `tofu validate`.
 
@@ -176,8 +176,26 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 ## Terminal and VM control
 
-Rex, Kitty and Incus control host services, so their use is reviewed. If an
-approved retry still fails, report it instead of widening access.
+Start terminal Codex with `codex -p host-sockets` when you want it to reach
+Rex or Kitty. Use plain `codex` for the default profile, or
+`codex --worktree -p host-sockets` for a new worktree with these grants.
+This startup option is for the terminal CLI. T3 uses its own managed sandbox.
+
+The profile adds Rex's local server socket and the sockets in
+`~/.local/state/kitty`, where Kitty creates a separate `rc-<pid>` socket per
+process. In Rex, the CLI can use the local server as usual. For Kitty from
+another terminal, list the sockets in that directory and pass the intended
+one to `kitten @ --to "unix:/absolute/path/to/rc-<pid>" ls`.
+
+Direct Rex, Kitty and Incus commands still prompt for manual approval.
+Selecting `host-sockets` also makes the granted sockets reachable by other
+programs for the full session. Rex and Kitty can control terminals that run
+outside Codex's sandbox.
+
+To add another service, add its absolute socket path with the value
+`"allow"` to the existing `[permissions.host-sockets.network.unix_sockets]`
+table in `~/.codex/config.toml`, then start a new session with the profile.
+Home Manager preserves extra keys in that table.
 
 ## Diagnose blocked commands
 

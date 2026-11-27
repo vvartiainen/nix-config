@@ -28,8 +28,10 @@ operations that ask and denied invocations. Project dependency setup uses the
 same sandbox as tests and formatters. Host installs and publishing ask.
 
 The OS sandbox provides filesystem and network isolation. Command rules match
-common invocations. Rex, Kitty and Incus control host services, so they stay out of
-socket and network grants. File denies protect known credential paths, not
+common invocations. Rex, Kitty and Incus control host services, so the default
+profiles omit their sockets. Terminal Codex offers an explicit
+[`host-sockets` profile](../agents/permissions.md#terminal-and-vm-control) for
+sessions that need Rex or Kitty. File denies protect known credential paths, not
 exported variables or all project content, so any allowed host can receive
 readable data.
 

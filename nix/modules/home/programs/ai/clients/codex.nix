@@ -16,6 +16,8 @@ let
     ;
   quote = s: ''"${s}"'';
   worktrees = "${config.home.homeDirectory}/.codex/worktrees";
+  rexSocket = "${config.home.homeDirectory}/Library/Application Support/rex/server.sock";
+  kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
   projects = builtins.dirOf repoRoot;
   toCodexRule =
     decision: cmd:
@@ -110,6 +112,16 @@ let
         # Nix probes the socket before selecting the daemon store. The
         # network allowlist above permits connecting, not filesystem probes.
         ${paths.nixDaemonSocket} = "read";
+      };
+    };
+    permissions.host-sockets = {
+      extends = permissionSettings.default_permissions;
+      description = "Workspace access with Rex and Kitty control sockets";
+      filesystem.${rexSocket} = "read";
+      network.unix_sockets = {
+        ${rexSocket} = "allow";
+        # Kitty appends the process ID to its configured socket path.
+        ${kittySocketDir} = "allow";
       };
     };
   };
@@ -250,6 +262,10 @@ in
     # The Homebrew cask provides the CLI; it updates sooner than nixpkgs.
     package = null;
   };
+
+  home.file.".codex/host-sockets.config.toml".text = ''
+    default_permissions = "host-sockets"
+  '';
 
   # A linked worktree's git dirs live in the main repo, outside the workspace,
   # and Codex keeps the gitdir read-only unless it's named exactly. Grant them

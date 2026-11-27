@@ -270,6 +270,7 @@ EOF
         self.assertTrue(config["features"]["network_proxy"])
         self.assertFalse(config["features"]["apps"])
         self.assertFalse(config["features"]["mentions_v2"])
+        self.assertEqual(config["default_permissions"], "workspace-only")
         network = config["permissions"]["workspace-only"]["network"]
         self.assertEqual(network["domains"], {"*": "allow"})
         self.assertEqual(config["approval_policy"], "on-request")
@@ -282,6 +283,16 @@ EOF
                 **{path: "allow" for path in self.fixture["socketDirs"]},
             },
         )
+        host_sockets = config["permissions"]["host-sockets"]
+        self.assertEqual(host_sockets["extends"], "workspace-only")
+        rex_socket = "/Users/agent/Library/Application Support/rex/server.sock"
+        self.assertEqual(host_sockets["filesystem"], {rex_socket: "read"})
+        self.assertEqual(host_sockets["network"], {
+            "unix_sockets": {
+                rex_socket: "allow",
+                "/Users/agent/.local/state/kitty": "allow",
+            },
+        })
 
     def test_codex_protects_worktree_configuration(self):
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
