@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zen Tab Shortcuts",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "browser_specific_settings": {
     "gecko": {
       "id": "tab-shortcuts@nix-config.local"
@@ -17,7 +17,7 @@
     },
     "first-regular-tab": {
       "description": "Select the first regular tab",
-      "suggested_key": { "mac": "MacCtrl+Shift+U" }
+      "suggested_key": { "mac": "Command+0" }
     }
   },
   "experiment_apis": {

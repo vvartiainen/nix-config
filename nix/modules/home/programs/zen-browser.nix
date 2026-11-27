@@ -16,6 +16,11 @@ let
   # "control" is the Ctrl key and "accel" is Cmd; an empty entry clears a key. No macOS default
   # uses Ctrl+Shift+H/L, and compact mode's default is already Cmd+S.
   keys = {
+    # Free Cmd+0 for the Zen Tab Shortcuts extension.
+    key_fullZoomReset = {
+      modifiers = "accel,alt";
+      key = "0";
+    };
     "zen-workspace-backward" = {
       modifiers = "control,shift";
       key = "H";
