@@ -274,6 +274,23 @@ let
   };
 in
 {
+  programs.zsh.initContent =
+    lib.mkIf (config.programs.zsh.enable && config.programs.zsh.enableCompletion)
+      ''
+        # Load completions from the desktop-installed launcher on first use.
+        _t3_load_completion() {
+          local completion
+          if (( $+commands[t3] )) && completion=$(command t3 --completions zsh 2>/dev/null) &&
+            [[ $completion == '#compdef t3'$'\n'* ]]; then
+            eval "$completion"
+            _t3 "$@"
+          else
+            _files
+          fi
+        }
+        compdef _t3_load_completion t3
+      '';
+
   home = {
     sessionVariables.T3CODE_TELEMETRY_ENABLED = "false";
 

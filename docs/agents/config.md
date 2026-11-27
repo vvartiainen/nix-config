@@ -60,6 +60,8 @@ Every switch merges the values declared in
 Close T3 before switching so activation can write its settings files.
 Change managed values in the module to keep them across switches.
 
+- Zsh loads `t3` tab completions from the installed launcher the first time
+  you complete a `t3` command in each shell.
 - Home Manager exports `T3CODE_TELEMETRY_ENABLED=false` to disable product
   usage events and relay connection tracing. T3 Code reads the variable at
   startup. [Upstream telemetry documentation](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md#relay-connection-diagnostics)
