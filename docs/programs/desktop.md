@@ -32,8 +32,11 @@ retrying after a timeout. Diagnose without adding a Space:
 SketchyBar shows Spaces 1–10. Remove Spaces in Mission Control when
 `yabai -m space --destroy` cannot.
 
-SketchyBar maps T3 Code (Beta) to the T3 Code icon in the focused-app item
-and the Spaces app strips.
+SketchyBar uses SbarLua for Spaces and the focused-app item. Both use the
+app font's Lua icon map, with T3 Code (Beta) mapped to the T3 Code icon.
+The other widgets still use shell scripts. Apply the Nix configuration once
+to install Lua and SbarLua, then use `reloadsketchybar` after editing the
+linked files.
 
 ## Window borders
 
