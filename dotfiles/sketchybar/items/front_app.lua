@@ -1,15 +1,16 @@
 local sbar = require("sketchybar")
+local colors = require("colors")
 local app_icon = require("app_icons")
 
 local front_app = sbar.add("item", "front_app", {
 	position = "left",
-	background = { color = os.getenv("SURFACE1") },
+	background = { color = colors.SURFACE1 },
 	icon = {
-		color = os.getenv("MAUVE"),
+		color = colors.MAUVE,
 		font = "sketchybar-app-font:Regular:16.0",
 		padding_left = 8,
 	},
-	label = { color = os.getenv("SKY"), padding_right = 8 },
+	label = { color = colors.SKY, padding_right = 8 },
 	padding_right = 2,
 })
 

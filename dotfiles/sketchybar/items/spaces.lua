@@ -1,4 +1,5 @@
 local sbar = require("sketchybar")
+local colors = require("colors")
 local app_icon = require("app_icons")
 
 local spaces = {}
@@ -10,17 +11,17 @@ for sid = 1, 10 do
 		padding_right = 1,
 		icon = {
 			string = tostring(sid),
-			color = os.getenv("SKY"),
+			color = colors.SKY,
 			padding_left = 8,
 		},
 		label = {
 			font = "sketchybar-app-font:Regular:16.0",
-			color = os.getenv("MAUVE"),
+			color = colors.MAUVE,
 			padding_left = 8,
 			padding_right = 12,
 			y_offset = -1,
 		},
-		background = { color = os.getenv("MANTLE") },
+		background = { color = colors.MANTLE },
 	})
 	spaces[sid] = space
 
@@ -31,7 +32,7 @@ end
 
 local separator = sbar.add("item", "space_separator", {
 	position = "left",
-	icon = { string = "􀆊", color = os.getenv("GREEN"), padding_left = 4 },
+	icon = { string = "􀆊", color = colors.GREEN, padding_left = 4 },
 	label = { drawing = false },
 	background = { drawing = false },
 })

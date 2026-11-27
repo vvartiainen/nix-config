@@ -18,6 +18,13 @@
       programs.sketchybar = {
         enable = true;
         configType = "lua";
+        # Backport callback cleanup for long-lived polling widgets.
+        # https://github.com/FelixKratz/SbarLua/pull/67
+        sbarLuaPackage = pkgs.sbarlua.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./sbarlua-callbacks.patch ];
+        });
+        # The skhd mode helper reads the focused window title from yabai.
+        extraPackages = [ pkgs.jq ];
       };
 
       xdg.configFile = linkTree "sketchybar" // {
