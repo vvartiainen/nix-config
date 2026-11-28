@@ -168,6 +168,30 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(failures, [f"{path}: invalid jsonc syntax"])
         self.assertEqual(path.read_text(), original + "broken {")
 
+    def test_host_sockets_profile_migrates_and_keeps_project_trust(self):
+        settings = {"default_permissions": "host-sockets"}
+        original = 'default_permissions = "host-sockets"\n'
+        old_profile = self.write(self.root / "store/profile.toml", original)
+        old_profile.chmod(0o444)
+        profile = self.home / ".codex/host-sockets.config.toml"
+        profile.parent.mkdir(parents=True)
+        profile.symlink_to(old_profile)
+
+        result = self.merge(profile, settings, "toml", "codex")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(profile.is_symlink())
+        self.assertEqual(profile.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(old_profile.read_text(), original)
+
+        with profile.open("a") as config_file:
+            config_file.write('\n[projects."/example/repo"]\ntrust_level = "trusted"\n')
+        result = self.merge(profile, settings, "toml", "codex")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(validation.load(profile), {
+            **settings,
+            "projects": {"/example/repo": {"trust_level": "trusted"}},
+        })
+
     def test_invalid_candidate_does_not_replace_symlink(self):
         target = self.write(self.root / "target.json", '{"model":"keep"}')
         link = self.home / "settings.json"

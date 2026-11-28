@@ -266,10 +266,6 @@ in
     package = null;
   };
 
-  home.file.".codex/host-sockets.config.toml".text = ''
-    default_permissions = "host-sockets"
-  '';
-
   # A linked worktree's git dirs live in the main repo, outside the workspace,
   # and Codex keeps the gitdir read-only unless it's named exactly. Grant them
   # per launch. Config keys split on dots, so key the rule on the nearest
@@ -325,8 +321,8 @@ in
     }
   '';
 
-  # Codex writes project trust, MCP changes, and other runtime settings to
-  # config.toml. Keep both it and the rules directory outside the Nix store.
+  # Codex writes project trust to the active config, including profile files.
+  # Keep both configs and the rules directory outside the Nix store.
   home.activation.codexMutableConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
     mergeConfig {
       name = "codex-config";
@@ -334,6 +330,13 @@ in
       format = "toml";
       schema = "codex";
       inherit settings;
+    }
+    + mergeConfig {
+      name = "codex-host-sockets";
+      path = "${config.home.homeDirectory}/.codex/host-sockets.config.toml";
+      format = "toml";
+      schema = "codex";
+      settings.default_permissions = "host-sockets";
     }
     + ''
       rules_path="${config.home.homeDirectory}/.codex/rules/nix-config.rules"

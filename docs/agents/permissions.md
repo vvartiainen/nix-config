@@ -181,6 +181,8 @@ Rex or Kitty, start a dev server, or connect to a local service.
 Use plain `codex` for the default profile, or
 `codex --worktree -p host-sockets` for a new worktree with these grants.
 This startup option is for the terminal CLI. T3 uses its own managed sandbox.
+Home Manager keeps the CLI profile writable so Codex can save project trust
+decisions made while using it.
 
 Codex's `allow_local_binding` setting allows processes to listen on local
 ports and reach loopback and private-network services. Bind dev servers to
