@@ -1,23 +1,14 @@
 # Disk cleanup
 
-Removes large rebuildable data: sandbox home disks, builder VM disks and
-Xcode caches. Each item comes back on its next use. Check sizes first and
-skip what you still need:
+Removes large rebuildable data: builder VM disks and Xcode caches. Each
+item comes back on its next use. Check sizes first and skip what you still
+need:
 
 ```sh
 df -h /System/Volumes/Data
-du -sh ~/.agent-sandbox/state/*/home.img ~/Library/Developer/Xcode/*
+du -sh ~/Library/Developer/Xcode/*
 sudo du -sh /var/lib/linux-builder/nixos.qcow2 \
   /var/lib/rosetta-builder/.lima/rosetta-builder-vm
-```
-
-## Agent sandbox home disks
-
-Stop the sandbox VMs first (`pgrep -fl vfkit` prints nothing). Deleting a
-home disk loses everything in that sandbox's home directory.
-
-```sh
-command rm ~/.agent-sandbox/state/*/home.img
 ```
 
 ## Builder disks
