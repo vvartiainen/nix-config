@@ -46,6 +46,6 @@ the workstation configuration.
 - [Program guides](docs/programs/) cover setup and everyday use.
 - [Agent configuration](docs/agents/config.md) covers CLI and T3 Code settings
   and links to permissions, shortcuts and session history.
-- [Runbooks](docs/runbooks/) cover new Macs, the Forgejo token and transcript
-  uploads.
+- [Runbooks](docs/runbooks/) cover new Macs, the Forgejo token, transcript
+  uploads and disk cleanup.
 - [Design notes](docs/design/) explain host data, modules and policy choices.
