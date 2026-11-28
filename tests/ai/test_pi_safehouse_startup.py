@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -17,7 +18,54 @@ launcher = importlib.util.module_from_spec(module_spec)
 module_spec.loader.exec_module(launcher)
 
 
+def option(command, name):
+    """Return the value of Safehouse's --name=value option."""
+    return next(arg.split("=", 1)[1] for arg in command if arg.startswith(f"--{name}="))
+
+
+def granted(command):
+    """Return every directory granted with --add-dirs or --add-dirs-ro."""
+    grants = []
+    for arg in command:
+        if arg.startswith(("--add-dirs=", "--add-dirs-ro=")):
+            grants.extend(arg.split("=", 1)[1].split(":"))
+    return grants
+
+
 class StartupTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name).resolve()
+        self.agent = self.root / "state"
+        self.cache = self.root / "cache"
+
+    def launch(self, *, cwd=None, env=(), args=("pi",), **spec):
+        """Run the launcher with a synthetic spec and return what reached Safehouse."""
+        path = self.root / "spec.json"
+        path.write_text(json.dumps({
+            "agentDir": str(self.agent), "readable": [],
+            "writable": [str(self.agent), str(self.cache)], "denied": [],
+            "protected": [], "env": {}, **spec,
+        }))
+        captured = {}
+
+        def call(command, env):
+            # The profile overlay is temporary, so read it during the call.
+            profile = Path(option(command, "append-profile")).read_text()
+            captured.update(command=command, env=env, profile=profile)
+            return 0
+
+        with (
+            patch.object(launcher.sys, "argv", ["launcher", str(path), "safehouse", *args]),
+            patch.object(launcher.Path, "cwd", return_value=cwd or self.root),
+            patch.dict(os.environ, {"HOME": str(self.root / "home"), "TMPDIR": str(self.root), **dict(env)}),
+            patch.object(launcher.subprocess, "call", side_effect=call) as run,
+        ):
+            self.assertEqual(launcher.main(), 0)
+        run.assert_called_once()
+        return captured
+
     def test_generated_policy_expressions_are_balanced(self):
         spec = {"agentDir": "/tmp/agent", "writable": [], "denied": [], "protected": []}
         for sockets in ((), ('/tmp/SSH agent (fixture)/agent.sock',)):
@@ -38,123 +86,53 @@ class StartupTests(unittest.TestCase):
                     self.assertEqual(depth, 0, profile)
 
     def test_optional_paths_and_first_launch_directories(self):
+        existing = self.root / "existing"
+        existing.mkdir()
+        missing = self.root / ".gitconfig"
+        broken = self.root / "broken-profile"
+        broken.symlink_to(self.root / "absent-target")
         for include_existing in (True, False):
-            with self.subTest(include_existing=include_existing), tempfile.TemporaryDirectory() as scratch:
-                root = Path(scratch).resolve()
-                existing = root / "existing"
-                existing.mkdir()
-                missing = root / ".gitconfig"
-                broken = root / "broken-profile"
-                broken.symlink_to(root / "absent-target")
-                agent = root / "state"
-                cache = root / "cache"
+            with self.subTest(include_existing=include_existing):
+                for directory in (self.agent, self.cache):
+                    shutil.rmtree(directory, ignore_errors=True)
                 readable = [str(missing), str(broken)]
                 if include_existing:
                     readable.append(str(existing))
-                spec = root / "spec.json"
-                spec.write_text(json.dumps({
-                    "agentDir": str(agent), "readable": readable,
-                    "writable": [str(agent), str(cache)], "denied": [],
-                    "protected": [], "env": {},
-                }))
-
-                def strict_safehouse(command, env):
-                    self.assertIn("--enable=clipboard", command)
-                    grants = []
-                    for arg in command:
-                        if arg.startswith(("--add-dirs=", "--add-dirs-ro=")):
-                            paths = arg.split("=", 1)[1].split(":")
-                            self.assertTrue(all(path and Path(path).exists() for path in paths))
-                            if arg.startswith("--add-dirs-ro="):
-                                grants.extend(paths)
-                    self.assertEqual(grants, [str(existing)] if include_existing else [])
-                    self.assertTrue(agent.is_dir())
-                    self.assertTrue(cache.is_dir())
-                    self.assertFalse(missing.exists())
-                    self.assertEqual(command[-2:], ["pi", "--version"])
-                    return 0
-
-                with (
-                    patch.object(launcher.sys, "argv", ["launcher", str(spec), "safehouse", "pi", "--version"]),
-                    patch.object(launcher.Path, "cwd", return_value=root),
-                    patch.dict(os.environ, {"HOME": str(root / "home"), "TMPDIR": str(root)}),
-                    patch.object(launcher.subprocess, "call", side_effect=strict_safehouse) as run,
-                ):
-                    self.assertEqual(launcher.main(), 0)
-                    run.assert_called_once()
+                command = self.launch(readable=readable, args=("pi", "--version"))["command"]
+                self.assertIn("--enable=clipboard", command)
+                self.assertTrue(all(path and Path(path).exists() for path in granted(command)))
+                readonly = [path for arg in command if arg.startswith("--add-dirs-ro=")
+                            for path in arg.split("=", 1)[1].split(":")]
+                self.assertEqual(readonly, [str(existing)] if include_existing else [])
+                self.assertTrue(self.agent.is_dir())
+                self.assertTrue(self.cache.is_dir())
+                self.assertFalse(missing.exists())
+                self.assertEqual(command[-2:], ["pi", "--version"])
 
     def test_home_and_root_do_not_grant_the_working_directory(self):
         # Host apps probe the CLI from $HOME; that must start, but must not make
         # the home directory (or /) the writable workspace.
-        for name in ("home", "root"):
-            with self.subTest(name), tempfile.TemporaryDirectory() as scratch:
-                root = Path(scratch).resolve()
-                home = root / "home"
-                home.mkdir()
-                agent = root / "state"
-                cache = root / "cache"
-                spec = root / "spec.json"
-                spec.write_text(json.dumps({
-                    "agentDir": str(agent), "readable": [],
-                    "writable": [str(agent), str(cache)], "denied": [],
-                    "protected": [], "env": {},
-                }))
-                cwd = home if name == "home" else Path("/")
-
-                def capture(command, env):
-                    grants = []
-                    for arg in command:
-                        if arg.startswith(("--add-dirs=", "--add-dirs-ro=")):
-                            grants.extend(arg.split("=", 1)[1].split(":"))
-                    self.assertNotIn(str(home), grants)
-                    self.assertNotIn("/", grants)
-                    workdir = next(a for a in command if a.startswith("--workdir="))
-                    self.assertNotIn(str(home), workdir)
-                    self.assertNotEqual(workdir, "--workdir=/")
-                    return 0
-
-                with (
-                    patch.object(launcher.sys, "argv", ["launcher", str(spec), "safehouse", "pi", "--version"]),
-                    patch.object(launcher.Path, "cwd", return_value=cwd),
-                    patch.dict(os.environ, {"HOME": str(home), "TMPDIR": str(root)}),
-                    patch.object(launcher.subprocess, "call", side_effect=capture) as run,
-                ):
-                    self.assertEqual(launcher.main(), 0)
-                    run.assert_called_once()
+        home = self.root / "home"
+        home.mkdir()
+        for cwd in (home, Path("/")):
+            with self.subTest(cwd=cwd):
+                command = self.launch(cwd=cwd, args=("pi", "--version"))["command"]
+                grants = granted(command)
+                self.assertNotIn(str(home), grants)
+                self.assertNotIn("/", grants)
+                workdir = option(command, "workdir")
+                self.assertNotIn(str(home), workdir)
+                self.assertNotEqual(workdir, "/")
 
     def test_t3_session_variables_reach_the_sandboxed_process(self):
         # T3 Code hands its MCP endpoint, runtime mode and injected extension to
         # Pi through T3_* variables; unrelated host variables stay withheld.
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch).resolve()
-            agent = root / "state"
-            cache = root / "cache"
-            spec = root / "spec.json"
-            spec.write_text(json.dumps({
-                "agentDir": str(agent), "readable": [],
-                "writable": [str(agent), str(cache)], "denied": [],
-                "protected": [], "env": {},
-            }))
-            passed = []
-
-            def capture(command, env):
-                value = next(a for a in command if a.startswith("--env-pass="))
-                passed.extend(value.split("=", 1)[1].split(","))
-                return 0
-
-            with (
-                patch.object(launcher.sys, "argv", ["launcher", str(spec), "safehouse", "pi"]),
-                patch.object(launcher.Path, "cwd", return_value=root),
-                patch.dict(os.environ, {
-                    "HOME": str(root / "home"),
-                    "TMPDIR": str(root),
-                    "T3_PI_RUNTIME_MODE": "approval-required",
-                    "T3_MCP_URL": "http://127.0.0.1:3773/mcp",
-                    "SYNTHETIC_HOST_SECRET": "must-not-pass",
-                }),
-                patch.object(launcher.subprocess, "call", side_effect=capture),
-            ):
-                self.assertEqual(launcher.main(), 0)
+        command = self.launch(env={
+            "T3_PI_RUNTIME_MODE": "approval-required",
+            "T3_MCP_URL": "http://127.0.0.1:3773/mcp",
+            "SYNTHETIC_HOST_SECRET": "must-not-pass",
+        })["command"]
+        passed = option(command, "env-pass").split(",")
         self.assertIn("T3_PI_RUNTIME_MODE", passed)
         self.assertIn("T3_MCP_URL", passed)
         self.assertNotIn("SYNTHETIC_HOST_SECRET", passed)
@@ -162,40 +140,16 @@ class StartupTests(unittest.TestCase):
     def test_path_entries_resolve_away_from_profile_symlinks(self):
         # Safehouse grants the store, not the profile symlinks PATH names, so a
         # lookup of `mcp-nixos` under ~/.nix-profile/bin fails with EPERM.
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch).resolve()
-            store_bin = root / "store" / "profile" / "bin"
-            store_bin.mkdir(parents=True)
-            profile = root / ".nix-profile"
-            profile.symlink_to(root / "store" / "profile")
-            plain = root / "bin"
-            plain.mkdir()
-            agent = root / "state"
-            cache = root / "cache"
-            spec = root / "spec.json"
-            spec.write_text(json.dumps({
-                "agentDir": str(agent), "readable": [],
-                "writable": [str(agent), str(cache)], "denied": [],
-                "protected": [], "env": {},
-            }))
-            captured = {}
-
-            def capture(command, env):
-                captured["path"] = env["PATH"]
-                return 0
-
-            with (
-                patch.object(launcher.sys, "argv", ["launcher", str(spec), "safehouse", "pi"]),
-                patch.object(launcher.Path, "cwd", return_value=root),
-                patch.dict(os.environ, {
-                    "HOME": str(root / "home"),
-                    "TMPDIR": str(root),
-                    "PATH": f"{profile / 'bin'}:{plain}:{root / 'absent'}:{plain}",
-                }),
-                patch.object(launcher.subprocess, "call", side_effect=capture),
-            ):
-                self.assertEqual(launcher.main(), 0)
-        self.assertEqual(captured["path"], f"{store_bin}:{plain}")
+        store_bin = self.root / "store" / "profile" / "bin"
+        store_bin.mkdir(parents=True)
+        profile = self.root / ".nix-profile"
+        profile.symlink_to(self.root / "store" / "profile")
+        plain = self.root / "bin"
+        plain.mkdir()
+        env = self.launch(env={
+            "PATH": f"{profile / 'bin'}:{plain}:{self.root / 'absent'}:{plain}",
+        })["env"]
+        self.assertEqual(env["PATH"], f"{store_bin}:{plain}")
 
     def test_only_the_t3_mcp_port_is_reachable_on_the_host(self):
         # T3 Code serves its injected tools on a loopback port it advertises in
@@ -240,37 +194,15 @@ class StartupTests(unittest.TestCase):
         # `.git/config` and `.git/hooks` deny is gone. The git directories of
         # repositories that already exist keep their config protected, a linked
         # worktree's pointer file cannot be repointed, and hooks stay writable.
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch).resolve()
-            repo = root / "repo"
-            repo.mkdir()
-            pointer = repo / ".git"
-            pointer.write_text("gitdir: /elsewhere/worktrees/topic\n")
-            git_dir = root / "elsewhere" / "worktrees" / "topic"
-            (git_dir / "hooks").mkdir(parents=True)
-            (git_dir / "config").write_text("[core]\n")
-            spec = root / "spec.json"
-            spec.write_text(json.dumps({
-                "agentDir": str(root / "state"), "readable": [],
-                "writable": [str(root / "state"), str(root / "cache")], "denied": [],
-                "protected": [], "env": {},
-            }))
-            captured = {}
-
-            def capture(command, env):
-                path = next(arg for arg in command if arg.startswith("--append-profile="))
-                captured["profile"] = Path(path.split("=", 1)[1]).read_text()
-                return 0
-
-            with (
-                patch.object(launcher.sys, "argv", ["launcher", str(spec), "safehouse", "pi"]),
-                patch.object(launcher.Path, "cwd", return_value=repo),
-                patch.object(launcher, "worktree_git_dirs", return_value=[str(git_dir)]),
-                patch.dict(os.environ, {"HOME": str(root / "home"), "TMPDIR": str(root)}),
-                patch.object(launcher.subprocess, "call", side_effect=capture),
-            ):
-                self.assertEqual(launcher.main(), 0)
-            profile = captured["profile"]
+        repo = self.root / "repo"
+        repo.mkdir()
+        pointer = repo / ".git"
+        pointer.write_text("gitdir: /elsewhere/worktrees/topic\n")
+        git_dir = self.root / "elsewhere" / "worktrees" / "topic"
+        (git_dir / "hooks").mkdir(parents=True)
+        (git_dir / "config").write_text("[core]\n")
+        with patch.object(launcher, "worktree_git_dirs", return_value=[str(git_dir)]):
+            profile = self.launch(cwd=repo)["profile"]
         for protected in (git_dir / "config", pointer):
             self.assertIn(f'(deny file-write* (subpath "{protected}"))', profile)
         self.assertNotIn(f'(subpath "{git_dir / "hooks"}")', profile)
@@ -279,40 +211,11 @@ class StartupTests(unittest.TestCase):
     def test_only_the_ssh_agent_socket_is_reachable_among_host_sockets(self):
         # The agent signs with a key the sandbox never reads, so only the socket
         # the host exports is reachable; the socket deny still covers the rest.
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch).resolve()
-            socket_path = root / "agent" / "Listeners"
-            socket_path.parent.mkdir()
-            socket_path.write_text("")
-            spec = root / "spec.json"
-            spec.write_text(json.dumps({
-                "agentDir": str(root / "state"), "readable": [],
-                "writable": [str(root / "state"), str(root / "cache")], "denied": [],
-                "protected": [], "env": {},
-            }))
-            captured = {}
-
-            def capture(command, env):
-                path = next(arg for arg in command if arg.startswith("--append-profile="))
-                captured["profile"] = Path(path.split("=", 1)[1]).read_text()
-                captured["passed"] = next(
-                    arg for arg in command if arg.startswith("--env-pass=")
-                ).split("=", 1)[1].split(",")
-                return 0
-
-            with (
-                patch.object(launcher.sys, "argv", ["launcher", str(spec), "safehouse", "pi"]),
-                patch.object(launcher.Path, "cwd", return_value=root),
-                patch.dict(os.environ, {
-                    "HOME": str(root / "home"),
-                    "TMPDIR": str(root),
-                    "SSH_AUTH_SOCK": str(socket_path),
-                }),
-                patch.object(launcher.subprocess, "call", side_effect=capture),
-            ):
-                self.assertEqual(launcher.main(), 0)
-            profile = captured["profile"]
-            passed = captured["passed"]
+        socket_path = self.root / "agent" / "Listeners"
+        socket_path.parent.mkdir()
+        socket_path.write_text("")
+        launched = self.launch(env={"SSH_AUTH_SOCK": str(socket_path)})
+        profile = launched["profile"]
         self.assertIn(f'(allow file-read* (literal "{socket_path}"))', profile)
         self.assertIn(
             f'(allow network-outbound (remote unix-socket (path-literal "{socket_path}")))',
@@ -321,44 +224,18 @@ class StartupTests(unittest.TestCase):
         self.assertIn(f'(require-not (literal "{socket_path}"))', profile)
         # Traversal to the socket is granted, without reading its directory.
         self.assertIn(f'(literal "{socket_path.parent}")', profile)
-        self.assertIn("SSH_AUTH_SOCK", passed)
+        self.assertIn("SSH_AUTH_SOCK", option(launched["command"], "env-pass").split(","))
 
     def test_sandbox_only_commands_go_first_on_path(self):
         # A host app can prepend commands that must not exist outside the
         # sandbox, such as a wrapper pointing a CLI at the sandbox's own
         # credential store.
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch).resolve()
-            wrapper = root / "wrapper" / "bin"
-            wrapper.mkdir(parents=True)
-            host_bin = root / "host-bin"
-            host_bin.mkdir()
-            agent = root / "state"
-            cache = root / "cache"
-            spec = root / "spec.json"
-            spec.write_text(json.dumps({
-                "agentDir": str(agent), "readable": [],
-                "writable": [str(agent), str(cache)], "denied": [],
-                "protected": [], "env": {}, "pathPrepend": [str(wrapper)],
-            }))
-            captured = {}
-
-            def capture(command, env):
-                captured["path"] = env["PATH"]
-                return 0
-
-            with (
-                patch.object(launcher.sys, "argv", ["launcher", str(spec), "safehouse", "pi"]),
-                patch.object(launcher.Path, "cwd", return_value=root),
-                patch.dict(os.environ, {
-                    "HOME": str(root / "home"),
-                    "TMPDIR": str(root),
-                    "PATH": f"{host_bin}:{wrapper}",
-                }),
-                patch.object(launcher.subprocess, "call", side_effect=capture),
-            ):
-                self.assertEqual(launcher.main(), 0)
-        self.assertEqual(captured["path"], f"{wrapper}:{host_bin}")
+        wrapper = self.root / "wrapper" / "bin"
+        wrapper.mkdir(parents=True)
+        host_bin = self.root / "host-bin"
+        host_bin.mkdir()
+        env = self.launch(pathPrepend=[str(wrapper)], env={"PATH": f"{host_bin}:{wrapper}"})["env"]
+        self.assertEqual(env["PATH"], f"{wrapper}:{host_bin}")
 
 
 if __name__ == "__main__":
