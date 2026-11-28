@@ -182,6 +182,13 @@ let
       # prompts; ask rules and sandbox escapes still prompt.
       defaultMode = "acceptEdits";
     };
+    # The classifier ignores autoMode in project settings.
+    autoMode.environment = [
+      "$defaults"
+      "A personal macOS workstation managed by nix-darwin and Home Manager."
+      "Nix eval, build and develop through the local Nix daemon, and fetches from cache.nixos.org and GitHub for flake inputs, are routine development work."
+      "Git worktrees under ~/.t3/worktrees and checkouts under ~/prog are the user's own repositories."
+    ];
     env = sandboxEnv // {
       # nixpkgs sets CLAUDE_CODE_CERT_STORE=system, which on macOS holds only
       # keychain certificates, not Apple's roots. Add the Nix bundle, which

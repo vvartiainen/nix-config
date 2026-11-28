@@ -118,10 +118,16 @@ Keep secrets out of exported variables and readable project files such as
 
 | Provider | Mode | Behavior |
 | --- | --- | --- |
-| Claude | Auto (default) | Automatic review can approve Nix builds; unlisted hosts fail with `403` |
+| Claude | Auto (default) | Automatic review can approve sandbox escapes; unlisted hosts fail with `403` |
 | Claude | Auto-accept edits | Use when sandbox escapes should stay user-reviewed |
 | Codex | Auto | Workspace and `/tmp` writes run; automatic review approves escalations |
 | Pi | Full access | Set by hand; otherwise every shell command prompts |
+
+Explicit ask rules, such as Nix builds, still prompt in Auto. Claude's
+`autoMode.environment` tells the classifier which local work is routine.
+Commands with variables,
+`$(...)` or heredocs bypass sandbox auto-allow, so the global instructions ask
+agents to keep commands literal.
 
 Existing threads and project overrides keep their modes; subagents use their
 parent's mode. T3 Codex gets a managed per-turn sandbox, so the terminal

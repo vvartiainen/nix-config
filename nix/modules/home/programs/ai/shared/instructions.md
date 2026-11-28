@@ -41,6 +41,10 @@
   read `docs/agents/permissions.md` in the nix-config checkout at
   `~/prog/nix-config`. Use the workspace copy when working in nix-config.
   See `docs/agents/comparison.md` for differences between clients.
+- Keep shell commands literal so permission review can check them: no
+  variables, `$(...)`, `eval`, or heredocs. Put longer scripts in a scratch
+  file and run it by path, and edit files with the edit tools. Chaining
+  literal commands is fine.
 - Use the assigned checkout, scratch space, and the session's tool caches.
   Run authorized forge views and configured-remote fetches as standalone
   commands when the policy matches whole commands. Pass forge bodies through
