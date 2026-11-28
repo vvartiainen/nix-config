@@ -1,0 +1,8 @@
+{
+  "executionEnvironments": [
+    { "root": "dotfiles/kitty", "extraPaths": [".direnv/kitty-src"] },
+    { "root": "tests/kitty", "extraPaths": [".direnv/kitty-src"] },
+    { "root": "." }
+  ],
+  "reportMissingModuleSource": "none"
+}

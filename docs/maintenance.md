@@ -13,6 +13,15 @@ The package diff covers Nix packages. After applying, follow the reload
 steps in the [keybindings guide](keybindings.md) and start fresh agent sessions
 to load the validation hooks.
 
+## Development shell
+
+`direnv allow` loads the devShell from `.envrc`: `python3` with the libraries
+the scripts and tests import, and the checker's tools. Start Neovim from the
+checkout so Pyright uses that interpreter. The shell links the pinned Kitty
+sources to `.direnv/kitty-src` so Pyright resolves `kitty` and `kittens`
+imports. Home Manager sets `PYTHONPYCACHEPREFIX` to keep `__pycache__` out of
+source trees.
+
 ## Repository checks
 
 ```sh

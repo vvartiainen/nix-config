@@ -16,6 +16,8 @@ in
       EDITOR = "nvim";
       VISUAL = "nvim";
       LANG = "en_US.UTF-8";
+      # Keep bytecode out of source trees.
+      PYTHONPYCACHEPREFIX = "${config.xdg.cacheHome}/python";
     };
 
     sessionPath = [

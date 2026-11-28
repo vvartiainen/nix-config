@@ -106,6 +106,10 @@
         };
       };
 
+      devShells.aarch64-darwin.default = import ./nix/validation/dev-shell.nix {
+        pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+      };
+
       darwinConfigurations.${hostName} = nix-darwin.lib.darwinSystem {
         modules = [
           home-manager.darwinModules.home-manager
