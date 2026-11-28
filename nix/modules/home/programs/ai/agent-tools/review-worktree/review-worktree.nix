@@ -5,7 +5,7 @@
   ...
 }:
 let
-  deltaRenderer = pkgs.callPackage ../../../lazygit-delta.nix { };
+  deltaRenderer = pkgs.callPackage ../../../lazygit/lazygit-delta.nix { };
   lazygit = config.programs.lazygit.package;
   yaml = pkgs.formats.yaml { };
   lazygitConfig = yaml.generate "agent-review-lazygit.yml" (

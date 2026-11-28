@@ -5,7 +5,7 @@
   ...
 }:
 let
-  deltaRenderer = pkgs.callPackage ./lazygit-delta.nix { };
+  deltaRenderer = pkgs.callPackage ./lazygit/lazygit-delta.nix { };
   # The generated script only registers itself with compdef, so an autoloaded
   # copy also has to complete the first call.
   zshCompletion = pkgs.runCommand "lazygit-zsh-completion" { } ''

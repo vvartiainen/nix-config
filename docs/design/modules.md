@@ -8,9 +8,10 @@ lives under `nix/modules/home/programs/` or `nix/modules/darwin/programs/`.
 Homebrew packages and casks live in
 [homebrew.nix](../../nix/modules/darwin/homebrew.nix) or the program module.
 AI tools are grouped under `nix/modules/home/programs/ai/` into clients,
-hooks and shared tooling.
+agent tools, hooks and shared tooling. Each client and agent tool has its own
+directory.
 
-Scripts, patches and package definitions used by a single module live in a
+Scripts, patches and package definitions that belong to one module live in a
 sibling directory named after it, such as `skhd/` next to `skhd.nix`. The
 module itself stays at `<name>.nix`, so imports by path keep working.
 

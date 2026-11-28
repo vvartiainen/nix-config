@@ -4,7 +4,7 @@ let
 in
 {
   imports = [
-    ./agent-tools/review-worktree
+    ./agent-tools/review-worktree/review-worktree.nix
     ./hooks/agent-hooks.nix
     ./clients/claude/claude.nix
     ./clients/claude/claude-code.nix
