@@ -37,9 +37,9 @@ allowed host can receive readable data.
 
 ## Local Git work and publishing
 
-In zsh, the `codex` wrapper passes ordinary invocations through to Codex.
-With `--worktree`, it grants writes to the Git directory resolved from the
-worktree's `.git` pointer and to the shared Git directory.
+In zsh, the `codex` wrapper grants writes to a linked worktree's Git directory
+and its shared Git directory. It does this for existing checkouts and for
+those it creates with `--worktree`.
 Commits need both for the index, objects and refs. Claude, Copilot and Pi
 protect `.git/config` because even a shell prompt's `git status` can run
 programs configured there. Git hooks run with the invoking process's

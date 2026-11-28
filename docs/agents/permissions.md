@@ -164,10 +164,9 @@ result with `EnterWorktree` and its `path` then grants the same writes, so
 later `git switch`, `add` and `commit` run sandboxed. Without that step,
 each Git write in the checkout needs approval.
 
-In zsh, use `codex` to start in the current directory. Use `codex --worktree`
-or `codex exec --worktree` to create a detached checkout from `HEAD` and print
-its path. From an existing linked checkout, use `codex --worktree --existing`
-to start there with write access to both Git directories.
+In zsh, run `codex` from an existing linked checkout to get write access to
+both Git directories automatically. Use `codex --worktree` or
+`codex exec --worktree` to create a detached checkout from `HEAD`.
 
 In T3, attach each thread to its own worktree. Its managed Codex sandbox can
 require an approved retry when `git add` or `git commit` reaches a Git directory

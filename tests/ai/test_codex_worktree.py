@@ -61,6 +61,22 @@ class CodexWorktreeTests(unittest.TestCase):
             self.assertEqual(wrapped(repo, "--worktree", "--help"), [str(repo), "--worktree", "--help"])
             self.assertEqual(wrapped(checkout, "--worktree", "--existing", *args), [checkout, *forwarded])
 
+            grants = forwarded[:4]
+            self.assertEqual(wrapped(checkout), [checkout, *grants])
+            self.assertEqual(wrapped(checkout, *args), [checkout, *forwarded])
+            self.assertEqual(wrapped(checkout, "--", "--worktree"), [checkout, *grants, "--", "--worktree"])
+            self.assertEqual(wrapped(checkout, "--help"), [checkout, "--help"])
+            remote = ["--remote", "unix:///tmp/codex-test.sock"]
+            self.assertEqual(wrapped(checkout, *remote), [checkout, *remote])
+            subdirectory = Path(checkout) / "nested"
+            subdirectory.mkdir()
+            self.assertEqual(wrapped(subdirectory), [str(subdirectory), *grants])
+            for location in (["-C", checkout], [f"--cd={checkout}"], [f"-C{checkout}"]):
+                self.assertEqual(wrapped(root, *location), [str(root), *grants, *location])
+            self.assertEqual(wrapped(checkout, "-C", str(repo)), [checkout, "-C", str(repo)])
+            self.assertEqual(wrapped(repo), [str(repo)])
+            self.assertEqual(wrapped(root), [str(root)])
+
             interactive, *forwarded = wrapped(repo, "--worktree")
             self.assertEqual(Path(interactive).parent, Path(checkout).parent)
             [git_dir] = run(interactive, "git", "rev-parse", "--absolute-git-dir")
