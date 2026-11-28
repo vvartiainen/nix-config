@@ -12,10 +12,41 @@ podman machine start
 podman machine stop
 ```
 
-Start the VZ builder before the first Rosetta image build. Stopped VZ builders
-can cause KVM tests to fall back to slow emulation. Nested virtualization
-requires M3+ and macOS 15+; only aarch64 guests are accelerated.
+Stopped VZ builders can cause KVM tests to fall back to slow emulation.
+Nested virtualization requires M3+ and macOS 15+; only aarch64 guests are
+accelerated.
 Podman is also manual-start; `docker` invokes Podman.
+
+## Bootstrap the Linux builders
+
+The first Rosetta image build needs a Linux builder. On a fresh Mac, install
+and start the VZ builder first.
+
+1. In `~/.config/nix-config-host/default.nix`, add this temporary module to
+   `darwinModules`, keeping any existing entries. It disables the Rosetta
+   builder, uses the stock VZ image and lets the VZ builder accept Linux
+   builds without a `kvm` requirement.
+
+   ```nix
+   ({ lib, ... }: {
+     nix-rosetta-builder.enable = false;
+     nix.linux-builder.config = lib.mkForce { };
+     nix.linux-builder.mandatoryFeatures = lib.mkForce [ ];
+   })
+   ```
+
+2. In the checkout, run the first activation and start the VZ builder.
+   Replace `my-mac` with the `hostName` in your host file. Once the VM has
+   booted, the last command should report the remote store as trusted.
+
+   ```sh
+   just bootstrap my-mac
+   just builder-start
+   sudo nix store info --store ssh-ng://builder@linux-builder
+   ```
+
+3. With the VZ builder running, remove the temporary module and run
+   `just switch my-mac` to build and activate the normal builder configuration.
 
 ## Update the Rosetta image
 

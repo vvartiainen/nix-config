@@ -48,11 +48,10 @@ xcrun --find clang
    just init-host <HOSTNAME>
    ```
 
-5. Run the first activation.
-
-   ```sh
-   just bootstrap <HOSTNAME>
-   ```
+5. If Nix already has a working `aarch64-linux` builder with the `kvm` feature,
+   run `just bootstrap <HOSTNAME>`. On a fresh Mac without a builder, follow
+   [Bootstrap the Linux builders](../programs/linux-builders.md#bootstrap-the-linux-builders)
+   to activate in two stages.
 
 ## After the first activation
 

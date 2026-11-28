@@ -24,8 +24,28 @@ at the source.
 agent-transcripts-archive              # sync now
 agent-transcripts-upload --dry-run     # preview the homelab upload
 agent-transcripts-upload               # upload now
-agentsview --offline                   # local search and analytics
+agentsview serve                       # local search and analytics
 ```
+
+Open the URL printed by `agentsview serve` (by default, `http://127.0.0.1:8080`).
+To include archived copies in local search, add the archive directory to the
+provider's `dirs` in `~/.agentsview/config.toml`. Keep the live directories
+in the list because `dirs` replaces the defaults. For example, for Codex,
+replace `your-user` and `my-mac` with your user name and the archive's host
+directory name.
+
+```toml
+[agents.codex]
+dirs = [
+  "/Users/your-user/.codex/sessions",
+  "/Users/your-user/.codex/archived_sessions",
+  "/Users/your-user/.local/share/agent-transcripts/my-mac/codex",
+]
+```
+
+Restart the server to pick up the change. Other providers use the same
+`dirs` setting under their own table.
+[AgentsView session discovery](https://www.agentsview.io/docs/configuration/#multiple-directories)
 
 After [setup](../runbooks/agent-transcript-uploads.md), uploads send Claude,
 Codex and Pi sessions hourly. Copilot sessions stay in the local archive.
