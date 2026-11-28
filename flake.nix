@@ -106,9 +106,23 @@
         };
       };
 
-      devShells.aarch64-darwin.default = import ./nix/validation/dev-shell.nix {
-        pkgs = nixpkgs.legacyPackages.aarch64-darwin;
-      };
+      devShells.aarch64-darwin.default =
+        let
+          pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+        in
+        pkgs.mkShellNoCC {
+          # The checker's bare python3 would otherwise shadow the one with libraries.
+          packages = [
+            (import ./nix/validation/python.nix { inherit pkgs; })
+          ]
+          ++ pkgs.lib.remove pkgs.python3 self.packages.aarch64-darwin.check-repository.tools;
+          # Kitty sources for Pyright (see pyrightconfig.json); the Homebrew app
+          # only ships compiled modules.
+          shellHook = ''
+            mkdir -p .direnv
+            ln -sfn ${pkgs.kitty.src} .direnv/kitty-src
+          '';
+        };
 
       darwinConfigurations.${hostName} = nix-darwin.lib.darwinSystem {
         modules = [
