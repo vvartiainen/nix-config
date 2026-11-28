@@ -190,6 +190,7 @@ let
         }
       ];
       idleCompaction = "beforeCacheExpires";
+      newWorktreesStartFromOrigin = false;
       projectSettingsFolded = true;
       # The forge allows rebase merges only, so every client rebases; this
       # declares the intent and covers other hosts and projects. See

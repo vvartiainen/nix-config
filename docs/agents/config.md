@@ -97,6 +97,8 @@ Change managed values in the module to keep them across switches.
 - Theme: Catppuccin Mocha is the default; bump `defaultThemeSetAt` to apply it
   again.
 - Nix sets the desktop interface font size to 18.
+- New worktrees default to the selected local branch and include its unpushed
+  commits. Uncommitted edits stay in the original checkout.
 - Worktrees: link pull requests to their T3 threads for merge cleanup. In
   **Settings → Worktrees → Cleanup**, select the `nix-config` project and
   choose **Custom**. Set settled worktree retention to **3 days** and leave
