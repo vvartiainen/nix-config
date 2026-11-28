@@ -37,17 +37,15 @@ allowed host can receive readable data.
 
 ## Local Git work and publishing
 
-Agents edit, fetch, stage and commit with plain Git in their worktrees.
-Commits need the per-worktree index and shared object and ref stores.
-The terminal `codex-worktree` launcher grants writes to the worktree's exact
-Git directory and its shared Git directory, including config and hooks.
-Codex requires an explicit entry for the path resolved from the worktree's
-`.git` pointer to permit writes to the index. Claude, Copilot and Pi protect
-`.git/config` because Git commands such as the shell prompt's `git status`
-can execute programs configured there with the user's full access. The user
-pushes and opens pull requests. The direct `git push` denial is a command
-guardrail, while sandbox and credential permissions govern what subprocesses
-can reach.
+In zsh, the `codex` wrapper passes ordinary invocations through to Codex.
+With `--worktree`, it grants writes to the Git directory resolved from the
+worktree's `.git` pointer and to the shared Git directory.
+Commits need both for the index, objects and refs. Claude, Copilot and Pi
+protect `.git/config` because even a shell prompt's `git status` can run
+programs configured there. Git hooks run with the invoking process's
+permissions, including during agent commits and later host Git commands.
+The user pushes and opens pull requests. Sandbox and credential permissions
+govern what subprocesses can reach beyond the direct `git push` denial.
 
 ## Writable caches
 
@@ -68,7 +66,7 @@ terminal profile.
 | --- | --- |
 | GitHub hosts | Allow exact `api.github.com` and `raw.githubusercontent.com` only, accepting that readable data can be sent there |
 | Normal caches and Git config | Protect from writes because later unsandboxed tools can use them to run code |
-| Git hooks | Allow writes: they run only on Git actions the user starts, and protecting them blocked routine hook setup |
+| Git hooks | Allow writes because protection blocked routine hook setup |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
 | T3 settings files | Keep denied: they can hold literal provider environment values |

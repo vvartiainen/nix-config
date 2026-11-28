@@ -59,19 +59,19 @@ Use plain Git to edit, stage and commit inside the assigned worktree. Let T3
 manage its worktrees. Hand off the branch and commit ID for the user to push
 and open a PR. The command rules deny direct `git push` invocations.
 
-- Start with `git fetch origin` or `git fetch --prune origin`. Pi fetches
-  inside Safehouse. Terminal Codex tries the sandbox first, and
-  Copilot allows the fetch command in its sandbox. Public HTTPS endpoints
-  can work there subject to each client's network policy. An SSH remote
-  may still need a reviewed host fetch if its agent socket is unavailable.
+- Fetch with `git fetch origin` or `git fetch --prune origin`. Pi, terminal
+  Codex and Copilot fetch inside their sandboxes. SSH may need a reviewed host
+  fetch if the sandbox can't reach the agent socket.
 - In Claude, run a configured-remote fetch as a standalone command so it can
   use the host SSH agent. Run `gh` and `fj` views standalone in Claude and
   Codex to use their read-only host grants. Other forge writes ask.
 - Use CLI output for forge views. The `gh` browser forms (`-w` and `--web`)
   are restricted by the command rules.
 - Terminal Codex allows writes to Git config and hooks in writable
-  repositories. Claude, Copilot and Pi protect Git config. Create branches
-  with `git switch --no-track -c <branch> origin/main`.
+  repositories. Claude, Copilot and Pi protect Git config.
+- Follow the repository's branch-base rule with
+  `git switch --no-track -c <branch> <base>`. In nix-config, use local `main`
+  ([changes and reviews](../../AGENTS.md#changes-and-reviews)).
 
 #### Claude's fetch hook
 
@@ -164,13 +164,10 @@ result with `EnterWorktree` and its `path` then grants the same writes, so
 later `git switch`, `add` and `commit` run sandboxed. Without that step,
 each Git write in the checkout needs approval.
 
-In zsh, put `--worktree` immediately after `codex` or `codex exec`. The shell
-routes it to the launcher, which creates a detached checkout at the current
-`HEAD` under `${XDG_STATE_HOME:-$HOME/.local/state}/nix-config/worktrees` and
-prints its path. Use `codex --worktree --existing` from a linked checkout to
-start there. The launcher grants writes to the exact per-worktree Git
-directory and the shared Git directory. In other shells, invoke
-`codex-worktree` directly.
+In zsh, use `codex` to start in the current directory. Use `codex --worktree`
+or `codex exec --worktree` to create a detached checkout from `HEAD` and print
+its path. From an existing linked checkout, use `codex --worktree --existing`
+to start there with write access to both Git directories.
 
 In T3, attach each thread to its own worktree. Its managed Codex sandbox can
 require an approved retry when `git add` or `git commit` reaches a Git directory

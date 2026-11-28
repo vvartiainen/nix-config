@@ -4,10 +4,10 @@
 
 - macOS on Apple Silicon
 - Xcode installed at `/Applications/Xcode.app`
-- Homebrew
-- just (`brew install just`)
+- Homebrew and `just` (`brew install just`)
+- Mac App Store sign-in for the apps installed during activation
 
-Finish installing Xcode, then run (safe to re-run):
+Select Xcode, accept its license, and install Rosetta.
 
 ```sh
 sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
@@ -15,7 +15,7 @@ sudo xcodebuild -license accept
 softwareupdate --install-rosetta --agree-to-license
 ```
 
-Verify:
+Verify the Xcode path and compiler.
 
 ```sh
 xcode-select --print-path # expected: /Applications/Xcode.app/Contents/Developer
@@ -42,13 +42,13 @@ xcrun --find clang
 
 3. Clone this repository and `cd` into it.
 
-4. Generate [host data](../design/host-data.md), then review the file:
+4. Generate and review the [host data](../design/host-data.md).
 
    ```sh
    just init-host <HOSTNAME>
    ```
 
-5. Bootstrap nix-darwin from this flake (first activation):
+5. Run the first activation.
 
    ```sh
    just bootstrap <HOSTNAME>
