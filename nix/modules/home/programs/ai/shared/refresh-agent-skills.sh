@@ -26,28 +26,37 @@ refresh_codex() {
   client "$codex" plugin marketplace upgrade "$marketplace" >/dev/null
 }
 
+claude_warning() {
+  printf 'Warning: Claude Code failed to %s while refreshing %s during activation (exit %s).\n' \
+    "$1" "$marketplace" "$2" >&2
+}
+
 refresh_claude() {
-  local registered plugins plugin failed=0
+  local registered plugins plugin
   registered=$(client "$claude" plugin marketplace list --json |
     jq -r --arg name "$marketplace" \
-      'any(.[]; .name == $name and (.source == "git" or .source == "github"))') || return 1
+      'any(.[]; .name == $name and (.source == "git" or .source == "github"))' 2>/dev/null) ||
+    { claude_warning "list marketplaces" "$?"; return; }
   [[ $registered == true ]] || return 0
 
-  client "$claude" plugin marketplace update "$marketplace" >/dev/null || return 1
+  CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE=1 \
+    client "$claude" plugin marketplace update "$marketplace" >/dev/null ||
+    { claude_warning "update the marketplace" "$?"; return; }
   plugins=$(client "$claude" plugin list --json |
     jq -r --arg suffix "@$marketplace" \
-      '.[] | select(.scope == "user" and (.id | endswith($suffix))) | .id') || return 1
+      '.[] | select(.scope == "user" and (.id | endswith($suffix))) | .id' 2>/dev/null) ||
+    { claude_warning "list installed plugins" "$?"; return; }
 
   while IFS= read -r plugin; do
     [[ -n $plugin ]] || continue
-    client "$claude" plugin update --scope user "$plugin" >/dev/null || failed=1
+    client "$claude" plugin update --scope user "$plugin" >/dev/null ||
+      claude_warning "update a user plugin" "$?"
   done <<<"$plugins"
-  return "$failed"
 }
 
 if [[ -x $codex ]] && ! refresh_codex; then
   echo "Warning: Codex could not refresh $marketplace during activation." >&2
 fi
-if [[ -x $claude ]] && ! refresh_claude; then
-  echo "Warning: Claude Code could not refresh $marketplace during activation." >&2
+if [[ -x $claude ]]; then
+  refresh_claude
 fi
