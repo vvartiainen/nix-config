@@ -6,8 +6,8 @@
   ...
 }:
 let
-  mergeConfig = import ../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../shared/permissions.nix { inherit lib config; };
+  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  permissions = import ../../shared/permissions.nix { inherit lib config; };
   inherit (permissions)
     commands
     paths
@@ -175,7 +175,7 @@ in
 {
   programs.github-copilot-cli = {
     enable = true;
-    context = ../shared/instructions.md;
+    context = ../../shared/instructions.md;
     # Generate the shell completions missing from the upstream package.
     package = pkgs.github-copilot-cli.overrideAttrs (old: {
       # Temporary release pin until nixpkgs catches up (Apple Silicon host).

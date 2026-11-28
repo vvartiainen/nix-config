@@ -84,7 +84,7 @@ before the first switch without it.
 ## T3 Code settings
 
 Every switch merges the values declared in
-[`t3-code.nix`](../../nix/modules/home/programs/ai/clients/t3-code.nix) into
+[`t3-code.nix`](../../nix/modules/home/programs/ai/clients/t3-code/t3-code.nix) into
 `~/.t3/userdata/` settings and keybindings ([how](../design/t3-code.md)).
 Close T3 before switching so activation can write its settings files.
 Change managed values in the module to keep them across switches.

@@ -11,12 +11,12 @@ in
     ./shared/cleanup-agent-config.nix
     ./shared/agent-skills.nix
     ../../../../validation/validate-agent-config.nix
-    ./clients/codex.nix
-    ./clients/github-copilot-cli.nix
+    ./clients/codex/codex.nix
+    ./clients/github-copilot-cli/github-copilot-cli.nix
     ./shared/mcp.nix
     ./shared/betterleaks.nix
     ./clients/pi/pi-coding-agent.nix
-    ./clients/t3-code.nix
+    ./clients/t3-code/t3-code.nix
     ../../../../validation/repository-check-hooks.nix
   ];
 

@@ -6,7 +6,7 @@
 }:
 let
   jsonFormat = pkgs.formats.json { };
-  mergeConfig = import ../../../merge-config.nix { inherit lib pkgs config; };
+  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   keybindings = jsonFormat.generate "t3-code-keybindings.json" (
     map (binding: binding // { when = "!terminalFocus && !previewFocus"; }) [
       {

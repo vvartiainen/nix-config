@@ -6,8 +6,8 @@
   ...
 }:
 let
-  mergeConfig = import ../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../shared/permissions.nix { inherit lib config; };
+  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  permissions = import ../../shared/permissions.nix { inherit lib config; };
   inherit (permissions)
     commands
     paths
@@ -255,7 +255,7 @@ in
 
   programs.codex = {
     enable = true;
-    context = ../shared/instructions.md;
+    context = ../../shared/instructions.md;
     # The Homebrew cask provides the CLI; it updates sooner than nixpkgs.
     package = null;
   };

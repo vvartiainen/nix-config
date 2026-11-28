@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-LAUNCHER = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/codex-worktree.sh"
+LAUNCHER = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/codex/codex-worktree.sh"
 COMMAND = LAUNCHER.with_name("codex-command.zsh")
 
 
