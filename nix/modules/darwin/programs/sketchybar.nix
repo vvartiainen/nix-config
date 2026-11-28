@@ -21,7 +21,7 @@
         # Backport callback cleanup for long-lived polling widgets.
         # https://github.com/FelixKratz/SbarLua/pull/67
         sbarLuaPackage = pkgs.sbarlua.overrideAttrs (old: {
-          patches = (old.patches or [ ]) ++ [ ./sketchybar/sbarlua-callbacks.patch ];
+          patches = (old.patches or [ ]) ++ [ ../../../../patches/sbarlua-callbacks.patch ];
         });
       };
 

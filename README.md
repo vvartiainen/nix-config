@@ -31,6 +31,7 @@ Agents follow [AGENTS.md](AGENTS.md).
 - `nix/modules/home/`: Home Manager and CLI program modules; AI tools group clients, agent tools, hooks, and shared tooling
 - `nix/modules/darwin/`: macOS system and program modules, explicitly imported by hosts
 - `dotfiles/`: app configs, generally linked live with `mkOutOfStoreSymlink`
+- [`patches/`](patches/README.md) contains local upstream patches and when to remove them.
 - `tests/`: behavior checks grouped by program or subsystem
 
 Other flakes can import individual Home Manager modules directly, for example

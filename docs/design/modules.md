@@ -11,9 +11,10 @@ AI tools are grouped under `nix/modules/home/programs/ai/` into clients,
 agent tools, hooks and shared tooling. Each client and agent tool has its own
 directory.
 
-Scripts, patches and package definitions that belong to one module live in a
+Scripts and package definitions that belong to one module live in a
 sibling directory named after it, such as `skhd/` next to `skhd.nix`. The
 module itself stays at `<name>.nix`, so imports by path keep working.
+Local upstream patches live in [`patches/`](../../patches/README.md).
 
 Keep each program module importable on its own. Other flakes, such as private
 workstations or agent sandboxes, import single modules instead of the whole

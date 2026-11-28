@@ -1,5 +1,5 @@
---- a/src/Skhd.zig
-+++ b/src/Skhd.zig
+--- a/src/skhd.zig
++++ b/src/skhd.zig
 @@ -118,2 +118,5 @@
          current_mode = default_mode;
 +        if (default_mode.command) |command| {

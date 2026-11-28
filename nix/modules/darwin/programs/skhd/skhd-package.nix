@@ -17,7 +17,7 @@ stdenv.mkDerivation (finalAttrs: {
   };
 
   # Reset visual mode state on startup/reload without a launchd shell wrapper.
-  patches = [ ./skhd-default-mode.patch ];
+  patches = [ ../../../../../patches/skhd-default-mode.patch ];
 
   zigDeps = zig_0_16.fetchDeps {
     inherit (finalAttrs) pname version src;
