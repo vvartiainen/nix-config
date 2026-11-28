@@ -4,7 +4,9 @@
 
 Claude Code, Codex, Copilot CLI, and Pi share the
 [global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
-Keep that file applicable across projects.
+Keep that file applicable across projects. It directs agents to the
+[workstation permissions guide](permissions.md) for tool access, approval
+rules, and Kitty or Rex socket selection.
 
 [Agent comparison](comparison.md) · [Permissions and Forgejo](permissions.md) ·
 [Keybindings](keybindings.md) · [Quotas and session history](sessions.md)
