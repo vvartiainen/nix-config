@@ -107,9 +107,8 @@ class ShellReviewTests(unittest.TestCase):
                 self.assertEqual(review.decide(command, self.policy), expected)
 
     def test_wrapped_commands_and_shell_syntax(self):
-        # Claude mode: "allow" defers to native rules and the sandbox.
+        # Cases not in the decision matrix; "allow" defers to native rules and the sandbox.
         cases = {
-            "nix flake update": "ask",
             "ls 2>/dev/null": "allow",
             "make test 2>&1 | tail -20": "allow",
             "grep -n TODO . > /tmp/out.txt": "allow",
@@ -119,22 +118,15 @@ class ShellReviewTests(unittest.TestCase):
             "for f in *.nix; do statix check $f; done": "allow",
             "git -C elsewhere status": "allow",
             "bash -c 'git status'": "allow",
-            "git status &&": "allow",
-            "unterminated '": "allow",
-            "rex --help": "allow",
             "GIT_EDITOR=true git rebase --continue": "allow",
             "git reset --soft HEAD~1": "allow",
             "git status 2>&1 && npm publish": "ask",
             "echo $(rex run -- id)": "ask",
             "echo `rex capture`": "ask",
             "cat <(rex capture)": "ask",
-            "env NAME=value rex run -- id": "ask",
             "timeout 5 git push origin main": "deny",
-            "sh -c 'rex run -- id'": "ask",
             "bash -lc 'nix build .#system'": "ask",
             "eval git push": "deny",
-            "if true; then rex run -- id; fi": "ask",
-            "git -C elsewhere push": "deny",
             "git -c core.pager=cat push": "deny",
             "find . -exec rex run -- id ;": "ask",
             "FOO=1 git push origin main 2>/dev/null": "deny",
