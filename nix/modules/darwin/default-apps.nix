@@ -84,7 +84,7 @@ let
     "public.folder" = "com.apple.finder";
   };
   setDefaultApplication = pkgs.writeShellScript "set-default-application" (
-    builtins.readFile ./set-default-application.sh
+    builtins.readFile ./default-apps/set-default-application.sh
   );
 in
 {

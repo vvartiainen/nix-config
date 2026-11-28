@@ -16,7 +16,7 @@ in
 {
   nixpkgs.overlays = [
     (final: _prev: {
-      skhd = final.callPackage ./skhd-package.nix { };
+      skhd = final.callPackage ./skhd/skhd-package.nix { };
     })
   ];
 

@@ -39,7 +39,7 @@ let
     };
   };
 
-  # Finds secrets that slipped into shell history; see atuin-secrets.sh.
+  # Finds secrets that slipped into shell history; see atuin/atuin-secrets.sh.
   atuinSecrets = pkgs.writeShellApplication {
     name = "atuin-secrets";
     runtimeInputs = [
@@ -47,7 +47,7 @@ let
       pkgs.gitleaks
       pkgs.jq
     ];
-    text = builtins.readFile ./atuin-secrets.sh;
+    text = builtins.readFile ./atuin/atuin-secrets.sh;
   };
 in
 {

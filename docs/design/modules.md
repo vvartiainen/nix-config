@@ -10,6 +10,10 @@ Homebrew packages and casks live in
 AI tools are grouped under `nix/modules/home/programs/ai/` into clients,
 hooks and shared tooling.
 
+Scripts, patches and package definitions used by a single module live in a
+sibling directory named after it, such as `skhd/` next to `skhd.nix`. The
+module itself stays at `<name>.nix`, so imports by path keep working.
+
 Keep each program module importable on its own. Other flakes, such as private
 workstations or agent sandboxes, import single modules instead of the whole
 workstation configuration; the [README](../../README.md#repository-layout) has
