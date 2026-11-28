@@ -19,6 +19,7 @@ FAST = {
         "test_git_credential_forgejo.py",
         "test_pi_safehouse_startup.py",
         "test_pi_worktrees.py",
+        "test_review_worktree.py",
     ],
 }
 

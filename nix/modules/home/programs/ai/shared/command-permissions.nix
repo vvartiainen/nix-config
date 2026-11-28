@@ -23,8 +23,10 @@ let
       "${home}/Applications/Rex Beta.app"
     ]
   );
+  reviewWorktreeExecutables = lib.unique (executables "agents-review-worktree");
   hostExecutables = lib.unique (
     rexExecutables
+    ++ reviewWorktreeExecutables
     ++ lib.concatMap (bin: executables bin ++ [ "/opt/homebrew/bin/${bin}" ]) [
       "kitty"
       "kitten"
@@ -191,7 +193,7 @@ in
     "gh auth status"
   ];
 
-  inherit rexExecutables hostExecutables;
+  inherit rexExecutables reviewWorktreeExecutables hostExecutables;
 
   # Listing host metadata is permitted where the adapter supports it.
   hostInspection = argv [

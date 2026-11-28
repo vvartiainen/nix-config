@@ -62,7 +62,7 @@ let
       ++ map (domain: "WebFetch(domain:${domain})") network.sandbox;
     ask =
       map (cmd: "Bash(${commandString cmd}:*)") commands.review
-      ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
+      ++ map (exe: "Bash(${exe} *)") (commands.rexExecutables ++ commands.reviewWorktreeExecutables);
     deny =
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied
       ++ map (pattern: "Bash(${pattern})") commands.deniedPatterns
@@ -237,12 +237,14 @@ let
       # else asks. Terraform and Go run sandboxed; upstream Go binaries such
       # as Terraform's provider downloads still fail TLS there and need an
       # approved retry.
-      # Rex delegates to the host terminal server. Excluding it only selects
-      # unsandboxed execution; the explicit ask rules above require approval.
+      # Rex and the Kitty review launcher delegate to host terminal servers.
+      # The explicit ask rules above still require approval.
       # Configured SSH remotes need the host's SSH agent. The fetch hook
       # reviews URLs, shell indirection and other nonstandard forms.
       excludedCommands =
-        map (exe: "${exe} *") (unsandboxedPrograms ++ commands.rexExecutables)
+        map (exe: "${exe} *") (
+          unsandboxedPrograms ++ commands.rexExecutables ++ commands.reviewWorktreeExecutables
+        )
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"

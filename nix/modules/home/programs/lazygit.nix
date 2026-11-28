@@ -5,6 +5,7 @@
   ...
 }:
 let
+  deltaRenderer = pkgs.callPackage ./lazygit-delta.nix { };
   # The generated script only registers itself with compdef, so an autoloaded
   # copy also has to complete the first call.
   zshCompletion = pkgs.runCommand "lazygit-zsh-completion" { } ''
@@ -29,7 +30,8 @@ in
       git = {
         diffRenderers = [
           {
-            command = "delta --dark --paging=never";
+            name = "delta";
+            command = lib.getExe deltaRenderer;
             colorArg = "always";
           }
         ];
