@@ -19,6 +19,12 @@ duti -d public.folder
 If activation warns that macOS rejected an extension (such as `.conf`), set
 it in Finder's Get Info → Open with → Change All.
 
+## Switching worktrees with LazyGit
+
+Run `lg` rather than `lazygit` to pick a worktree or recent repository and
+keep it. Quitting with `q` changes the shell, and the Kitty window, to the
+repository LazyGit has open. `Q` quits and stays in the starting directory.
+
 ## Remote files
 
 In Kitty, `ssh` runs `kitten ssh`, so nothing needs installing remotely:

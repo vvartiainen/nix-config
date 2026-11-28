@@ -41,7 +41,6 @@ in
       fbinds = "bindkey | fzf";
       fenv = "env | fzf";
 
-      lg = "lazygit";
       z = "cd";
       zi = "cdi";
       vimode = "bindkey -v";

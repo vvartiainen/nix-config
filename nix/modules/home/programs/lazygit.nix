@@ -25,6 +25,9 @@ in
 
   programs.lazygit = {
     enable = true;
+    # The `lg` wrapper changes the shell to the repository open when
+    # LazyGit quits, such as a worktree selected in it.
+    enableZshIntegration = true;
 
     settings = {
       git = {
