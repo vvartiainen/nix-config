@@ -39,10 +39,15 @@ allowed host can receive readable data.
 
 Agents edit, fetch, stage and commit with plain Git in their worktrees.
 Commits need the per-worktree index and shared object and ref stores.
-Git config and hooks stay read-only because later Git commands can run with
-the user's full access. The user pushes and opens pull requests. The direct
-`git push` denial is a command guardrail, while sandbox and credential
-permissions govern what subprocesses can reach.
+The terminal `codex-worktree` launcher grants writes to the worktree's exact
+Git directory and its shared Git directory, including config and hooks.
+Codex requires an explicit entry for the path resolved from the worktree's
+`.git` pointer to permit writes to the index. Claude, Copilot and Pi protect
+`.git/config` because Git commands such as the shell prompt's `git status`
+can execute programs configured there with the user's full access. The user
+pushes and opens pull requests. The direct `git push` denial is a command
+guardrail, while sandbox and credential permissions govern what subprocesses
+can reach.
 
 ## Writable caches
 
@@ -62,7 +67,8 @@ terminal profile.
 | Candidate | Decision |
 | --- | --- |
 | GitHub hosts | Allow exact `api.github.com` and `raw.githubusercontent.com` only, accepting that readable data can be sent there |
-| Normal caches, Git config and hooks | Keep read-only: they can poison or run code in later unsandboxed tools |
+| Normal caches and Git config | Protect from writes because later unsandboxed tools can use them to run code |
+| Git hooks | Allow writes: they run only on Git actions the user starts, and protecting them blocked routine hook setup |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
 | T3 settings files | Keep denied: they can hold literal provider environment values |

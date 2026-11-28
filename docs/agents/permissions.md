@@ -69,9 +69,9 @@ and open a PR. The command rules deny direct `git push` invocations.
   Codex to use their read-only host grants. Other forge writes ask.
 - Use CLI output for forge views. The `gh` browser forms (`-w` and `--web`)
   are restricted by the command rules.
-- Git config and hooks stay read-only. Branch creation works with
-  `git switch --no-track -c <branch> origin/main`. Use your own terminal
-  for operations that edit Git config, such as setting an upstream.
+- Terminal Codex allows writes to Git config and hooks in writable
+  repositories. Claude, Copilot and Pi protect Git config. Create branches
+  with `git switch --no-track -c <branch> origin/main`.
 
 #### Claude's fetch hook
 
@@ -137,19 +137,27 @@ and validate it in a Claude or Codex thread. See
 | Codex in zsh | `codex --worktree` or `codex exec --worktree` |
 | Claude Code | `claude --worktree [name]` |
 | Copilot | `copilot --worktree[=name]` |
-| Any of the CLIs | `agent-worktree <command> [args...]` from zsh, for example `agent-worktree pi` |
 
-The Codex zsh wrapper creates the checkout before launch so it can grant writes
-to that worktree's Git directory. It shares the repository's refs and objects
-and keeps Git configuration and hooks read-only. Start Codex from an existing
-worktree with `codex` to use the same grant.
+To create a worktree during a session, ask the agent. Claude Code can use its
+[`EnterWorktree` tool](https://code.claude.com/docs/en/worktrees#ask-claude-to-create-a-worktree).
+Other agents run `git worktree add`, which the command rules allow, with the
+checkout in a writable location such as session scratch:
 
-The wrapper and `agent-worktree` create a detached checkout at the source's
+```sh
+checkout=$(mktemp -d)
+git worktree add --detach "$checkout" HEAD
+```
+
+Remove worktrees from your own terminal, where Git can delete their metadata
+directories.
+
+In zsh, put `--worktree` immediately after `codex` or `codex exec`. The shell
+routes it to the launcher, which creates a detached checkout at the current
 `HEAD` under `${XDG_STATE_HOME:-$HOME/.local/state}/nix-config/worktrees` and
-print its path. Create a branch there to keep your commits. When you're done,
-run `git worktree remove <printed-path>` from the repository. These checkouts
-use Git's worktree list and manual cleanup. The Codex app manages its own
-checkouts under `~/.codex/worktrees`.
+prints its path. Use `codex --worktree --existing` from a linked checkout to
+start there. The launcher grants writes to the exact per-worktree Git
+directory and the shared Git directory. In other shells, invoke
+`codex-worktree` directly.
 
 In T3, attach each thread to its own worktree. Its managed Codex sandbox can
 require an approved retry when `git add` or `git commit` reaches a Git directory

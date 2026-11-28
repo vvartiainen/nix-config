@@ -254,7 +254,7 @@ let
       enableWeakerNetworkIsolation = false;
       filesystem = {
         allowWrite = caches.writePaths ++ paths.tmp;
-        # Git hooks and config run outside the sandbox.
+        # Git config can run commands outside the sandbox.
         denyWrite = map (path: "**/${path}") paths.gitProtected;
         # Like Codex, deny the home directory apart from the projects
         # directory and the tool paths. Sandboxed commands can hand what they

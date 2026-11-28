@@ -238,8 +238,8 @@ class StartupTests(unittest.TestCase):
     def test_existing_git_metadata_stays_read_only_but_new_repositories_work(self):
         # `git init` and `git clone` are ordinary sandboxed work, so the blanket
         # `.git/config` and `.git/hooks` deny is gone. The git directories of
-        # repositories that already exist stay protected, and a linked
-        # worktree's pointer file cannot be repointed.
+        # repositories that already exist keep their config protected, a linked
+        # worktree's pointer file cannot be repointed, and hooks stay writable.
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch).resolve()
             repo = root / "repo"
@@ -271,8 +271,9 @@ class StartupTests(unittest.TestCase):
             ):
                 self.assertEqual(launcher.main(), 0)
             profile = captured["profile"]
-        for protected in (git_dir / "config", git_dir / "hooks", pointer):
+        for protected in (git_dir / "config", pointer):
             self.assertIn(f'(deny file-write* (subpath "{protected}"))', profile)
+        self.assertNotIn(f'(subpath "{git_dir / "hooks"}")', profile)
         self.assertNotIn(r'(regex #"/\.git/(config$|hooks(/|$))")', profile)
 
     def test_only_the_ssh_agent_socket_is_reachable_among_host_sockets(self):

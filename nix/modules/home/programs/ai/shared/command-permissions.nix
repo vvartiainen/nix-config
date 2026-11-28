@@ -66,6 +66,7 @@ in
     "git rev-parse"
     "git show"
     "git status"
+    "git worktree list"
     "mise current"
     "mise ls"
     "mise where"
@@ -120,6 +121,8 @@ in
     "git reset"
     "git restore"
     "git switch"
+    # In-session worktrees; removal stays reviewed.
+    "git worktree add"
     "mkdir"
     "mv"
     "rm"

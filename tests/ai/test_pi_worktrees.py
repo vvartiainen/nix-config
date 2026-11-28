@@ -53,7 +53,7 @@ class PiWorktreeTests(unittest.TestCase):
         self.assertEqual(Path(current).parent, self.repo / ".git/worktrees")
         self.assertNotIn(str(self.repo), (common, current))
 
-    def test_launcher_passes_grants_and_keeps_hooks_and_configs_protected(self):
+    def test_launcher_passes_grants_and_protects_configs(self):
         spec_path = self.root / "spec.json"
         agent = self.root / "agent"
         spec_path.write_text(
@@ -85,13 +85,12 @@ class PiWorktreeTests(unittest.TestCase):
         ):
             self.assertEqual(launcher.main(), 0)
         grants = next(arg for arg in captured["command"] if arg.startswith("--add-dirs="))
-        for directory in launcher.worktree_git_dirs(self.worktree):
+        common, current = launcher.worktree_git_dirs(self.worktree)
+        for directory in (common, current):
             self.assertIn(directory, grants)
-            for name in ("hooks", "config", "config.worktree"):
-                self.assertIn(
-                    f"(deny file-write* {launcher.subpath(Path(directory) / name)})",
-                    captured["profile"],
-                )
+        self.assertIn(f"(deny file-write* {launcher.subpath(Path(common) / 'config')})", captured["profile"])
+        for path in (Path(common) / "hooks", Path(common) / "config.worktree", Path(current) / "config"):
+            self.assertNotIn(launcher.subpath(path), captured["profile"])
         self.assertNotIn(launcher.subpath(self.repo) + ")", captured["profile"])
 
 

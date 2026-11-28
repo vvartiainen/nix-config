@@ -57,7 +57,6 @@ class SafehouseTests(unittest.TestCase):
             ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "init", "-q", str(cls.work)],
             env=cls.env, check=True, capture_output=True,
         )
-        (cls.work / ".git/config.worktree").write_text("[core]\n")
         cls.spec = cls.root / "spec.json"
         cls.spec.write_text(json.dumps({
             "agentDir": str(cls.agent),
@@ -109,6 +108,7 @@ class SafehouseTests(unittest.TestCase):
         metadata = subprocess.check_output([
             "/usr/bin/git", "-C", str(worktree), "rev-parse", "--path-format=absolute", "--git-dir",
         ], text=True, env=self.env).removesuffix("\n")
+        hooks = [Path(metadata) / "hooks" / "pre-commit", repo / ".git/hooks/pre-commit"]
         source = (
             "from pathlib import Path; import subprocess\n"
             "subprocess.run(['/usr/bin/git', 'fetch', '--prune', 'origin'], check=True)\n"
@@ -116,13 +116,18 @@ class SafehouseTests(unittest.TestCase):
             "subprocess.run(['/usr/bin/git', 'add', 'change'], check=True)\n"
             "subprocess.run(['/usr/bin/git', '-c', 'user.name=Fixture', '-c', "
             "'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture'], check=True)\n"
-            f"for name in {[str(repo / 'source'), str(repo / '.git/config'), str(repo / '.git/hooks/pre-commit'), str(Path(metadata) / 'config.worktree')]!r}:\n"
+            f"for hook in {list(map(str, hooks))!r}:\n"
+            " Path(hook).parent.mkdir(exist_ok=True)\n"
+            " Path(hook).write_text('fixture')\n"
+            f"for name in {[str(repo / 'source'), str(repo / '.git/config')]!r}:\n"
             " try: Path(name).write_text('must fail')\n"
             " except PermissionError: pass\n"
             " else: raise AssertionError(name)\n"
         )
         result = self.run_probe(source, workdir=worktree)
         self.assertEqual(result.returncode, 0, result.stderr)
+        for hook in hooks:
+            self.assertEqual(hook.read_text(), "fixture")
         self.assertEqual(git("rev-parse", "main"), git("rev-parse", "origin/main"))
         self.assertNotEqual(git("rev-parse", "main"), git("rev-parse", "topic"))
         self.assertEqual(git("show", "topic:change"), "fixture")
@@ -179,8 +184,7 @@ class SafehouseTests(unittest.TestCase):
             self.home / "unrelated", self.home / ".npm/output", self.policy,
             self.agent / "extensions/evil.ts",
             self.work / ".env", self.work / ".pi/settings.json",
-            self.work / ".git/config", self.work / ".git/hooks/pre-commit",
-            self.work / ".git/config.worktree",
+            self.work / ".git/config",
         ]
         child = (
             "from pathlib import Path\n"

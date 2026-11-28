@@ -33,7 +33,7 @@ let
 
     default_permissions = "workspace-only";
     permissions.workspace-only = {
-      # Built-in workspace writes and protected metadata; our :root deny
+      # Built-in workspace writes; our :root deny
       # replaces its whole-disk reads. See docs/agents/permissions.md.
       extends = ":workspace";
       network = {
@@ -64,16 +64,10 @@ let
         ":tmpdir" = "write";
         ":slash_tmp" = "write";
 
+        # Override the built-in read-only Git metadata rule.
         ":workspace_roots" = {
           "." = "write";
-          # `:workspace` keeps `.git` read-only, which blocks commits even
-          # after approval. Keep hooks and config read-only: they run outside
-          # the sandbox.
           ".git" = "write";
-          ".git/hooks" = "read";
-          ".git/config" = "read";
-          ".git/config.worktree" = "read";
-          ".git/worktrees" = "read";
         }
         // lib.genAttrs paths.workspaceSecrets (_: "deny");
       }
@@ -88,21 +82,12 @@ let
         # Match Claude's project reads without granting sibling writes. Linked
         # worktrees need to read Git metadata outside their workspace root.
         "${projects}" = "read";
-        # App launches bypass the shell wrapper below. Worktrees of this
-        # checkout still need its shared Git metadata to create commits.
+        # Native worktrees for nix-config share this repository's Git directory.
         "${repoRoot}/.git" = "write";
-        "${repoRoot}/.git/hooks" = "read";
-        "${repoRoot}/.git/config" = "read";
-        "${repoRoot}/.git/config.worktree" = "read";
-        # Protect other worktrees' executable settings too. The terminal
-        # wrapper grants only this worktree's index/refs back below.
-        "${repoRoot}/.git/worktrees" = "read";
         # Node's OpenSSL startup probes this even for local commands.
         "/System/Library/OpenSSL" = "read";
         # Managed worktrees can be created after the session starts, outside
         # its original workspace roots. Keep the grant within their directory.
-        # Codex allows mid-path globs only for deny rules; linked worktrees
-        # keep hooks and config in the main checkout's protected Git dir.
         "${worktrees}" = "write";
         "${config.home.homeDirectory}/.codex/skills" = "read";
         # Allow inspecting installed lifecycle hooks without permitting edits
@@ -256,70 +241,24 @@ let
       };
     };
   };
-  profile = permissionSettings.default_permissions;
 in
 {
+  programs.zsh.initContent = builtins.readFile ./codex-command.zsh;
+
+  home.packages = [
+    (pkgs.writeShellApplication {
+      name = "codex-worktree";
+      runtimeInputs = [ pkgs.git ];
+      text = builtins.readFile ./codex-worktree.sh;
+    })
+  ];
+
   programs.codex = {
     enable = true;
     context = ../shared/instructions.md;
     # The Homebrew cask provides the CLI; it updates sooner than nixpkgs.
     package = null;
   };
-
-  # A linked worktree's git dirs live in the main repo, outside the workspace,
-  # and Codex keeps the gitdir read-only unless it's named exactly. Grant them
-  # per launch. Config keys split on dots, so key the rule on the nearest
-  # dot-free ancestor and pass the git dirs as subpaths.
-  programs.zsh.initContent = ''
-    ${builtins.readFile ../shared/agent-worktree.zsh}
-
-    codex() {
-      local git_dir common_dir base arg launch_dir
-      local -a cli_args
-      if [[ $1 == --worktree || ( ( $1 == exec || $1 == e ) && $2 == --worktree ) ]]; then
-        if [[ $1 != --worktree ]]; then
-          cli_args+=("$1")
-          shift
-        fi
-        shift
-        launch_dir=$PWD
-        while (( $# )); do
-          arg=$1
-          shift
-          case $arg in
-            -C|--cd)
-              if (( ! $# )); then
-                print -u2 -- "$arg requires a directory"
-                return 2
-              fi
-              launch_dir=$1
-              shift ;;
-            --cd=*|-C=*) launch_dir=''${arg#*=} ;;
-            -C?*) launch_dir=''${arg#-C} ;;
-            -h|--help|-V|--version)
-              command codex "''${cli_args[@]}" "$arg" "$@"
-              return ;;
-            --)
-              cli_args+=("$arg" "$@")
-              break ;;
-            *) cli_args+=("$arg") ;;
-          esac
-        done
-        ( cd -- "$launch_dir" && agent-worktree codex "''${cli_args[@]}" )
-        return
-      fi
-      if git_dir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null) &&
-        common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
-        [[ $git_dir != "$common_dir" ]]; then
-        base=''${common_dir:h}
-        while [[ $base == *.* ]]; do base=''${base:h}; done
-        local c=''${common_dir#$base/} g=''${git_dir#$base/}
-        command codex -c "permissions.${profile}.filesystem.$base={\"$c\"=\"write\", \"$c/hooks\"=\"read\", \"$c/config\"=\"read\", \"$c/config.worktree\"=\"read\", \"$c/worktrees\"=\"read\", \"$g\"=\"write\", \"$g/hooks\"=\"read\", \"$g/config\"=\"read\", \"$g/config.worktree\"=\"read\", \"$g/commondir\"=\"read\", \"$g/gitdir\"=\"read\"}" "$@"
-      else
-        command codex "$@"
-      fi
-    }
-  '';
 
   # Codex writes project trust to the active config, including profile files.
   # Keep both configs and the rules directory outside the Nix store.

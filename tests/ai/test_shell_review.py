@@ -296,7 +296,14 @@ EOF
             },
         })
 
-    def test_codex_protects_worktree_configuration(self):
+    def test_agents_can_create_worktrees_without_prompts(self):
+        commands = self.fixture["commands"]
+        self.assertIn(["git", "worktree", "list"], commands["inspection"])
+        self.assertIn(["git", "worktree", "add"], commands["development"])
+        self.assertIn("shell(git worktree add:*)", self.fixture["launch"])
+        self.assertNotIn(["git", "worktree", "remove"], commands["development"])
+
+    def test_codex_can_write_nix_config_worktree_git_metadata(self):
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         config = json.loads(Path(settings).read_text())
         filesystem = config["permissions"]["workspace-only"]["filesystem"]
@@ -306,36 +313,25 @@ EOF
                 self.assertEqual(workspace[pattern], "deny")
                 self.assertEqual(filesystem[f"/Users/agent/prog/{pattern}"], "deny")
                 self.assertEqual(filesystem[f"/Users/agent/.codex/worktrees/{pattern}"], "deny")
-        for path in (".git/config", ".git/config.worktree", ".git/hooks", ".git/worktrees"):
-            self.assertEqual(workspace[path], "read")
-        shared_configs = [path for path in filesystem if path.endswith("/.git/config")]
-        self.assertTrue(shared_configs)
-        for path in shared_configs:
-            self.assertEqual(filesystem[path + ".worktree"], "read")
-            self.assertEqual(filesystem[path.removesuffix("config") + "worktrees"], "read")
-        # Terminal launches grant shared metadata dynamically; these must keep
-        # per-worktree config protected when granting the index and refs.
-        for path in ("$c/config.worktree", "$c/worktrees", "$g/config.worktree", "$g/config", "$g/hooks"):
-            self.assertIn(path, self.fixture["launch"])
+        self.assertEqual(workspace[".git"], "write")
+        self.assertFalse([path for path in workspace if path.startswith(".git/")])
+        self.assertEqual(
+            {path: access for path, access in filesystem.items() if re.search(r"/\.git(/|$)", path)},
+            {"/Users/agent/prog/nix-config/.git": "write"},
+        )
+        self.assertIn("codex()", self.fixture["launch"])
 
     def settings_file(self, client, name):
         path = Path(re.search(rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client]).group(1))
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
 
-    def test_git_metadata_is_protected_in_every_client(self):
+    def test_claude_and_copilot_protect_git_config(self):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertTrue(copilot, "Copilot launch flags not found")
-        expected = [".git/hooks", ".git/config", ".git/config.worktree", ".git/worktrees/*/config",
-                    ".git/worktrees/*/config.worktree", ".git/worktrees/*/hooks"]
-        for path in expected:
-            with self.subTest(path=path):
-                self.assertIn(f"**/{path}", claude["denyWrite"])
-                self.assertIn(f"write(**/{path})", copilot)
-        # The directory rule alone does not cover the hook files inside it.
-        for path in (".git/hooks", ".git/worktrees/*/hooks"):
-            self.assertIn(f"write(**/{path}/**)", copilot)
+        self.assertEqual([path for path in claude["denyWrite"] if re.search(r"/\.git(/|$)", path)], ["**/.git/config"])
+        self.assertEqual([rule for rule in copilot if re.search(r"/\.git(/|\))", rule)], ["write(**/.git/config)"])
 
     def test_claude_generated_rules_do_not_mix_globs_and_prefix_syntax(self):
         permissions = self.settings_file("claude", "claude-code-settings")["permissions"]
@@ -362,12 +358,7 @@ EOF
         self.assertFalse(claude["sandbox"]["network"]["allowAllUnixSockets"])
         self.assertEqual(claude["sandbox"]["network"]["allowUnixSockets"], [socket, *socket_dirs])
         self.assertFalse(claude["sandbox"]["network"]["allowLocalBinding"])
-        for path in (
-            "**/.git/config", "**/.git/config.worktree", "**/.git/hooks",
-            "**/.git/worktrees/*/config", "**/.git/worktrees/*/config.worktree",
-            "**/.git/worktrees/*/hooks",
-        ):
-            self.assertIn(path, claude["sandbox"]["filesystem"]["denyWrite"])
+        self.assertIn("**/.git/config", claude["sandbox"]["filesystem"]["denyWrite"])
         self.assertEqual(claude["env"]["PLUGIN_UNIX_SOCKET_DIR"], socket_dirs[0])
         self.assertEqual(claude["permissions"]["defaultMode"], "acceptEdits")
         self.assertIn("Bash(npm publish:*)", claude["permissions"]["ask"])

@@ -101,16 +101,12 @@ rec {
   # homeSecrets as plain paths, for sandboxes that don't take globs.
   denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;
 
-  # Git hooks and config, including linked worktrees' own, run outside the
-  # sandbox; keep them unwritable. Relative to any repository root.
-  gitProtected = [
-    ".git/hooks"
-    ".git/config"
-    ".git/config.worktree"
-    ".git/worktrees/*/config"
-    ".git/worktrees/*/config.worktree"
-    ".git/worktrees/*/hooks"
-  ];
+  # Git config can make host Git commands run code with no user action, such
+  # as the shell prompt's `git status` through core.fsmonitor. It also gates
+  # per-worktree config through extensions.worktreeConfig. Hooks stay
+  # writable: they run only on Git actions the user starts, like the project
+  # scripts agents already edit. Relative to any repository root.
+  gitProtected = [ ".git/config" ];
 
   # Extra home reads for clients that use this grant. Credential denies
   # still apply inside these directories.

@@ -38,11 +38,8 @@ let
     denyTools =
       map (cmd: "shell(${commandString cmd}:*)") commands.denied
       ++ [ "write(.env)" ]
-      # Globs work in write(); a hook directory also needs `/**` for the
-      # files inside it.
-      ++ lib.concatMap (
-        path: [ "write(**/${path})" ] ++ lib.optional (lib.hasSuffix "hooks" path) "write(**/${path}/**)"
-      ) paths.gitProtected
+      # Globs work in write().
+      ++ map (path: "write(**/${path})") paths.gitProtected
       ++ lib.concatMap (path: [
         "read(${path})"
         "read(${path}/**)"

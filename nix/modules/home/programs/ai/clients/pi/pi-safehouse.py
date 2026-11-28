@@ -124,9 +124,6 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
     # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
     # those grants to our disposable caches, Pi state and this invocation's cwd.
     profile = [
-        # Protect settings in worktrees created after launch too. Their index,
-        # refs and logs remain writable through the shared Git directory.
-        r'(deny file-write* (regex #"/\.git/worktrees/[^/]+/(config(\.worktree)?|hooks)(/|$)"))',
         # nix-darwin's system SSH includes resolve through this symlink into
         # the already-readable Nix store. Permit traversal, not its contents.
         '(allow file-read-metadata (literal "/private/etc/static"))',
@@ -140,7 +137,7 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
         profile.append(f"(deny file-write* {subpath(path)})")
     # These denials also apply when launching in a repository or home directory
     # that would otherwise grant access. Do not let project code rewrite policy
-    # or Git hooks/config for a later unsandboxed invocation.
+    # or Git config for a later unsandboxed invocation.
     profile.extend([
         r'(deny file-write* (require-all (regex #"/\.pi(/|$)") '
         f'(require-not {subpath(spec["agentDir"])})))',
@@ -217,13 +214,9 @@ def main():
     # need their shared Git metadata, without the main checkout's source files.
     git_dirs = worktree_git_dirs(workdir)
     spec["writable"].extend(git_dirs)
-    # Repositories that already exist keep their hooks and config read-only, so
-    # sandboxed code cannot instrument a later unsandboxed `git` run. Creating
-    # new repositories in the workspace or scratch is ordinary work.
-    for directory in git_dirs:
-        spec["protected"].extend(
-            str(Path(directory) / name) for name in ("config", "config.worktree", "hooks")
-        )
+    # Protect the shared configuration of the existing repository.
+    if git_dirs:
+        spec["protected"].append(str(Path(git_dirs[0]) / "config"))
     pointer = Path(workdir) / ".git"
     if pointer.is_file():
         # A linked worktree points at its Git directory through this file;
