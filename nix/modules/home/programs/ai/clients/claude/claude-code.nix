@@ -174,6 +174,9 @@ let
     cleanupPeriodDays = 365;
     # The default, kept here so a /config toggle is reset on switch.
     autoCompactEnabled = true;
+    # Start EnterWorktree and `claude --worktree` checkouts from local HEAD,
+    # like codex-worktree, rather than origin's default branch.
+    worktree.baseRef = "head";
     permissions = permissionSettings // {
       # Like Codex: workspace edits and sandboxed commands run without
       # prompts; ask rules and sandbox escapes still prompt.

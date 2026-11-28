@@ -138,18 +138,31 @@ and validate it in a Claude or Codex thread. See
 | Claude Code | `claude --worktree [name]` |
 | Copilot | `copilot --worktree[=name]` |
 
-To create a worktree during a session, ask the agent. Claude Code can use its
-[`EnterWorktree` tool](https://code.claude.com/docs/en/worktrees#ask-claude-to-create-a-worktree).
-Other agents run `git worktree add`, which the command rules allow, with the
-checkout in a writable location such as session scratch:
+To create a worktree during a session, ask the agent. Other agents run
+`git worktree add`, which the command rules allow, with the checkout in a
+writable location such as session scratch. Pass `mktemp` an explicit
+template: on macOS, `mktemp -d` and `mktemp -t` ignore `TMPDIR` and use
+the per-user `/var/folders/.../T/` directory, which sandboxes deny.
 
 ```sh
-checkout=$(mktemp -d)
+checkout=$(mktemp -d "${TMPDIR:-/tmp}/nix-config.XXXXXX")
 git worktree add --detach "$checkout" HEAD
 ```
 
 Remove worktrees from your own terminal, where Git can delete their metadata
 directories.
+
+Claude Code makes the repository's `.git/worktrees` read-only to sandboxed
+commands except for the session's own worktrees. This stops a sandboxed command
+from planting per-worktree Git config that Git outside the sandbox would trust,
+and settings cannot lift it. Claude therefore creates worktrees with its
+[`EnterWorktree` tool](https://code.claude.com/docs/en/worktrees#ask-claude-to-create-a-worktree),
+which checks out a new branch from the current `HEAD` (`worktree.baseRef`)
+under `.claude/worktrees/` and grants sandboxed Git writes to it. A plain
+`git worktree add` needs an approved run outside the sandbox; entering the
+result with `EnterWorktree` and its `path` then grants the same writes, so
+later `git switch`, `add` and `commit` run sandboxed. Without that step,
+each Git write in the checkout needs approval.
 
 In zsh, put `--worktree` immediately after `codex` or `codex exec`. The shell
 routes it to the launcher, which creates a detached checkout at the current
