@@ -97,6 +97,9 @@ Change managed values in the module to keep them across switches.
 - Theme: Catppuccin Mocha is the default; bump `defaultThemeSetAt` to apply it
   again.
 - Nix sets the desktop interface font size to 18.
+- Thread details show **Open in editor** and the context window. Choose
+  **VSCodium** there once: Nix installs a `codium` command that opens the
+  thread's directory in a new Kitty window, and files in Neovim.
 - New worktrees default to the selected local branch and include its unpushed
   commits. Uncommitted edits stay in the original checkout.
 - Worktrees: link pull requests to their T3 threads for merge cleanup. In
