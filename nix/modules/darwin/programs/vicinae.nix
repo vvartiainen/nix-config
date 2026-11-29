@@ -26,6 +26,7 @@
           compact_mode.enabled = true;
           material = "auto";
         };
+        pop_to_root_on_close = true;
       };
       overrides = toString settings;
     in
@@ -33,8 +34,7 @@
       xdg.dataFile = {
         "vicinae/scripts/eject-all-disks.sh".source =
           ../../../../dotfiles/vicinae/scripts/eject-all-disks.sh;
-        "vicinae/scripts/toggle-fn-keys.sh".source =
-          ../../../../dotfiles/vicinae/scripts/toggle-fn-keys.sh;
+        "vicinae/scripts/toggle-fn-keys.sh".source = ../../../../dotfiles/vicinae/scripts/toggle-fn-keys.sh;
         "vicinae/scripts/start-time-machine-backup.sh".source =
           ../../../../dotfiles/vicinae/scripts/start-time-machine-backup.sh;
         "vicinae/scripts/time-machine-backup-status.sh".source =
