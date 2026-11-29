@@ -99,8 +99,8 @@ yabai -m signal --add label=borders_layout_space event=space_changed action="$bo
 yabai -m signal --add label=borders_layout_display event=display_changed action="$borders_layout"
 
 focus_after_close="$HOME/.config/yabai/focus-after-close.sh"
-yabai -m signal --add label=focus_after_close_window event=window_destroyed action="$focus_after_close"
-yabai -m signal --add label=focus_after_close_app event=application_terminated action="$focus_after_close"
+yabai -m signal --add label=focus_after_close_window event=window_destroyed active=yes action="$focus_after_close"
+yabai -m signal --add label=focus_after_close_app event=application_terminated active=yes action="$focus_after_close"
 
 yabai -m config layout stack
 
