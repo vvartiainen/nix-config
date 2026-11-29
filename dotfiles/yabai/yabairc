@@ -98,8 +98,9 @@ borders_layout="$HOME/.config/yabai/borders-layout.sh"
 yabai -m signal --add label=borders_layout_space event=space_changed action="$borders_layout"
 yabai -m signal --add label=borders_layout_display event=display_changed action="$borders_layout"
 
-# yabai -m signal --add event=window_destroyed action="yabai -m query --windows --window &> /dev/null || yabai -m window --focus recent || yabai -m window --focus first"
-# yabai -m signal --add event=application_terminated action="yabai -m query --windows --window &> /dev/null || yabai -m window --focus recent || yabai -m window --focus first"
+focus_after_close="$HOME/.config/yabai/focus-after-close.sh"
+yabai -m signal --add label=focus_after_close_window event=window_destroyed action="$focus_after_close"
+yabai -m signal --add label=focus_after_close_app event=application_terminated action="$focus_after_close"
 
 yabai -m config layout stack
 
