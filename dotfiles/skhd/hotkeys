@@ -1,4 +1,4 @@
-ctrl + shift - space : kitten quick-access-terminal
+ctrl + shift - space : /bin/sh "$HOME/.config/kitty/quick-access.sh"
 
 # The quick-access window runs from Kitty's separate kitty-quick-access
 # bundle, so app-specific bindings list that name next to "kitty".
