@@ -41,6 +41,14 @@
           ../../../../dotfiles/vicinae/scripts/time-machine-backup-status.sh;
       };
 
+      # Vicinae registers itself as a login item unless this marker exists. That
+      # would start a second server beside the launchd agent, and the two steal
+      # keyboard focus from each other. The path ignores XDG_STATE_HOME on macOS.
+      home.file.".local/state/vicinae/login-item-registered" = {
+        text = "";
+        force = true;
+      };
+
       # Declared settings take precedence over the writable settings.json.
       home.sessionVariables.VICINAE_OVERRIDES = overrides;
 

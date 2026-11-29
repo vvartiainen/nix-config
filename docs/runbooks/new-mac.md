@@ -66,8 +66,7 @@ xcrun --find clang
   WindowManager.
 - Create missing Mission Control Spaces before relying on yabai routing:
   Notes apps use Space 5; Mail and Calendar use Space 6.
-- Complete Vicinae's onboarding and grant the permissions it asks for. Leave
-  its login item disabled; launchd starts it.
+- Complete Vicinae's onboarding and grant the permissions it asks for.
 - [Select the Rex theme](../programs/rex.md#theme) and follow the
   [remote access setup](../programs/rex.md#remote-access) if needed.
 - Open T3 Code and sign in to the providers you use
