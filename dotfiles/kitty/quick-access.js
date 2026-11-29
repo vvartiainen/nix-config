@@ -1,7 +1,6 @@
-// Usage: quick-access.js visible|hide PID
+// Usage: quick-access.js visible|wait-hidden PID
 // visible prints 1 while the panel of the quick access process PID is on
-// screen. hide waits for the panel to leave the screen, then hides the app.
-ObjC.import('AppKit');
+// screen. wait-hidden waits up to a second for the panel to leave the screen.
 ObjC.import('CoreGraphics');
 
 function panelOnScreen(pid) {
@@ -17,9 +16,8 @@ function run(argv) {
   const [mode, pidText] = argv;
   const pid = Number(pidText);
   if (mode === 'visible') return panelOnScreen(pid) ? '1' : '0';
-  if (mode !== 'hide') throw new Error(`unknown mode: ${mode}`);
+  if (mode !== 'wait-hidden') throw new Error(`unknown mode: ${mode}`);
 
   for (let i = 0; i < 20 && panelOnScreen(pid); i++) delay(0.05);
-  $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid).hide;
   return '';
 }
