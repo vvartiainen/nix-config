@@ -2,10 +2,8 @@
 
 ## Quotas
 
-[Global shortcuts](../keybindings.md#global-shortcuts) open CodexBar (must be
-running) or the Metrics dashboard. In Metrics, **Esc**, **Q** or **Cmd+W**
-hides it, **R** refreshes and **Ctrl+D** stops it. Codex and Claude Code must
-be signed in. If CodexBar keeps asking for Claude credentials, set
+A [global shortcut](../keybindings.md#global-shortcuts) opens CodexBar (must
+be running). Codex and Claude Code must be signed in. If CodexBar keeps asking for Claude credentials, set
 **Providers → Claude → Usage source → CLI**.
 
 ## Status in the terminal

@@ -19,9 +19,6 @@ $app - o : /usr/bin/open -b md.obsidian
 $app - m : /usr/bin/open -b com.apple.mail
 $app - e : /usr/bin/open -b com.apple.finder
 
-# Toggle a persistent quota dashboard, independent of the quick-access shell.
-ctrl + cmd + shift - u : /bin/sh "$HOME/.config/kitty/metrics.sh"
-
 # Use the same microphone toggle and volume restoration as the menu bar.
 ctrl + cmd + shift - m : sketchybar --trigger mic_toggle
 

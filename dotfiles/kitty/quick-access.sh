@@ -5,7 +5,6 @@
 # keyboard focus with no window on screen. Hiding the whole app, like Cmd+H,
 # makes macOS return focus to the previous app. macOS refuses to hide the
 # accessory app from outside, so ask Kitty through its remote control socket.
-# The metrics view disables that socket and keeps Kitty's default behavior.
 
 group=quick-access
 previous=

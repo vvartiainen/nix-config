@@ -15,7 +15,6 @@ Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
 | Ctrl+Shift+Space | Toggle the quick-access terminal |
 | Cmd+Space | Toggle Vicinae (see [Vicinae](programs/desktop.md#vicinae)) |
 | Ctrl+Cmd+U | Toggle CodexBar's usage menu |
-| Ctrl+Cmd+Shift+U | Toggle the quota dashboard |
 | Ctrl+Cmd+Shift+M | Toggle microphone input volume between zero and its previous level (requires SketchyBar) |
 | Ctrl+1–9 / Left / Right | Select Space / previous / next Space |
 | Ctrl+Alt+H/J/K/L | Focus window left/down/up/right |
