@@ -10,12 +10,23 @@ KITTEN = "/Applications/kitty.app/Contents/MacOS/kitten"
 POSITION = re.compile(r"^(?P<path>.+?):(?P<line>\d+)(?::(?P<column>\d+))?$")
 
 
+def is_main_kitty(pid):
+    # The quick access panel also listens on rc-<pid>, but windows opened
+    # there belong to the panel's separate app.
+    result = subprocess.run(
+        ["/bin/ps", "-o", "comm=", "-p", pid], capture_output=True, text=True
+    )
+    return Path(result.stdout.strip()).name == "kitty"
+
+
 def kitty_socket():
     directory = Path.home() / ".local/state/kitty"
     for path in sorted(directory.glob("rc-*"), reverse=True):
         try:
             info = path.lstat()
             if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid():
+                continue
+            if not is_main_kitty(path.name.removeprefix("rc-")):
                 continue
             with socket.socket(socket.AF_UNIX) as connection:
                 connection.settimeout(0.25)
