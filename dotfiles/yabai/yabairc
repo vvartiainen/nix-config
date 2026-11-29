@@ -29,21 +29,10 @@ yabai -m config external_bar all:49:0 \
   window_gap 8
 
 # Label existing Spaces; only move them when the target display is connected.
-setup_space() {
-  space=$(yabai -m query --spaces --space "$1" 2>/dev/null) || return 0
-  yabai -m space "$1" --label "$2"
-  if yabai -m query --displays --display "$3" >/dev/null 2>&1 &&
-    [ "$(printf '%s' "$space" | jq -r '.display')" != "$3" ]; then
-    yabai -m space "$1" --display "$3"
-  fi
-}
-
-setup_space 1 Start 1
-setup_space 2 Browser 2
-setup_space 3 Code 2
-setup_space 4 Misc 2
-setup_space 5 Notes 2
-setup_space 6 Mail 2
+# Re-run when a display connects, since the startup run could not place them.
+setup_spaces="$HOME/.config/yabai/setup-spaces.sh"
+"$setup_spaces"
+yabai -m signal --add label=setup_spaces event=display_added action="$setup_spaces"
 
 # Skip app assignments when their destination Space does not exist.
 assign_app() {
@@ -101,6 +90,7 @@ yabai -m signal --add label=borders_layout_display event=display_changed action=
 focus_after_close="$HOME/.config/yabai/focus-after-close.sh"
 yabai -m signal --add label=focus_after_close_window event=window_destroyed active=yes action="$focus_after_close"
 yabai -m signal --add label=focus_after_close_app event=application_terminated active=yes action="$focus_after_close"
+yabai -m signal --add label=focus_after_minimize event=window_minimized active=yes action="$focus_after_close"
 
 yabai -m config layout stack
 

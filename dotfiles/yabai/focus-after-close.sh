@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Closing or hiding a window can leave its app focused with no window, for
+# Closing, minimizing or hiding a window can leave its app focused with no window, for
 # example Kitty's quick access panel. Refocus a window on the current Space
 # only, so closing the last window there doesn't jump to another Space.
 yabai -m query --windows --window >/dev/null 2>&1 && exit 0
