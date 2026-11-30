@@ -2,7 +2,8 @@
   description = "vvartiainen nix-config";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # Return to nixpkgs-unstable once Home Manager master moves to 27.05.
+    nixpkgs.url = "github:NixOS/nixpkgs/93a9ed0a866099a230ed5146a5bb7d16fd5c9b14";
 
     # Keep the Rosetta VM image independent of desktop package updates.
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
