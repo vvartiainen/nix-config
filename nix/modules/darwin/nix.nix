@@ -15,6 +15,14 @@ _: {
       # The linux-builder fetches from caches itself instead of receiving
       # every dependency from the host.
       builders-use-substitutes = true;
+      # Neovim nightly uses its own nixpkgs, which cache.nixos.org doesn't
+      # cover; its overlay publishes builds here.
+      extra-substituters = [ "https://nix-community.cachix.org" ];
+      extra-trusted-public-keys = [
+        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+      ];
+      # The 1 MiB default stalls large downloads ("download buffer is full").
+      download-buffer-size = 256 * 1024 * 1024;
       # Leave the build sandbox off: on macOS, Nix's Seatbelt profile for the
       # system derivation exceeds the 64 KiB limit ("data object length ...
       # exceeds maximum (65535)"), so darwin-rebuild fails. Agent sandboxes

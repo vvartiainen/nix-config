@@ -60,7 +60,7 @@ just up <INPUT>...             # selected inputs; omit names to update all
 just generations
 just rollback                  # previous nix-darwin system generation
 just rollback-to <GENERATION>
-just clean                     # remove generations older than 7 days and GC
+just clean                     # remove generations older than 7 days (keep 3) and GC
 ```
 
 Use `git diff -- flake.lock` to review updates in the checkout, then run

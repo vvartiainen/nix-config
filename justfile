@@ -80,13 +80,13 @@ check host=host: require-host
 
 # Build without applying, showing package changes against the active system.
 build host=host: require-host
-    nix run '.#darwinConfigurations.{{ host }}.pkgs.nh' {{ host_flags }} -- darwin build . --hostname '{{ host }}' --out-link result --diff always {{ host_flags }}
+    nh darwin build . --hostname '{{ host }}' --out-link result --diff always {{ host_flags }}
     just validate-agent-config
 
 # Apply the nix-darwin configuration (skip_homebrew=1 skips brew bundle).
 switch host=host skip_homebrew="0": require-host
     printf '%s\n' {{ quote(skip_homebrew) }} | sudo tee /tmp/nix-darwin-skip-homebrew >/dev/null
-    sudo darwin-rebuild switch --flake '.#{{ host }}' {{ host_flags }}
+    nh darwin switch . --hostname '{{ host }}' {{ host_flags }}
 
 # Reset global agent tools (also runs automatically during switch).
 cleanup-agent-config *args:
@@ -122,7 +122,6 @@ up *inputs:
     nix flake update {{ inputs }}
 
 # Weekly automatic gc runs as root only and keeps user (Home Manager) generations.
-# Remove system and user generations older than 7 days, then collect garbage.
+# Remove system and user generations older than 7 days (keeping at least 3), then collect garbage.
 clean:
-    sudo nix-collect-garbage --delete-older-than 7d
-    nix-collect-garbage --delete-older-than 7d
+    nh clean all --keep-since 7d --keep 3
