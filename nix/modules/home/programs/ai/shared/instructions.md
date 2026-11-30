@@ -4,6 +4,8 @@
   short list of unresolved questions, if any.
 - If a request is ambiguous and a wrong guess would be costly, ask.
   Otherwise choose a sensible default and state the assumption.
+- Check recent commits and match the repository's commit message style,
+  including conventions such as Conventional Commits or ticket references.
 - Never add trailers to Git commit messages or pull request descriptions.
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
