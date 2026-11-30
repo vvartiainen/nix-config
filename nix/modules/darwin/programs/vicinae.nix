@@ -26,7 +26,9 @@
           compact_mode.enabled = true;
           material = "auto";
         };
-        pop_to_root_on_close = true;
+        # The timeout is ignored while pop_to_root_on_close is true.
+        pop_to_root_on_close = false;
+        pop_to_root_timeout = 10;
       };
       overrides = toString settings;
     in
