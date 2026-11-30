@@ -125,9 +125,10 @@ Outside navigation mode:
 | Ctrl+Shift+H / L | Previous / next pane |
 | Ctrl+Shift+1–9 | Jump to tab |
 | Cmd+1–9 | Jump to pane, counted in layout order (left/top first) |
-| Ctrl+Shift+Z | Toggle pane zoom |
+| Ctrl+Shift+F or Ctrl+Shift+Z | Toggle pane zoom |
 | Cmd+T | New tab |
-| Cmd+K | Clear the pane, including scrollback; this replaces Rex's default session picker shortcut |
+| Cmd+K | Send Ctrl+L to clear the screen and keep scrollback |
+| Cmd+Shift+K | Clear the pane and its scrollback |
 | Cmd+Enter / Cmd+Shift+Enter | Split right / down, also in navigation mode |
 
 Exit the mode before answering Rex's close confirmation. Remote hosts need
