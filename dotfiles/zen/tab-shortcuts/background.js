@@ -1,14 +1,12 @@
-browser.commands.onCommand.addListener((command, tab) => {
-  if (!tab) {
-    return;
-  }
+browser.commands.onCommand.addListener(async (command, tab) => {
+  const windowId = tab?.windowId ?? (await browser.windows.getLastFocused()).id;
   if (command === "toggle-folders") {
-    return browser.zenTabShortcuts.toggleFolders(tab.windowId);
+    return browser.zenTabShortcuts.toggleFolders(windowId);
   }
   if (command === "toggle-pinned-section") {
-    return browser.zenTabShortcuts.togglePinnedSection(tab.windowId);
+    return browser.zenTabShortcuts.togglePinnedSection(windowId);
   }
   if (command === "first-regular-tab") {
-    return browser.zenTabShortcuts.selectFirstRegularTab(tab.windowId);
+    return browser.zenTabShortcuts.selectFirstRegularTab(windowId);
   }
 });

@@ -65,6 +65,7 @@ def main():
                 suite(directory, pattern)
         # Synthetic System Events objects; never sends Apple Events.
         commands.append(["node", "tests/desktop/test_mission_control_space.mjs"])
+        commands.append(["node", "tests/desktop/test_zen_tab_shortcuts.mjs"])
         if args.full:
             for pattern in ("test_agent_config_validation.py", "test_cleanup_agent_config.py",
                             "test_shell_review.py"):

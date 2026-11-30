@@ -23,6 +23,9 @@ Find **Zen Tab Shortcuts** in `about:addons` and rebind its other keys under
 **Manage Extension Shortcuts**. If it is missing, check `about:policies` for
 installation errors.
 
+Folder, pinned section and first-tab shortcuts also work when switching to a
+Space with no selected tab; they use the focused browser window in that case.
+
 The managed profile clears Little Zen’s global shortcut and sends external links
 to the most recent Space by default. Individual Space Routing rules can still
 choose a different destination. The profile also disables the macOS activation

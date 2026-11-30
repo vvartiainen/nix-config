@@ -24,12 +24,13 @@ class BehaviorRunnerTests(unittest.TestCase):
         ):
             self.assertEqual(runner.main(), 0)
         commands = [call.args[0] for call in run.call_args_list]
-        # One unittest command per fast pattern, plus the Node check.
+        # One unittest command per fast pattern, plus the Node checks.
         patterns = sum(len(names) for names in runner.FAST.values())
         self.assertEqual(sum("unittest" in command for command in commands), patterns)
-        self.assertEqual(len(commands), patterns + 1)
+        self.assertEqual(len(commands), patterns + 2)
         self.assertTrue(any("test_codex_worktree.py" in command for command in commands))
         self.assertIn(["node", "tests/desktop/test_mission_control_space.mjs"], commands)
+        self.assertIn(["node", "tests/desktop/test_zen_tab_shortcuts.mjs"], commands)
         self.assertFalse(any("test_pi_safehouse.py" in command for command in commands))
 
     def test_every_test_file_belongs_to_a_suite(self):
