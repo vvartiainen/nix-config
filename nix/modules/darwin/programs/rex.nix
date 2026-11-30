@@ -51,6 +51,7 @@ in
     "Workspace.terminalCursorStyle" = "bar";
     "Workspace.terminalFontName" = "JetBrainsMono Nerd Font Mono";
     "Workspace.terminalOptionKeyBehavior" = "rightActsAsAlt";
+    "Workspace.sshAgentChoice" = "1password";
     # Native macOS notifications for program activity (agents waiting or
     # finished) and OSC 9/777. macOS still asks once for permission.
     "Workspace.showsProgramActivityNotifications" = true;

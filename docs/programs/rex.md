@@ -19,6 +19,9 @@ Run `rex terminfo setup` once for the SSH fallback. Each agent host needs its
 own Rex server, added separately in the Mac app, iPhone and CLI. Keep pairing
 details private, and check access from the phone on cellular.
 
+The Mac app uses the 1Password SSH agent for `ssh://` hosts. Enable the SSH
+agent in 1Password before connecting.
+
 ## Update
 
 Run `just up rex` to check for a new CLI preview. Use the
