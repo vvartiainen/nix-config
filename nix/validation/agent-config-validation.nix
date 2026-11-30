@@ -77,6 +77,7 @@ let
     ];
     doCheck = true;
     nativeCheckInputs = with pkgs.python3Packages; [
+      lz4
       tomli-w
       tomlkit
     ];

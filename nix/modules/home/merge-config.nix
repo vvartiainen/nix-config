@@ -6,12 +6,6 @@
   config,
 }:
 let
-  mergeConfig = pkgs.writers.writePython3Bin "merge-config" {
-    libraries = [
-      pkgs.python3Packages.tomli-w
-      (import ../../validation/agent-config-validation.nix { inherit pkgs; })
-    ];
-  } ./merge-config.py;
   python = pkgs.python3.withPackages (_: [
     (import ../../validation/agent-config-validation.nix { inherit pkgs; })
   ]);
@@ -26,6 +20,13 @@ in
   schema ? null,
 }:
 let
+  mergeConfig = pkgs.writers.writePython3Bin "merge-config" {
+    libraries = [
+      pkgs.python3Packages.tomli-w
+      (import ../../validation/agent-config-validation.nix { inherit pkgs; })
+    ]
+    ++ lib.optional (format == "jsonlz4") pkgs.python3Packages.lz4;
+  } ./merge-config.py;
   generated = (pkgs.formats.json { }).generate "${name}.json" settings;
   checked =
     if schema == null then

@@ -29,6 +29,7 @@ let
       modifiers = "control,shift";
       key = "L";
     };
+    "zen-new-little-window" = { };
   };
 
   # Policies cannot set extension shortcuts. "MacCtrl" is the Control key; "Ctrl" means Cmd on macOS.
@@ -116,6 +117,17 @@ in
           fi
         '';
       }
+      {
+        requiresLock = true;
+        skipSubject = "external link routing";
+        text = mergeConfig {
+          name = "zen-space-routing";
+          path = "${zen.profilesPath}/${zen.profiles.default.path}/zen-space-routing.jsonlz4";
+          format = "jsonlz4";
+          initial.routes = [ ];
+          settings.defaultRouteExternal = "most-recent-space";
+        };
+      }
     ];
 
     policies = {
@@ -176,6 +188,8 @@ in
         "extensions.experiments.enabled" = true;
         # Ctrl+Tab cycles within essentials or within space tabs, depending on the current tab.
         "zen.tabs.ctrl-tab.ignore-essential-tabs" = true;
+        # SketchyBar counts the transparent stand-in as a Zen window on every Space.
+        "zen.widget.macos.activation-stand-in" = false;
       };
 
       containersForce = true;

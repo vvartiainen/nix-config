@@ -1,4 +1,4 @@
-"""Merge Nix settings into a JSON or TOML config file the app also writes.
+"""Merge Nix settings into a config file the app also writes.
 
 The settings applied last time are kept in a state file, so keys removed
 from Nix are removed from the config too, like `kubectl apply`. Keys the
@@ -14,6 +14,8 @@ import tempfile
 
 import tomli_w
 from agent_config_validation import parse, validate
+
+MOZLZ4_MAGIC = b"mozLz40\0"
 
 
 def prune(current, old, new):
@@ -46,6 +48,16 @@ def load(path, fmt, default):
             data = f.read()
     except FileNotFoundError:
         return default
+    if fmt == "jsonlz4":
+        import lz4.block
+
+        if not data.startswith(MOZLZ4_MAGIC):
+            raise ValueError("invalid Mozilla LZ4 header")
+        try:
+            data = lz4.block.decompress(data.removeprefix(MOZLZ4_MAGIC))
+        except lz4.block.LZ4BlockError as error:
+            raise ValueError(str(error)) from error
+        return parse(data.decode(), "json", path)
     if not data.strip():
         return default
     return parse(data.decode(), fmt, path)
@@ -53,18 +65,23 @@ def load(path, fmt, default):
 
 def dump(value, fmt):
     if fmt == "toml":
-        return tomli_w.dumps(value)
+        return tomli_w.dumps(value).encode()
     text = json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False)
-    return text + "\n"
+    data = (text + "\n").encode()
+    if fmt == "jsonlz4":
+        import lz4.block
+
+        return MOZLZ4_MAGIC + lz4.block.compress(data, store_size=True)
+    return data
 
 
-def write(path, text, mode):
+def write(path, data, mode):
     """Replace the file atomically, keeping its permissions."""
     directory = os.path.dirname(path) or "."
     fd, tmp = tempfile.mkstemp(prefix=".merge-config-", dir=directory)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
         os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
@@ -78,7 +95,9 @@ def main():
     parser.add_argument("--settings", required=True, help="Nix settings")
     parser.add_argument("--state", required=True, help="last applied")
     parser.add_argument(
-        "--format", choices=["json", "jsonc", "toml"], default="json"
+        "--format",
+        choices=["json", "jsonc", "jsonlz4", "toml"],
+        default="json",
     )
     parser.add_argument("--schema", help="bundled schema name")
     parser.add_argument(

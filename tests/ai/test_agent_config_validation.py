@@ -12,6 +12,7 @@ import tempfile
 import unittest
 
 import agent_config_validation as validation
+import lz4.block
 
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location(
@@ -46,7 +47,7 @@ class ValidationTest(unittest.TestCase):
         source = self.write(self.root / "new.json", json.dumps(settings))
         return subprocess.run([
             sys.executable, str(MERGE), str(path), "--format", fmt,
-            "--schema", schema, "--settings", str(source),
+            *(["--schema", schema] if schema else []), "--settings", str(source),
             "--state", str(self.state),
         ], capture_output=True, text=True)
 
@@ -146,6 +147,24 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(json.loads(path.read_text()), {
             "model": "keep", "effortLevel": "medium",
         })
+
+    def test_jsonlz4_merge_preserves_existing_routes(self):
+        path = self.home / "zen-space-routing.jsonlz4"
+        path.parent.mkdir()
+        magic = b"mozLz40\0"
+        routes = [{"reference": "example.org", "openIn": "example-space"}]
+        original = {"routes": routes, "defaultRouteExternal": "little-window"}
+        path.write_bytes(magic + lz4.block.compress(json.dumps(original).encode()))
+
+        settings = {"defaultRouteExternal": "most-recent-space"}
+        for _ in range(2):
+            result = self.merge(path, settings, fmt="jsonlz4", schema=None)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = path.read_bytes()
+            self.assertTrue(data.startswith(magic))
+            self.assertEqual(json.loads(lz4.block.decompress(data[len(magic):])), {
+                "routes": routes, **settings,
+            })
 
     def test_copilot_generated_config_comments_are_valid_and_preserved(self):
         original = '''// User settings belong in settings.json.

@@ -22,3 +22,8 @@ directly in the browser because they use three modifiers.
 Find **Zen Tab Shortcuts** in `about:addons` and rebind its other keys under
 **Manage Extension Shortcuts**. If it is missing, check `about:policies` for
 installation errors.
+
+The managed profile clears Little Zen’s global shortcut and sends external links
+to the most recent Space by default. Individual Space Routing rules can still
+choose a different destination. The profile also disables the macOS activation
+stand-in that causes SketchyBar to show Zen on every Space.
