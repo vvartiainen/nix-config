@@ -38,8 +38,7 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 ## Changes and reviews
 
 - Use Forgejo for issues and search for existing work before opening an issue.
-- Branch from current `main` and commit only task changes with a short
-  Conventional Commit subject and no trailers. Finish with the local branch
+- Short Conventional Commit subject and no trailers. Finish with the local branch
   name and commit ID. Leave pushes and pull request creation to the user.
 - For multi-remote checkouts, use the
   [Forgejo repository discovery guidance](docs/agents/permissions.md#forgejo-repository-discovery).
