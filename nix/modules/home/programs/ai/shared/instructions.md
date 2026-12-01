@@ -1,5 +1,7 @@
 # Global instructions
 
+- Default to English in your replies, even when I write or dictate in Finnish.
+  Switch languages only if I explicitly ask.
 - Keep replies, plans, and commit messages short. End each plan with a
   short list of unresolved questions, if any.
 - If a request is ambiguous and a wrong guess would be costly, ask.
