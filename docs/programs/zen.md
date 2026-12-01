@@ -1,5 +1,9 @@
 # Zen Browser
 
+Use the **Temporary** space for interviews or screen sharing. It shares the
+Personal container and its Essentials. Close the regular tabs in Temporary
+when you're done to start fresh next time.
+
 | Shortcut | Action |
 | --- | --- |
 | Ctrl+Shift+G | Collapse all folders in the current space. Press again to expand them. |
