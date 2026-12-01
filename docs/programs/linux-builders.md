@@ -8,14 +8,48 @@ It stays off at boot because an idle VM can spin the CPU after sleep/wake:
 just builder-start
 # Run builds or VM tests, then:
 just builder-stop
-podman machine start
-podman machine stop
 ```
 
 Stopped VZ builders can cause KVM tests to fall back to slow emulation.
 Nested virtualization requires M3+ and macOS 15+; only aarch64 guests are
 accelerated.
-Podman is also manual-start; `docker` invokes Podman.
+
+## Docker and Podman
+
+Use the Homebrew `docker` CLI with Colima for Docker projects, including local
+Cloudflare Containers. Start the default Colima VM and select its Docker context.
+Buildx and Compose are installed as Docker CLI plugins.
+
+```sh
+colima start --vm-type vz --vz-rosetta
+docker context use colima
+docker compose version
+```
+
+Start Podman separately with `podman machine start` and use `podman` or
+`podman compose` for its containers. Both VMs can run at once. Each VM has its
+own images, containers, and volumes. Stop them with `colima stop` or
+`podman machine stop`.
+
+Lazydocker shows one Docker API endpoint per session. Plain `lazydocker` follows
+the active Docker context. Open two terminals to view both VMs side by side.
+
+```sh
+DOCKER_CONTEXT=colima lazydocker
+DOCKER_CONTEXT=podman lazydocker
+```
+
+If the `podman` context is missing, create it using the socket reported by Podman.
+If the socket path changes, update the existing context with `docker context update`.
+
+```sh
+docker context create podman --docker "host=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
+```
+
+After switching from the old Podman shim, start a fresh terminal session. In an
+existing shell, `unset DOCKER_HOST` clears the old override and `rehash` refreshes
+Zsh's command cache. If Wrangler needs an explicit target, run
+`DOCKER_CONTEXT=colima pnpm exec wrangler dev` from the project directory.
 
 ## Bootstrap the Linux builders
 
