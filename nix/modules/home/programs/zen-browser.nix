@@ -245,16 +245,19 @@ in
         "Programming" = {
           id = "b31e9ba1-7b63-4f6e-bf57-3f53059399ce";
           position = 2000;
+          icon = "💻";
           container = 1;
         };
         "Misc" = {
           id = "7c02a0c9-07da-4ce1-b94c-ea5bc827db74";
           position = 3000;
+          icon = "📦";
           container = 1;
         };
         "Temporary" = {
           id = "a555a4a5-f85a-4bf9-bfb2-9c513e6a10dd";
           position = 4000;
+          icon = "⏳";
           container = 1;
         };
       };
