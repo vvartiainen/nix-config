@@ -79,6 +79,7 @@
       "t3-code"
       "tidal"
       "visual-studio-code"
+      "wispr-flow"
     ];
 
     masApps = {
