@@ -271,16 +271,16 @@
     "yabai-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1794816049,
-        "narHash": "sha256-hHgPo8AQTxPnYlO1vPrBgDigzGHu7XHFqJywX57LK5s=",
+        "lastModified": 1795982218,
+        "narHash": "sha256-pJOLfQtXcmo3jbMAe7jBdcVMpJohok5UO5csEeWymRs=",
         "owner": "Christian-SC26",
         "repo": "yabai",
-        "rev": "6e249916c418abba396b72748e6d5bf85534e156",
+        "rev": "744ed3a82879f72a7c342b3ab454d9fd6ffaf1c6",
         "type": "github"
       },
       "original": {
         "owner": "Christian-SC26",
-        "ref": "v7.3.4",
+        "ref": "v7.4.0",
         "repo": "yabai",
         "type": "github"
       }
