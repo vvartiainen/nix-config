@@ -54,9 +54,9 @@ refresh_claude() {
   done <<<"$plugins"
 }
 
-if [[ -x $codex ]] && ! refresh_codex; then
-  echo "Warning: Codex could not refresh $marketplace during activation." >&2
-fi
 if [[ -x $claude ]]; then
   refresh_claude
+fi
+if [[ -x $codex ]] && ! refresh_codex; then
+  echo "Warning: Codex could not refresh $marketplace during activation." >&2
 fi

@@ -97,6 +97,14 @@ cleanup-agent-config *args:
 validate-agent-config *args:
     nix run '.#validate-agent-config' --override-input host 'path:{{ justfile_directory() }}/nix/fixtures/host' -- {{ args }}
 
+# Update ville-skills and its plugins in Claude Code and Codex.
+update-agent-plugins:
+    claude plugin marketplace update ville-skills
+    claude plugin update --scope user dev-workflow@ville-skills
+    claude plugin update --scope user forgejo-t3@ville-skills
+    claude plugin update --scope user workstation@ville-skills
+    codex plugin marketplace upgrade ville-skills
+
 # Start the linux-builder VM.
 builder-start:
     sudo launchctl kickstart system/org.nixos.linux-builder
