@@ -1,18 +1,18 @@
 # Dictation
 
 Nix installs Wispr Flow (cloud, account required) and Handy (local models).
-Each has its own key: **F5** for Wispr Flow and **F6** for Handy. Hold the
-key to talk, or tap it to start and tap it again to stop. These keys are
-taken from every app, so F5 no longer reloads in browsers. F7 stays
-Kitty's prefix.
+Each has its own key: **F5** for Wispr Flow and **§** (left of `1` on the
+Finnish keyboard) for Handy. Hold the key to talk, or tap it to start and
+tap it again to stop. These are global shortcuts, so F5 no longer reloads
+in browsers. F7 stays Kitty's prefix.
 
-The keys need the top row in function-key mode (the declared default). In
-media-key mode, Wispr Flow needs Fn+F5, and Handy does not respond to Fn+F6.
+Wispr Flow uses F5 in function-key mode (the declared default) and Fn+F5
+in media-key mode.
 
 ## First run
 
 1. **Handy**: quit it before applying, because it keeps its settings in memory.
-   Activation sets the Transcribe shortcut to F6 in
+   Activation sets the Transcribe shortcut to § in
    `~/Library/Application Support/com.pais.handy/settings_store.json`. In
    onboarding, download a model (Parakeet V3 is fast on Apple silicon) and
    grant Microphone and Accessibility.

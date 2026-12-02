@@ -28,7 +28,7 @@
           name = "Transcribe";
           description = "Converts your speech into text.";
           default_binding = "option+space";
-          current_binding = "f6";
+          current_binding = "§";
         };
       });
     };
