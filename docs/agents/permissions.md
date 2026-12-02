@@ -47,13 +47,16 @@ Approved host commands and daemons can reach beyond the sandbox.
 
 ### Routine shell commands
 
-In sandboxed clients, `nix fmt` and routine project dependency commands use
-the sandbox's file and network limits. This includes `nix flake lock`,
-`nix flake update`, `npm ci`, `npm update`, `pnpm add`, `yarn up` and `uv add`.
-Commands can still fail if a source is outside the network allowlist or a
-tool needs to write outside its granted paths. Commands such as `npx` and
-`pnpm dlx` still ask, as do publishing, host tool installation and system
-changes.
+Package installs and temporary tool runners use the existing sandbox limits.
+Use a project virtual environment for `pip install` and a workspace, scratch
+or agent cache destination for tool installs. For example, set `GOBIN` for
+`go install` or `UV_TOOL_BIN_DIR` and `UV_TOOL_DIR` for `uv tool install`.
+This also applies to package runners such as `npx`, `pnpm dlx` and `uvx`.
+Homebrew, publishing and commands that change host shell setup still ask.
+
+Registry access depends on the client. Claude and Copilot still restrict
+`registry.npmjs.org` and other unlisted hosts. `nix fmt`, `nix flake lock`
+and `nix flake update` also use the existing sandbox limits.
 
 ### Git and the forge
 

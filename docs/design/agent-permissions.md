@@ -7,7 +7,7 @@ How the agent clients are restricted and why. Day-to-day behavior is in
 
 - Keep routine work (inspect, edit, test, commit) inside the sandbox, using
   workspace, scratch and agent-cache paths.
-- Review anything beyond that as one specific operation: installs,
+- Review anything beyond that as one specific operation: host installs,
   publishing, remote writes, privileged operations and host control. Avoid
   blanket runner approvals and control-socket grants.
 - Keep secret-file denies, destructive-command denies and TLS verification;
@@ -24,8 +24,9 @@ and [filesystem rules](../../nix/modules/home/programs/ai/shared/filesystem-perm
 Each client module renders those rules in its native format.
 
 The command rules distinguish routine sandboxed work, specific host reads,
-operations that ask and denied invocations. Project dependency setup uses the
-same sandbox as tests and formatters. Host installs and publishing ask.
+operations that ask and denied invocations. Package installs and tool runners
+use the same sandbox as tests and formatters. Homebrew, host shell setup and
+publishing ask.
 
 The OS sandbox provides filesystem and network isolation. Command rules match
 common invocations. Rex, Kitty and Incus control host services, so the default

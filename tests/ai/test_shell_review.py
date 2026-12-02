@@ -63,8 +63,20 @@ class ShellReviewTests(unittest.TestCase):
             "uv add example": "allow",
             "uv sync": "allow",
             "yarn up example": "allow",
-            "npm exec example": "ask",
-            "mise install node": "ask",
+            "npm exec example": "allow",
+            "npx example": "allow",
+            "pnpm dlx example": "allow",
+            "cargo install example": "allow",
+            "go install example.test/tool@latest": "allow",
+            "mise install node": "allow",
+            "mise trust": "ask",
+            "pipx run example": "allow",
+            "python3 -m pip install example": "allow",
+            "python3 -m pip config list": "ask",
+            "uv pip install example": "allow",
+            "uv tool install example": "allow",
+            "uv tool update-shell": "ask",
+            "brew install example": "ask",
             "git push origin main": "deny",
             "nix fmt": "allow",
             "nix build .#system": "ask",
@@ -223,7 +235,10 @@ EOF
             (["git", "clean", "--dry-run"], None),
             (["npm", "i"], None),
             (["npm", "add", "example"], None),
-            (["npm", "exec", "example"], "prompt"),
+            (["npm", "exec", "example"], None),
+            (["python3", "-m", "pip", "install", "example"], None),
+            (["python3", "-m", "pip", "config", "list"], "prompt"),
+            (["brew", "install", "example"], "prompt"),
             (["npm", "publish"], "prompt"),
             (["nix", "fmt"], None),
             (["nix", "flake", "update", "nixpkgs"], None),
@@ -368,7 +383,11 @@ EOF
         self.assertEqual(claude["permissions"]["defaultMode"], "acceptEdits")
         self.assertNotIn("Bash(npm add:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(npm add:*)", claude["permissions"]["allow"])
-        self.assertIn("Bash(npm exec:*)", claude["permissions"]["ask"])
+        self.assertNotIn("Bash(npm exec:*)", claude["permissions"]["ask"])
+        self.assertNotIn("Bash(npm exec:*)", claude["permissions"]["allow"])
+        self.assertNotIn("npm *", claude["sandbox"]["excludedCommands"])
+        self.assertNotIn("npm exec *", claude["sandbox"]["excludedCommands"])
+        self.assertIn("Bash(python3 -m pip config:*)", claude["permissions"]["ask"])
         self.assertIn("Bash(npm publish:*)", claude["permissions"]["ask"])
         for executable in self.fixture["commands"]["rexExecutables"]:
             self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
@@ -459,7 +478,11 @@ EOF
         self.assertIn("shell(uv add:*)", launch)
         self.assertIn("shell(nix flake update:*)", launch)
         self.assertNotIn("shell(nix flake check:*)", launch)
-        self.assertNotIn("shell(npm exec:*)", launch)
+        self.assertIn("shell(npm exec:*)", launch)
+        self.assertIn("shell(python3 -m pip install:*)", launch)
+        self.assertIn("shell(uv tool install:*)", launch)
+        self.assertNotIn("shell(python3 -m pip:*)", launch)
+        self.assertNotIn("shell(brew:*)", launch)
         self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
         self.assertIn("read(**/.env)", launch)

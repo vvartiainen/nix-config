@@ -67,7 +67,7 @@ in
       "static.crates.io"
       "proxy.golang.org"
       "sum.golang.org"
-      # mise's version index; installs still run outside the sandbox.
+      # mise's version index; tool downloads use their own hosts.
       "mise-versions.jdx.dev"
       # JSON schemas; json.schemastore.org redirects to www.
       "json.schemastore.org"
