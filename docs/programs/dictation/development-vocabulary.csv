@@ -1,0 +1,66 @@
+AGENTS.md
+API
+ARM64
+AWS
+Bash
+CI/CD
+CLI
+Claude Code
+Codex
+devShell
+Docker
+FFmpeg
+Forgejo
+Git
+GitHub
+GitHub Actions
+GitLab
+Home Manager
+Homebrew
+JSON
+JuiceFS
+Karabiner-Elements
+Kitty
+Kubernetes
+LaunchAgent
+Lazygit
+Markdown
+MCP
+Neovim
+Nix
+Nix flake
+Nixpkgs
+Node.js
+Obsidian
+OpenTofu
+Parakeet
+PostgreSQL
+Python
+Qwen
+README.md
+Rosetta
+SQLite
+SSH
+Statix
+T3 Code
+Terraform
+TOML
+TypeScript
+WebAssembly
+Xcode
+YAML
+direnv
+flake.lock
+flake.nix
+git worktree
+jq
+macOS
+nix-config
+nix-darwin
+nix-direnv
+pnpm
+pre-commit
+pytest
+ripgrep
+treefmt
+zsh
