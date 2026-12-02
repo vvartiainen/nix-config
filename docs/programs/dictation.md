@@ -28,8 +28,8 @@ Handy's § shortcut stops working while macOS Secure Input is active.
 ## Development vocabulary
 
 The [development vocabulary CSV](dictation/development-vocabulary.csv) is a
-starter list of common development terms and names used in this repo. It has
-one term per line and no header. The
+starter list of common development and self-hosting terms used in this repo
+and the home lab. It has one term per line and no header. The
 [Spokenly replacement list](dictation/spokenly-replacements.tsv) pairs likely
 transcriptions in the first column with the spelling you want in the second.
 Keep the rules that match mistakes you actually see. A broad rule such as

@@ -1,11 +1,14 @@
 AGENTS.md
+AdGuard Home
 API
 ARM64
 AWS
 Bash
 CI/CD
 CLI
+Caddy
 Claude Code
+Cloudflare
 Codex
 devShell
 Docker
@@ -15,8 +18,12 @@ Git
 GitHub
 GitHub Actions
 GitLab
+Grafana
+Home Assistant
 Home Manager
 Homebrew
+Immich
+Incus
 JSON
 JuiceFS
 Karabiner-Elements
@@ -24,43 +31,61 @@ Kitty
 Kubernetes
 LaunchAgent
 Lazygit
+Loki
 Markdown
 MCP
+MikroTik
+Mosquitto
 Neovim
 Nix
 Nix flake
+NixOS
 Nixpkgs
 Node.js
 Obsidian
 OpenTofu
 Parakeet
 PostgreSQL
+Prometheus
 Python
 Qwen
 README.md
 Rosetta
+RouterOS
+SOPS
 SQLite
 SSH
 Statix
+Syncthing
 T3 Code
+Tailscale
 Terraform
 TOML
 TypeScript
+Uptime Kuma
 WebAssembly
+WireGuard
 Xcode
 YAML
+cloud-init
 direnv
+disko
+dnsmasq
 flake.lock
 flake.nix
 git worktree
 jq
 macOS
+nftables
 nix-config
 nix-darwin
 nix-direnv
 pnpm
 pre-commit
 pytest
+restic
 ripgrep
+systemd
+tailnet
 treefmt
 zsh

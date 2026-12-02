@@ -1,7 +1,10 @@
+ad guard home	AdGuard Home
 agents dot m d	AGENTS.md
 arm sixty four	ARM64
 c i c d	CI/CD
 claude code	Claude Code
+cloud init	cloud-init
+d n s mask	dnsmasq
 dev shell	devShell
 f f mpeg	FFmpeg
 flake dot lock	flake.lock
@@ -15,6 +18,8 @@ j q	jq
 kara biner elements	Karabiner-Elements
 lazy git	Lazygit
 mack o s	macOS
+micro tik	MikroTik
+n f tables	nftables
 neo vim	Neovim
 nicks config	nix-config
 nicks darwin	nix-darwin
@@ -22,6 +27,7 @@ nicks packages	Nixpkgs
 nix config	nix-config
 nix darwin	nix-darwin
 nix dir env	nix-direnv
+nix o s	NixOS
 nix pkgs	Nixpkgs
 node j s	Node.js
 open tofu	OpenTofu
@@ -30,11 +36,14 @@ post gre s q l	PostgreSQL
 pie test	pytest
 read me dot m d	README.md
 rip grep	ripgrep
+router o s	RouterOS
 s q lite	SQLite
 s s h	SSH
 t three code	T3 Code
+tail scale	Tailscale
 tree f m t	treefmt
 type script	TypeScript
 web assembly	WebAssembly
+wire guard	WireGuard
 x code	Xcode
 z s h	zsh
