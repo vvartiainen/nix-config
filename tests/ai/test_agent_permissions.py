@@ -289,6 +289,15 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("shell(git pull:*)", launch)
         self.assertIn("shell(git merge:*)", launch)
         self.assertNotIn("shell(git push:*)", launch)
+        # The sandbox only proxies HTTP(S), so GitHub SSH remotes switch to
+        # HTTPS, where Copilot's proxy supplies the masked token.
+        self.assertTrue(self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["auth"]["git"])
+        git_config = Path(re.search(r"GIT_CONFIG_GLOBAL='?(/nix/store/[^' ]+-copilot\.gitconfig)", launch).group(1))
+        self.assertTrue(git_config.exists(), "build the fixture system before Git config tests")
+        self.assertEqual(
+            re.findall(r"insteadOf = (\S+)", git_config.read_text()),
+            ["git@github.com:", "ssh://git@github.com/"],
+        )
         self.assertIn("shell(npm ci:*)", launch)
         self.assertIn("shell(npm add:*)", launch)
         self.assertIn("shell(uv add:*)", launch)

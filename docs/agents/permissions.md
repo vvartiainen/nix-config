@@ -77,7 +77,10 @@ or open a PR. `git push` asks in every client.
   `git pull --ff-only` to update from a configured upstream.
 - Claude and Codex run fetches and pulls on the host with the user's SSH
   agent, without a prompt. In Claude, approved pushes also run on the host.
-  Pi and Copilot fetch and pull inside their sandboxes.
+  Pi and Copilot fetch, pull and push inside their sandboxes.
+- Copilot's sandbox only proxies HTTP(S), so its sessions send GitHub SSH
+  remotes over HTTPS. Copilot's proxy adds the GitHub token, which commands
+  never see. `git remote get-url` shows the HTTPS URL there.
 - Run `gh` and `fj` views standalone in Claude and Codex to use their
   read-only host grants. Forge writes ask.
 - Terminal Codex allows writes to Git config and hooks in writable

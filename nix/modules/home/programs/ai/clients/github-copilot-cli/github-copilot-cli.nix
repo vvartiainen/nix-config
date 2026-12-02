@@ -103,6 +103,9 @@ let
         allowedHosts = network.sandbox;
         allowLocalNetwork = false;
       };
+      # Git fetches, pulls and approved pushes to GitHub use HTTPS with a
+      # masked token (see gitConfig). `git push` asks: it has no allow rule.
+      auth.git = true;
     };
     footer = {
       showModelEffort = true;
@@ -169,8 +172,22 @@ let
     dir
   ]) toolPermissions.addDirs;
 
+  # The sandbox sends every connection through Copilot's HTTP proxy, so SSH
+  # remotes cannot connect. Send GitHub SSH remotes over HTTPS instead, where
+  # `sandbox.auth.git` has the proxy add the token and git sees only a
+  # placeholder. Keep the user's config, as Pi does for the forge.
+  gitConfig = pkgs.writeText "copilot.gitconfig" ''
+    [include]
+      path = "${config.home.homeDirectory}/.config/git/config"
+    [url "https://github.com/"]
+      insteadOf = git@github.com:
+      insteadOf = ssh://git@github.com/
+  '';
+
   cacheEnv = lib.concatStringsSep " " (
-    lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}") sandboxEnv
+    lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}") (
+      sandboxEnv // { GIT_CONFIG_GLOBAL = "${gitConfig}"; }
+    )
   );
 in
 {
@@ -197,7 +214,8 @@ in
   };
 
   # The flags break subcommands, so only add them when starting a session.
-  # Sessions also get the agent caches; Copilot has no env setting.
+  # Sessions also get the agent caches and Git config; Copilot has no env
+  # setting.
   programs.zsh.initContent = ''
     copilot() {
       case "$1" in
