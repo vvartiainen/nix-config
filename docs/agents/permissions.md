@@ -178,6 +178,17 @@ result with `EnterWorktree` and its `path` then grants the same writes, so
 later `git switch`, `add` and `commit` run sandboxed. Without that step,
 each Git write in the checkout needs approval.
 
+A session that works in a repository other than the one it started in hits the
+same limit: changing into a linked worktree grants its files, not its Git
+metadata, so a commit there fails with
+`fatal: Unable to create '<main>/.git/worktrees/<name>/index.lock': Operation not permitted`
+and Claude offers an approved retry outside the sandbox. A T3 thread that spans
+several repositories is this case, because each tracked folder becomes its own
+worktree under the thread root. The `claude` launcher therefore hands the
+session the sibling checkouts that belong to other repositories, and commits in
+them stay in the sandbox. A worktree of the same repository, such as another
+thread's checkout, is not handed over: commit in the thread's own worktree.
+
 In zsh, run `codex` from an existing linked checkout to get write access to
 both Git directories automatically. Use `codex --worktree` or
 `codex exec --worktree` to create a detached checkout from `HEAD`.

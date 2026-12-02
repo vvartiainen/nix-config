@@ -7,13 +7,45 @@
 }:
 let
   jsonFormat = pkgs.formats.json { };
+  siblingCheckouts = pkgs.writeShellApplication {
+    name = "claude-t3-sibling-checkouts";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnused
+    ];
+    text = builtins.readFile ./t3-sibling-checkouts.sh;
+  };
   # Keep Homebrew's release, but make config discovery independent of the
   # launching app's environment. Preserve explicit per-provider overrides.
   claudeLauncher = pkgs.writeShellScriptBin "claude" ''
     if [[ ! -v CLAUDE_CONFIG_DIR ]]; then
       export CLAUDE_CONFIG_DIR=${lib.escapeShellArg config.programs.claude-code.configDir}
     fi
-    exec /opt/homebrew/bin/claude "$@"
+    # T3 gives a multi-repository thread one worktree per tracked folder under
+    # the thread root. Claude grants sandboxed Git writes to the worktree a
+    # session started in and to added directories, but not to a sibling reached
+    # with `cd`, so give it the siblings that belong to other repositories.
+    subcommand=
+    for argument in "$@"; do
+      case ''${argument-} in
+        -*) continue ;;
+        *)
+          subcommand=$argument
+          break
+          ;;
+      esac
+    done
+    grants=()
+    case $subcommand in
+      # Subcommands never start a session.
+      mcp | plugin | plugins | doctor | update | upgrade | auth | install | import | agents | attach | rm | stop | kill | logs | purge | respawn | setup-token | auto-mode | gateway | ultrareview) ;;
+      *)
+        while IFS= read -r checkout; do
+          grants+=(--add-dir "$checkout")
+        done < <(${lib.getExe siblingCheckouts} "$PWD")
+        ;;
+    esac
+    exec /opt/homebrew/bin/claude ''${grants[@]+"''${grants[@]}"} "$@"
   '';
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   permissions = import ../../shared/permissions.nix { inherit lib config; };

@@ -45,8 +45,18 @@ the credential, key and environment-file denies still apply inside it.
 In zsh, the `codex` wrapper grants writes to a linked worktree's Git directory
 and its shared Git directory. It does this for existing checkouts and for
 those it creates with `--worktree`.
-Commits need both for the index, objects and refs. Claude, Copilot and Pi
-protect `.git/config` because even a shell prompt's `git status` can run
+Commits need both for the index, objects and refs. Claude does those grants
+itself, for the worktree the session started in and for one it was given as an
+extra directory, but not for a worktree it only reached with `cd`. It applies
+that keepout after its allow rules, so `sandbox.filesystem.allowWrite` cannot
+widen it. A T3 thread that spans repositories puts each tracked folder in its
+own worktree, so the `claude` launcher adds the sibling checkouts of other
+repositories under the same thread root with `--add-dir`. A worktree of the
+session's own repository stays out, so parallel threads cannot write each
+other's metadata.
+
+Claude, Copilot and Pi protect `.git/config` because even a shell prompt's
+`git status` can run
 programs configured there. Git hooks run with the invoking process's
 permissions, including during agent commits and later host Git commands.
 Pushes need the user's approval. Sandbox and credential permissions
