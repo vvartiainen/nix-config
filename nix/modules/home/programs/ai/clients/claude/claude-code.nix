@@ -142,12 +142,6 @@ let
     };
   };
 
-  shellPolicy = pkgs.writeText "claude-shell-policy.json" (
-    builtins.toJSON commands
-  );
-  shellReview = pkgs.writeShellScript "nix-config-shell-review-claude" ''
-    exec ${pkgs.python3}/bin/python3 ${../../shared/shell-review.py} ${shellPolicy}
-  '';
   # Approve web research from a hook rather than WebFetch allow rules, which
   # would also open those domains to sandboxed Bash. Deny rules still apply.
   webApprove = pkgs.writeShellScript "nix-config-web-approve-claude" ''
@@ -301,21 +295,12 @@ in
 {
   agentHooks = {
     commandMarkers = [
-      "nix-config-shell-review-claude"
       "nix-config-web-approve-claude"
-      # Retired; kept so installs remove the old handler.
+      # Retired; kept so installs remove the old handlers.
+      "nix-config-shell-review-claude"
       "nix-config-fetch-review-claude"
     ];
     claude.PreToolUse = [
-      {
-        matcher = "Bash";
-        hooks = [
-          {
-            type = "command";
-            command = "${shellReview}";
-          }
-        ];
-      }
       {
         matcher = "WebSearch|WebFetch";
         hooks = [

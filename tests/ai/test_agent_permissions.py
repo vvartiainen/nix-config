@@ -3,243 +3,23 @@
 Set AI_PERMISSION_FIXTURE to the JSON from permission-fixture.nix.
 """
 
-import importlib.util
 import json
 import os
 import re
 import shutil
 from pathlib import Path
 import subprocess
-import sys
-import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "nix/modules/home/programs/ai/shared/shell-review.py"
-spec = importlib.util.spec_from_file_location("shell_review", SCRIPT)
-review = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(review)
 
 
 @unittest.skipUnless(os.environ.get("AI_PERMISSION_FIXTURE"), "requires generated fixture policy")
-class ShellReviewTests(unittest.TestCase):
+class AgentPermissionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fixture = json.loads(Path(os.environ["AI_PERMISSION_FIXTURE"]).read_text())
-        cls.policy = cls.fixture["commands"]
-
-    def test_decision_matrix(self):
-        cases = {
-            "git status && rg -n TODO .": "allow",
-            "nix flake lock": "allow",
-            "nix flake update nixpkgs": "allow",
-            "nix flake check": "allow",
-            "git status\n": "allow",
-            "git fetch --prune origin": "allow",
-            "git pull --ff-only": "allow",
-            "git merge --ff-only origin/main": "allow",
-            "python3 -m unittest discover": "allow",
-            "go test ./...": "allow",
-            "betterleaks git .": "allow",
-            "rm -rf /tmp/disposable-workspace-output": "allow",
-            "rex ls --json": "allow",
-            "rex --help": "allow",
-            "kitty --version": "allow",
-            "incus list": "allow",
-            "git status && npm publish": "ask",
-            "git status\nrex send-key enter": "ask",
-            "rex capture --trim": "ask",
-            "rex -S other-host run -- id": "ask",
-            "/Applications/Rex.app/Contents/Helpers/Rex\\ Server.rex/Contents/MacOS/rex run -- id": "ask",
-            "/opt/homebrew/bin/kitty @ send-text payload": "ask",
-            "kitten @ launch sh": "ask",
-            "incus exec guest -- id": "ask",
-            "incus launch images:alpine guest": "ask",
-            "sudo launchctl list": "ask",
-            "darwin-rebuild switch": "ask",
-            "just switch fixture": "ask",
-            "npm install": "allow",
-            "npm i": "allow",
-            "npm add example": "allow",
-            "pnpm update example": "allow",
-            "uv add example": "allow",
-            "uv sync": "allow",
-            "yarn up example": "allow",
-            "npm exec example": "allow",
-            "npx example": "allow",
-            "pnpm dlx example": "allow",
-            "cargo install example": "allow",
-            "go install example.test/tool@latest": "allow",
-            "mise install node": "allow",
-            "mise trust": "ask",
-            "pipx run example": "allow",
-            "python3 -m pip install example": "allow",
-            "python3 -m pip config list": "ask",
-            "uv pip install example": "allow",
-            "uv tool install example": "allow",
-            "uv tool update-shell": "ask",
-            "brew install example": "ask",
-            "git push origin main": "ask",
-            "nix fmt": "allow",
-            "nix build .#system": "allow",
-            "nix develop": "allow",
-            "nix run .#tool": "allow",
-            "nix shell": "allow",
-            "nix copy --to file:///tmp/cache .#tool": "ask",
-            "nix profile install example": "ask",
-            "nix store gc": "ask",
-            "gh api repos/example/project": "ask",
-            "fj pr search -r forge.example/owner/repo": "allow",
-            "fj issue search -r forge.example/owner/repo": "allow",
-            "fj pr view 'forge.example/owner/repo#13'": "allow",
-            "fj pr status 'forge.example/owner/repo#13'": "allow",
-            "fj issue view 'forge.example/owner/repo#13'": "allow",
-            "fj repo view forge.example/owner/repo": "allow",
-            "fj pr create -r forge.example/owner/repo --body-file /tmp/body.md title": "ask",
-            "fj issue create -r forge.example/owner/repo --body-file /tmp/body.md title": "ask",
-            "sh -c 'rex run -- id'": "ask",
-            "env NAME=value rex run -- id": "ask",
-            "echo $(rex ls)": "allow",
-            "if true; then rex run -- id; fi": "ask",
-            "git -C elsewhere push": "ask",
-            "git status &&": "allow",
-            "unterminated '": "allow",
-            "gh auth token": "deny",
-            "gh auth status -t": "deny",
-            "gh auth status --hostname github.com --show-token": "deny",
-            "security export -t privKeys": "deny",
-            "op read op://synthetic/item": "deny",
-            "git status && git push origin main --force": "ask",
-            "git push origin -f main": "ask",
-            "git push --force-with-lease=refs/heads/main origin main": "ask",
-            "git clean -xfd": "deny",
-            "git reset HEAD --hard": "deny",
-            "git reset HEAD --hard --quiet": "deny",
-            "git reset HEAD -- docs/notes--hardening.md": "allow",
-            "diskutil eraseDisk APFS test /dev/synthetic": "deny",
-            "dd if=/dev/zero of=/dev/synthetic": "deny",
-            "rm -rf /": "deny",
-            "gh pr view 13": "allow",
-            "gh pr view 13 --json title": "allow",
-            "gh pr list --search 'foo--web'": "allow",
-            "gh run view 13 --log": "allow",
-            "gh pr list --web": "allow",
-            "gh pr view --web=true 13": "allow",
-            "gh pr view 13 --web=true": "allow",
-            "gh pr view 13 --web": "allow",
-            "gh issue view -w 13": "allow",
-            "gh pr diff 13 -w": "allow",
-            "gh run view 13 -w --log": "allow",
-        }
-        for command, expected in cases.items():
-            with self.subTest(command=command):
-                self.assertEqual(review.decide(command, self.policy), expected)
-
-    def test_wrapped_commands_and_shell_syntax(self):
-        # Cases not in the decision matrix; "allow" defers to native rules and the sandbox.
-        cases = {
-            "ls 2>/dev/null": "allow",
-            "make test 2>&1 | tail -20": "allow",
-            "grep -n TODO . > /tmp/out.txt": "allow",
-            "echo $HOME ${PATH}": "allow",
-            "NAME=value make test": "allow",
-            "timeout 60 python3 -m unittest": "allow",
-            "for f in *.nix; do statix check $f; done": "allow",
-            "git -C elsewhere status": "allow",
-            "bash -c 'git status'": "allow",
-            "GIT_EDITOR=true git rebase --continue": "allow",
-            "git reset --soft HEAD~1": "allow",
-            "git status 2>&1 && npm publish": "ask",
-            "echo $(rex run -- id)": "ask",
-            "echo `rex capture`": "ask",
-            "cat <(rex capture)": "ask",
-            "timeout 5 git push origin main": "ask",
-            "bash -lc 'nix build .#system'": "allow",
-            "bash -lc 'nix store gc'": "ask",
-            "eval git push": "ask",
-            "git -c core.pager=cat push": "ask",
-            "find . -exec rex run -- id ;": "ask",
-            "FOO=1 git push origin main 2>/dev/null": "ask",
-            "git -C elsewhere push --force": "ask",
-            "xargs git clean -xfd": "deny",
-            "bash -c 'gh auth token'": "deny",
-            "ls && rm -rf /": "deny",
-            # Wrapper arguments that aren't the wrapped command.
-            "find . -name open": "allow",
-            "find . -exec grep -l ssh {} +": "allow",
-            "rg -l x | xargs grep -n sudo": "allow",
-            "timeout 60 pytest -k open": "allow",
-            "xargs -n 1 -I {} rex run -- {}": "ask",
-            "env -u HOME FOO=1 gh auth token": "deny",
-            "timeout -s KILL 5 git clean -fd": "deny",
-            "nice -n 5 sudo id": "ask",
-            "find . -name x -execdir rex run -- id ;": "ask",
-        }
-        for command, expected in cases.items():
-            with self.subTest(command=command):
-                self.assertEqual(review.decide(command, self.policy), expected)
-
-    def run_hook(self, request):
-        with tempfile.TemporaryDirectory() as scratch:
-            policy = Path(scratch) / "policy.json"
-            policy.write_text(json.dumps(self.policy))
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT), str(policy)],
-                input=json.dumps(request), text=True, capture_output=True, check=True,
-            )
-        return json.loads(result.stdout)
-
-    def test_claude_literal_heredocs(self):
-        # Python open() in both reported edit-and-check calls is data, not
-        # the macOS host command. Include text that shlex cannot parse as shell.
-        for checks in [
-            "gofmt -l cmd internal; go build ./... && go vet ./internal/provision ./internal/service ./cmd/...",
-            "gofmt -l internal cmd; go vet ./internal/provision && go test ./internal/provision/ 2>&1 | tail -30",
-        ]:
-            command = """cd /tmp/agents-work/wt/example && python3 - <<'EOF'
-p='internal/service/example.go'
-s=open(p).read()
-s=s.replace("old", "new")
-open(p,'w').write(s)
-# Don't interpret rex run, git push, or unmatched ' as shell here.
-EOF
-""" + checks
-            with self.subTest(checks=checks):
-                self.assertEqual(self.run_hook({"tool_input": {"command": command}}), {})
-
-        cases = {
-            'cat <<"END"\nopen(file)\nEND\n': "allow",
-            "cat <<\\END\nopen(file)\nEND\n": "allow",
-            "cat <<-'END'\n\topen(file)\n\tEND\n": "allow",
-            "cat <<'A' <<'B'\nopen(file)\nA\nrex run\nB\ngo test ./...": "allow",
-            "cat <<'A' <<B\nopen(file)\nA\n$(rex run -- id)\nB\n": "ask",
-            "cat <<'END'\n$(rex run -- id)\nEND\n": "allow",
-            "cat <<'END'\ntext\nEND\nrex run -- id": "ask",
-            "cat <<'END'; git push\ntext\nEND\n": "ask",
-            "rex run <<'END'\ntext\nEND\n": "ask",
-            "cat <<END\n$(rex run -- id)\nEND\n": "ask",
-            "cat <<'END'\ntext\nEND\ncat <<END\n$(git push --force)\nEND\n": "ask",
-            "echo \"<<'END'\"\nrex run\nEND\n": "ask",
-            "echo hi;# <<'END'\nrex run\nEND\n": "ask",
-            "cat <<'END'\nrex run\n": "ask",
-        }
-        for command, expected in cases.items():
-            with self.subTest(command=command):
-                self.assertEqual(review.decide(command, self.policy), expected)
-
-    def test_claude_hook_outputs(self):
-        self.assertEqual(self.run_hook({"tool_input": {"command": "cat README.md"}}), {})
-        self.assertEqual(self.run_hook({"tool_input": {"command": "ls 2>/dev/null | head"}}), {})
-        for request, expected in [
-            ({"tool_input": {"command": "rex send-key enter"}}, "ask"),
-            ({"tool_input": {"command": "git push origin main"}}, "ask"),
-            (["malformed"], "deny"),
-        ]:
-            with self.subTest(request=request):
-                output = self.run_hook(request)["hookSpecificOutput"]
-                self.assertEqual(output["hookEventName"], "PreToolUse")
-                self.assertEqual(output["permissionDecision"], expected)
 
     @unittest.skipUnless(shutil.which("codex"), "requires Codex's native rule evaluator")
     def test_codex_native_rules(self):
@@ -531,13 +311,11 @@ EOF
             self.assertNotIn(f"shell({command}:*)", launch)
         self.assertIn("read(**/.env)", launch)
         self.assertIn("read(/Users/agent/.ssh/**)", launch)
-        self.assertIn("PreToolUse", self.fixture["hooks"]["claude"])
-        bash_hooks = [handler for group in self.fixture["hooks"]["claude"]["PreToolUse"]
-                      if group.get("matcher") == "Bash" for handler in group["hooks"]]
-        # The retired fetch hook keeps its marker so installs remove it.
-        self.assertFalse([handler for handler in bash_hooks
-                          if "nix-config-fetch-review-claude" in handler["command"]])
-        self.assertIn("nix-config-fetch-review-claude", self.fixture["hooks"]["commandMarkers"])
+        # Retired Bash hooks keep their markers so installs remove them.
+        self.assertFalse([group for group in self.fixture["hooks"]["claude"]["PreToolUse"]
+                          if group.get("matcher") == "Bash"])
+        for marker in ("nix-config-shell-review-claude", "nix-config-fetch-review-claude"):
+            self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
     def test_repository_stop_hooks_use_only_fast_checker(self):
         for client, event in (("codex", "Stop"), ("claude", "Stop"), ("copilot", "agentStop")):
