@@ -2,20 +2,25 @@ ad guard home	AdGuard Home
 agents dot m d	AGENTS.md
 arm sixty four	ARM64
 c i c d	CI/CD
+chat g p t	ChatGPT
 claude code	Claude Code
 cloud init	cloud-init
 d n s mask	dnsmasq
+deep seek	DeepSeek
 dev shell	devShell
 f f mpeg	FFmpeg
 flake dot lock	flake.lock
 flake dot nix	flake.nix
 forge jo	Forgejo
 git hub	GitHub
+git hub copilot	GitHub Copilot
 git lab	GitLab
 home brew	Homebrew
 home manager	Home Manager
+hugging face	Hugging Face
 j q	jq
 kara biner elements	Karabiner-Elements
+l m studio	LM Studio
 lazy git	Lazygit
 mack o s	macOS
 micro tik	MikroTik
@@ -30,6 +35,8 @@ nix dir env	nix-direnv
 nix o s	NixOS
 nix pkgs	Nixpkgs
 node j s	Node.js
+open a i	OpenAI
+open code	OpenCode
 open tofu	OpenTofu
 p n p m	pnpm
 post gre s q l	PostgreSQL
@@ -43,6 +50,7 @@ t three code	T3 Code
 tail scale	Tailscale
 tree f m t	treefmt
 type script	TypeScript
+v l l m	vLLM
 web assembly	WebAssembly
 wire guard	WireGuard
 x code	Xcode

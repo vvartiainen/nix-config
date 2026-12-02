@@ -1,27 +1,37 @@
 AGENTS.md
 AdGuard Home
+Anthropic
 API
 ARM64
 AWS
 Bash
 CI/CD
 CLI
+ChatGPT
 Caddy
+Claude
 Claude Code
 Cloudflare
 Codex
+Copilot
+DeepSeek
 devShell
 Docker
 FFmpeg
 Forgejo
+GPT
+Gemini
 Git
 GitHub
 GitHub Actions
+GitHub Copilot
 GitLab
 Grafana
+Handy
 Home Assistant
 Home Manager
 Homebrew
+Hugging Face
 Immich
 Incus
 JSON
@@ -29,12 +39,15 @@ JuiceFS
 Karabiner-Elements
 Kitty
 Kubernetes
+LM Studio
 LaunchAgent
 Lazygit
+Llama
 Loki
 Markdown
 MCP
 MikroTik
+Mistral
 Mosquitto
 Neovim
 Nix
@@ -43,8 +56,12 @@ NixOS
 Nixpkgs
 Node.js
 Obsidian
+Ollama
+OpenAI
+OpenCode
 OpenTofu
 Parakeet
+Pi
 PostgreSQL
 Prometheus
 Python
@@ -55,6 +72,7 @@ RouterOS
 SOPS
 SQLite
 SSH
+Spokenly
 Statix
 Syncthing
 T3 Code
@@ -64,6 +82,8 @@ TOML
 TypeScript
 Uptime Kuma
 WebAssembly
+Wispr Flow
+Whisper
 WireGuard
 Xcode
 YAML
@@ -88,4 +108,5 @@ ripgrep
 systemd
 tailnet
 treefmt
+vLLM
 zsh

@@ -29,7 +29,9 @@ Handy's § shortcut stops working while macOS Secure Input is active.
 
 The [development vocabulary CSV](dictation/development-vocabulary.csv) is a
 starter list of common development and self-hosting terms used in this repo
-and the home lab. It has one term per line and no header. The
+and the home lab, including the AI clients and model providers configured
+here (Claude Code, Codex, Copilot, DeepSeek, Pi, T3 Code) and common local
+and cloud AI tools. It has one term per line and no header. The
 [Spokenly replacement list](dictation/spokenly-replacements.tsv) pairs likely
 transcriptions in the first column with the spelling you want in the second.
 Keep the rules that match mistakes you actually see. A broad rule such as
