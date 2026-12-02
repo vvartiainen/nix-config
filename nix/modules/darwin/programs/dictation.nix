@@ -1,7 +1,6 @@
 { userName, ... }:
 {
-  # Wispr Flow keeps its shortcuts in its own per-device store; set F5 in the
-  # app (see docs/programs/dictation.md).
+  # Wispr Flow keeps its shortcuts in a per-device store managed by the app.
   homebrew.casks = [
     "handy"
     "wispr-flow"
@@ -28,7 +27,7 @@
           name = "Transcribe";
           description = "Converts your speech into text.";
           default_binding = "option+space";
-          current_binding = "fn";
+          current_binding = "§";
         };
       });
     };
