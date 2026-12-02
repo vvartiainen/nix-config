@@ -16,6 +16,7 @@
     }:
     let
       mergeConfig = import ../../home/merge-config.nix { inherit lib pkgs config; };
+      vocabulary = builtins.readFile ../../../../docs/programs/dictation/development-vocabulary.csv;
     in
     {
       # Handy rejects a binding with any of these fields missing and then
@@ -23,12 +24,21 @@
       home.activation.handySettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
         name = "handy-settings";
         path = "${config.home.homeDirectory}/Library/Application Support/com.pais.handy/settings_store.json";
-        settings.settings.bindings.transcribe = {
-          id = "transcribe";
-          name = "Transcribe";
-          description = "Converts your speech into text.";
-          default_binding = "option+space";
-          current_binding = "§";
+        mergeStringLists = [
+          [
+            "settings"
+            "custom_words"
+          ]
+        ];
+        settings.settings = {
+          bindings.transcribe = {
+            id = "transcribe";
+            name = "Transcribe";
+            description = "Converts your speech into text.";
+            default_binding = "option+space";
+            current_binding = "§";
+          };
+          custom_words = builtins.filter (word: word != "") (lib.splitString "\n" vocabulary);
         };
       });
     };

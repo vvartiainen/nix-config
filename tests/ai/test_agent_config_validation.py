@@ -43,12 +43,17 @@ class ValidationTest(unittest.TestCase):
         path.write_text(text)
         return path
 
-    def merge(self, path, settings, fmt="json", schema="claude"):
+    def merge(self, path, settings, fmt="json", schema="claude", *, merge_string_lists=()):
         source = self.write(self.root / "new.json", json.dumps(settings))
+        list_options = [
+            option
+            for keys in merge_string_lists
+            for option in ("--merge-string-list", json.dumps(keys))
+        ]
         return subprocess.run([
             sys.executable, str(MERGE), str(path), "--format", fmt,
             *(["--schema", schema] if schema else []), "--settings", str(source),
-            "--state", str(self.state),
+            "--state", str(self.state), *list_options,
         ], capture_output=True, text=True)
 
     def test_real_schemas_reject_wrong_values(self):
@@ -147,6 +152,51 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(json.loads(path.read_text()), {
             "model": "keep", "effortLevel": "medium",
         })
+
+    def test_string_list_merge_preserves_user_entries_and_tracks_insertions(self):
+        path = self.home / "settings_store.json"
+        original_words = ["Personal term", "gItHuB", "Git"]
+        original = {"settings": {"custom_words": original_words, "selected_model": "local"}}
+        self.write(path, json.dumps(original))
+
+        def apply_words(words):
+            result = self.merge(
+                path,
+                {"settings": {"custom_words": words}},
+                schema=None,
+                merge_string_lists=(("settings", "custom_words"),),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(path.read_text())
+
+        declaration = ["GitHub", "Git", "Nix", "nix", "Forgejo"]
+        for _ in range(2):
+            merged = apply_words(declaration)
+            self.assertEqual(merged, {
+                "settings": {
+                    "custom_words": [*original_words, "Nix", "Forgejo"],
+                    "selected_model": "local",
+                },
+            })
+
+        merged["settings"]["custom_words"] += ["Local addition", "FORGEJO"]
+        path.write_text(json.dumps(merged))
+        for _ in range(2):
+            merged = apply_words(["Nix", "TypeScript"])
+            self.assertEqual(merged, {
+                "settings": {
+                    "custom_words": [
+                        *original_words, "Nix", "Local addition", "FORGEJO", "TypeScript",
+                    ],
+                    "selected_model": "local",
+                },
+            })
+
+    def test_string_lists_are_replaced_without_opt_in(self):
+        path = self.write(self.home / "settings.json", '{"words": ["Personal term"]}')
+        result = self.merge(path, {"words": ["Nix"]}, schema=None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(path.read_text()), {"words": ["Nix"]})
 
     def test_jsonlz4_merge_preserves_existing_routes(self):
         path = self.home / "zen-space-routing.jsonlz4"

@@ -2,8 +2,8 @@
 
 The settings applied last time are kept in a state file, so keys removed
 from Nix are removed from the config too, like `kubectl apply`. Keys the
-app added are kept. Tables merge recursively; other values, including
-arrays, are replaced whole.
+app added are kept. Tables merge recursively. Arrays are replaced whole
+unless a string list is explicitly marked for merging.
 """
 
 import argparse
@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import tempfile
+from copy import deepcopy
 
 import tomli_w
 from agent_config_validation import parse, validate
@@ -39,6 +40,44 @@ def merge(current, new):
     for key, value in new.items():
         result[key] = merge(result.get(key), value)
     return result
+
+
+def string_list_path(value):
+    path = json.loads(value)
+    if not isinstance(path, list) or not path or not all(
+        isinstance(key, str) for key in path
+    ):
+        raise argparse.ArgumentTypeError("expected a JSON array of keys")
+    return path
+
+
+def setting_table(settings, path):
+    for key in path:
+        settings = settings.get(key, {})
+        if not isinstance(settings, dict):
+            raise ValueError(f"{key} must contain a settings object")
+    return settings
+
+
+def merge_string_list(current, old, new):
+    if not all(
+        isinstance(words, list)
+        and all(isinstance(word, str) for word in words)
+        for words in (current, old, new)
+    ):
+        raise ValueError("expected lists of strings when merging settings")
+
+    owned = set(old)
+    removed = owned.difference(new)
+    result = [word for word in current if word not in removed]
+    seen = {word.casefold() for word in result}
+    for word in new:
+        if word.casefold() not in seen:
+            result.append(word)
+            seen.add(word.casefold())
+            owned.add(word)
+    # Track only entries inserted by Nix so later removals keep personal words.
+    return result, [word for word in result if word in owned]
 
 
 def load(path, fmt, default):
@@ -101,6 +140,13 @@ def main():
     )
     parser.add_argument("--schema", help="bundled schema name")
     parser.add_argument(
+        "--merge-string-list",
+        action="append",
+        default=[],
+        type=string_list_path,
+        help="JSON key path to a string list that also keeps user entries",
+    )
+    parser.add_argument(
         "--initial",
         default="{}",
         help="JSON config to start from when the file does not exist",
@@ -123,8 +169,18 @@ def main():
     new = load(args.settings, "json", {})
     old = load(args.state, "json", {})
 
+    state = deepcopy(new)
     merged = merge(prune(current, old, new), new)
     try:
+        for keys in args.merge_string_list:
+            parents, key = keys[:-1], keys[-1]
+            value, owned = merge_string_list(
+                setting_table(current, parents).get(key, []),
+                setting_table(old, parents).get(key, []),
+                setting_table(state, parents).get(key),
+            )
+            setting_table(merged, parents)[key] = value
+            setting_table(state, parents)[key] = owned
         validate(merged, args.schema, path)
     except ValueError as error:
         sys.exit(f"merge-config: {error}")
@@ -133,7 +189,7 @@ def main():
     write(path, dump(merged, args.format), mode)
 
     os.makedirs(os.path.dirname(args.state), exist_ok=True)
-    write(args.state, dump(new, "json"), 0o644)
+    write(args.state, dump(state, "json"), 0o644)
 
 
 if __name__ == "__main__":

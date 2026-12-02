@@ -25,7 +25,7 @@ tap it again to stop.
 
 Handy's § shortcut stops working while macOS Secure Input is active.
 
-## Import development vocabulary
+## Development vocabulary
 
 The [development vocabulary CSV](dictation/development-vocabulary.csv) is a
 starter list of common development terms and names used in this repo. It has
@@ -45,35 +45,10 @@ dictionary entries sync to the iPhone app when signed in to the same account.
 
 ### Handy
 
-Add a few terms under **Settings → Advanced → Custom Words**, or bulk-add the
-list by merging it into the settings file. Quit Handy first, then run this from
-the repository root. It makes a backup and skips terms already present,
-ignoring case. Reopen Handy and check **Custom Words**.
-[Handy maintainer's bulk import guidance](https://github.com/cjpais/Handy/discussions/1988)
-
-```sh
-(
-  set -eu
-  umask 077
-  handy_settings="$HOME/Library/Application Support/com.pais.handy/settings_store.json"
-  handy_temp=$(mktemp "$handy_settings.tmp.XXXXXX")
-  trap 'rm -f "$handy_temp"' EXIT
-
-  jq -e --rawfile vocabulary docs/programs/dictation/development-vocabulary.csv '
-    if (.settings | type) != "object" then error("Missing Handy settings object") else . end
-    | .settings.custom_words |= (
-        reduce ($vocabulary | split("\n")[] | select(length > 0)) as $term
-          (. // [];
-           if any(.[]; ascii_downcase == ($term | ascii_downcase))
-           then . else . + [$term] end)
-      )
-  ' "$handy_settings" > "$handy_temp"
-  handy_backup=$(mktemp "$handy_settings.backup.XXXXXX")
-  cp "$handy_settings" "$handy_backup"
-  mv "$handy_temp" "$handy_settings"
-  printf 'Backup saved to %s\n' "$handy_backup"
-)
-```
+Home Manager merges the CSV into **Settings → Advanced → Custom Words**.
+Quit Handy before applying and reopen it afterward. The merge skips entries
+already present, ignoring case. You can add personal words in Handy. When a
+term disappears from the CSV, activation removes it if Home Manager added it.
 
 ### Spokenly
 

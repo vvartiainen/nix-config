@@ -18,6 +18,7 @@ in
   # JSON to start from when the file does not exist yet.
   initial ? { },
   schema ? null,
+  mergeStringLists ? [ ],
 }:
 let
   mergeConfig = pkgs.writers.writePython3Bin "merge-config" {
@@ -56,6 +57,7 @@ in
         "--schema"
         schema
       ]
+      ++ lib.concatMap (path: [ "--merge-string-list" (builtins.toJSON path) ]) mergeStringLists
     )
   }
 ''
