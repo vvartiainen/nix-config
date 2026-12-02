@@ -18,92 +18,6 @@ let
 
   commandString = lib.concatStringsSep " ";
 
-  # Claude, Codex and Pi run any sandboxed command without a prompt. Copilot
-  # needs a prefix for each, so cover the routine work they get by default.
-  # These run in Copilot's sandbox like the shared development commands.
-  routineDevelopment = map (lib.splitString " ") [
-    # Local Git operations; publishing stays reviewed.
-    "git am"
-    "git apply"
-    "git bisect"
-    "git branch"
-    "git cat-file"
-    "git checkout"
-    "git cherry-pick"
-    "git config --get"
-    "git config --get-all"
-    "git config get"
-    "git for-each-ref"
-    "git format-patch"
-    "git grep"
-    "git merge-base"
-    "git mv"
-    "git reflog"
-    "git remote get-url"
-    "git revert"
-    "git rm"
-    "git shortlog"
-    "git show-ref"
-    "git stash"
-    "git tag"
-
-    # Local shell utilities.
-    "chmod"
-    "cmp"
-    "column"
-    "comm"
-    "gunzip"
-    "gzip"
-    "ln"
-    "patch"
-    "paste"
-    "seq"
-    "sha256sum"
-    "shasum"
-    "sleep"
-    "tar"
-    "tee"
-    "test"
-    "tree"
-    "unzip"
-    "xxd"
-    "yq"
-    "zip"
-
-    # Project runners, checks and formatting.
-    "black"
-    "cargo add"
-    "cargo bench"
-    "cargo doc"
-    "cargo metadata"
-    "cargo remove"
-    "cargo run"
-    "cargo tree"
-    "cargo update"
-    "deadnix"
-    "eslint"
-    "go"
-    "just --list"
-    "just build-fixture"
-    "just check-fixture"
-    "just test"
-    "just test-fast"
-    "mypy"
-    "nixfmt"
-    "pre-commit run"
-    "prettier"
-    "ruff"
-    "shellcheck"
-    "shfmt"
-    "treefmt"
-    "tsc"
-    "uv lock"
-    "uv remove"
-    "uv run"
-    "uv tree"
-    "uv venv"
-  ];
-
   # Copilot has no config file setting for tool rules or file tool paths,
   # only the `--allow-tool` / `--deny-tool` / `--add-dir` CLI flags.
   # Deny rules win over allow rules, so a broad allow cannot leave reviewed
@@ -111,7 +25,7 @@ let
   # operation, notably `just switch`. Keep `just` recipes scoped.
   sandboxedDevelopment = lib.filter (
     cmd: !(lib.any (review: lib.take (lib.length cmd) review == cmd) commands.review)
-  ) (commands.development ++ routineDevelopment);
+  ) commands.development;
   toolPermissions = {
     # Copilot has no per-command ask override for a blanket shell grant.
     # Keep host control, arbitrary runners and wrappers subject to approval.

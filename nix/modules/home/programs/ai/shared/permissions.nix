@@ -53,7 +53,7 @@ in
     # data, including with attacker-supplied credentials. The npm registry
     # serves both package downloads and publishing.
     sandbox = [
-      # Exact hosts only; GitHub web, archive and release hosts stay reviewed.
+      # Exact hosts only, no wildcards.
       "api.github.com"
       "raw.githubusercontent.com"
       # Nix's global flake registry, fetched to resolve `nixpkgs#…`.
@@ -72,8 +72,16 @@ in
       "static.crates.io"
       "proxy.golang.org"
       "sum.golang.org"
-      # mise's version index; tool downloads use their own hosts.
+      # mise's version index and tool downloads. Most tools come from GitHub
+      # releases, which redirect to the asset hosts; Node and Go use their own.
       "mise-versions.jdx.dev"
+      "github.com"
+      "codeload.github.com"
+      "objects.githubusercontent.com"
+      "release-assets.githubusercontent.com"
+      "nodejs.org"
+      "go.dev"
+      "dl.google.com"
       # JSON schemas; json.schemastore.org redirects to www.
       "json.schemastore.org"
       "www.schemastore.org"

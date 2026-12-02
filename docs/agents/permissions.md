@@ -37,8 +37,8 @@ Approved host commands and daemons can reach beyond the sandbox.
   policy.
 - Claude and Copilot use the exact shell hosts in
   [`network.sandbox`](../../nix/modules/home/programs/ai/shared/permissions.nix).
-  The allowlist covers any request to those hosts. GitHub web, archive and
-  release hosts need review for shell commands.
+  The allowlist covers any request to those hosts, including `github.com`
+  and its release asset hosts for tool downloads.
 - `nix build`, `nix flake check`, `nix develop`, `nix run` and `nix shell`
   use the client's existing sandbox and daemon access without a command
   prompt. The daemon runs builds outside the agent's sandbox. `nix copy`,
@@ -56,11 +56,9 @@ install directories, including `~/.local/bin`; downloads still depend on the
 network allowlist. Homebrew, commands that change host shell setup and
 publishing commands such as `npm publish` still ask.
 
-Copilot has no ask rule that overrides a broad allow, so it allows routine
-commands by prefix in its sandbox: local Git operations except `git push`,
-common shell utilities, project runners, formatters, linters and the
-nix-config `just` test and fixture recipes. Commands outside those prefixes,
-such as shell wrappers and interpreters, ask.
+Copilot has no ask rule that overrides a broad allow, so it allows the
+shared routine command prefixes in its sandbox. Commands outside those
+prefixes, such as shell wrappers and interpreters, ask.
 
 Claude and Copilot allow `registry.npmjs.org`, `npm.pkg.github.com` and the
 GitHub Packages tarball host `pkg-npm.githubusercontent.com` in the sandbox.
