@@ -14,7 +14,8 @@ changes manually and start fresh sessions. In Copilot, run
 
 - The workspace, scratch space and `${XDG_CACHE_HOME:-$HOME/.cache}/agents`
   are writable. Tools use subdirectories such as `npm`, `nix` and `xdg`
-  under that root. Your usual caches and tool installs are read-only.
+  under that root. User tool install directories are also writable
+  ([routine commands](#routine-shell-commands)); your usual caches are read-only.
 - Tools without a dedicated setting (treefmt, uv, pre-commit) use the
   `xdg` subdirectory. Under T3, Claude and Codex can keep the host's
   `XDG_CACHE_HOME`. Use a tool-specific cache variable if a write fails.
@@ -75,8 +76,8 @@ or open a PR. `git push` asks in every client.
 - Fetch with `git fetch origin` or `git fetch --prune origin`. Use
   `git pull --ff-only` to update from a configured upstream.
 - Claude and Codex run fetches and pulls on the host with the user's SSH
-  agent, without a prompt. Approved pushes also run on the host. Pi and
-  Copilot fetch and pull inside their sandboxes.
+  agent, without a prompt. In Claude, approved pushes also run on the host.
+  Pi and Copilot fetch and pull inside their sandboxes.
 - Run `gh` and `fj` views standalone in Claude and Codex to use their
   read-only host grants. Forge writes ask.
 - Terminal Codex allows writes to Git config and hooks in writable
@@ -110,7 +111,7 @@ inside its sandbox and has access only to selected repositories.
 
 | Need | How |
 | --- | --- |
-| `gh`, Git over SSH | Keychain token or SSH agent. Forge writes ask. Push branches from your terminal. |
+| `gh`, Git over SSH | Keychain token or SSH agent. Forge writes and pushes ask. |
 | `fj` and forge HTTPS | Agent token in `~/.local/share/agent-forge`, limited to selected repositories ([runbook](../runbooks/forge-token.md)) |
 | Provider or cloud credentials, such as `tofu apply` | Approved retry outside the sandbox; 1Password supplies the credential |
 | Store a new credential | Create the item directly in the 1Password app |
@@ -189,9 +190,10 @@ Launch `pi` from the project root. Safehouse confines Pi, its extensions, MCP
 servers and child commands, and no approval can leave it; run blocked work
 manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
-- **Files**: writes only to the project, scratch, Pi state and agent caches.
+- **Files**: writes only to the project, scratch, Pi state, agent caches
+  and user tool install directories.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
-  Fetches and local commits run inside Safehouse.
+  Fetches, pulls, pushes and local commits run inside Safehouse.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
   new host once outside Pi to store its host key.
 - **Nix**: commands that reach the daemon fail; hand evaluation and builds to

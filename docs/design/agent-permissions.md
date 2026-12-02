@@ -54,7 +54,9 @@ Sandboxed tools share one writable cache root with tool-specific
 subdirectories. Tools run from the user's shell keep their usual caches. Keeping those
 read-only prevents an agent from changing cached code those tools may use.
 Approved retries from an agent can inherit its cache settings. Only the
-OpenTofu subdirectory gets a plugin socket grant.
+OpenTofu subdirectory gets a plugin socket grant. User tool install
+directories, such as `~/.local/bin`, are writable so package installs work in
+the sandbox, at the cost of letting an agent change tools the user later runs.
 
 ## When friction does not justify a grant
 
@@ -65,7 +67,7 @@ terminal profile.
 
 | Candidate | Decision |
 | --- | --- |
-| GitHub hosts | Allow exact API, raw-content and npm package hosts from the shared policy. Readable data can be sent to those hosts. |
+| GitHub hosts | Allow exact API, raw-content, release download and npm package hosts from the shared policy. Readable data can be sent to those hosts. |
 | Normal caches and Git config | Protect from writes because later unsandboxed tools can use them to run code |
 | Git hooks | Allow writes because protection blocked routine hook setup |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |

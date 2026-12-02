@@ -104,8 +104,8 @@ rec {
   # Git config can make host Git commands run code with no user action, such
   # as the shell prompt's `git status` through core.fsmonitor. It also gates
   # per-worktree config through extensions.worktreeConfig. Hooks stay
-  # writable: they run only on Git actions the user starts, like the project
-  # scripts agents already edit. Relative to any repository root.
+  # writable for routine hook setup, although host-run fetches and pulls can
+  # run them. Relative to any repository root.
   gitProtected = [ ".git/config" ];
 
   # Extra home reads for clients that use this grant. Credential denies
