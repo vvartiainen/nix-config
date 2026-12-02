@@ -8,9 +8,10 @@ Keep that file applicable across projects. It directs agents to the
 [workstation permissions guide](permissions.md) for tool access, approval
 rules, and Kitty or Rex socket selection.
 
-Dictate the outcome and any hard constraints. Agents start with useful work,
-delegate independent tasks when it saves time and verify the first working
-increment before expanding it.
+Dictate the outcome and any hard constraints with Wispr Flow (F5) or
+Handy (F6). Agents start with useful work and verify the first working
+increment before expanding it. Ask for parallel work in clients that require
+explicit delegation. See [dictation setup](../programs/dictation.md).
 
 [Agent comparison](comparison.md) · [Permissions and Forgejo](permissions.md) ·
 [Keybindings](keybindings.md) · [Quotas and session history](sessions.md)

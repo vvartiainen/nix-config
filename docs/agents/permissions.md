@@ -39,8 +39,8 @@ Approved host commands and daemons can reach beyond the sandbox.
   [`network.sandbox`](../../nix/modules/home/programs/ai/shared/permissions.nix).
   The allowlist covers any request to those hosts. GitHub web, archive and
   release hosts need review for shell commands.
-- Nix build, run, develop and store commands ask, because they use the host
-  daemon; so do recipes such as `just check` and `just build`.
+- Nix build, run, develop and store commands ask because they use the host
+  daemon.
 - In Claude and default terminal Codex sessions, the Nix daemon and `~/.cache/agents/tofu`
   are the socket grants. The latter lets OpenTofu contact providers in
   sandboxed commands such as `tofu validate`.
@@ -52,7 +52,8 @@ Use a project virtual environment for `pip install` and a workspace, scratch
 or agent cache destination for tool installs. For example, set `GOBIN` for
 `go install` or `UV_TOOL_BIN_DIR` and `UV_TOOL_DIR` for `uv tool install`.
 This also applies to package runners such as `npx`, `pnpm dlx` and `uvx`.
-Homebrew, publishing and commands that change host shell setup still ask.
+Homebrew, commands that change host shell setup and publishing commands
+such as `npm publish` still ask.
 
 Registry access depends on the client. Claude and Copilot still restrict
 `registry.npmjs.org` and other unlisted hosts. `nix fmt`, `nix flake lock`
@@ -110,7 +111,7 @@ inside its sandbox and has access only to selected repositories.
 
 | Need | How |
 | --- | --- |
-| `gh`, Git over SSH | Keychain token or SSH agent; writes and pushes ask |
+| `gh`, Git over SSH | Keychain token or SSH agent. Forge writes ask. Push branches from your terminal. |
 | `fj` and forge HTTPS | Agent token in `~/.local/share/agent-forge`, limited to selected repositories ([runbook](../runbooks/forge-token.md)) |
 | Provider or cloud credentials, such as `tofu apply` | Approved retry outside the sandbox; 1Password supplies the credential |
 | Store a new credential | Create the item directly in the 1Password app |
@@ -198,8 +199,9 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
   the user or a Claude/Codex thread.
 - **Network**: internet without an allowlist; local services are blocked
   except DNS, `T3_MCP_URL` and the SSH agent. LAN hosts stay reachable.
-- **Commands**: `/permission-system show` lists the rules. Installs,
-  publishing, credentials, host control and unknown tools ask.
+- **Commands**: `/permission-system show` lists the rules. Package installs
+  and temporary tool runners use Safehouse. Homebrew, `npm publish`, host
+  shell setup, host control and unknown tools ask.
 - **Extensions**: load only trusted ones; they share Pi's login.
 
 ## Terminal and VM control
