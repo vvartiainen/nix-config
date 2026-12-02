@@ -34,8 +34,7 @@ let
     "fj"
   ];
 
-  # Fetches and pulls from configured remotes run outside the sandbox without
-  # a prompt; the remote review hook still asks for other forms.
+  # Fetches and pulls run outside the sandbox without a prompt.
   remoteReads = argv [
     "git fetch"
     "git pull"
@@ -149,9 +148,6 @@ let
   shellReview = pkgs.writeShellScript "nix-config-shell-review-claude" ''
     exec ${pkgs.python3}/bin/python3 ${../../shared/shell-review.py} ${shellPolicy}
   '';
-  fetchReview = pkgs.writeShellScript "nix-config-fetch-review-claude" ''
-    exec ${pkgs.python3}/bin/python3 ${../../shared/remote-review.py} ${pkgs.git}/bin/git
-  '';
   # Approve web research from a hook rather than WebFetch allow rules, which
   # would also open those domains to sandboxed Bash. Deny rules still apply.
   webApprove = pkgs.writeShellScript "nix-config-web-approve-claude" ''
@@ -252,8 +248,7 @@ let
       # approved retry.
       # Rex and the Kitty review launcher delegate to host terminal servers.
       # The explicit ask rules above still require approval.
-      # Configured SSH remotes need the host's SSH agent. The remote review
-      # hook reviews URLs, shell indirection and other nonstandard forms.
+      # SSH remotes need the host's SSH agent.
       excludedCommands =
         map (exe: "${exe} *") (
           unsandboxedPrograms ++ commands.rexExecutables ++ commands.reviewWorktreeExecutables
@@ -308,6 +303,7 @@ in
     commandMarkers = [
       "nix-config-shell-review-claude"
       "nix-config-web-approve-claude"
+      # Retired; kept so installs remove the old handler.
       "nix-config-fetch-review-claude"
     ];
     claude.PreToolUse = [
@@ -317,11 +313,6 @@ in
           {
             type = "command";
             command = "${shellReview}";
-          }
-          {
-            type = "command";
-            command = "${fetchReview}";
-            onFailure = "block";
           }
         ];
       }

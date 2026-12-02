@@ -49,13 +49,18 @@ Approved host commands and daemons can reach beyond the sandbox.
 
 ### Routine shell commands
 
-Package installs and temporary tool runners use the existing sandbox limits.
-Use a project virtual environment for `pip install` and a workspace, scratch
-or agent cache destination for tool installs. For example, set `GOBIN` for
-`go install` or `UV_TOOL_BIN_DIR` and `UV_TOOL_DIR` for `uv tool install`.
-This also applies to package runners such as `npx`, `pnpm dlx` and `uvx`.
-Homebrew, commands that change host shell setup and publishing commands
-such as `npm publish` still ask.
+Package installs and temporary tool runners run in the sandbox. Use a
+project virtual environment for `pip install`. `go install`,
+`uv tool install`, `pipx install` and `mise install` can write their normal
+install directories, including `~/.local/bin`; downloads still depend on the
+network allowlist. Homebrew, commands that change host shell setup and
+publishing commands such as `npm publish` still ask.
+
+Copilot has no ask rule that overrides a broad allow, so it allows routine
+commands by prefix in its sandbox: local Git operations except `git push`,
+common shell utilities, project runners, formatters, linters and the
+nix-config `just` test and fixture recipes. Commands outside those prefixes,
+such as shell wrappers and interpreters, ask.
 
 Claude and Copilot allow `registry.npmjs.org`, `npm.pkg.github.com` and the
 GitHub Packages tarball host `pkg-npm.githubusercontent.com` in the sandbox.
@@ -71,29 +76,16 @@ or open a PR. `git push` asks in every client.
 
 - Fetch with `git fetch origin` or `git fetch --prune origin`. Use
   `git pull --ff-only` to update from a configured upstream.
-- Claude and Codex run configured-remote fetches and pulls on the host with
-  the user's SSH agent, without a prompt. Approved pushes also run on the
-  host. Pi and Copilot fetch and pull inside their sandboxes.
+- Claude and Codex run fetches and pulls on the host with the user's SSH
+  agent, without a prompt. Approved pushes also run on the host. Pi and
+  Copilot fetch and pull inside their sandboxes.
 - Run `gh` and `fj` views standalone in Claude and Codex to use their
   read-only host grants. Forge writes ask.
-- Use CLI output for forge views. The `gh` browser forms (`-w` and `--web`)
-  are restricted by the command rules.
 - Terminal Codex allows writes to Git config and hooks in writable
   repositories. Claude, Copilot and Pi protect Git config.
 - Follow the repository's branch-base rule with
   `git switch --no-track -c <branch> <base>`. In nix-config, use local `main`
   ([changes and reviews](../../AGENTS.md#changes-and-reviews)).
-
-#### Remote review hook
-
-A `PreToolUse` hook permits fetches and pulls from configured remotes,
-including ordinary options such as `--prune` and `--ff-only`. Direct URLs,
-paths, explicit destination refspecs, merge strategies and options outside
-its allowlist ask. So do repositories with active Git hooks or submodules,
-because a host fetch or pull would run code the agent can write. In Claude,
-a hook crash or timeout blocks Bash. Codex hooks cannot ask, so Codex
-denies those forms instead. Trust the Codex hook with `/hooks` after an
-apply; Codex treats hooks as a guardrail, not a complete boundary.
 
 ### Forgejo repository discovery
 

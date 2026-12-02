@@ -1,5 +1,6 @@
 { lib, config }:
 let
+  home = config.home.homeDirectory;
   cacheRoot = "${config.xdg.cacheHome}/agents";
   pluginSocketDir = "${cacheRoot}/tofu";
 in
@@ -80,9 +81,20 @@ in
   };
 
   # Agents use one writable cache root. Normal user caches stay read-only
-  # in the sandbox and remain available from the user's own shell.
+  # in the sandbox and remain available from the user's own shell. User tool
+  # install directories are writable so `go install`, `uv tool install`,
+  # `pipx install` and `mise install` work inside the sandbox.
   caches = {
-    writePaths = [ cacheRoot ];
+    writePaths = [
+      cacheRoot
+      "${home}/golang/bin"
+      "${home}/.local/bin"
+      "${config.xdg.dataHome}/uv"
+      "${config.xdg.dataHome}/mise"
+      "${config.xdg.stateHome}/mise"
+      "${home}/Library/Application Support/pipx"
+      "${config.xdg.cacheHome}/python"
+    ];
     socketDirs = [ pluginSocketDir ];
   };
 

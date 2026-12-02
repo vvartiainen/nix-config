@@ -39,15 +39,23 @@ let
   );
 
   argv = map (lib.splitString " ");
-  # These forge views can open the host browser with -w or --web.
-  ghWeb = argv [
+  ghViews = argv [
     "gh pr view"
     "gh pr diff"
     "gh pr checks"
     "gh pr list"
+    "gh pr status"
     "gh issue view"
     "gh issue list"
+    "gh issue status"
+    "gh repo view"
+    "gh release list"
+    "gh release view"
+    "gh workflow list"
+    "gh workflow view"
     "gh run view"
+    "gh run watch"
+    "gh search"
   ];
 in
 {
@@ -222,7 +230,7 @@ in
       "fj repo view"
       "gh run list"
     ]
-    ++ ghWeb;
+    ++ ghViews;
 
   # These invocations are allowed only where an adapter can match every argument.
   exact = argv [
@@ -388,11 +396,7 @@ in
       "newfs_apfs"
       "newfs_hfs"
       "mkfs"
-    ]
-    ++ lib.concatMap (cmd: [
-      (cmd ++ [ "--web" ])
-      (cmd ++ [ "-w" ])
-    ]) ghWeb;
+    ];
   deniedPatterns = [
     "gh auth status *--show-token*"
     "gh auth status * -t"
@@ -405,21 +409,5 @@ in
     "rm -rf ~"
     "rm -fr ~"
     "dd *of=/dev/*"
-  ]
-  ++ lib.concatMap (
-    cmd:
-    let
-      prefix = lib.concatStringsSep " " cmd;
-    in
-    # A leading space keeps values such as `--search 'foo--web'` allowed;
-    # the denied prefixes cover a flag directly after the subcommand.
-    [
-      "${prefix} * --web"
-      "${prefix} * --web *"
-      "${prefix} --web=*"
-      "${prefix} * --web=*"
-      "${prefix} * -w"
-      "${prefix} * -w *"
-    ]
-  ) ghWeb;
+  ];
 }

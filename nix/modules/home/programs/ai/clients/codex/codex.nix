@@ -114,9 +114,7 @@ let
     };
   };
 
-  # Fetches and pulls leave the sandbox to use the host's SSH agent. Prefix
-  # rules can't check options, so the remote review hook denies the forms it
-  # would ask about in Claude.
+  # Fetches and pulls leave the sandbox to use the host's SSH agent.
   remoteReads = [
     [
       "git"
@@ -127,9 +125,6 @@ let
       "pull"
     ]
   ];
-  remoteReview = pkgs.writeShellScript "nix-config-remote-review-codex" ''
-    exec ${pkgs.python3}/bin/python3 ${../../shared/remote-review.py} ${pkgs.git}/bin/git deny
-  '';
 
   # Leave routine commands to the sandbox and on-request approval policy.
   # Explicit prompt rules also prompt inside the sandbox, while allow rules
@@ -260,21 +255,6 @@ let
   };
 in
 {
-  agentHooks = {
-    commandMarkers = [ "nix-config-remote-review-codex" ];
-    codex.PreToolUse = [
-      {
-        matcher = "^Bash$";
-        hooks = [
-          {
-            type = "command";
-            command = "${remoteReview}";
-          }
-        ];
-      }
-    ];
-  };
-
   programs.zsh.initContent = builtins.readFile ./codex-command.zsh;
 
   home.packages = [

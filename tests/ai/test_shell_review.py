@@ -124,13 +124,13 @@ class ShellReviewTests(unittest.TestCase):
             "gh pr view 13 --json title": "allow",
             "gh pr list --search 'foo--web'": "allow",
             "gh run view 13 --log": "allow",
-            "gh pr list --web": "deny",
-            "gh pr view --web=true 13": "deny",
-            "gh pr view 13 --web=true": "deny",
-            "gh pr view 13 --web": "deny",
-            "gh issue view -w 13": "deny",
-            "gh pr diff 13 -w": "deny",
-            "gh run view 13 -w --log": "deny",
+            "gh pr list --web": "allow",
+            "gh pr view --web=true 13": "allow",
+            "gh pr view 13 --web=true": "allow",
+            "gh pr view 13 --web": "allow",
+            "gh issue view -w 13": "allow",
+            "gh pr diff 13 -w": "allow",
+            "gh run view 13 -w --log": "allow",
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
@@ -165,6 +165,16 @@ class ShellReviewTests(unittest.TestCase):
             "xargs git clean -xfd": "deny",
             "bash -c 'gh auth token'": "deny",
             "ls && rm -rf /": "deny",
+            # Wrapper arguments that aren't the wrapped command.
+            "find . -name open": "allow",
+            "find . -exec grep -l ssh {} +": "allow",
+            "rg -l x | xargs grep -n sudo": "allow",
+            "timeout 60 pytest -k open": "allow",
+            "xargs -n 1 -I {} rex run -- {}": "ask",
+            "env -u HOME FOO=1 gh auth token": "deny",
+            "timeout -s KILL 5 git clean -fd": "deny",
+            "nice -n 5 sudo id": "ask",
+            "find . -name x -execdir rex run -- id ;": "ask",
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
@@ -274,9 +284,8 @@ EOF
             (["fj", "pr", "create", "-r", "forge.example/owner/repo"], "prompt"),
             (["fj", "issue", "create", "-r", "forge.example/owner/repo"], "prompt"),
             (["gh", "pr", "checks", "13"], "allow"),
-            (["gh", "pr", "view", "--web", "13"], "forbidden"),
-            (["gh", "issue", "list", "-w"], "forbidden"),
-            # Native prefix limitation: a later browser flag is still allowed.
+            (["gh", "pr", "view", "--web", "13"], "allow"),
+            (["gh", "issue", "list", "-w"], "allow"),
             (["gh", "pr", "view", "13", "--web"], "allow"),
             (["gh", "pr", "create"], "prompt"),
             (["gh", "auth", "status", "-t"], "forbidden"),
@@ -410,8 +419,7 @@ EOF
             self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
             self.assertIn(f"Bash({executable} *)", claude["permissions"]["ask"])
         self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("Bash(rex")])
-        # Configured-remote fetches and pulls leave the sandbox unprompted;
-        # other repositories and --upload-pack still ask. Pushes ask, then use
+        # Fetches and pulls leave the sandbox unprompted. Pushes ask, then use
         # the host's SSH agent. Local history edits stay sandboxed.
         for command in ("git fetch", "git pull"):
             self.assertIn(f"Bash({command}:*)", claude["permissions"]["allow"])
@@ -425,9 +433,11 @@ EOF
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
         self.assertEqual(claude["env"]["XDG_CACHE_HOME"], f"{cache_root}/xdg")
         self.assertEqual(claude["env"]["npm_config_cache"], f"{cache_root}/npm")
-        self.assertEqual(
-            claude["sandbox"]["filesystem"]["allowWrite"], [cache_root, *self.fixture["paths"]["tmp"]]
-        )
+        allow_write = claude["sandbox"]["filesystem"]["allowWrite"]
+        self.assertEqual(allow_write[0], cache_root)
+        self.assertEqual(allow_write[-len(self.fixture["paths"]["tmp"]):], self.fixture["paths"]["tmp"])
+        for path in ("/golang/bin", "/.local/bin", "/.local/share/uv", "/.local/share/mise"):
+            self.assertTrue(any(entry.endswith(path) for entry in allow_write), path)
         hosts = claude["sandbox"]["network"]["allowedDomains"]
         self.assertIn("wthziax2yejsqc4k.public.blob.vercel-storage.com", hosts)
         for host in [
@@ -512,18 +522,20 @@ EOF
         self.assertNotIn("shell(brew:*)", launch)
         self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
+        # Routine sandboxed work runs without prompts, as in Claude and Codex.
+        for command in ("git checkout", "git stash", "git config --get", "chmod", "tee", "go",
+                        "cargo run", "uv run", "just test-fast", "just check-fixture", "nixfmt"):
+            self.assertIn(f"shell({command}:*)", launch)
+        for command in ("git", "cargo", "uv", "git config", "git remote", "bash", "env", "xargs"):
+            self.assertNotIn(f"shell({command}:*)", launch)
         self.assertIn("read(**/.env)", launch)
         self.assertIn("read(/Users/agent/.ssh/**)", launch)
         self.assertIn("PreToolUse", self.fixture["hooks"]["claude"])
         bash_hooks = [handler for group in self.fixture["hooks"]["claude"]["PreToolUse"]
                       if group.get("matcher") == "Bash" for handler in group["hooks"]]
-        fetch_hooks = [handler for handler in bash_hooks
-                       if "nix-config-fetch-review-claude" in handler["command"]]
-        self.assertEqual(len(fetch_hooks), 1)
-        self.assertEqual(fetch_hooks[0]["type"], "command")
-        self.assertEqual(fetch_hooks[0]["onFailure"], "block")
-        self.assertTrue(all("onFailure" not in handler for handler in bash_hooks
-                            if handler not in fetch_hooks))
+        # The retired fetch hook keeps its marker so installs remove it.
+        self.assertFalse([handler for handler in bash_hooks
+                          if "nix-config-fetch-review-claude" in handler["command"]])
         self.assertIn("nix-config-fetch-review-claude", self.fixture["hooks"]["commandMarkers"])
 
     def test_repository_stop_hooks_use_only_fast_checker(self):

@@ -119,9 +119,11 @@ rec {
     # Removing one still writes the main repository's Git metadata.
     ".codex/worktrees"
     ".config"
+    ".local/bin"
     ".local/share"
     ".local/state"
     ".cache"
+    "Library/Application Support/pipx"
     # Home Manager links and shell startup files.
     ".gitconfig"
     ".zshenv"

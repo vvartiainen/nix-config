@@ -133,7 +133,7 @@ def strip_git_options(argv):
     return [argv[0], *argv[i:]]
 
 
-def scan_command(argv, policy, depth, scan=True):
+def scan_command(argv, policy, depth):
     """Look through wrappers for a matching rule; unmatched parts are allowed."""
     if depth > MAX_DEPTH:
         return "ask"
@@ -154,15 +154,52 @@ def scan_command(argv, policy, depth, scan=True):
             if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", arg):
                 return decide(argv[i + 1], policy, depth=depth + 1)
         return "allow"
-    if (name in WRAPPERS or name == "find") and scan:
-        # Wrapper options vary; check every possible inner command start,
-        # including find -exec.
+    if name == "find":
         decisions = [
-            scan_command(argv[i:], policy, depth + 1, scan=False)
-            for i in range(1, len(argv))
+            scan_command(argv[i + 1:], policy, depth + 1)
+            for i, arg in enumerate(argv)
+            if arg in FIND_EXEC
         ]
         return max(decisions, key=RANK.get, default="allow")
+    if name in WRAPPERS:
+        return scan_command(wrapped_command(name, argv), policy, depth + 1)
     return "allow"
+
+
+FIND_EXEC = {"-exec", "-execdir", "-ok", "-okdir"}
+# Wrapper options that take a separate value, so the value isn't the command.
+WRAPPER_VALUES = {
+    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+    "xargs": {"-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a", "--max-args",
+              "--replace", "--max-lines", "--max-procs", "--delimiter", "--arg-file"},
+    "timeout": {"-s", "--signal", "-k", "--kill-after"},
+    "nice": {"-n", "--adjustment"},
+    "parallel": {"-j", "--jobs", "-S", "--sshlogin", "--delay"},
+}
+# Positional arguments a wrapper takes before the command.
+WRAPPER_POSITIONALS = {"timeout": 1}
+
+
+def wrapped_command(name, argv):
+    """The command a wrapper runs, after its own options and arguments."""
+    values = WRAPPER_VALUES.get(name, set())
+    positionals = WRAPPER_POSITIONALS.get(name, 0)
+    i = 1
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--":
+            i += 1
+            break
+        if arg.startswith("-") and arg != "-":
+            i += 2 if arg in values else 1
+        elif name == "env" and ASSIGNMENT.match(arg):
+            i += 1
+        elif positionals:
+            positionals -= 1
+            i += 1
+        else:
+            break
+    return argv[i:]
 
 
 def decide(command, policy, depth=0):
