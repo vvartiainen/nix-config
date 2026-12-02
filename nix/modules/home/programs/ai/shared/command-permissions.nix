@@ -167,13 +167,20 @@ in
 
     # Project dependency setup. System and user installs need writes beyond
     # the sandbox, and dependency downloads use its network policy.
+    "npm add"
     "npm ci"
     "npm i"
     "npm install"
+    "npm update"
+    "pnpm add"
     "pnpm i"
     "pnpm install"
+    "pnpm update"
+    "uv add"
     "uv sync"
+    "yarn add"
     "yarn install"
+    "yarn up"
   ];
 
   # Forge reads need authentication. Adapters decide whether to allow a host run.
@@ -249,30 +256,23 @@ in
     "nix shell"
     "nix store"
 
-    # Host tool installation, package runners and dependency changes.
+    # Host tool installation and package runners.
     "brew"
     "cargo install"
     "go install"
     "mise install"
     "mise trust"
     "mise use"
-    "npm add"
     "npm exec"
-    "npm update"
     "npx"
     "pip"
     "pip3"
     "pipx"
-    "pnpm add"
     "pnpm dlx"
-    "pnpm update"
     "python3 -m pip"
-    "uv add"
     "uv pip"
     "uv tool"
-    "yarn add"
     "yarn dlx"
-    "yarn up"
 
     # Publishing and forge mutations.
     "cargo publish"

@@ -56,7 +56,12 @@ class ShellReviewTests(unittest.TestCase):
             "just switch fixture": "ask",
             "npm install": "allow",
             "npm i": "allow",
+            "npm add example": "allow",
+            "pnpm update example": "allow",
+            "uv add example": "allow",
             "uv sync": "allow",
+            "yarn up example": "allow",
+            "npm exec example": "ask",
             "mise install node": "ask",
             "git push origin main": "deny",
             "nix fmt": "allow",
@@ -213,6 +218,8 @@ EOF
             (["git", "reset", "--soft", "HEAD~1"], None),
             (["git", "clean", "--dry-run"], None),
             (["npm", "i"], None),
+            (["npm", "add", "example"], None),
+            (["npm", "exec", "example"], "prompt"),
             (["npm", "publish"], "prompt"),
             (["nix", "fmt"], None),
             (["sudo", "id"], "prompt"),
@@ -353,6 +360,9 @@ EOF
         self.assertIn("**/.git/config", claude["sandbox"]["filesystem"]["denyWrite"])
         self.assertEqual(claude["env"]["PLUGIN_UNIX_SOCKET_DIR"], socket_dirs[0])
         self.assertEqual(claude["permissions"]["defaultMode"], "acceptEdits")
+        self.assertNotIn("Bash(npm add:*)", claude["permissions"]["ask"])
+        self.assertNotIn("Bash(npm add:*)", claude["permissions"]["allow"])
+        self.assertIn("Bash(npm exec:*)", claude["permissions"]["ask"])
         self.assertIn("Bash(npm publish:*)", claude["permissions"]["ask"])
         for executable in self.fixture["commands"]["rexExecutables"]:
             self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
@@ -439,6 +449,9 @@ EOF
         self.assertIn("shell(git fetch:*)", launch)
         self.assertNotIn("shell(git push:*)", launch.split("--deny-tool", 1)[0])
         self.assertIn("shell(npm ci:*)", launch)
+        self.assertIn("shell(npm add:*)", launch)
+        self.assertIn("shell(uv add:*)", launch)
+        self.assertNotIn("shell(npm exec:*)", launch)
         self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
         self.assertIn("read(**/.env)", launch)

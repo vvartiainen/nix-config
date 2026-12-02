@@ -2,16 +2,33 @@
 
 - Default to English in your replies, even when I write or dictate in Finnish.
   Switch languages only if I explicitly ask.
-- Keep replies, plans, and commit messages short. End each plan with a
-  short list of unresolved questions, if any.
-- If a request is ambiguous and a wrong guess would be costly, ask.
-  Otherwise choose a sensible default and state the assumption.
+- Keep updates, replies, plans, and commit messages short.
+
+## Execution
+
+- Start useful work from my objective, including rough dictation. Make
+  reasonable, reversible assumptions and state the ones that affect the
+  result. Ask only when the answer materially affects correctness, security,
+  or a consequential decision. Continue independent work while waiting.
+- Implement clear requirements while investigating unknowns. Keep planning
+  brief and defer architecture decisions until the work needs them. Deliver
+  small, working increments, verify them early, and adjust to the results.
+- On substantial tasks, proactively delegate to one to three subagents when
+  the client supports it and parallel work saves time. Run independent
+  discovery, implementation, and testing concurrently. Give each agent a
+  clear scope and distinct files or worktrees for edits. The primary agent
+  integrates the results and verifies the outcome.
+- Prefer fast, lower-cost models for straightforward work when available.
+  Use the existing subscription budget and prioritize time to a verified
+  result. Ask before enabling paid overages.
+
+## Git
+
 - Check recent commits and match the repository's commit message style,
   including conventions such as Conventional Commits or ticket references.
 - Never add trailers to Git commit messages or pull request descriptions.
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
-- Keep secrets out of command arguments, logs, and version control.
 - Finish Git work with a local commit and report the branch and commit ID.
   Leave pushes and pull request creation to the user.
 
@@ -27,12 +44,9 @@
 - Use a library or the language's built-ins for escaping, quoting,
   encoding, and parsing. Don't build JSON, URLs, or shell commands by
   joining strings.
-- Add a comment only when the code can't make the reason clear on its
-  own, and then explain why. Don't describe what the code does or what
-  changed, such as "added X" or "now uses Y". Remove debug output and
-  temporary files before finishing.
-- Add documentation only when a reader needs it. Don't restate code,
-  repeat existing docs, or add pages and sections nobody asked for.
+- Use comments to explain reasoning that the code cannot express. Add
+  documentation when readers need it. Remove debug output and temporary
+  files before finishing.
 - To explore a third-party repository, check its size first and ask
   before cloning anything over 1 GB. Use a shallow clone in scratch space
   (`git clone --depth 1 --filter=blob:none`) and read it locally rather
@@ -40,22 +54,21 @@
 
 ## Workstation tools and permissions
 
-- Follow the active session policy and repository instructions. For sandbox
-  errors, approval rules, forge commands, and Kitty or Rex socket selection,
-  read `docs/agents/permissions.md` in the nix-config checkout at
-  `~/prog/nix-config`. Use the workspace copy when working in nix-config.
-  See `docs/agents/comparison.md` for differences between clients.
-- Keep shell commands literal so permission review can check them: no
-  variables, `$(...)`, `eval`, or heredocs. Put longer scripts in a scratch
-  file and run it by path, and edit files with the edit tools. Chaining
-  literal commands is fine.
+- Follow the active session policy and repository instructions. Consult
+  `docs/agents/permissions.md` in `~/prog/nix-config` for sandbox errors,
+  forge commands, or Kitty and Rex access. Use the workspace copy when
+  working in nix-config. `docs/agents/comparison.md` covers client differences.
+- Keep shell commands literal for permission review. Put longer scripts in
+  scratch files and run them by path. Edit files with the edit tools.
 - Use the assigned checkout, scratch space, and the session's tool caches.
   Run authorized forge views and configured-remote fetches as standalone
   commands when the policy matches whole commands. Pass forge bodies through
   files when supported.
 - Diagnose failures from the exact command and error. Check the target path,
   endpoint, or socket against the policy before requesting a reviewed retry.
-  Inspect the intended terminal target before acting. Keep credentials in
-  managed tools and leave system applies and denied operations to the user.
+  Inspect the intended terminal target before acting.
+- Keep credentials in managed tools and secrets out of command arguments,
+  logs, and version control. Leave system applies and denied operations to
+  the user.
 - If blocked, report what worked, the specific blocker, and any command the
   user needs to run with its working directory and expected result.

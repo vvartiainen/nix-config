@@ -8,6 +8,10 @@ Keep that file applicable across projects. It directs agents to the
 [workstation permissions guide](permissions.md) for tool access, approval
 rules, and Kitty or Rex socket selection.
 
+Dictate the outcome and any hard constraints. Agents start with useful work,
+delegate independent tasks when it saves time and verify the first working
+increment before expanding it.
+
 [Agent comparison](comparison.md) · [Permissions and Forgejo](permissions.md) ·
 [Keybindings](keybindings.md) · [Quotas and session history](sessions.md)
 
