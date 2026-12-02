@@ -62,6 +62,9 @@ in
       # Exact Rex tarball redirect target (Vercel Blob).
       "wthziax2yejsqc4k.public.blob.vercel-storage.com"
       "registry.npmjs.org"
+      "npm.pkg.github.com"
+      # GitHub Packages can redirect npm tarball downloads here.
+      "pkg-npm.githubusercontent.com"
       "pypi.org"
       "files.pythonhosted.org"
       "index.crates.io"

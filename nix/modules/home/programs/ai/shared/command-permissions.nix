@@ -117,6 +117,8 @@ in
     "git clean"
     "git commit"
     "git fetch"
+    "git merge"
+    "git pull"
     "git rebase"
     "git reset"
     "git restore"
@@ -270,8 +272,7 @@ in
     ];
 
   review = argv [
-    # Git transport and Nix store or profile changes.
-    "git pull"
+    # Nix store or profile changes.
     "nix copy"
     "nix profile"
     "nix store"

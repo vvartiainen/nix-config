@@ -36,6 +36,9 @@ class ShellReviewTests(unittest.TestCase):
             "nix flake update nixpkgs": "allow",
             "nix flake check": "allow",
             "git status\n": "allow",
+            "git fetch --prune origin": "allow",
+            "git pull --ff-only": "allow",
+            "git merge --ff-only origin/main": "allow",
             "python3 -m unittest discover": "allow",
             "go test ./...": "allow",
             "betterleaks git .": "allow",
@@ -259,6 +262,8 @@ EOF
             (["incus", "exec", "guest", "--", "id"], "prompt"),
             (["git", "push", "origin", "main"], "forbidden"),
             (["git", "fetch", "origin"], None),
+            (["git", "pull", "--ff-only"], None),
+            (["git", "merge", "--ff-only", "origin/main"], None),
             (["fj", "pr", "view", "13"], "allow"),
             (["fj", "pr", "search", "-r", "forge.example/owner/repo"], "allow"),
             (["fj", "issue", "search", "-r", "forge.example/owner/repo"], "allow"),
@@ -411,6 +416,8 @@ EOF
         self.assertIn("Bash(git fetch:*)", claude["permissions"]["allow"])
         self.assertNotIn("Bash(git fetch:*)", claude["permissions"]["ask"])
         self.assertIn("git fetch *", claude["sandbox"]["excludedCommands"])
+        self.assertNotIn("Bash(git pull:*)", claude["permissions"]["ask"])
+        self.assertNotIn("git pull *", claude["sandbox"]["excludedCommands"])
         self.assertNotIn("git push *", claude["sandbox"]["excludedCommands"])
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["allow"])
         self.assertIn("Bash(git push:*)", claude["permissions"]["deny"])
@@ -423,12 +430,16 @@ EOF
         )
         hosts = claude["sandbox"]["network"]["allowedDomains"]
         self.assertIn("wthziax2yejsqc4k.public.blob.vercel-storage.com", hosts)
-        for host in ["api.github.com", "raw.githubusercontent.com", "registry.npmjs.org"]:
+        for host in [
+            "api.github.com", "raw.githubusercontent.com", "registry.npmjs.org",
+            "npm.pkg.github.com", "pkg-npm.githubusercontent.com",
+        ]:
             self.assertIn(host, hosts)
             self.assertIn(f"WebFetch(domain:{host})", claude["permissions"]["allow"])
         for host in [
             "github.com", "codeload.github.com", "*.github.com",
-            "*.githubusercontent.com", "*.vercel-storage.com", "*.npmjs.org", "*",
+            "*.githubusercontent.com", "*.vercel-storage.com", "*.npmjs.org",
+            "*.pkg.github.com", "*",
         ]:
             self.assertNotIn(host, hosts)
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
@@ -484,6 +495,8 @@ EOF
         self.assertIn("--sandbox", launch)
         self.assertIn("shell(cargo test:*)", launch)
         self.assertIn("shell(git fetch:*)", launch)
+        self.assertIn("shell(git pull:*)", launch)
+        self.assertIn("shell(git merge:*)", launch)
         self.assertNotIn("shell(git push:*)", launch.split("--deny-tool", 1)[0])
         self.assertIn("shell(npm ci:*)", launch)
         self.assertIn("shell(npm add:*)", launch)

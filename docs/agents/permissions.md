@@ -57,9 +57,11 @@ This also applies to package runners such as `npx`, `pnpm dlx` and `uvx`.
 Homebrew, commands that change host shell setup and publishing commands
 such as `npm publish` still ask.
 
-Claude and Copilot allow `registry.npmjs.org` in the sandbox. Packages that
-fetch from other hosts still depend on the network allowlist. `nix fmt`,
-`nix flake lock` and `nix flake update` also use the existing sandbox limits.
+Claude and Copilot allow `registry.npmjs.org`, `npm.pkg.github.com` and the
+GitHub Packages tarball host `pkg-npm.githubusercontent.com` in the sandbox.
+Packages that fetch from other hosts still depend on the network allowlist.
+`nix fmt`, `nix flake lock` and `nix flake update` also use the existing
+sandbox limits.
 
 ### Git and the forge
 
@@ -67,12 +69,14 @@ Use plain Git to edit, stage and commit inside the assigned worktree. Let T3
 manage its worktrees. Hand off the branch and commit ID for the user to push
 and open a PR. The command rules deny direct `git push` invocations.
 
-- Fetch with `git fetch origin` or `git fetch --prune origin`. Pi, terminal
-  Codex and Copilot fetch inside their sandboxes. SSH may need a reviewed host
-  fetch if the sandbox can't reach the agent socket.
-- In Claude, run a configured-remote fetch as a standalone command so it can
-  use the host SSH agent. Run `gh` and `fj` views standalone in Claude and
-  Codex to use their read-only host grants. Other forge writes ask.
+- Fetch with `git fetch origin` or `git fetch --prune origin`. Use
+  `git pull --ff-only` to update from a configured upstream. Pulls run in the
+  sandbox and can need review if SSH or Git metadata is outside its grants.
+- In Claude, a standalone configured-remote fetch can use the host SSH
+  agent. If `git pull` cannot reach SSH, fetch first and then use
+  `git merge --ff-only` to fast-forward to the intended remote-tracking branch.
+- Run `gh` and `fj` views standalone in Claude and Codex to use their
+  read-only host grants. Forge writes ask.
 - Use CLI output for forge views. The `gh` browser forms (`-w` and `--web`)
   are restricted by the command rules.
 - Terminal Codex allows writes to Git config and hooks in writable

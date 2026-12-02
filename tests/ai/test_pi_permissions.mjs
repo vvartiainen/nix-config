@@ -46,6 +46,8 @@ try {
     ["git add README.md", "allow"],
     ["git commit -m 'local change'", "allow"],
     ["git fetch", "allow"],
+    ["git pull --ff-only", "allow"],
+    ["git merge --ff-only origin/main", "allow"],
     ["git fetch --prune --quiet origin", "allow"],
     ["git fetch https://example.com/repo", "allow"],
     ["git push", "deny"],
