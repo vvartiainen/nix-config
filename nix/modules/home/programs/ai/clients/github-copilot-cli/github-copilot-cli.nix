@@ -196,12 +196,6 @@ in
     context = ../../shared/instructions.md;
     # Generate the shell completions missing from the upstream package.
     package = pkgs.github-copilot-cli.overrideAttrs (old: {
-      # Temporary release pin until nixpkgs catches up (Apple Silicon host).
-      version = "1.0.110";
-      src = pkgs.fetchurl {
-        url = "https://github.com/github/copilot-cli/releases/download/v1.0.110/github-copilot-1.0.110-darwin-arm64.tgz";
-        hash = "sha256-GJ4ljgK3rgMd15moSoVX5zoNStgva3AVhusbd7Uv1i8=";
-      };
       nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.installShellFiles ];
       postInstall = old.postInstall + ''
         export HOME="$TMPDIR"
