@@ -25,8 +25,9 @@ changes manually and start fresh sessions. In Copilot, run
 - The policy blocks known credential paths, shell history, browser profiles,
   private host data, project keys and environment files, and T3's settings,
   database and secrets. Use the declared T3 module to inspect configuration.
-- Claude and Codex read sibling projects; add one to a Claude session with
-  `/add-dir` or `--add-dir` before working on it.
+- Claude, Codex and Pi read sibling projects kept next to this checkout; add
+  one elsewhere to a Claude session with `/add-dir` or `--add-dir` before
+  working on it.
 - Run `betterleaks` normally. It uses a temporary home for its regex cache
   when the sandbox blocks writes to `~/Library/Caches`.
 
@@ -44,9 +45,9 @@ Approved host commands and daemons can reach beyond the sandbox.
   use the client's existing sandbox and daemon access without a command
   prompt. The daemon runs builds outside the agent's sandbox. `nix copy`,
   `nix profile` and `nix store` still ask.
-- In Claude and default terminal Codex sessions, the Nix daemon and `~/.cache/agents/tofu`
-  are the socket grants. The latter lets OpenTofu contact providers in
-  sandboxed commands such as `tofu validate`.
+- In Claude, Pi and default terminal Codex sessions, the Nix daemon and
+  `~/.cache/agents/tofu` are the socket grants. The latter lets OpenTofu
+  contact providers in sandboxed commands such as `tofu validate`.
 
 ### Routine shell commands
 
@@ -140,9 +141,7 @@ agents to keep commands literal.
 
 Existing threads and project overrides keep their modes; subagents use their
 parent's mode. T3 Codex gets a managed per-turn sandbox, so the terminal
-profile's network, cache and Git metadata grants do not apply. Under Full
-access, Pi's Nix commands fail with `Operation not permitted`: lint Nix in Pi
-and validate it in a Claude or Codex thread. See
+profile's network, cache and Git metadata grants do not apply. See
 [T3 permission modes](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md).
 
 ## Worktrees
@@ -194,15 +193,18 @@ servers and child commands, and no approval can leave it; run blocked work
 manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 - **Files**: writes only to the project, scratch, Pi state, agent caches
-  and user tool install directories.
+  and user tool install directories. `.env` and key files stay denied, except
+  in scratch space, where test fixtures may create them.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
   Fetches, pulls, pushes and local commits run inside Safehouse.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
   new host once outside Pi to store its host key.
-- **Nix**: commands that reach the daemon fail; hand evaluation and builds to
-  the user or a Claude/Codex thread.
+- **Nix**: evaluation, builds and flake checks reach the daemon socket, which
+  runs them outside the sandbox. The store stays read-only to Pi, and
+  `nix copy`, `nix profile` and `nix store` still ask.
 - **Network**: internet without an allowlist; local services are blocked
-  except DNS, `T3_MCP_URL` and the SSH agent. LAN hosts stay reachable.
+  except DNS, `T3_MCP_URL`, the SSH agent and the Nix daemon socket. LAN hosts
+  stay reachable.
 - **Commands**: `/permission-system show` lists the rules. Package installs
   and temporary tool runners use Safehouse. Homebrew, `npm publish`, host
   shell setup, host control and unknown tools ask.

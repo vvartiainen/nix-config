@@ -36,6 +36,10 @@ sessions that need Rex, Kitty or local networking. File denies protect known
 credential paths, not exported variables or all project content, so any
 allowed host can receive readable data.
 
+Claude, Codex and Pi may read the sibling checkouts beside this one, because
+work in one repository often refers to another. The grant is read-only, and
+the credential, key and environment-file denies still apply inside it.
+
 ## Local Git work and publishing
 
 In zsh, the `codex` wrapper grants writes to a linked worktree's Git directory
@@ -54,9 +58,15 @@ Sandboxed tools share one writable cache root with tool-specific
 subdirectories. Tools run from the user's shell keep their usual caches. Keeping those
 read-only prevents an agent from changing cached code those tools may use.
 Approved retries from an agent can inherit its cache settings. Only the
-OpenTofu subdirectory gets a plugin socket grant. User tool install
-directories, such as `~/.local/bin`, are writable so package installs work in
-the sandbox, at the cost of letting an agent change tools the user later runs.
+OpenTofu subdirectory gets a plugin socket grant.
+
+Scratch space (the session temporary directory and `/tmp`) is exempt from the
+environment-file deny, because test suites create `.env` fixtures there. The
+deny still covers the workspace and home, where a real secret could live, so
+the exemption widens nothing an agent could not already read in `/tmp`.
+User tool install directories, such as `~/.local/bin`, are writable so package
+installs work in the sandbox, at the cost of letting an agent change tools the
+user later runs.
 
 ## When friction does not justify a grant
 
@@ -75,7 +85,10 @@ terminal profile.
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 
 Use narrower store searches and serialize commands that contend for SQLite.
-Routine Nix builds use existing daemon access. The macOS configuration
+Routine Nix builds use existing daemon access, so the clients that sandbox the
+whole process grant the daemon socket: Claude, Codex and Pi. Pi grants that
+socket beside the SSH agent socket, and every other host socket, including
+Rex and local loopback services, stays closed. The macOS configuration
 disables Nix's build sandbox because system builds exceed its profile size
 limit. The command policy reviews `nix copy`, `nix store`, `nix profile` and
 direct forge writes. `nix build` and `nix develop` can use `--profile` where

@@ -208,13 +208,74 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn(f'(subpath "{git_dir / "hooks"}")', profile)
         self.assertNotIn(r'(regex #"/\.git/(config$|hooks(/|$))")', profile)
 
+    def test_nix_daemon_socket_is_reachable_without_opening_other_daemons(self):
+        # Nix builds run in the daemon outside the sandbox, so the daemon socket
+        # is the one extra host socket besides the SSH agent. OpenTofu plugin
+        # sockets stay inside an agent-owned directory, which needs an allow
+        # after the blanket deny to take effect.
+        socket_path = "/nix/var/nix/daemon-socket/socket"
+        plugins = self.root / "plugins"
+        profile = self.launch(nixDaemonSocket=socket_path, socketDirs=[str(plugins)])["profile"]
+        self.assertIn(f'(allow file-read* (literal "{socket_path}"))', profile)
+        self.assertIn(
+            f'(allow network-outbound (remote unix-socket (path-literal "{socket_path}")))',
+            profile,
+        )
+        self.assertIn(f'(require-not (literal "{socket_path}"))', profile)
+        # Traversal reaches the socket without reading its directory.
+        self.assertIn('(literal "/nix/var/nix/daemon-socket")', profile)
+        self.assertIn('(remote unix-socket)', profile)
+        plugin_allow = (
+            '(allow network-outbound (remote unix-socket (path-regex #"^'
+            f'{launcher.regex_path(plugins)}/[^/]+$")))'
+        )
+        self.assertIn(plugin_allow, profile)
+        self.assertLess(
+            profile.index("(deny network-outbound (require-all (remote unix-socket)"),
+            profile.index(plugin_allow),
+        )
+
+    def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
+        # An inherited TMPDIR of /, the empty string, a relative path, or one
+        # that overlaps the workspace must not turn scratch into a wider grant
+        # or exempt the workspace from the `.env` deny.
+        for value in ("", "/", "..", "relative/scratch", str(self.root.parent)):
+            with self.subTest(tmpdir=value):
+                profile = self.launch(env={"TMPDIR": value})["profile"]
+                self.assertNotIn('(require-not (subpath "/"))', profile)
+                env_rule = next(line for line in profile.splitlines() if "/\\.env(" in line)
+                for path in (self.root, self.root.parent):
+                    self.assertNotIn(f'(require-not (subpath "{path}"))', env_rule)
+                self.assertIn('(require-not (subpath "/tmp"))', env_rule)
+
+    def test_regex_path_matches_literally(self):
+        self.assertEqual(launcher.regex_path("/a.b+c(d)[e]"), r"/a\.b\+c\(d\)\[e\]")
+        self.assertEqual(launcher.regex_path("/plain/path"), "/plain/path")
+
+    def test_environment_files_are_denied_everywhere_but_scratch_space(self):
+        # Test fixtures write `.env` in their own scratch directories. Workspace
+        # and home files keep the deny, so a real secret stays unreadable.
+        work = self.root / "work"
+        work.mkdir()
+        scratch = self.root / "scratch"
+        scratch.mkdir()
+        profile = self.launch(cwd=work, env={"TMPDIR": str(scratch)})["profile"]
+        rule = next(line for line in profile.splitlines() if "/\\.env(" in line)
+        for path in (scratch, "/tmp", "/private/tmp"):
+            self.assertIn(f'(require-not (subpath "{path}"))', rule)
+        self.assertNotIn(f'(require-not (subpath "{work}"))', rule)
+        self.assertIn('(require-not (regex #"/\\.env\\.example$"))', rule)
+
     def test_only_the_ssh_agent_socket_is_reachable_among_host_sockets(self):
         # The agent signs with a key the sandbox never reads, so only the socket
         # the host exports is reachable; the socket deny still covers the rest.
         socket_path = self.root / "agent" / "Listeners"
         socket_path.parent.mkdir()
         socket_path.write_text("")
-        launched = self.launch(env={"SSH_AUTH_SOCK": str(socket_path)})
+        launched = self.launch(
+            nixDaemonSocket="/nix/var/nix/daemon-socket/socket",
+            env={"SSH_AUTH_SOCK": str(socket_path)},
+        )
         profile = launched["profile"]
         self.assertIn(f'(allow file-read* (literal "{socket_path}"))', profile)
         self.assertIn(

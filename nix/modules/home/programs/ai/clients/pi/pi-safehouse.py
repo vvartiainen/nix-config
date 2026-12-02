@@ -101,6 +101,57 @@ def worktree_git_dirs(workdir):
     return list(dict.fromkeys((common, current)))
 
 
+def socket_grants(paths):
+    """Grants for host sockets the caller hands to the sandbox explicitly."""
+    if not paths:
+        return []
+    ancestors = sorted(
+        {str(parent) for path in paths for parent in Path(path).parents if str(parent) != "/"}
+    )
+    return [
+        *[f"(allow file-read* (literal {sb_string(path)}))" for path in paths],
+        *[
+            f"(allow network-outbound (remote unix-socket (path-literal {sb_string(path)})))"
+            for path in paths
+        ],
+        "(allow file-read-metadata\n"
+        + "\n".join(f"  (literal {sb_string(ancestor)})" for ancestor in ancestors)
+        + ")",
+    ]
+
+
+def contains(parent, path):
+    """Whether path is the parent directory or lies beneath it."""
+    return path == parent or path.startswith(parent.rstrip("/") + "/")
+
+
+def regex_path(value):
+    """A path as a POSIX regex, matching the same characters literally."""
+    special = set(r".^$?*+|()[]{}\\")
+    return "".join("\\" + char if char in special else char for char in str(value))
+
+
+def socket_dir_grants(dirs):
+    """Grants for agent-owned directories that hold tool plugin sockets.
+
+    The directories sit inside the writable cache root, so reading them needs no
+    new rule; only connect access does. Emitted after the blanket UNIX socket
+    deny: Seatbelt is last-match-wins, and an allow that follows the deny is the
+    form proven to exempt a path at runtime, as the loopback port exception
+    above does. Only sockets directly inside the directory qualify.
+    """
+    if not dirs:
+        return []
+    return [
+        '(allow network-outbound (remote unix-socket (path-regex #"^'
+        + regex_path(directory)
+        + '/[^/]+$")))'
+        for directory in dirs
+        # A quote would end the raw policy string; skip rather than widen.
+        if '"' not in str(directory) and "\n" not in str(directory)
+    ]
+
+
 def ssh_agent_sockets(value):
     """Agent sockets the host offers, in raw and resolved spellings.
 
@@ -118,7 +169,27 @@ def ssh_agent_sockets(value):
 
 
 def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
-    writable = [workdir, tmpdir, "/tmp", "/private/tmp", "/dev", *spec["writable"]]
+    nix_socket = spec.get("nixDaemonSocket")
+    # Host sockets an approved adapter delegates: the SSH agent the host
+    # exports and the Nix daemon that runs builds outside the sandbox.
+    sockets = [*ssh_sockets, *([nix_socket] if nix_socket else [])]
+    # An inherited TMPDIR may be empty, relative, `/` or an ancestor of the
+    # workspace. None of those may widen the writable grants, the scratch
+    # exceptions or the `.env` deny beyond the workspace already granted.
+    # The literal scratch roots stay, as every sandbox grants them.
+    scratch = list(
+        dict.fromkeys(
+            [
+                path
+                for path in (tmpdir,)
+                if Path(path).is_absolute()
+                and not contains(path, workdir)
+                and not contains(workdir, path)
+            ]
+            + ["/tmp", "/private/tmp"]
+        )
+    )
+    writable = [workdir, *scratch, "/dev", *spec["writable"]]
     extensions = f'{spec["agentDir"]}/extensions'
     extension_logs = f"{extensions}/pi-permission-system/logs"
     # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
@@ -146,47 +217,33 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
         "(deny file-write* (require-all "
         f"{subpath(extensions)} (require-not {subpath(extension_logs)})))",
         r'(deny file-read* file-write* (regex #"/[^/]+\.(pem|key)$"))',
+        # Test fixtures create `.env` files in scratch space, where they are
+        # the agent's own. Workspace and home files stay denied.
         r'(deny file-read* file-write* (require-all '
-        r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))))',
-        # The agent signs with a key the sandbox never reads, so only its socket
-        # and the directories leading to it are granted. Safehouse's ssh
-        # integration supplies the rest of the connection files.
-        *(
-            [f"(allow file-read* (literal {sb_string(path)}))" for path in ssh_sockets]
-            + [
-                f"(allow network-outbound (remote unix-socket (path-literal {sb_string(path)})))"
-                for path in ssh_sockets
-            ]
-            + [
-                "(allow file-read-metadata\n"
-                + "\n".join(
-                    f"  (literal {sb_string(ancestor)})"
-                    for ancestor in sorted(
-                        {
-                            str(parent)
-                            for path in ssh_sockets
-                            for parent in Path(path).parents
-                            if str(parent) != "/"
-                        }
-                    )
-                )
-                + ")"
-            ]
-            if ssh_sockets
-            else []
-        ),
-        # Do not grant access to host daemons, including the Nix daemon and Rex,
-        # through UNIX sockets. DNS uses Safehouse's separate resolver grant, and
-        # only the configured SSH agent socket is reachable.
+        r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
+        + "".join(f" (require-not {subpath(path)})" for path in scratch)
+        + "))",
+        # Only sockets the host explicitly delegates are reachable, and the
+        # agent signs with a key the sandbox never reads: just its socket and
+        # the directories leading to it are granted. Safehouse's ssh
+        # integration supplies the rest of the connection files. The Nix
+        # daemon runs builds outside the sandbox, so `nix build`, `nix develop`
+        # and `nix flake check` work as they do for Claude and Codex.
+        *socket_grants(sockets),
+        # Do not grant access to other host daemons, including Rex, through UNIX
+        # sockets. DNS uses Safehouse's separate resolver grant.
         "(deny network-outbound (require-all (remote unix-socket) "
         '(require-not (literal "/private/var/run/mDNSResponder"))'
-        + "".join(f" (require-not (literal {sb_string(path)}))" for path in ssh_sockets)
+        + "".join(f" (require-not (literal {sb_string(path)}))" for path in sockets)
         + "))",
         # Seatbelt's localhost selector covers host addresses (IPv4 and IPv6),
         # not arbitrary LAN CIDRs. Keep host TCP/UDP services unreachable even
         # through bash or an extension, apart from the endpoint a host app
         # injects tools on; DNS still uses mDNSResponder above.
         *loopback_rules(t3_service),
+        # Agent plugin sockets live in a directory the sandbox already owns, so
+        # one allow after the blanket deny covers them.
+        *socket_dir_grants(spec.get("socketDirs") or []),
     ])
     return "\n".join(profile) + "\n"
 
@@ -196,7 +253,10 @@ def main():
     spec = json.loads(Path(spec_path).read_text())
     cwd = Path.cwd().resolve()
     workdir = str(cwd)
-    tmpdir = str(Path(os.environ.get("TMPDIR", "/tmp")).resolve())
+    tmpdir = str(Path(os.environ.get("TMPDIR") or "/tmp").resolve())
+    if tmpdir == "/":
+        # A grant on / would cover the whole disk; fall back to the scratch roots.
+        tmpdir = "/private/tmp"
     # Starting at / or $HOME would make the workspace grant unreasonably broad,
     # so keep those ungranted. Host apps probe the CLI from $HOME
     # (`pi --version`, provider status discovery) and have no project at hand,

@@ -149,6 +149,13 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
 
+    def pi_spec(self):
+        """Pi's generated Safehouse spec, whose path its launcher embeds."""
+        launcher = Path(self.fixture["piLauncher"])
+        self.assertTrue(launcher.exists(), "build the fixture system before Pi spec tests")
+        path = re.search(r"(/nix/store/[^ ]+-pi-safehouse\.json)", launcher.read_text()).group(1)
+        return json.loads(Path(path).read_text())
+
     def test_claude_and_copilot_protect_git_config(self):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
@@ -273,13 +280,20 @@ class AgentPermissionTests(unittest.TestCase):
             "agent-forge" in rule for rule, action in self.fixture["pi"]["permission"]["path"].items()
             if action == "deny"
         ))
-        launcher = Path(self.fixture["piLauncher"])
-        self.assertTrue(launcher.exists(), "build the fixture system before Pi spec tests")
-        spec = json.loads(Path(re.search(r"(/nix/store/[^ ]+-pi-safehouse\.json)", launcher.read_text()).group(1)).read_text())
+        spec = self.pi_spec()
         keystore = "/Users/agent/.local/share/agent-forge/Library/Application Support/forgejo-cli.forgejo-cli"
         self.assertIn(keystore, spec["readable"])
         self.assertFalse(any("agent-forge" in path for path in spec["denied"]))
         self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
+
+    def test_pi_reaches_the_nix_daemon_and_sibling_projects(self):
+        # Evaluation and builds run in the daemon outside Safehouse, and the
+        # sibling checkouts next to this one are readable, like Claude and
+        # Codex. The store itself and other host daemons stay out of reach.
+        spec = self.pi_spec()
+        self.assertEqual(spec["nixDaemonSocket"], self.fixture["paths"]["nixDaemonSocket"])
+        self.assertEqual(spec["socketDirs"], self.fixture["socketDirs"])
+        self.assertIn("/Users/agent/prog", spec["readable"])
 
     def test_generated_adapter_boundaries(self):
         launch = self.fixture["launch"]

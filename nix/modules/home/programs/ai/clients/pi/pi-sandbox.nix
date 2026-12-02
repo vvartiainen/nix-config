@@ -2,6 +2,7 @@
   lib,
   pkgs,
   config,
+  repoRoot,
   ...
 }:
 let
@@ -9,6 +10,9 @@ let
   forge = import ../../shared/forge.nix { inherit config lib pkgs; };
   agentDir = config.programs.pi-coding-agent.configDir;
   sshDir = "${config.home.homeDirectory}/.ssh";
+  # The sibling checkouts next to this one. A checkout placed directly under
+  # $HOME or / would turn the read grant into the whole directory.
+  projects = builtins.dirOf repoRoot;
   # Safehouse's ssh integration denies the whole `~/.ssh` subtree and then
   # allows the connection files, so the shared directory deny would undo it.
   # Drop it here and deny key material on the permission layer instead. Pi
@@ -79,10 +83,11 @@ let
       # Safehouse bounds what a command can touch and the path rules above still
       # deny secrets, so asking per command only prompted for ordinary work and
       # ended in session-wide `*` grants. Allow bash instead and keep asking
-      # for host control such as Rex. Safehouse blocks the Nix daemon socket
-      # even when the command policy allows a build. The extension still floors
-      # `sh -c`/`eval`, indirection wrappers (`sudo`, `xargs`, `find -exec`) and
-      # unparseable input to ask. Git fetch, pull and push stay inside Safehouse.
+      # for host control such as Rex. The sandbox still bounds Nix store writes:
+      # builds reach the granted daemon socket and run outside the sandbox. The
+      # extension still floors `sh -c`/`eval`, indirection wrappers (`sudo`,
+      # `xargs`, `find -exec`) and unparseable input to ask. Git fetch, pull and
+      # push stay inside Safehouse.
       bash =
         {
           "*" = "allow";
@@ -117,6 +122,12 @@ let
   sandboxSpec = pkgs.writeText "pi-safehouse.json" (
     builtins.toJSON {
       inherit agentDir;
+      # Nix replies with the daemon's store, so a readable socket path is what
+      # makes evaluation and builds work; the agent never writes the store.
+      nixDaemonSocket = policy.paths.nixDaemonSocket;
+      # OpenTofu and Terraform plugin sockets stay in an agent-owned cache
+      # directory, like the Claude and Codex grants.
+      socketDirs = policy.caches.socketDirs;
       readable =
         policy.paths.readonly
         ++ policy.paths.runtime
@@ -127,7 +138,19 @@ let
         ++ [
           "${config.home.homeDirectory}/.agents"
           forge.keystoreDir
-        ];
+        ]
+        # Like Claude and Codex, read the sibling repositories next to this
+        # checkout, without granting them writes. Credential and workspace
+        # secret denies still apply inside. A relative, / or home-level parent
+        # would grant far more than the sibling checkouts.
+        ++
+          lib.optional
+            (
+              lib.hasPrefix "/" projects
+              && projects != "/"
+              && projects != config.home.homeDirectory
+            )
+            projects;
       # Sandbox-only commands, ahead of the profile on PATH.
       pathPrepend = [ "${forge.fj}/bin" ];
       writable = policy.caches.writePaths ++ [ agentDir ];

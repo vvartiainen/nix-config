@@ -8,6 +8,7 @@ import errno
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import socket
 import sys
@@ -26,6 +27,11 @@ class SafehouseTests(unittest.TestCase):
         cls.work = cls.home / "project"
         cls.agent = cls.home / ".pi/agent"
         cls.cache = cls.home / ".cache/npm-agent"
+        # macOS limits UNIX socket paths to about 100 bytes, so the synthetic
+        # daemon and plugin sockets stay outside the long test root.
+        cls.daemon_socket = f"/tmp/pi-nix-daemon-{os.getpid()}.sock"
+        cls.plugin_scratch = tempfile.TemporaryDirectory(prefix="pi-plugins-", dir="/tmp")
+        cls.plugin_dir = Path(cls.plugin_scratch.name).resolve()
         cls.config_env = {
             "XDG_CONFIG_HOME": str(cls.home / ".config"),
             "GIT_CONFIG_GLOBAL": "/dev/null",
@@ -65,6 +71,8 @@ class SafehouseTests(unittest.TestCase):
             # store paths, so granting only its bin parent is insufficient.
             "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
             "writable": [str(cls.agent), str(cls.cache)],
+            "nixDaemonSocket": cls.daemon_socket,
+            "socketDirs": [str(cls.plugin_dir)],
             "denied": [str(cls.home / ".aws")],
             "protected": [str(cls.policy)],
             "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
@@ -73,13 +81,16 @@ class SafehouseTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.scratch.cleanup()
+        cls.plugin_scratch.cleanup()
 
-    def run_probe(self, source, workdir=None, ssh_socket=None, t3_url=None):
+    def run_probe(self, source, workdir=None, ssh_socket=None, t3_url=None, tmpdir=None):
         env = dict(
             self.env,
             SYNTHETIC_HOST_SECRET="must-not-pass",
             T3_PI_RUNTIME_MODE="approval-required",
         )
+        if tmpdir is not None:
+            env["TMPDIR"] = str(tmpdir)
         if ssh_socket is not None:
             env["SSH_AUTH_SOCK"] = str(ssh_socket)
         if t3_url is not None:
@@ -132,14 +143,33 @@ class SafehouseTests(unittest.TestCase):
         self.assertNotEqual(git("rev-parse", "main"), git("rev-parse", "topic"))
         self.assertEqual(git("show", "topic:change"), "fixture")
 
+    def test_scratch_environment_files_are_writable(self):
+        # Test suites create `.env` fixtures in their own scratch directory,
+        # which the launcher exempts from the environment-file deny.
+        scratch = self.cache / "env-scratch"
+        scratch.mkdir()
+        target = scratch / ".env"
+        try:
+            result = self.run_probe(
+                "from pathlib import Path\n"
+                f"target = Path({str(target)!r})\n"
+                "target.write_text('fixture')\n"
+                "assert target.read_text() == 'fixture'\n",
+                tmpdir=scratch,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(target.read_text(), "fixture")
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+
     def test_project_state_cache_and_environment(self):
         result = self.run_probe(
-            "from pathlib import Path; import os; "
-            "Path('output').write_text('ok'); "
-            "Path(os.environ['PI_CODING_AGENT_DIR'], 'session').write_text('ok'); "
-            "Path(os.environ['npm_config_cache'], 'cache').write_text('ok'); "
-            "assert 'SYNTHETIC_HOST_SECRET' not in os.environ; "
-            "assert os.environ['T3_PI_RUNTIME_MODE'] == 'approval-required'; "
+            "from pathlib import Path; import os\n"
+            "Path('output').write_text('ok')\n"
+            "Path(os.environ['PI_CODING_AGENT_DIR'], 'session').write_text('ok')\n"
+            "Path(os.environ['npm_config_cache'], 'cache').write_text('ok')\n"
+            "assert 'SYNTHETIC_HOST_SECRET' not in os.environ\n"
+            "assert os.environ['T3_PI_RUNTIME_MODE'] == 'approval-required'\n"
             "assert Path('.env.example').read_text() == 'SYNTHETIC='"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -206,6 +236,66 @@ class SafehouseTests(unittest.TestCase):
             f"subprocess.run([sys.executable, '-c', {child!r}], check=True)"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_nix_daemon_socket_connects_but_other_host_sockets_do_not(self):
+        # `nix build`, `nix develop` and `nix flake check` reach the daemon,
+        # which runs them outside the sandbox. The grant covers that socket
+        # only, so other host daemons stay unreachable.
+        other_path = self.daemon_socket + ".other"
+        for path in (self.daemon_socket, other_path):
+            Path(path).unlink(missing_ok=True)
+        with socket.socket(socket.AF_UNIX) as daemon, socket.socket(socket.AF_UNIX) as other:
+            try:
+                daemon.bind(self.daemon_socket)
+                daemon.listen(1)
+                other.bind(other_path)
+                other.listen(1)
+                result = self.run_probe(
+                    "import socket\n"
+                    "with socket.socket(socket.AF_UNIX) as client:\n"
+                    " client.settimeout(2)\n"
+                    f" client.connect({self.daemon_socket!r})\n"
+                    "with socket.socket(socket.AF_UNIX) as client:\n"
+                    " client.settimeout(2)\n"
+                    f" try: client.connect({other_path!r})\n"
+                    " except PermissionError: pass\n"
+                    " else: raise AssertionError('unrelated host socket was reachable')\n"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+            finally:
+                for path in (self.daemon_socket, other_path):
+                    Path(path).unlink(missing_ok=True)
+
+    def test_plugin_socket_directory_connects_but_nested_sockets_do_not(self):
+        # OpenTofu puts provider plugin sockets in an agent-owned directory.
+        # The grant is that directory's own entries, not everything beneath it.
+        nested_dir = self.plugin_dir / "nested"
+        nested_dir.mkdir(exist_ok=True)
+        plugin = str(self.plugin_dir / "plugin-1234.sock")
+        nested = str(nested_dir / "plugin.sock")
+        for path in (plugin, nested):
+            Path(path).unlink(missing_ok=True)
+        with socket.socket(socket.AF_UNIX) as first, socket.socket(socket.AF_UNIX) as second:
+            try:
+                first.bind(plugin)
+                first.listen(1)
+                second.bind(nested)
+                second.listen(1)
+                result = self.run_probe(
+                    "import socket\n"
+                    "with socket.socket(socket.AF_UNIX) as client:\n"
+                    " client.settimeout(2)\n"
+                    f" client.connect({plugin!r})\n"
+                    "with socket.socket(socket.AF_UNIX) as client:\n"
+                    " client.settimeout(2)\n"
+                    f" try: client.connect({nested!r})\n"
+                    " except PermissionError: pass\n"
+                    " else: raise AssertionError('nested host socket was reachable')\n"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+            finally:
+                for path in (plugin, nested):
+                    Path(path).unlink(missing_ok=True)
 
     def test_host_unix_socket_is_blocked(self):
         # macOS limits Unix socket paths to roughly 100 bytes; worktree paths
