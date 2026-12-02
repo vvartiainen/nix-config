@@ -65,14 +65,16 @@ terminal profile.
 
 | Candidate | Decision |
 | --- | --- |
-| GitHub hosts | Allow exact `api.github.com` and `raw.githubusercontent.com` only, accepting that readable data can be sent there |
+| GitHub hosts | Allow exact API, raw-content and npm package hosts from the shared policy. Readable data can be sent to those hosts. |
 | Normal caches and Git config | Protect from writes because later unsandboxed tools can use them to run code |
 | Git hooks | Allow writes because protection blocked routine hook setup |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 
-Broad store searches and SQLite contention need narrower or serialized
-commands, not grants. Routine Nix builds use existing daemon access. Store
-copying, store administration, profile changes and direct forge writes
-require review.
+Use narrower store searches and serialize commands that contend for SQLite.
+Routine Nix builds use existing daemon access. The macOS configuration
+disables Nix's build sandbox because system builds exceed its profile size
+limit. The command policy reviews `nix copy`, `nix store`, `nix profile` and
+direct forge writes. `nix build` and `nix develop` can use `--profile` where
+the client can write the target.
