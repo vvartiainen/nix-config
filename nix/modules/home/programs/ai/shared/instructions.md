@@ -30,8 +30,10 @@
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
 - Finish Git work with a local commit and report the branch and commit ID.
-  Fetch and pull freely. Push or open a pull request only when asked; each
-  push needs the user's approval.
+  Fetch and pull freely. Push branches you created and open pull requests
+  from them without asking. Ask before pushing any other branch.
+- Before opening a pull request, read the repository's pull request
+  template, such as those under `.forgejo/` or `.github/`, and follow it.
 
 ## Code and docs
 
