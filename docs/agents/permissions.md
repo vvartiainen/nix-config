@@ -103,8 +103,9 @@ fj issue view '<forge-host>/<owner>/<repo>#1'
 fj repo view '<forge-host>/<owner>/<repo>'
 ```
 
-These match the read-only rules; writes still ask. In Pi the host can be
-omitted (`fj pr view owner/repo#28`).
+These match the read-only rules; writes still ask. `fj auth list` and
+`fj auth --help` also run without approval, while the subcommands that change
+a login ask. In Pi the host can be omitted (`fj pr view owner/repo#28`).
 
 ## Secrets
 
@@ -131,13 +132,19 @@ Keep secrets out of exported variables and readable project files such as
 | Claude | Auto (default) | Automatic review can approve sandbox escapes; unlisted hosts fail with `403` |
 | Claude | Auto-accept edits | Use when sandbox escapes should stay user-reviewed |
 | Codex | Auto | Workspace and `/tmp` writes run; automatic review approves escalations |
-| Pi | Full access | Set by hand; otherwise every shell command prompts |
+| Pi | Auto | No automatic review, so T3 forwards the permission extension's ask decisions |
 
 Explicit ask rules, such as `nix profile`, still prompt in Auto. Claude's
 `autoMode.environment` tells the classifier which local work is routine.
 Commands with variables,
 `$(...)` or heredocs bypass sandbox auto-allow, so the global instructions ask
 agents to keep commands literal.
+
+A Pi thread only prompts where the permission extension decides `ask`, so
+fewer ask rules in
+[pi-sandbox.nix](../../nix/modules/home/programs/ai/clients/pi/pi-sandbox.nix)
+mean fewer T3 prompts. The extension's wrapper floor (`nohup`, `xargs`,
+`sh -c`) always asks, and explicit `deny` rules never prompt.
 
 Existing threads and project overrides keep their modes; subagents use their
 parent's mode. T3 Codex gets a managed per-turn sandbox, so the terminal

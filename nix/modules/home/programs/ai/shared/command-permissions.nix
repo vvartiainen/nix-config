@@ -372,9 +372,13 @@ in
     "python3 -m pip config"
     "uv tool update-shell"
 
-    # Publishing and forge mutations.
+    # Publishing and forge mutations. The read-only `fj auth list` and
+    # `--help` stay out so they do not prompt in every client.
     "cargo publish"
-    "fj auth"
+    "fj auth add-token"
+    "fj auth login"
+    "fj auth logout"
+    "fj auth use-ssh"
     "fj issue close"
     "fj issue comment"
     "fj issue create"
