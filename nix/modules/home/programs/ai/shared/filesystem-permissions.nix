@@ -13,6 +13,7 @@ rec {
     ".zsh_local"
 
     # T3 provider settings, sign-in state, thread history and database sidecars.
+    # Settings can contain literal provider environment values.
     ".t3/service.env"
     ".t3/userdata/clerk/**"
     ".t3/userdata/client-settings.json"
@@ -87,16 +88,16 @@ rec {
     ".yarnrc"
   ];
 
+  secretFiles = [
+    "**/*.pem"
+    "**/*.key"
+  ];
+
   workspaceSecrets = [
     "**/.env"
     "**/.env.*"
   ]
   ++ secretFiles;
-
-  secretFiles = [
-    "**/*.pem"
-    "**/*.key"
-  ];
 
   # homeSecrets as plain paths, for sandboxes that don't take globs.
   denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;
@@ -143,16 +144,25 @@ rec {
     "bin"
   ];
 
-  # homeReadable as absolute paths, plus state an agent host app shares.
+  # Read-only paths T3 shares with the CLI it runs. T3 injects Pi's extension
+  # from its cache, passes attachment and browser artifact paths to the model,
+  # and creates thread worktrees under its own root.
+  hostShared = [
+    "${home}/.t3/caches"
+    "${home}/.t3/userdata/attachments"
+    "${home}/.t3/userdata/browser-artifacts"
+    "${home}/.t3/worktrees"
+  ];
+
   readable = map (path: "${home}/${path}") homeReadable ++ hostShared;
 
+  # Extra read grants for system and tool paths.
   readonly = [
     "/nix/store"
     "/opt/homebrew"
     "${config.xdg.dataHome}/mise"
     "${config.xdg.configHome}/mise"
-    # Package stores outside the sandboxes' built-in grants: aube's virtual
-    # store, which project node_modules symlink into.
+    # Project node_modules symlink into aube's virtual store.
     "${config.xdg.cacheHome}/aube/virtual-store"
     "${config.xdg.configHome}/git"
   ];
@@ -174,18 +184,6 @@ rec {
     "/private/var/run/current-system"
     "/nix/var/nix/profiles"
     "/etc/nix"
-  ];
-
-  # Read-only paths an agent host app shares with the CLI it runs. T3 Code
-  # injects Pi's extension from its cache, hands attachment and browser
-  # artifact paths to the model, and creates thread worktrees in its own
-  # root. Settings can contain literal provider environment values and custom
-  # configuration; keep them private along with the credential store.
-  hostShared = [
-    "${home}/.t3/caches"
-    "${home}/.t3/userdata/attachments"
-    "${home}/.t3/userdata/browser-artifacts"
-    "${home}/.t3/worktrees"
   ];
 
   # Shared scratch space, writable in every sandbox so agents can use

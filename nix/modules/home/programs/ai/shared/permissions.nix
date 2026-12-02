@@ -12,18 +12,23 @@ in
   network = {
     # Domains the agents may fetch pages from.
     fetch = [
+      # Source hosting and project sites
       "github.com"
       "*.github.com"
       "*.githubusercontent.com"
       "github.io"
       "*.github.io"
+
+      # Cloud documentation
       "docs.aws.amazon.com"
+
       # Nix
       "nixos.org"
       "*.nixos.org"
       "nix.dev"
       "noogle.dev"
       "mynixos.com"
+
       # Tooling
       "mise.jdx.dev"
       "neovim.io"
@@ -31,6 +36,7 @@ in
       "registry.terraform.io"
       "opentofu.org"
       "search.opentofu.org"
+
       # Languages
       "developer.mozilla.org"
       "nodejs.org"
@@ -38,30 +44,32 @@ in
       "docs.python.org"
       "docs.rs"
       "pkg.go.dev"
+
       # Registries
       "www.npmjs.com"
       "registry.npmjs.org"
       "pypi.org"
       "crates.io"
+
       # Schemas
       "json.schemastore.org"
       "www.schemastore.org"
     ];
 
-    # Package downloads and routine GitHub source/API access. This is a host
-    # boundary, not an upload filter: an allowed API can receive workspace
-    # data, including with attacker-supplied credentials. The npm registry
-    # serves both package downloads and publishing.
+    # Exact hosts only. Allowed hosts can also receive workspace data.
     sandbox = [
-      # Exact hosts only, no wildcards.
+      # GitHub API and raw source.
       "api.github.com"
       "raw.githubusercontent.com"
-      # Nix's global flake registry, fetched to resolve `nixpkgs#…`.
+
+      # Nix's global flake registry resolves references such as `nixpkgs#hello`.
       "channels.nixos.org"
-      # The Rex flake input's tarball, fetched by flake evaluation.
+
+      # The Rex flake input's tarball and its Vercel Blob redirect target.
       "pkgs.superlogical.com"
-      # Exact Rex tarball redirect target (Vercel Blob).
       "wthziax2yejsqc4k.public.blob.vercel-storage.com"
+
+      # Package registries. The npm registry also serves publishing.
       "registry.npmjs.org"
       "npm.pkg.github.com"
       # GitHub Packages can redirect npm tarball downloads here.
@@ -72,6 +80,7 @@ in
       "static.crates.io"
       "proxy.golang.org"
       "sum.golang.org"
+
       # mise's version index and tool downloads. Most tools come from GitHub
       # releases, which redirect to the asset hosts; Node and Go use their own.
       "mise-versions.jdx.dev"
@@ -82,19 +91,19 @@ in
       "nodejs.org"
       "go.dev"
       "dl.google.com"
-      # JSON schemas; json.schemastore.org redirects to www.
+
+      # JSON schemas and the redirect from json.schemastore.org to www.
       "json.schemastore.org"
       "www.schemastore.org"
     ];
   };
 
-  # Agents use one writable cache root. Normal user caches stay read-only
-  # in the sandbox and remain available from the user's own shell. User tool
-  # install directories are writable so `go install`, `uv tool install`,
-  # `pipx install` and `mise install` work inside the sandbox.
   caches = {
     writePaths = [
+      # Agent-only caches. Normal user caches stay read-only in the sandbox.
       cacheRoot
+
+      # Paths used by go install, uv tool install, mise install and pipx.
       "${home}/golang/bin"
       "${home}/.local/bin"
       "${config.xdg.dataHome}/uv"
@@ -103,10 +112,12 @@ in
       "${home}/Library/Application Support/pipx"
       "${config.xdg.cacheHome}/python"
     ];
+    # OpenTofu and Terraform plugin sockets use a dedicated cache directory.
     socketDirs = [ pluginSocketDir ];
   };
 
   sandboxEnv = {
+    # Per-tool caches under the shared agent cache root.
     CARGO_HOME = "${cacheRoot}/cargo";
     GOCACHE = "${cacheRoot}/go/build";
     GOMODCACHE = "${cacheRoot}/go/mod";
@@ -116,7 +127,6 @@ in
     XDG_CACHE_HOME = "${cacheRoot}/xdg";
     npm_config_cache = "${cacheRoot}/npm";
 
-    # Only this subdirectory is granted for OpenTofu/Terraform plugin sockets.
     PLUGIN_UNIX_SOCKET_DIR = pluginSocketDir;
     # Go TLS verification needs a readable CA bundle in the sandbox.
     SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";

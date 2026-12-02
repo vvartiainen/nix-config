@@ -39,24 +39,6 @@ let
   );
 
   argv = map (lib.splitString " ");
-  ghViews = argv [
-    "gh pr view"
-    "gh pr diff"
-    "gh pr checks"
-    "gh pr list"
-    "gh pr status"
-    "gh issue view"
-    "gh issue list"
-    "gh issue status"
-    "gh repo view"
-    "gh release list"
-    "gh release view"
-    "gh workflow list"
-    "gh workflow view"
-    "gh run view"
-    "gh run watch"
-    "gh search"
-  ];
 in
 {
   # Routine work stays in the OS sandbox. Claude, Codex and Pi use
@@ -192,7 +174,7 @@ in
     "rg"
     "sed"
 
-    # Project runners, checks and formatting.
+    # Development tools and project runners.
     "betterleaks"
     "black"
     "cargo add"
@@ -232,6 +214,8 @@ in
     "uv run"
     "uv tree"
     "uv venv"
+
+    # Nix builds, environments and flake maintenance.
     "nix build"
     "nix develop"
     "nix flake check"
@@ -240,6 +224,8 @@ in
     "nix fmt"
     "nix run"
     "nix shell"
+
+    # Language-specific runners and configuration checks.
     "node --test"
     "npm run"
     "npm test"
@@ -294,17 +280,34 @@ in
   ];
 
   # Forge reads need authentication. Adapters decide whether to allow a host run.
-  hostReads =
-    argv [
-      "fj issue search"
-      "fj issue view"
-      "fj pr search"
-      "fj pr status"
-      "fj pr view"
-      "fj repo view"
-      "gh run list"
-    ]
-    ++ ghViews;
+  hostReads = argv [
+    # Forgejo
+    "fj issue search"
+    "fj issue view"
+    "fj pr search"
+    "fj pr status"
+    "fj pr view"
+    "fj repo view"
+
+    # GitHub
+    "gh run list"
+    "gh pr view"
+    "gh pr diff"
+    "gh pr checks"
+    "gh pr list"
+    "gh pr status"
+    "gh issue view"
+    "gh issue list"
+    "gh issue status"
+    "gh repo view"
+    "gh release list"
+    "gh release view"
+    "gh workflow list"
+    "gh workflow view"
+    "gh run view"
+    "gh run watch"
+    "gh search"
+  ];
 
   # These invocations are allowed only where an adapter can match every argument.
   exact = argv [
@@ -312,8 +315,6 @@ in
     "git remote -v"
     "gh auth status"
   ];
-
-  inherit rexExecutables reviewWorktreeExecutables hostExecutables;
 
   # Listing host metadata is permitted where the adapter supports it.
   hostInspection = argv [
@@ -352,6 +353,9 @@ in
         "--feature-session-naming=false"
       ]
     ];
+
+  # Executable spellings used by adapters when reviewing host commands.
+  inherit rexExecutables reviewWorktreeExecutables hostExecutables;
 
   review = argv [
     # Publishing Git changes and Nix store or profile changes.
@@ -403,6 +407,8 @@ in
     "gh pr edit"
     "gh pr merge"
     "gh pr review"
+    # This prefix makes Codex prompt for the release reads above.
+    # Copilot uses the explicit read allows.
     "gh release"
     "gh run cancel"
     "gh run rerun"
@@ -432,45 +438,44 @@ in
 
   # Command rules guard against common mistakes. The filesystem and socket
   # policy provide the boundary for sandboxed programs.
-  denied =
-    argv [
-      # Credential disclosure.
-      "op read"
-      "op item get"
-      "op document get"
-      "op run"
-      "op inject"
-      "op plugin run"
-      "security find-generic-password"
-      "security find-internet-password"
-      "security dump-keychain"
-      "security export"
-      "gh auth token"
-      "gh auth status --show-token"
-      "gh auth status -t"
+  denied = argv [
+    # Credential disclosure.
+    "op read"
+    "op item get"
+    "op document get"
+    "op run"
+    "op inject"
+    "op plugin run"
+    "security find-generic-password"
+    "security find-internet-password"
+    "security dump-keychain"
+    "security export"
+    "gh auth token"
+    "gh auth status --show-token"
+    "gh auth status -t"
 
-      # Destructive Git operations.
-      "git reset --hard"
-      "git clean -f"
-      "git clean -fd"
-      "git clean -df"
-      "git clean -fdx"
-      "git clean -xdf"
+    # Destructive Git operations.
+    "git reset --hard"
+    "git clean -f"
+    "git clean -fd"
+    "git clean -df"
+    "git clean -fdx"
+    "git clean -xdf"
 
-      # Disk and root filesystem deletion.
-      "diskutil eraseDisk"
-      "diskutil eraseVolume"
-      "diskutil partitionDisk"
-      "diskutil zeroDisk"
-      "diskutil secureErase"
-      "diskutil apfs deleteContainer"
-      "diskutil apfs deleteVolume"
-      "rm -rf /"
-      "rm -fr /"
-      "newfs_apfs"
-      "newfs_hfs"
-      "mkfs"
-    ];
+    # Disk and root filesystem deletion.
+    "diskutil eraseDisk"
+    "diskutil eraseVolume"
+    "diskutil partitionDisk"
+    "diskutil zeroDisk"
+    "diskutil secureErase"
+    "diskutil apfs deleteContainer"
+    "diskutil apfs deleteVolume"
+    "rm -rf /"
+    "rm -fr /"
+    "newfs_apfs"
+    "newfs_hfs"
+    "mkfs"
+  ];
   deniedPatterns = [
     "gh auth status *--show-token*"
     "gh auth status * -t"
