@@ -182,7 +182,7 @@ let
           provider = "codex";
         }
         {
-          model = "gpt-6-astra";
+          model = "gpt-6.2-astra";
           provider = "codex";
         }
         {
@@ -195,7 +195,7 @@ let
         }
       ];
       idleCompaction = "beforeCacheExpires";
-      newWorktreesStartFromOrigin = false;
+      newWorktreesStartFromOrigin = true;
       projectSettingsFolded = true;
       # The forge allows rebase merges only, so every client rebases; this
       # declares the intent and covers other hosts and projects. See
