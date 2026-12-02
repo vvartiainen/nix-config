@@ -78,9 +78,9 @@ let
         ] (_: "allow");
       # Safehouse bounds what a command can touch and the path rules above still
       # deny secrets, so asking per command only prompted for ordinary work and
-      # ended in session-wide `*` grants. Allow bash instead and keep asking for
-      # work that leaves the sandbox: Nix hands builds to the host daemon, and
-      # Rex can type into an unsandboxed terminal. The extension still floors
+      # ended in session-wide `*` grants. Allow bash instead and keep asking
+      # for host control such as Rex. Safehouse blocks the Nix daemon socket
+      # even when the command policy allows a build. The extension still floors
       # `sh -c`/`eval`, indirection wrappers (`sudo`, `xargs`, `find -exec`) and
       # unparseable input to ask. Git fetch stays inside Safehouse.
       bash =

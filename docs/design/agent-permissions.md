@@ -73,5 +73,6 @@ terminal profile.
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 
 Broad store searches and SQLite contention need narrower or serialized
-commands, not grants. Host-daemon builds and direct forge writes require
-review.
+commands, not grants. Routine Nix builds use existing daemon access. Store
+copying, store administration, profile changes and direct forge writes
+require review.

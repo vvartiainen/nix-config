@@ -148,9 +148,14 @@ in
     "go vet"
     "just lint"
     "make"
+    "nix build"
+    "nix develop"
+    "nix flake check"
     "nix flake lock"
     "nix flake update"
     "nix fmt"
+    "nix run"
+    "nix shell"
     "node --test"
     "npm run"
     "npm test"
@@ -265,15 +270,10 @@ in
     ];
 
   review = argv [
-    # Git transport and builds through the Nix daemon.
+    # Git transport and Nix store or profile changes.
     "git pull"
-    "nix build"
     "nix copy"
-    "nix develop"
-    "nix flake check"
     "nix profile"
-    "nix run"
-    "nix shell"
     "nix store"
 
     # Host package manager, tool trust and shell configuration.

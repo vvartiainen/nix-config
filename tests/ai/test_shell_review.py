@@ -34,7 +34,7 @@ class ShellReviewTests(unittest.TestCase):
             "git status && rg -n TODO .": "allow",
             "nix flake lock": "allow",
             "nix flake update nixpkgs": "allow",
-            "nix flake check": "ask",
+            "nix flake check": "allow",
             "git status\n": "allow",
             "python3 -m unittest discover": "allow",
             "go test ./...": "allow",
@@ -79,7 +79,13 @@ class ShellReviewTests(unittest.TestCase):
             "brew install example": "ask",
             "git push origin main": "deny",
             "nix fmt": "allow",
-            "nix build .#system": "ask",
+            "nix build .#system": "allow",
+            "nix develop": "allow",
+            "nix run .#tool": "allow",
+            "nix shell": "allow",
+            "nix copy --to file:///tmp/cache .#tool": "ask",
+            "nix profile install example": "ask",
+            "nix store gc": "ask",
             "gh api repos/example/project": "ask",
             "fj pr search -r forge.example/owner/repo": "allow",
             "fj issue search -r forge.example/owner/repo": "allow",
@@ -146,7 +152,8 @@ class ShellReviewTests(unittest.TestCase):
             "echo `rex capture`": "ask",
             "cat <(rex capture)": "ask",
             "timeout 5 git push origin main": "deny",
-            "bash -lc 'nix build .#system'": "ask",
+            "bash -lc 'nix build .#system'": "allow",
+            "bash -lc 'nix store gc'": "ask",
             "eval git push": "deny",
             "git -c core.pager=cat push": "deny",
             "find . -exec rex run -- id ;": "ask",
@@ -242,7 +249,9 @@ EOF
             (["npm", "publish"], "prompt"),
             (["nix", "fmt"], None),
             (["nix", "flake", "update", "nixpkgs"], None),
-            (["nix", "flake", "check"], "prompt"),
+            (["nix", "flake", "check"], None),
+            (["nix", "build", ".#system"], None),
+            (["nix", "store", "gc"], "prompt"),
             (["sudo", "id"], "prompt"),
             (["rex", "run", "--", "id"], "prompt"),
             (["rex", "--help"], "prompt"),
@@ -389,6 +398,9 @@ EOF
         self.assertNotIn("npm exec *", claude["sandbox"]["excludedCommands"])
         self.assertIn("Bash(python3 -m pip config:*)", claude["permissions"]["ask"])
         self.assertIn("Bash(npm publish:*)", claude["permissions"]["ask"])
+        self.assertNotIn("Bash(nix build:*)", claude["permissions"]["ask"])
+        self.assertNotIn("Bash(nix build:*)", claude["permissions"]["allow"])
+        self.assertIn("Bash(nix store:*)", claude["permissions"]["ask"])
         for executable in self.fixture["commands"]["rexExecutables"]:
             self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
             self.assertIn(f"Bash({executable} *)", claude["permissions"]["ask"])
@@ -477,7 +489,9 @@ EOF
         self.assertIn("shell(npm add:*)", launch)
         self.assertIn("shell(uv add:*)", launch)
         self.assertIn("shell(nix flake update:*)", launch)
-        self.assertNotIn("shell(nix flake check:*)", launch)
+        self.assertIn("shell(nix flake check:*)", launch)
+        self.assertIn("shell(nix build:*)", launch)
+        self.assertNotIn("shell(nix store:*)", launch)
         self.assertIn("shell(npm exec:*)", launch)
         self.assertIn("shell(python3 -m pip install:*)", launch)
         self.assertIn("shell(uv tool install:*)", launch)
