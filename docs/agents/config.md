@@ -49,24 +49,6 @@ frontmatter for Claude Code, Copilot CLI, and Pi. For Codex,
 set `policy.allow_implicit_invocation: false` in the skill's
 `agents/openai.yaml`.
 
-## Review an agent's worktree
-
-Ask an agent to open its changes for review using the `review-worktree` skill.
-The installed `agents-review-worktree "/path/to/worktree" --base START_COMMIT`
-command opens the local checkout in a new Kitty OS window. Have Kitty running
-and use the client's usual permissions for connecting to it. If the client
-can't reach Kitty, run the handoff command on your Mac.
-
-LazyGit opens on Files when there are pending changes and on Commits for a
-clean checkout. To compare the committed changes, press **W** in LazyGit
-and enter the base revision from the handoff. The review window uses the LazyGit
-theme, keybindings, and Delta renderer configured by Home Manager. It runs with
-restricted writes and process execution, with networking disabled.
-
-When you're ready to run a command, press **Cmd+Shift+Enter** in Kitty to open
-a normal shell in the same checkout. The agent's handoff includes verification
-steps and expected outcomes when known.
-
 ## Cross-session memory
 
 Nix disables Memory in Copilot CLI and Codex, and auto memory in Claude Code.

@@ -23,10 +23,8 @@ let
       "${home}/Applications/Rex Beta.app"
     ]
   );
-  reviewWorktreeExecutables = lib.unique (executables "agents-review-worktree");
   hostExecutables = lib.unique (
     rexExecutables
-    ++ reviewWorktreeExecutables
     ++ lib.concatMap (bin: executables bin ++ [ "/opt/homebrew/bin/${bin}" ]) [
       "kitty"
       "kitten"
@@ -355,7 +353,7 @@ in
     ];
 
   # Executable spellings used by adapters when reviewing host commands.
-  inherit rexExecutables reviewWorktreeExecutables hostExecutables;
+  inherit rexExecutables hostExecutables;
 
   review = argv [
     # Publishing Git changes and Nix store or profile changes.
