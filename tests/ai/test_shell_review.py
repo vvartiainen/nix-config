@@ -32,7 +32,9 @@ class ShellReviewTests(unittest.TestCase):
     def test_decision_matrix(self):
         cases = {
             "git status && rg -n TODO .": "allow",
-            "nix flake update": "ask",
+            "nix flake lock": "allow",
+            "nix flake update nixpkgs": "allow",
+            "nix flake check": "ask",
             "git status\n": "allow",
             "python3 -m unittest discover": "allow",
             "go test ./...": "allow",
@@ -92,6 +94,8 @@ class ShellReviewTests(unittest.TestCase):
             "git push --force-with-lease=refs/heads/main origin main": "deny",
             "git clean -xfd": "deny",
             "git reset HEAD --hard": "deny",
+            "git reset HEAD --hard --quiet": "deny",
+            "git reset HEAD -- docs/notes--hardening.md": "allow",
             "diskutil eraseDisk APFS test /dev/synthetic": "deny",
             "dd if=/dev/zero of=/dev/synthetic": "deny",
             "rm -rf /": "deny",
@@ -212,7 +216,7 @@ EOF
         rules = re.search(r"install -m 0644 (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         self.assertTrue(Path(rules).exists(), "build the fixture system before native policy tests")
         for argv, expected in [
-            (["nix", "flake", "update"], "prompt"),
+            (["nix", "flake", "lock"], None),
             (["git", "status"], None),
             (["git", "rebase", "main"], None),
             (["git", "reset", "--soft", "HEAD~1"], None),
@@ -222,6 +226,8 @@ EOF
             (["npm", "exec", "example"], "prompt"),
             (["npm", "publish"], "prompt"),
             (["nix", "fmt"], None),
+            (["nix", "flake", "update", "nixpkgs"], None),
+            (["nix", "flake", "check"], "prompt"),
             (["sudo", "id"], "prompt"),
             (["rex", "run", "--", "id"], "prompt"),
             (["rex", "--help"], "prompt"),
@@ -451,6 +457,8 @@ EOF
         self.assertIn("shell(npm ci:*)", launch)
         self.assertIn("shell(npm add:*)", launch)
         self.assertIn("shell(uv add:*)", launch)
+        self.assertIn("shell(nix flake update:*)", launch)
+        self.assertNotIn("shell(nix flake check:*)", launch)
         self.assertNotIn("shell(npm exec:*)", launch)
         self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)

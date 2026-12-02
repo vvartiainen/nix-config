@@ -47,12 +47,13 @@ Approved host commands and daemons can reach beyond the sandbox.
 
 ### Routine shell commands
 
-In sandboxed clients, `nix fmt` and routine project dependency installs,
-additions and updates use the sandbox's file and network limits. Examples
-include `npm ci`, `npm update`, `pnpm add`, `yarn up` and `uv add`. Installs can
-still fail if a registry is outside the network allowlist or a tool needs to
-write outside its granted paths. Commands such as `npx` and `pnpm dlx` still
-ask, as do publishing, host tool installation and system changes.
+In sandboxed clients, `nix fmt` and routine project dependency commands use
+the sandbox's file and network limits. This includes `nix flake lock`,
+`nix flake update`, `npm ci`, `npm update`, `pnpm add`, `yarn up` and `uv add`.
+Commands can still fail if a source is outside the network allowlist or a
+tool needs to write outside its granted paths. Commands such as `npx` and
+`pnpm dlx` still ask, as do publishing, host tool installation and system
+changes.
 
 ### Git and the forge
 
