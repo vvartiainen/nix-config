@@ -12,7 +12,8 @@
   or a consequential decision. Continue independent work while waiting.
 - Implement clear requirements while investigating unknowns. Keep planning
   brief and defer architecture decisions until the work needs them. Deliver
-  small, working increments, verify them early, and adjust to the results.
+  small, working increments with their tests, verify them early, and adjust
+  to the results.
 - On substantial tasks, proactively delegate to one to three subagents when
   the client supports it and parallel work saves time. Run independent
   discovery, implementation, and testing concurrently. Give each agent a
@@ -71,7 +72,8 @@
   endpoint, or socket against the policy before requesting a reviewed retry.
   Inspect the intended terminal target before acting.
 - Keep credentials in managed tools and secrets out of command arguments,
-  logs, and version control. Leave system applies and denied operations to
-  the user.
+  logs, and version control. Run system applies, live tests in the user's
+  environment and production actions only when the user asks. Don't work
+  around denied operations.
 - If blocked, report what worked, the specific blocker, and any command the
   user needs to run with its working directory and expected result.

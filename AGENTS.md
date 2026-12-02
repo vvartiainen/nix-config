@@ -28,17 +28,17 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 - Both fixture recipes use synthetic host data.
   For direct system evaluation or builds, use the
   [tracked host fixture](nix/fixtures/host/default.nix) with
-  `--override-input host "path:$PWD/nix/fixtures/host"`. Leave private host
-  validation, initialization and system applies to the user.
+  `--override-input host "path:$PWD/nix/fixtures/host"`. Run private host
+  validation, `just init-host` or system applies only when the user asks.
 - Follow [agent permissions](docs/agents/permissions.md) for the active
   session. If the Nix daemon is unavailable, run the checks that work without
-  it and report the fixture steps that remain. Use the normal approval flow
-  for host runtime tests and keep test credentials and sockets synthetic.
+  it and report the fixture steps that remain. Run host runtime tests
+  (`just test-integration`) through the normal approval flow, with synthetic
+  test credentials and sockets.
 
 ## Changes and reviews
 
 - Use Forgejo for issues and search for existing work before opening an issue.
-- Short Conventional Commit subject and no trailers. Finish with the local branch
-  name and commit ID. Push or open a pull request only when asked.
+- Branch from local `main`.
 - For multi-remote checkouts, use the
   [Forgejo repository discovery guidance](docs/agents/permissions.md#forgejo-repository-discovery).
