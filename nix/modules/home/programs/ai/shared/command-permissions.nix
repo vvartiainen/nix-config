@@ -272,7 +272,8 @@ in
     ];
 
   review = argv [
-    # Nix store or profile changes.
+    # Publishing Git changes and Nix store or profile changes.
+    "git push"
     "nix copy"
     "nix profile"
     "nix store"
@@ -366,8 +367,7 @@ in
       "gh auth status --show-token"
       "gh auth status -t"
 
-      # Publishing and destructive Git operations.
-      "git push"
+      # Destructive Git operations.
       "git reset --hard"
       "git clean -f"
       "git clean -fd"

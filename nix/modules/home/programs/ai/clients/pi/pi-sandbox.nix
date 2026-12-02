@@ -82,7 +82,7 @@ let
       # for host control such as Rex. Safehouse blocks the Nix daemon socket
       # even when the command policy allows a build. The extension still floors
       # `sh -c`/`eval`, indirection wrappers (`sudo`, `xargs`, `find -exec`) and
-      # unparseable input to ask. Git fetch stays inside Safehouse.
+      # unparseable input to ask. Git fetch, pull and push stay inside Safehouse.
       bash =
         {
           "*" = "allow";

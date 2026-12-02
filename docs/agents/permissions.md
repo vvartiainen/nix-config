@@ -66,15 +66,14 @@ sandbox limits.
 ### Git and the forge
 
 Use plain Git to edit, stage and commit inside the assigned worktree. Let T3
-manage its worktrees. Hand off the branch and commit ID for the user to push
-and open a PR. The command rules deny direct `git push` invocations.
+manage its worktrees. Hand off the branch and commit ID unless asked to push
+or open a PR. `git push` asks in every client.
 
 - Fetch with `git fetch origin` or `git fetch --prune origin`. Use
-  `git pull --ff-only` to update from a configured upstream. Pulls run in the
-  sandbox and can need review if SSH or Git metadata is outside its grants.
-- In Claude, a standalone configured-remote fetch can use the host SSH
-  agent. If `git pull` cannot reach SSH, fetch first and then use
-  `git merge --ff-only` to fast-forward to the intended remote-tracking branch.
+  `git pull --ff-only` to update from a configured upstream.
+- Claude and Codex run configured-remote fetches and pulls on the host with
+  the user's SSH agent, without a prompt. Approved pushes also run on the
+  host. Pi and Copilot fetch and pull inside their sandboxes.
 - Run `gh` and `fj` views standalone in Claude and Codex to use their
   read-only host grants. Forge writes ask.
 - Use CLI output for forge views. The `gh` browser forms (`-w` and `--web`)
@@ -85,12 +84,16 @@ and open a PR. The command rules deny direct `git push` invocations.
   `git switch --no-track -c <branch> <base>`. In nix-config, use local `main`
   ([changes and reviews](../../AGENTS.md#changes-and-reviews)).
 
-#### Claude's fetch hook
+#### Remote review hook
 
-A `PreToolUse` hook permits standalone fetches from configured remotes,
-including ordinary options such as `--prune`. Direct URLs, paths, explicit
-destination refspecs and options outside its allowlist ask. If the hook
-crashes or times out, Bash is blocked.
+A `PreToolUse` hook permits fetches and pulls from configured remotes,
+including ordinary options such as `--prune` and `--ff-only`. Direct URLs,
+paths, explicit destination refspecs, merge strategies and options outside
+its allowlist ask. So do repositories with active Git hooks or submodules,
+because a host fetch or pull would run code the agent can write. In Claude,
+a hook crash or timeout blocks Bash. Codex hooks cannot ask, so Codex
+denies those forms instead. Trust the Codex hook with `/hooks` after an
+apply; Codex treats hooks as a guardrail, not a complete boundary.
 
 ### Forgejo repository discovery
 

@@ -114,6 +114,23 @@ let
     };
   };
 
+  # Fetches and pulls leave the sandbox to use the host's SSH agent. Prefix
+  # rules can't check options, so the remote review hook denies the forms it
+  # would ask about in Claude.
+  remoteReads = [
+    [
+      "git"
+      "fetch"
+    ]
+    [
+      "git"
+      "pull"
+    ]
+  ];
+  remoteReview = pkgs.writeShellScript "nix-config-remote-review-codex" ''
+    exec ${pkgs.python3}/bin/python3 ${../../shared/remote-review.py} ${pkgs.git}/bin/git deny
+  '';
+
   # Leave routine commands to the sandbox and on-request approval policy.
   # Explicit prompt rules also prompt inside the sandbox, while allow rules
   # can authorize leaving it. Only standalone forge reads get that allowance.
@@ -123,7 +140,7 @@ let
       commands.review ++ map (exe: [ exe ]) commands.hostExecutables
     )
     + "\n"
-    + lib.concatMapStringsSep "\n" (toCodexRule "allow") commands.hostReads
+    + lib.concatMapStringsSep "\n" (toCodexRule "allow") (commands.hostReads ++ remoteReads)
     + "\n"
     + lib.concatMapStringsSep "\n" (toCodexRule "forbidden") commands.denied
     + "\n"
@@ -243,6 +260,21 @@ let
   };
 in
 {
+  agentHooks = {
+    commandMarkers = [ "nix-config-remote-review-codex" ];
+    codex.PreToolUse = [
+      {
+        matcher = "^Bash$";
+        hooks = [
+          {
+            type = "command";
+            command = "${remoteReview}";
+          }
+        ];
+      }
+    ];
+  };
+
   programs.zsh.initContent = builtins.readFile ./codex-command.zsh;
 
   home.packages = [

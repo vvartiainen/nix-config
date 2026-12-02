@@ -45,8 +45,8 @@ Commits need both for the index, objects and refs. Claude, Copilot and Pi
 protect `.git/config` because even a shell prompt's `git status` can run
 programs configured there. Git hooks run with the invoking process's
 permissions, including during agent commits and later host Git commands.
-The user pushes and opens pull requests. Sandbox and credential permissions
-govern what subprocesses can reach beyond the direct `git push` denial.
+Pushes need the user's approval. Sandbox and credential permissions
+govern what subprocesses can reach beyond the `git push` review.
 
 ## Writable caches
 

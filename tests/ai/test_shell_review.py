@@ -80,7 +80,7 @@ class ShellReviewTests(unittest.TestCase):
             "uv tool install example": "allow",
             "uv tool update-shell": "ask",
             "brew install example": "ask",
-            "git push origin main": "deny",
+            "git push origin main": "ask",
             "nix fmt": "allow",
             "nix build .#system": "allow",
             "nix develop": "allow",
@@ -102,7 +102,7 @@ class ShellReviewTests(unittest.TestCase):
             "env NAME=value rex run -- id": "ask",
             "echo $(rex ls)": "allow",
             "if true; then rex run -- id; fi": "ask",
-            "git -C elsewhere push": "deny",
+            "git -C elsewhere push": "ask",
             "git status &&": "allow",
             "unterminated '": "allow",
             "gh auth token": "deny",
@@ -110,9 +110,9 @@ class ShellReviewTests(unittest.TestCase):
             "gh auth status --hostname github.com --show-token": "deny",
             "security export -t privKeys": "deny",
             "op read op://synthetic/item": "deny",
-            "git status && git push origin main --force": "deny",
-            "git push origin -f main": "deny",
-            "git push --force-with-lease=refs/heads/main origin main": "deny",
+            "git status && git push origin main --force": "ask",
+            "git push origin -f main": "ask",
+            "git push --force-with-lease=refs/heads/main origin main": "ask",
             "git clean -xfd": "deny",
             "git reset HEAD --hard": "deny",
             "git reset HEAD --hard --quiet": "deny",
@@ -154,14 +154,14 @@ class ShellReviewTests(unittest.TestCase):
             "echo $(rex run -- id)": "ask",
             "echo `rex capture`": "ask",
             "cat <(rex capture)": "ask",
-            "timeout 5 git push origin main": "deny",
+            "timeout 5 git push origin main": "ask",
             "bash -lc 'nix build .#system'": "allow",
             "bash -lc 'nix store gc'": "ask",
-            "eval git push": "deny",
-            "git -c core.pager=cat push": "deny",
+            "eval git push": "ask",
+            "git -c core.pager=cat push": "ask",
             "find . -exec rex run -- id ;": "ask",
-            "FOO=1 git push origin main 2>/dev/null": "deny",
-            "git -C elsewhere push --force": "deny",
+            "FOO=1 git push origin main 2>/dev/null": "ask",
+            "git -C elsewhere push --force": "ask",
             "xargs git clean -xfd": "deny",
             "bash -c 'gh auth token'": "deny",
             "ls && rm -rf /": "deny",
@@ -206,10 +206,10 @@ EOF
             "cat <<'A' <<B\nopen(file)\nA\n$(rex run -- id)\nB\n": "ask",
             "cat <<'END'\n$(rex run -- id)\nEND\n": "allow",
             "cat <<'END'\ntext\nEND\nrex run -- id": "ask",
-            "cat <<'END'; git push\ntext\nEND\n": "deny",
+            "cat <<'END'; git push\ntext\nEND\n": "ask",
             "rex run <<'END'\ntext\nEND\n": "ask",
             "cat <<END\n$(rex run -- id)\nEND\n": "ask",
-            "cat <<'END'\ntext\nEND\ncat <<END\n$(git push --force)\nEND\n": "deny",
+            "cat <<'END'\ntext\nEND\ncat <<END\n$(git push --force)\nEND\n": "ask",
             "echo \"<<'END'\"\nrex run\nEND\n": "ask",
             "echo hi;# <<'END'\nrex run\nEND\n": "ask",
             "cat <<'END'\nrex run\n": "ask",
@@ -223,7 +223,7 @@ EOF
         self.assertEqual(self.run_hook({"tool_input": {"command": "ls 2>/dev/null | head"}}), {})
         for request, expected in [
             ({"tool_input": {"command": "rex send-key enter"}}, "ask"),
-            ({"tool_input": {"command": "git push origin main"}}, "deny"),
+            ({"tool_input": {"command": "git push origin main"}}, "ask"),
             (["malformed"], "deny"),
         ]:
             with self.subTest(request=request):
@@ -260,9 +260,9 @@ EOF
             (["rex", "--help"], "prompt"),
             (["kitty", "@", "send-text", "payload"], "prompt"),
             (["incus", "exec", "guest", "--", "id"], "prompt"),
-            (["git", "push", "origin", "main"], "forbidden"),
-            (["git", "fetch", "origin"], None),
-            (["git", "pull", "--ff-only"], None),
+            (["git", "push", "origin", "main"], "prompt"),
+            (["git", "fetch", "origin"], "allow"),
+            (["git", "pull", "--ff-only"], "allow"),
             (["git", "merge", "--ff-only", "origin/main"], None),
             (["fj", "pr", "view", "13"], "allow"),
             (["fj", "pr", "search", "-r", "forge.example/owner/repo"], "allow"),
@@ -283,8 +283,8 @@ EOF
             (["gh", "auth", "token"], "forbidden"),
             (["gh", "auth", "status", "--show-token"], "forbidden"),
             (["git", "reset", "--hard"], "forbidden"),
-            (["git", "push", "--force", "origin", "main"], "forbidden"),
-            (["git", "push", "origin", "main", "--force"], "forbidden"),
+            (["git", "push", "--force", "origin", "main"], "prompt"),
+            (["git", "push", "origin", "main", "--force"], "prompt"),
             (["rm", "-rf", "/"], "forbidden"),
         ]:
             with self.subTest(argv=argv):
@@ -410,17 +410,17 @@ EOF
             self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
             self.assertIn(f"Bash({executable} *)", claude["permissions"]["ask"])
         self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("Bash(rex")])
-        # Configured-remote fetches leave the sandbox unprompted; other
-        # repositories and --upload-pack still ask. Local history edits stay
-        # sandboxed.
-        self.assertIn("Bash(git fetch:*)", claude["permissions"]["allow"])
-        self.assertNotIn("Bash(git fetch:*)", claude["permissions"]["ask"])
-        self.assertIn("git fetch *", claude["sandbox"]["excludedCommands"])
-        self.assertNotIn("Bash(git pull:*)", claude["permissions"]["ask"])
-        self.assertNotIn("git pull *", claude["sandbox"]["excludedCommands"])
-        self.assertNotIn("git push *", claude["sandbox"]["excludedCommands"])
+        # Configured-remote fetches and pulls leave the sandbox unprompted;
+        # other repositories and --upload-pack still ask. Pushes ask, then use
+        # the host's SSH agent. Local history edits stay sandboxed.
+        for command in ("git fetch", "git pull"):
+            self.assertIn(f"Bash({command}:*)", claude["permissions"]["allow"])
+            self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["ask"])
+            self.assertIn(f"{command} *", claude["sandbox"]["excludedCommands"])
+        self.assertIn("git push *", claude["sandbox"]["excludedCommands"])
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["allow"])
-        self.assertIn("Bash(git push:*)", claude["permissions"]["deny"])
+        self.assertIn("Bash(git push:*)", claude["permissions"]["ask"])
+        self.assertNotIn("Bash(git push:*)", claude["permissions"]["deny"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
         self.assertEqual(claude["env"]["XDG_CACHE_HOME"], f"{cache_root}/xdg")
@@ -497,7 +497,7 @@ EOF
         self.assertIn("shell(git fetch:*)", launch)
         self.assertIn("shell(git pull:*)", launch)
         self.assertIn("shell(git merge:*)", launch)
-        self.assertNotIn("shell(git push:*)", launch.split("--deny-tool", 1)[0])
+        self.assertNotIn("shell(git push:*)", launch)
         self.assertIn("shell(npm ci:*)", launch)
         self.assertIn("shell(npm add:*)", launch)
         self.assertIn("shell(uv add:*)", launch)

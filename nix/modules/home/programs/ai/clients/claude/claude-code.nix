@@ -34,12 +34,15 @@ let
     "fj"
   ];
 
-  # Fetches from configured remotes run outside the sandbox without a prompt;
-  # the fetch hook still asks for other forms.
-  fetch = [
-    "git"
-    "fetch"
+  # Fetches and pulls from configured remotes run outside the sandbox without
+  # a prompt; the remote review hook still asks for other forms.
+  remoteReads = argv [
+    "git fetch"
+    "git pull"
   ];
+  # Pushes ask, then run outside the sandbox with the host's SSH agent.
+  hostGit = remoteReads ++ argv [ "git push" ];
+  argv = map (lib.splitString " ");
 
   permissionSettings = {
     # Allow rules only matter outside the sandbox, so keep them for the
@@ -56,7 +59,7 @@ let
       ++ map (cmd: "Bash(${commandString cmd})") (
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
-      ++ map (cmd: "Bash(${commandString cmd}:*)") [ fetch ]
+      ++ map (cmd: "Bash(${commandString cmd}:*)") remoteReads
       ++ [ "Read(//nix/store/**)" ]
       # WebFetch allows also widen the Bash sandbox's network allowlist.
       ++ map (domain: "WebFetch(domain:${domain})") network.sandbox;
@@ -147,7 +150,7 @@ let
     exec ${pkgs.python3}/bin/python3 ${../../shared/shell-review.py} ${shellPolicy}
   '';
   fetchReview = pkgs.writeShellScript "nix-config-fetch-review-claude" ''
-    exec ${pkgs.python3}/bin/python3 ${./fetch-review.py} ${pkgs.git}/bin/git
+    exec ${pkgs.python3}/bin/python3 ${../../shared/remote-review.py} ${pkgs.git}/bin/git
   '';
   # Approve web research from a hook rather than WebFetch allow rules, which
   # would also open those domains to sandboxed Bash. Deny rules still apply.
@@ -249,8 +252,8 @@ let
       # approved retry.
       # Rex and the Kitty review launcher delegate to host terminal servers.
       # The explicit ask rules above still require approval.
-      # Configured SSH remotes need the host's SSH agent. The fetch hook
-      # reviews URLs, shell indirection and other nonstandard forms.
+      # Configured SSH remotes need the host's SSH agent. The remote review
+      # hook reviews URLs, shell indirection and other nonstandard forms.
       excludedCommands =
         map (exe: "${exe} *") (
           unsandboxedPrograms ++ commands.rexExecutables ++ commands.reviewWorktreeExecutables
@@ -258,7 +261,7 @@ let
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"
-        ]) [ fetch ];
+        ]) hostGit;
       # Would let Go tools reach trustd inside the sandbox, at the cost of a
       # possible exfiltration channel through it.
       enableWeakerNetworkIsolation = false;

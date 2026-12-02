@@ -30,7 +30,8 @@
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
 - Finish Git work with a local commit and report the branch and commit ID.
-  Leave pushes and pull request creation to the user.
+  Fetch and pull freely. Push or open a pull request only when asked; each
+  push needs the user's approval.
 
 ## Code and docs
 

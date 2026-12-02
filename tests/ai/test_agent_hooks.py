@@ -15,7 +15,7 @@ spec = importlib.util.spec_from_file_location("agent_hooks", SCRIPT)
 hooks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hooks)
 
-FETCH_SCRIPT = SCRIPT.parent.parent / "clients/claude/fetch-review.py"
+FETCH_SCRIPT = SCRIPT.parent.parent / "shared/remote-review.py"
 fetch_spec = importlib.util.spec_from_file_location("fetch_review", FETCH_SCRIPT)
 fetch_review = importlib.util.module_from_spec(fetch_spec)
 fetch_spec.loader.exec_module(fetch_review)
@@ -121,14 +121,59 @@ class ClaudeFetchTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertTrue(fetch_review.needs_review(command, self.cwd))
 
+    def test_pull_decisions(self):
+        passes = [
+            "git pull", "git pull origin", "git pull origin main",
+            "git pull --rebase", "git pull --rebase=merges origin main",
+            "git pull --ff-only --prune origin", "git pull -r", "git pull --no-edit origin",
+        ]
+        asks = [
+            "git pull ../x", "git pull notaremote", "git pull origin main:main",
+            "git pull --upload-pack=x origin", "git pull -s ours origin",
+            "git pull --strategy=ours origin", "git pull -X theirs origin",
+            "git pull --rebase=interactive", "git pull --edit origin",
+            "git pull origin; git status", "git -C /tmp pull origin",
+        ]
+        for expected, commands in ((False, passes), (True, asks)):
+            for command in commands:
+                with self.subTest(command=command):
+                    self.assertEqual(fetch_review.needs_review(command, self.cwd), expected)
+
+    def test_repository_code_asks(self):
+        hooks_dir = Path(self.cwd) / ".git/hooks"
+        hooks_dir.mkdir(exist_ok=True)
+        (hooks_dir / "pre-commit.sample").write_text("#!/bin/sh\n")
+        self.assertFalse(fetch_review.needs_review("git pull origin", self.cwd))
+        hook = hooks_dir / "reference-transaction"
+        hook.write_text("#!/bin/sh\n")
+        for command in ("git fetch origin", "git pull origin"):
+            with self.subTest(command=command):
+                self.assertTrue(fetch_review.needs_review(command, self.cwd))
+        hook.unlink()
+        (Path(self.cwd) / ".git/modules/sub").mkdir(parents=True)
+        self.assertTrue(fetch_review.needs_review("git fetch origin", self.cwd))
+
+    def test_configured_hooks_path_asks(self):
+        hooks_dir = Path(self.cwd) / "custom-hooks"
+        hooks_dir.mkdir()
+        (hooks_dir / "post-merge").write_text("#!/bin/sh\n")
+        subprocess.run(["git", "-C", self.cwd, "config", "core.hooksPath", str(hooks_dir)], check=True)
+        self.assertTrue(fetch_review.needs_review("git pull origin", self.cwd))
+
     def test_remote_lookup_is_hardened(self):
-        with mock.patch.object(fetch_review.subprocess, "run",
-                               return_value=subprocess.CompletedProcess([], 0, "origin\n")) as run:
+        hooks_dir = Path(self.cwd) / ".git/hooks"
+        outputs = [
+            subprocess.CompletedProcess([], 0, "origin\n"),
+            subprocess.CompletedProcess([], 0, f"{hooks_dir}\n{Path(self.cwd) / '.git'}\n"),
+        ]
+        with mock.patch.object(fetch_review.subprocess, "run", side_effect=outputs) as run:
             self.assertFalse(fetch_review.needs_review("git fetch origin", self.cwd, "/pinned/git"))
-        self.assertEqual(run.call_args.args[0],
+        self.assertEqual(run.call_args_list[0].args[0],
                          ["/pinned/git", "--no-optional-locks", "-c", "core.fsmonitor=", "remote"])
-        self.assertEqual(run.call_args.kwargs["env"]["GIT_CONFIG_NOSYSTEM"], "1")
-        self.assertFalse(run.call_args.kwargs.get("shell", False))
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0][:4], ["/pinned/git", "--no-optional-locks", "-c", "core.fsmonitor="])
+            self.assertEqual(call.kwargs["env"]["GIT_CONFIG_NOSYSTEM"], "1")
+            self.assertFalse(call.kwargs.get("shell", False))
 
     def test_missing_cwd_and_remote_read_failures_ask(self):
         for cwd in (None, "", self.cwd + "/missing"):
@@ -148,6 +193,21 @@ class ClaudeFetchTests(unittest.TestCase):
         result = subprocess.run([sys.executable, str(FETCH_SCRIPT)], input="invalid",
                                 text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"], "ask")
+
+    def test_codex_deny_mode(self):
+        # Codex's prefix rules allow only commands that start with git fetch
+        # or git pull; other forms keep Codex's own sandbox and prompts.
+        for command, expected in (
+            ("git pull origin", None), ("git fetch ../x", "deny"),
+            ("git pull origin; rex run -- id", "deny"), ("rg 'git fetch' docs", None),
+            ("cd /tmp && git fetch x", "deny"), ("echo $(git fetch x)", "deny"),
+            ("git status", None),
+        ):
+            with self.subTest(command=command):
+                result = subprocess.run([sys.executable, str(FETCH_SCRIPT), "git", "deny"],
+                                        input=json.dumps({"cwd": self.cwd, "tool_input": {"command": command}}),
+                                        text=True, capture_output=True, check=True)
+                self.assertEqual(json.loads(result.stdout).get("hookSpecificOutput", {}).get("permissionDecision"), expected)
 
 
 STATUS = "/bin/nix-config-terminal-status report "
