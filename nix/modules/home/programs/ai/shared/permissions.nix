@@ -49,8 +49,8 @@ in
 
     # Package downloads and routine GitHub source/API access. This is a host
     # boundary, not an upload filter: an allowed API can receive workspace
-    # data, including with attacker-supplied credentials. Other publishing
-    # hosts, such as npm's registry and crates.io, still need approval.
+    # data, including with attacker-supplied credentials. The npm registry
+    # serves both package downloads and publishing.
     sandbox = [
       # Exact hosts only; GitHub web, archive and release hosts stay reviewed.
       "api.github.com"
@@ -61,6 +61,7 @@ in
       "pkgs.superlogical.com"
       # Exact Rex tarball redirect target (Vercel Blob).
       "wthziax2yejsqc4k.public.blob.vercel-storage.com"
+      "registry.npmjs.org"
       "pypi.org"
       "files.pythonhosted.org"
       "index.crates.io"

@@ -57,9 +57,9 @@ This also applies to package runners such as `npx`, `pnpm dlx` and `uvx`.
 Homebrew, commands that change host shell setup and publishing commands
 such as `npm publish` still ask.
 
-Registry access depends on the client. Claude and Copilot still restrict
-`registry.npmjs.org` and other unlisted hosts. `nix fmt`, `nix flake lock`
-and `nix flake update` also use the existing sandbox limits.
+Claude and Copilot allow `registry.npmjs.org` in the sandbox. Packages that
+fetch from other hosts still depend on the network allowlist. `nix fmt`,
+`nix flake lock` and `nix flake update` also use the existing sandbox limits.
 
 ### Git and the forge
 

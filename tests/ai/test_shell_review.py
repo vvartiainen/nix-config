@@ -423,12 +423,12 @@ EOF
         )
         hosts = claude["sandbox"]["network"]["allowedDomains"]
         self.assertIn("wthziax2yejsqc4k.public.blob.vercel-storage.com", hosts)
-        for host in ["api.github.com", "raw.githubusercontent.com"]:
+        for host in ["api.github.com", "raw.githubusercontent.com", "registry.npmjs.org"]:
             self.assertIn(host, hosts)
             self.assertIn(f"WebFetch(domain:{host})", claude["permissions"]["allow"])
         for host in [
             "github.com", "codeload.github.com", "*.github.com",
-            "*.githubusercontent.com", "*.vercel-storage.com", "*",
+            "*.githubusercontent.com", "*.vercel-storage.com", "*.npmjs.org", "*",
         ]:
             self.assertNotIn(host, hosts)
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
