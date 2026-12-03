@@ -145,7 +145,10 @@ class StartupTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 env = self.launch(env={"T3_PI_RUNTIME_MODE": mode})["env"]
                 self.assertEqual(env["T3_PI_RUNTIME_MODE"], expected)
-        self.assertNotIn("T3_PI_RUNTIME_MODE", self.launch()["env"])
+        # A T3 Pi session running this test sets the variable itself.
+        with patch.dict(os.environ):
+            os.environ.pop("T3_PI_RUNTIME_MODE", None)
+            self.assertNotIn("T3_PI_RUNTIME_MODE", self.launch()["env"])
 
     def test_key_files_are_denied_everywhere_but_scratch_space(self):
         work = self.root / "work"

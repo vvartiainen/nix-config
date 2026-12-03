@@ -148,7 +148,10 @@ class ReportTest(unittest.TestCase):
             {"type": "event_msg", "timestamp": RECENT, "payload": {"type": "item_completed", "item": {
                 "type": "FileChange", "changes": {str(self.repo / "src/main.rs"): {"type": "add"}}}}},
         ])
-        jsonl(self.home / ".pi/agent/sessions/app/one.jsonl", [
+        # Pi's sandbox denies writes to any `.pi` directory but its own, so
+        # the fixture keeps Pi transcripts elsewhere; the audit reads the
+        # configured path.
+        jsonl(self.home / "pi-agent/sessions/app/one.jsonl", [
             {"type": "session", "timestamp": RECENT, "cwd": cwd},
             {"type": "message", "timestamp": RECENT, "message": {"role": "assistant", "content": [
                 {"type": "toolCall", "name": "bash", "arguments": {"command": "npx biome check ."}},
@@ -163,7 +166,7 @@ class ReportTest(unittest.TestCase):
             "transcripts": {
                 "claude": [str(self.home / ".claude/projects")],
                 "codex": [str(self.home / ".codex/sessions")],
-                "pi": [str(self.home / ".pi/agent/sessions")],
+                "pi": [str(self.home / "pi-agent/sessions")],
             },
         }
         return audit.render(spec, NOW - timedelta(days=1), NOW, home=str(self.home))
