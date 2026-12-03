@@ -222,11 +222,14 @@ def main():
     git_dirs = worktree_git_dirs(workdir)
     spec["writable"].extend(git_dirs)
     # Protect the shared configuration of the existing repository and of the
-    # projects the sandbox can write. New clones and `git init` still work.
+    # repositories in the writable code roots, up to three levels down (as
+    # in `~/prog/group/repo`). New clones and `git init` still work.
     if git_dirs:
         spec["protected"].append(str(Path(git_dirs[0]) / "config"))
-    for root in spec.get("projects", []):
-        spec["protected"].extend(str(path) for path in sorted(Path(root).glob("*/.git/config")))
+    for root in spec.get("codeRoots", []):
+        for depth in range(1, 4):
+            pattern = "/".join(["*"] * depth) + "/.git/config"
+            spec["protected"].extend(str(path) for path in sorted(Path(root).glob(pattern)))
     pointer = Path(workdir) / ".git"
     if pointer.is_file():
         # A linked worktree points at its Git directory through this file;

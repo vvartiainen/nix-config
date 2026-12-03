@@ -87,7 +87,7 @@ class AgentPermissionTests(unittest.TestCase):
                 )
                 self.assertEqual(json.loads(result.stdout).get("decision"), expected)
 
-    def test_codex_network_enforcement(self):
+    def test_codex_network_settings(self):
         settings = re.search(
             r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]
         ).group(1)
@@ -163,11 +163,16 @@ class AgentPermissionTests(unittest.TestCase):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertTrue(copilot, "Copilot launch flags not found")
-        # `**/` only matches under the working directory, so the projects that
-        # the sandbox can write are named as well.
+        # A leading `**/` only matches under the working directory, so every
+        # writable code root is named as well, at any depth.
         self.assertEqual(
             [path for path in claude["denyWrite"] if re.search(r"/\.git(/|$)", path)],
-            ["**/.git/config", "/Users/agent/prog/*/.git/config"],
+            [
+                "**/.git/config",
+                "/Users/agent/prog/**/.git/config",
+                "/Users/agent/.t3/worktrees/**/.git/config",
+                "/Users/agent/.codex/worktrees/**/.git/config",
+            ],
         )
         for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
             self.assertIn(root, claude["allowWrite"])
@@ -294,14 +299,16 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertFalse(any("agent-forge" in path for path in spec["denied"]))
         self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
 
-    def test_pi_reaches_the_nix_daemon_and_sibling_projects(self):
+    def test_pi_spec_grants_the_nix_daemon_and_code_roots(self):
         # Evaluation and builds run in the daemon outside Safehouse, and the
         # projects and worktrees are writable, like Claude and Codex. The
-        # store itself and other host daemons stay out of reach.
+        # launcher protects Git config in every code root.
         spec = self.pi_spec()
         self.assertEqual(spec["nixDaemonSocket"], self.fixture["paths"]["nixDaemonSocket"])
         self.assertEqual(spec["socketDirs"], self.fixture["socketDirs"])
-        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+        roots = ["/Users/agent/prog", "/Users/agent/.t3/worktrees", "/Users/agent/.codex/worktrees"]
+        self.assertEqual(spec["codeRoots"], roots)
+        for root in roots:
             self.assertIn(root, spec["writable"])
 
     def test_generated_adapter_boundaries(self):

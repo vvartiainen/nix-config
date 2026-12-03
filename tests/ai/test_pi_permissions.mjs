@@ -58,6 +58,9 @@ try {
     ["fj pr edit 47 body text", "allow"],
     ["fj pr merge 47", "ask"],
     ["gh pr view 47", "allow"],
+    ["gh pr create --fill", "allow"],
+    ["gh repo create example --private", "ask"],
+    ["gh repo delete example --yes", "ask"],
     ["gh pr view 47 --json title", "allow"],
     ["gh pr list --search 'foo--web'", "allow"],
     ["gh run view 47 --log", "allow"],
@@ -132,6 +135,14 @@ try {
       expected, command);
   }
   assert.equal(manager.getToolPermission("mcp__rex__run"), "ask");
+  // T3's bridge registers its tools under both server spellings. Its tools
+  // run without T3's per-call prompt, so the irreversible ones still ask.
+  for (const server of ["t3-code", "t3_code"]) {
+    assert.equal(manager.getToolPermission(`mcp__${server}__t3_thread_read`), "allow", server);
+    for (const tool of ["pull_request_merge", "t3_project_delete"]) {
+      assert.equal(manager.getToolPermission(`mcp__${server}__${tool}`), "ask", `${server} ${tool}`);
+    }
+  }
   // Tools run inside Safehouse, which denies secret files; only Pi's own
   // credentials, in its writable state, need a rule here.
   for (const tool of ["read", "tool_search", "web_search", "fetch_content", "unknown_extension_tool"]) {

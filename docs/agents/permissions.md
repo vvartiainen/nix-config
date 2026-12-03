@@ -140,7 +140,7 @@ T3's modes govern tool calls. What applies regardless:
 | Layer | Still in force |
 | --- | --- |
 | Claude | Its own ask rules prompt in every mode, and deny rules always block. A sandbox escape can still ask |
-| Pi | The permission extension's `ask` rules prompt for publishing and host-affecting commands, and its `deny` rules refuse force-pushes, hard resets and secret paths |
+| Pi | The permission extension's `ask` rules prompt for publishing and host-affecting commands, and its `deny` rules refuse hard resets, forced cleans and credential reads; every push asks |
 | Codex | T3 launches it with `default_permissions=":workspace"`, so the workspace sandbox stays; Codex's own dangerous-command prompts are skipped |
 | Every client | The OS sandbox: Claude's Bash sandbox and protected paths, Pi's Safehouse, Codex's workspace sandbox |
 

@@ -393,6 +393,11 @@ in
     "gh auth setup-git"
     "gh auth switch"
     "gh pr merge"
+    "gh repo archive"
+    "gh repo create"
+    "gh repo delete"
+    "gh repo edit"
+    "gh repo rename"
     # This prefix makes Codex prompt for the release reads above.
     # Copilot uses the explicit read allows.
     "gh release"

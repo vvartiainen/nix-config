@@ -204,16 +204,23 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn(r'(regex #"/\.git/(config$|hooks(/|$))")', profile)
 
     def test_existing_project_git_configs_stay_read_only(self):
-        # The projects directory is writable, so protect each existing
-        # repository's config there; a new clone still writes its own.
+        # The code roots are writable, so protect each existing repository's
+        # config there, including grouped ones; a new clone still writes its own.
         projects = self.root / "prog"
-        config = projects / "other/.git/config"
-        config.parent.mkdir(parents=True)
-        config.write_text("[core]\n")
+        worktrees = self.root / "worktrees"
+        configs = [
+            projects / "other/.git/config",
+            projects / "group/nested/.git/config",
+            worktrees / "standalone/.git/config",
+        ]
+        for config in configs:
+            config.parent.mkdir(parents=True)
+            config.write_text("[core]\n")
         work = self.root / "work"
         work.mkdir()
-        profile = self.launch(cwd=work, projects=[str(projects)])["profile"]
-        self.assertIn(f'(deny file-write* (subpath "{config}"))', profile)
+        profile = self.launch(cwd=work, codeRoots=[str(projects), str(worktrees)])["profile"]
+        for config in configs:
+            self.assertIn(f'(deny file-write* (subpath "{config}"))', profile)
         self.assertNotIn(r'\.git/config', profile)
 
     def test_nix_daemon_socket_is_reachable_without_opening_other_daemons(self):

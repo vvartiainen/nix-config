@@ -62,7 +62,10 @@ reach.
 
 Claude, Copilot and Pi protect `.git/config` because even a shell prompt's
 `git status` can run
-programs configured there. Git hooks run with the invoking process's
+programs configured there. Claude and Pi cover every repository in the
+projects directory and worktree roots. Terminal Codex does not: its glob
+rules only deny, and a denied config breaks Git, so its writable roots
+leave Git config unprotected. Git hooks run with the invoking process's
 permissions, including during agent commits and later host Git commands.
 Pushes need the user's approval. Sandbox and credential permissions
 govern what subprocesses can reach beyond the `git push` review.

@@ -256,9 +256,12 @@ let
         # reach its Git metadata. Claude keeps the session repository's other
         # worktrees, hooks and config read-only regardless.
         allowWrite = caches.writePaths ++ [ projects ] ++ paths.worktreeRoots ++ paths.tmp;
-        # Git config can run commands outside the sandbox. `**/` only matches
-        # under the working directory, so name the projects too.
-        denyWrite = map (path: "**/${path}") paths.gitProtected ++ map (path: "${projects}/*/${path}") paths.gitProtected;
+        # Git config can run commands outside the sandbox. A leading `**/`
+        # only matches under the working directory, so name each writable
+        # root too; an absolute `**/` matches nested repositories.
+        denyWrite = lib.concatMap (
+          root: map (path: "${root}/${path}") paths.gitProtected
+        ) ([ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots));
         # Like Codex, deny the home directory apart from the projects
         # directory, caches and tool paths. Claude applies nested and
         # credential denies after these grants, so the Read denies above

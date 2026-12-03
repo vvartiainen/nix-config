@@ -56,17 +56,20 @@ let
       # irreversible tools. Keys sort after the allows above, and the last
       # matching rule wins.
       mcp =
+        let
+          t3Servers = [
+            "t3-code"
+            "t3_code"
+          ];
+        in
         {
           "*" = "ask";
         }
-        // lib.genAttrs [
-          "t3-code"
-          "t3_code"
-        ] (_: "allow")
-        // lib.genAttrs [
-          "t3_code:pull_request_merge"
-          "t3_code:t3_project_delete"
-        ] (_: "ask");
+        // lib.genAttrs t3Servers (_: "allow")
+        // lib.genAttrs (lib.concatMap (server: [
+          "${server}:pull_request_merge"
+          "${server}:t3_project_delete"
+        ]) t3Servers) (_: "ask");
       # Asking per command only prompted for ordinary work and ended in
       # session-wide `*` grants. The sandbox still bounds Nix store writes:
       # builds reach the granted daemon socket and run outside the sandbox.
@@ -117,8 +120,8 @@ let
       # Like Claude and Codex, write the projects and worktrees, so work in
       # another repository's worktree reaches its Git metadata. Credential,
       # key and `.env` denies still apply inside, and the launcher protects
-      # each project's Git config.
-      projects = projectRoots;
+      # the Git config of each repository it finds there.
+      codeRoots = projectRoots ++ policy.paths.worktreeRoots;
       writable = policy.caches.writePaths ++ [ agentDir ] ++ projectRoots ++ policy.paths.worktreeRoots;
       inherit denied;
       protected = [
