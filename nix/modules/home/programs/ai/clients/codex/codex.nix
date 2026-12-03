@@ -35,75 +35,101 @@ let
     features.network_proxy = true;
 
     default_permissions = "workspace-only";
-    permissions.workspace-only = {
-      # Built-in workspace writes; our :root deny
-      # replaces its whole-disk reads. See docs/agents/permissions.md.
-      extends = ":workspace";
-      network = {
-        enabled = true;
-        # Ordinary internet access is allowed. Keep filesystem restrictions
-        # and command review; "limited" also blocks non-GET methods.
-        mode = "full";
-        domains."*" = "allow";
-        # Dev servers listen on local ports; this also opens loopback and
-        # private-network services.
-        allow_local_binding = true;
-        allow_upstream_proxy = false;
-        # Keep Rex and other user-session control sockets out of the sandbox.
-        dangerously_allow_all_unix_sockets = false;
-        # Nix builds run through the daemon, outside the agent sandbox.
-        unix_sockets = {
-          ${paths.nixDaemonSocket} = "allow";
-        }
-        // lib.genAttrs caches.socketDirs (_: "allow");
-      };
-
-      filesystem = {
-        ":root" = "deny";
-        # Codex's platform runtime bundle, not just ordinary read paths.
-        # On macOS this includes /Applications reads and process scratch
-        # writes under /tmp and /var/tmp. See docs/agents/permissions.md.
-        ":minimal" = "read";
-        # `:workspace` grants these, but keep them explicit next to the
-        # `:root` deny.
-        ":tmpdir" = "write";
-        ":slash_tmp" = "write";
-
-        # Override the built-in read-only Git metadata rule.
-        ":workspace_roots" = {
-          "." = "write";
-          ".git" = "write";
-        }
-        // lib.genAttrs paths.workspaceSecrets (_: "deny");
-      }
-      // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
-      // lib.genAttrs caches.writePaths (_: "write")
-      // lib.genAttrs paths.denied (_: "deny")
-      // lib.genAttrs (lib.concatMap (dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets) codeRoots) (_: "deny")
-      // lib.genAttrs codeRoots (_: "write")
-      // {
-        # Node's OpenSSL startup probes this even for local commands.
-        "/System/Library/OpenSSL" = "read";
-        "${config.home.homeDirectory}/.codex/skills" = "read";
-        # Allow inspecting installed lifecycle hooks without permitting edits
-        # to commands that execute outside the agent sandbox.
-        "${config.home.homeDirectory}/.codex/hooks.json" = "read";
-
-        # Nix probes the socket before selecting the daemon store. The
-        # network allowlist above permits connecting, not filesystem probes.
-        ${paths.nixDaemonSocket} = "read";
-      };
-    };
-    permissions.host-sockets = {
-      extends = permissionSettings.default_permissions;
-      description = "Workspace access with host control sockets";
-      filesystem.${rexSocket} = "read";
-      network = {
-        unix_sockets = {
-          ${rexSocket} = "allow";
-          # Kitty appends the process ID to its configured socket path.
-          ${kittySocketDir} = "allow";
+    permissions = {
+      workspace-only = {
+        # Built-in workspace writes; our :root deny
+        # replaces its whole-disk reads. See docs/agents/permissions.md.
+        extends = ":workspace";
+        network = {
+          enabled = true;
+          # Ordinary internet access is allowed. Keep filesystem restrictions
+          # and command review; "limited" also blocks non-GET methods.
+          mode = "full";
+          domains."*" = "allow";
+          # Dev servers listen on local ports; this also opens loopback and
+          # private-network services.
+          allow_local_binding = true;
+          allow_upstream_proxy = false;
+          # Keep Rex and other user-session control sockets out of the sandbox.
+          dangerously_allow_all_unix_sockets = false;
+          # Nix builds run through the daemon, outside the agent sandbox.
+          unix_sockets = {
+            ${paths.nixDaemonSocket} = "allow";
+          }
+          // lib.genAttrs caches.socketDirs (_: "allow");
         };
+
+        filesystem = {
+          ":root" = "deny";
+          # Codex's platform runtime bundle, not just ordinary read paths.
+          # On macOS this includes /Applications reads and process scratch
+          # writes under /tmp and /var/tmp. See docs/agents/permissions.md.
+          ":minimal" = "read";
+          # `:workspace` grants these, but keep them explicit next to the
+          # `:root` deny.
+          ":tmpdir" = "write";
+          ":slash_tmp" = "write";
+
+          # Override the built-in read-only Git metadata rule.
+          ":workspace_roots" = {
+            "." = "write";
+            ".git" = "write";
+          }
+          // lib.genAttrs paths.workspaceSecrets (_: "deny");
+        }
+        // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
+        // lib.genAttrs caches.writePaths (_: "write")
+        // lib.genAttrs paths.denied (_: "deny")
+        // lib.genAttrs (lib.concatMap (
+          dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
+        ) codeRoots) (_: "deny")
+        // lib.genAttrs codeRoots (_: "write")
+        // {
+          # Node's OpenSSL startup probes this even for local commands.
+          "/System/Library/OpenSSL" = "read";
+          "${config.home.homeDirectory}/.codex/skills" = "read";
+          # Allow inspecting installed lifecycle hooks without permitting edits
+          # to commands that execute outside the agent sandbox.
+          "${config.home.homeDirectory}/.codex/hooks.json" = "read";
+
+          # Nix probes the socket before selecting the daemon store. The
+          # network allowlist above permits connecting, not filesystem probes.
+          ${paths.nixDaemonSocket} = "read";
+        };
+      };
+      host-sockets = {
+        extends = permissionSettings.default_permissions;
+        description = "Workspace access with host control sockets";
+        filesystem.${rexSocket} = "read";
+        network = {
+          unix_sockets = {
+            ${rexSocket} = "allow";
+            # Kitty appends the process ID to its configured socket path.
+            ${kittySocketDir} = "allow";
+          };
+        };
+      };
+      # T3 Code sends a legacy workspace-write sandbox policy with every turn,
+      # which aborts macOS shells under a profile with a `:root` deny (T3 issue
+      # #16458). This profile keeps the built-in whole-disk reads and adds only
+      # writes and denies on top, so the T3 overlay still has a runtime to run.
+      t3-workspace = {
+        extends = ":workspace";
+        description = "T3 Code turns: built-in workspace plus caches, code roots and credential denies";
+        inherit (permissionSettings.permissions.workspace-only) network;
+        filesystem = {
+          ":workspace_roots" = {
+            "." = "write";
+            ".git" = "write";
+          }
+          // lib.genAttrs paths.workspaceSecrets (_: "deny");
+        }
+        // lib.genAttrs caches.writePaths (_: "write")
+        // lib.genAttrs paths.denied (_: "deny")
+        // lib.genAttrs (lib.concatMap (
+          dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
+        ) codeRoots) (_: "deny")
+        // lib.genAttrs codeRoots (_: "write");
       };
     };
   };

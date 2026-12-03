@@ -16,9 +16,10 @@ changes manually and start fresh sessions. In Copilot, run
   `~/Library/Caches`, `~/golang`, `~/.cargo`, `~/.npm`, the pnpm store) and
   user tool install directories ([routine commands](#routine-shell-commands))
   are writable, so tools use their default cache locations.
-- T3 Codex uses its own managed writable roots, which leave out the caches,
-  and Nix `fetcher-locks/*.lock` can fail there. Use a reviewed retry or a
-  terminal session.
+- T3 Codex uses the `t3-workspace` profile, which T3's per-turn sandbox
+  overlays ([T3 Code permission modes](#t3-code-permission-modes)). If cache
+  writes or Nix `fetcher-locks/*.lock` still fail there, use a reviewed retry
+  or a terminal session.
 - The policy blocks known credential paths, shell history, browser profiles,
   private host data, project keys and environment files, and T3's settings,
   database and secrets. Use the declared T3 module to inspect configuration.
@@ -36,7 +37,7 @@ what agents changed, run [`agent-audit`](sessions.md#audit).
 
 - Claude, terminal Codex and Pi: ordinary internet access. Credential denies
   keep secrets unreadable, but readable data can reach any host. T3 Codex:
-  its managed policy.
+  `t3-workspace` grants the same, subject to T3's per-turn overlay.
 - They can also listen on local ports and reach loopback services, so dev
   servers and their smoke tests work. Bind dev servers to `127.0.0.1` when
   they are only needed on this Mac.
@@ -147,7 +148,7 @@ T3's modes govern tool calls. What applies regardless:
 | --- | --- |
 | Claude | Its own ask rules prompt in every mode, and deny rules always block. A sandbox escape can still ask |
 | Pi | The permission extension's `ask` rules prompt for publishing and host-affecting commands, and its `deny` rules refuse hard resets, forced cleans and credential reads; every push asks |
-| Codex | T3 launches it with `default_permissions=":workspace"`, so the workspace sandbox stays; Codex's own dangerous-command prompts are skipped |
+| Codex | T3 launches it with `default_permissions="t3-workspace"`, so the workspace sandbox stays; Codex's own dangerous-command prompts are skipped |
 | Every client | The OS sandbox: Claude's Bash sandbox and protected paths, Pi's Safehouse, Codex's workspace sandbox |
 
 T3's permissions govern tool calls, not the OS sandbox, so Full access does not
@@ -161,10 +162,16 @@ mean fewer prompts. The extension's wrapper floor (`nohup`, `xargs`, `sh -c`)
 always asks, and explicit `deny` rules never prompt.
 
 Existing threads and project overrides keep their modes; subagents use their
-parent's mode. T3 Codex gets a managed per-turn sandbox that configuration
-cannot widen ([T3 #16458](https://github.com/pingdotgg/t3code/issues/16458)),
-so the terminal profile's network, cache, projects and Git metadata grants do
-not apply: Codex subagents can edit and test, and the parent commits. See
+parent's mode. T3 sends a legacy workspace-write sandbox policy with every
+Codex turn, which aborts macOS shells under a profile that denies `:root`
+([T3 #16458](https://github.com/pingdotgg/t3code/issues/16458)). T3 Codex
+therefore uses `t3-workspace`: the built-in `:workspace` with whole-disk reads,
+plus the terminal profile's network, cache, project and worktree writes and
+its credential and secret-file denies. Under the built-in profile alone,
+`~/.config/gh` was readable and cache writes, DNS and commits in linked
+worktrees failed. After a change to the profile, rerun a Codex subagent smoke
+test: if T3's overlay still drops a grant, Codex subagents edit and test, and
+the parent commits. See
 [T3 permission modes](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md).
 
 ## Worktrees

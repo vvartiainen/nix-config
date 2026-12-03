@@ -124,6 +124,24 @@ class AgentPermissionTests(unittest.TestCase):
             },
         })
 
+    def test_codex_t3_profile_extends_workspace_without_root_deny(self):
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        config = json.loads(Path(settings).read_text())
+        t3 = config["permissions"]["t3-workspace"]
+        # A `:root` deny under T3's legacy sandbox overlay aborts every shell.
+        self.assertEqual(t3["extends"], ":workspace")
+        self.assertNotIn(":root", t3["filesystem"])
+        self.assertNotIn(":minimal", t3["filesystem"])
+        self.assertEqual(t3["network"], config["permissions"]["workspace-only"]["network"])
+        # `:workspace` already reads the whole disk; carry over every write and
+        # deny from the terminal profile apart from its runtime baseline.
+        terminal = config["permissions"]["workspace-only"]["filesystem"]
+        for path, access in terminal.items():
+            if access in ("write", "deny") and not path.startswith(":"):
+                with self.subTest(path=path):
+                    self.assertEqual(t3["filesystem"][path], access)
+        self.assertEqual(t3["filesystem"]["/Users/agent/.t3/worktrees"], "write")
+
     def test_agents_can_create_worktrees_without_prompts(self):
         commands = self.fixture["commands"]
         self.assertIn(["git", "worktree", "list"], commands["inspection"])

@@ -55,8 +55,8 @@ read-only, and settings cannot lift that, so parallel threads of one
 repository stay apart. Codex keeps the workspace's own linked Git directory
 read-only, so in zsh the `codex` wrapper adds a linked worktree's Git directory
 and shared Git directory, for existing checkouts and those it creates with
-`--worktree`. T3 Codex uses T3's managed sandbox, which these grants do not
-reach.
+`--worktree`. T3 Codex uses the `t3-workspace` profile, which grants the code
+roots but not linked Git directories by name.
 
 ## Local Git work and publishing
 
@@ -98,8 +98,9 @@ the exemption widens nothing an agent could not already read in `/tmp`.
 
 Classify a failure before changing policy: an approved retry that succeeds
 proves only that the escape works. Verify a policy change by applying it and
-starting a fresh session. T3 Codex's managed sandbox cannot be fixed from the
-terminal profile.
+starting a fresh session. T3 Codex cannot use the terminal profile, whose
+`:root` deny aborts shells under T3's per-turn sandbox overlay; its
+`t3-workspace` profile extends `:workspace` instead.
 
 | Candidate | Decision |
 | --- | --- |
