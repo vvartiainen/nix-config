@@ -113,7 +113,8 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 Use narrower store searches and serialize commands that contend for SQLite.
 Routine Nix builds use existing daemon access, so the clients that sandbox the
 whole process grant the daemon socket: Claude, Codex and Pi. Pi grants that
-socket beside the SSH agent socket, and every other host UNIX socket,
+socket beside the SSH agent socket and the OpenTofu plugin socket directory,
+and every other host UNIX socket,
 including Rex, stays closed. The macOS configuration
 disables Nix's build sandbox because system builds exceed its profile size
 limit. The command policy reviews `nix copy`, `nix store`, `nix profile` and

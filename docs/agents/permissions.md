@@ -86,8 +86,10 @@ or open a PR. `git push` asks in every client.
   there. Pi's restricted token lets it open and comment on issues and pull
   requests without a prompt. Merges, releases, repository and login changes,
   `gh api` and workflow runs ask in every client.
-- Claude and Pi run read-only `gh api` calls without a prompt when the
-  method comes first: `gh api -X GET <path>` (`--method GET` also works).
+- Claude runs read-only `gh api` calls without a prompt when the method
+  comes first: `gh api -X GET <path>` (`--method GET` also works). Pi's
+  rules allow the same calls, but Safehouse denies `gh`'s configuration, so
+  use `fj` there.
   With GET, `-f`/`-F` fields become query parameters. A later method flag,
   GraphQL and every other `gh api` call ask, and in Codex and Copilot every
   `gh api` call asks.
@@ -159,7 +161,8 @@ A Pi thread prompts only where the permission extension decides `ask`, so
 fewer ask rules in
 [pi-sandbox.nix](../../nix/modules/home/programs/ai/clients/pi/pi-sandbox.nix)
 mean fewer prompts. The extension's wrapper floor (`nohup`, `xargs`, `sh -c`)
-always asks, and explicit `deny` rules never prompt.
+always asks, and explicit `deny` rules never prompt. A Pi subagent's prompts
+reach its T3 parent as questions, which the parent agent can answer.
 
 Existing threads and project overrides keep their modes; subagents use their
 parent's mode. T3 sends a legacy workspace-write sandbox policy with every
@@ -167,11 +170,12 @@ Codex turn, which aborts macOS shells under a profile that denies `:root`
 ([T3 #16458](https://github.com/pingdotgg/t3code/issues/16458)). T3 Codex
 therefore uses `t3-workspace`: the built-in `:workspace` with whole-disk reads,
 plus the terminal profile's network, cache, project and worktree writes and
-its credential and secret-file denies. Under the built-in profile alone,
-`~/.config/gh` was readable and cache writes, DNS and commits in linked
-worktrees failed. After a change to the profile, rerun a Codex subagent smoke
-test: if T3's overlay still drops a grant, Codex subagents edit and test, and
-the parent commits. See
+its credential and secret-file denies. Whether T3's overlay keeps these grants
+shows only at runtime: under the built-in profile alone, a Codex subagent could
+list `~/.config/gh`, and cache file writes, DNS and commits in linked worktrees
+failed. After applying a profile change, rerun a Codex subagent smoke test.
+Where a grant is still missing, Codex subagents edit and test, and the parent
+commits. See
 [T3 permission modes](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md).
 
 ## Worktrees
@@ -230,8 +234,9 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 - **Files**: writes only to the project, the projects directory and worktree
   roots, scratch, Pi state, normal caches and user tool install directories.
   `.env` and key files stay denied, except in scratch space, where test
-  fixtures may create them. Safehouse is the file boundary; the permission
-  extension only keeps model tools from Pi's own login.
+  fixtures may create them. `.pi` directories other than Pi's own state stay
+  read-only everywhere, including scratch. Safehouse is the file boundary;
+  the permission extension only keeps model tools from Pi's own login.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
   Fetches, pulls, pushes and local commits run inside Safehouse.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
@@ -240,11 +245,13 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
   runs them outside the sandbox. The store stays read-only to Pi, and
   `nix copy`, `nix profile` and `nix store` still ask.
 - **Network**: internet, local ports and LAN hosts without an allowlist. Host
-  UNIX sockets are blocked except DNS, the SSH agent and the Nix daemon.
+  UNIX sockets are blocked except DNS, the SSH agent, the Nix daemon and
+  `~/.cache/agents/tofu`.
 - **Commands**: `/permission-system show` lists the rules. Commands and
   tools run in Safehouse without prompts. Publishing, merges, Homebrew, host
   shell setup, host control (Rex, Kitty, Incus), `op` and MCP servers other
-  than T3's ask.
+  than T3's ask. Read-only Rex commands such as `rex ls` skip the prompt,
+  and Safehouse then blocks the Rex socket.
 - **Extensions**: load only trusted ones; they share Pi's login.
 
 ## Terminal and VM control

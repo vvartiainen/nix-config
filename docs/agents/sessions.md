@@ -60,13 +60,14 @@ worktrees and the user tool install directories. It reads files only.
 ```sh
 agent-audit                        # last day, to stdout
 agent-audit --since 12h            # also 30m, 2w or an ISO time
-agent-audit --details -o audit.md  # every command run outside the sandbox
+agent-audit --details -o audit.md  # with commands run outside the sandbox
 ```
 
 **Attention** lists what to check first: new entries in install directories
 that no transcript command explains, edits outside the code roots and scratch
 space, Git config keys that run programs, and changed Git hooks. The other
-sections list packages installed or run, commands run outside the sandbox,
+sections list packages installed or run, Claude commands with the sandbox
+disabled and Codex escalation requests (not routine host forge and fetch runs),
 commits, uncommitted changes and dependency file changes per repository, and
 each session's activity.
 
