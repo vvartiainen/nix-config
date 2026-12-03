@@ -15,10 +15,13 @@ let
     sandboxEnv
     ;
   quote = s: ''"${s}"'';
-  worktrees = "${config.home.homeDirectory}/.codex/worktrees";
   rexSocket = "${config.home.homeDirectory}/Library/Application Support/rex/server.sock";
   kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
   projects = builtins.dirOf repoRoot;
+  # Projects and worktrees, like Claude and Pi, so work in another
+  # repository's worktree reaches its Git metadata. Codex still keeps the
+  # workspace's own linked Git directory read-only; the zsh wrapper adds it.
+  codeRoots = [ projects ] ++ paths.worktreeRoots;
   toCodexRule =
     decision: cmd:
     ''prefix_rule(pattern = [${lib.concatMapStringsSep ", " quote cmd}], decision = "${decision}")'';
@@ -74,21 +77,11 @@ let
       // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
       // lib.genAttrs caches.writePaths (_: "write")
       // lib.genAttrs paths.denied (_: "deny")
-      // lib.genAttrs (lib.concatMap (dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets) [
-        projects
-        worktrees
-      ]) (_: "deny")
+      // lib.genAttrs (lib.concatMap (dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets) codeRoots) (_: "deny")
+      // lib.genAttrs codeRoots (_: "write")
       // {
-        # Match Claude's project reads without granting sibling writes. Linked
-        # worktrees need to read Git metadata outside their workspace root.
-        "${projects}" = "read";
-        # Native worktrees for nix-config share this repository's Git directory.
-        "${repoRoot}/.git" = "write";
         # Node's OpenSSL startup probes this even for local commands.
         "/System/Library/OpenSSL" = "read";
-        # Managed worktrees can be created after the session starts, outside
-        # its original workspace roots. Keep the grant within their directory.
-        "${worktrees}" = "write";
         "${config.home.homeDirectory}/.codex/skills" = "read";
         # Allow inspecting installed lifecycle hooks without permitting edits
         # to commands that execute outside the agent sandbox.

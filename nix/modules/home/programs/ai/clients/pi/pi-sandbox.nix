@@ -10,9 +10,12 @@ let
   forge = import ../../shared/forge.nix { inherit config lib pkgs; };
   agentDir = config.programs.pi-coding-agent.configDir;
   sshDir = "${config.home.homeDirectory}/.ssh";
-  # The sibling checkouts next to this one. A checkout placed directly under
-  # $HOME or / would turn the read grant into the whole directory.
+  # The projects next to this checkout. A checkout placed directly under
+  # $HOME or / would turn the write grant into the whole directory.
   projects = builtins.dirOf repoRoot;
+  projectRoots = lib.optional (
+    lib.hasPrefix "/" projects && projects != "/" && projects != config.home.homeDirectory
+  ) projects;
   # Safehouse's ssh integration denies the whole `~/.ssh` subtree and then
   # allows the connection files, so the shared directory deny would undo it.
   # Drop it here and deny key material on the permission layer instead. Pi
@@ -79,7 +82,14 @@ let
         // lib.genAttrs [
           "t3-code"
           "t3_code"
-        ] (_: "allow");
+        ] (_: "allow")
+        # The launcher turns off T3's per-call bridge, so keep a review for
+        # its irreversible tools. Keys sort after the allows above, and the
+        # last matching rule wins.
+        // lib.genAttrs [
+          "t3_code:pull_request_merge"
+          "t3_code:t3_project_delete"
+        ] (_: "ask");
       # Safehouse bounds what a command can touch and the path rules above still
       # deny secrets, so asking per command only prompted for ordinary work and
       # ended in session-wide `*` grants. Allow bash instead and keep asking
@@ -103,9 +113,14 @@ let
       path =
         {
           "*" = "allow";
-          "*.env" = "deny";
-          "*.env.*" = "deny";
-          "*.env.example" = "allow";
+          # Dotenv files by name, not every name containing `.env.` such as
+          # `client.env.ts`.
+          ".env" = "deny";
+          ".env.*" = "deny";
+          "*/.env" = "deny";
+          "*/.env.*" = "deny";
+          ".env.example" = "allow";
+          "*/.env.example" = "allow";
           "*.pem" = "deny";
           "*.key" = "deny";
           # Pi itself needs its credentials; model tools do not.
@@ -138,22 +153,15 @@ let
         ++ [
           "${config.home.homeDirectory}/.agents"
           forge.keystoreDir
-        ]
-        # Like Claude and Codex, read the sibling repositories next to this
-        # checkout, without granting them writes. Credential and workspace
-        # secret denies still apply inside. A relative, / or home-level parent
-        # would grant far more than the sibling checkouts.
-        ++
-          lib.optional
-            (
-              lib.hasPrefix "/" projects
-              && projects != "/"
-              && projects != config.home.homeDirectory
-            )
-            projects;
+        ];
       # Sandbox-only commands, ahead of the profile on PATH.
       pathPrepend = [ "${forge.fj}/bin" ];
-      writable = policy.caches.writePaths ++ [ agentDir ];
+      # Like Claude and Codex, write the projects and worktrees, so work in
+      # another repository's worktree reaches its Git metadata. Credential,
+      # key and `.env` denies still apply inside, and the launcher protects
+      # each project's Git config.
+      projects = projectRoots;
+      writable = policy.caches.writePaths ++ [ agentDir ] ++ projectRoots ++ policy.paths.worktreeRoots;
       inherit denied;
       protected = [
         permissionFile

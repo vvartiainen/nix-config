@@ -36,24 +36,26 @@ sessions that need Rex, Kitty or local networking. File denies protect known
 credential paths, not exported variables or all project content, so any
 allowed host can receive readable data.
 
-Claude, Codex and Pi may read the sibling checkouts beside this one, because
-work in one repository often refers to another. The grant is read-only, and
-the credential, key and environment-file denies still apply inside it.
+## Projects and worktrees
+
+Claude, Codex and Pi may write the projects directory that holds this checkout
+and the T3 and Codex worktree roots. Agents work across repositories, and a
+worktree's Git metadata lives in its main checkout, so a commit in another
+repository's worktree needs that checkout's `.git`. Granting the roots once
+replaced launchers that discovered each thread's sibling checkouts and granted
+their Git directories. The cost is that an agent can change any project,
+including main checkouts and their hooks; credential, key and
+environment-file denies still apply inside.
+
+Claude still keeps the session repository's other worktrees, hooks and config
+read-only, and settings cannot lift that, so parallel threads of one
+repository stay apart. Codex keeps the workspace's own linked Git directory
+read-only, so in zsh the `codex` wrapper adds a linked worktree's Git directory
+and shared Git directory, for existing checkouts and those it creates with
+`--worktree`. T3 Codex uses T3's managed sandbox, which these grants do not
+reach.
 
 ## Local Git work and publishing
-
-In zsh, the `codex` wrapper grants writes to a linked worktree's Git directory
-and its shared Git directory. It does this for existing checkouts and for
-those it creates with `--worktree`.
-Commits need both for the index, objects and refs. Claude does those grants
-itself, for the worktree the session started in and for one it was given as an
-extra directory, but not for a worktree it only reached with `cd`. It applies
-that keepout after its allow rules, so `sandbox.filesystem.allowWrite` cannot
-widen it. A T3 thread that spans repositories puts each tracked folder in its
-own worktree, so the `claude` launcher adds the sibling checkouts of other
-repositories under the same thread root with `--add-dir`. A worktree of the
-session's own repository stays out, so parallel threads cannot write each
-other's metadata.
 
 Claude, Copilot and Pi protect `.git/config` because even a shell prompt's
 `git status` can run

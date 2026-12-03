@@ -232,7 +232,8 @@ let
           ];
         };
       };
-      # Let provider automatic review handle routine approval requests.
+      # Let provider automatic review handle routine approval requests. The
+      # `pi` launcher drops T3's per-call Pi bridge, which Auto would keep.
       # T3 has no per-provider or per-instance permission default.
       defaultRuntimeMode = "auto";
       # Settle a thread once every linked pull request has merged.

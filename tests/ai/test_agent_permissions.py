@@ -126,7 +126,7 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("shell(git worktree add:*)", self.fixture["launch"])
         self.assertNotIn(["git", "worktree", "remove"], commands["development"])
 
-    def test_codex_can_write_nix_config_worktree_git_metadata(self):
+    def test_codex_writes_projects_and_worktrees(self):
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         config = json.loads(Path(settings).read_text())
         filesystem = config["permissions"]["workspace-only"]["filesystem"]
@@ -136,12 +136,12 @@ class AgentPermissionTests(unittest.TestCase):
                 self.assertEqual(workspace[pattern], "deny")
                 self.assertEqual(filesystem[f"/Users/agent/prog/{pattern}"], "deny")
                 self.assertEqual(filesystem[f"/Users/agent/.codex/worktrees/{pattern}"], "deny")
+                self.assertEqual(filesystem[f"/Users/agent/.t3/worktrees/{pattern}"], "deny")
+        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+            self.assertEqual(filesystem[root], "write")
         self.assertEqual(workspace[".git"], "write")
         self.assertFalse([path for path in workspace if path.startswith(".git/")])
-        self.assertEqual(
-            {path: access for path, access in filesystem.items() if re.search(r"/\.git(/|$)", path)},
-            {"/Users/agent/prog/nix-config/.git": "write"},
-        )
+        self.assertFalse([path for path in filesystem if re.search(r"/\.git(/|$)", path)])
         self.assertIn("codex()", self.fixture["launch"])
 
     def settings_file(self, client, name):
@@ -160,7 +160,14 @@ class AgentPermissionTests(unittest.TestCase):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertTrue(copilot, "Copilot launch flags not found")
-        self.assertEqual([path for path in claude["denyWrite"] if re.search(r"/\.git(/|$)", path)], ["**/.git/config"])
+        # `**/` only matches under the working directory, so the projects that
+        # the sandbox can write are named as well.
+        self.assertEqual(
+            [path for path in claude["denyWrite"] if re.search(r"/\.git(/|$)", path)],
+            ["**/.git/config", "/Users/agent/prog/*/.git/config"],
+        )
+        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+            self.assertIn(root, claude["allowWrite"])
         self.assertEqual([rule for rule in copilot if re.search(r"/\.git(/|\))", rule)], ["write(**/.git/config)"])
 
     def test_claude_generated_rules_do_not_mix_globs_and_prefix_syntax(self):
@@ -288,12 +295,13 @@ class AgentPermissionTests(unittest.TestCase):
 
     def test_pi_reaches_the_nix_daemon_and_sibling_projects(self):
         # Evaluation and builds run in the daemon outside Safehouse, and the
-        # sibling checkouts next to this one are readable, like Claude and
-        # Codex. The store itself and other host daemons stay out of reach.
+        # projects and worktrees are writable, like Claude and Codex. The
+        # store itself and other host daemons stay out of reach.
         spec = self.pi_spec()
         self.assertEqual(spec["nixDaemonSocket"], self.fixture["paths"]["nixDaemonSocket"])
         self.assertEqual(spec["socketDirs"], self.fixture["socketDirs"])
-        self.assertIn("/Users/agent/prog", spec["readable"])
+        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+            self.assertIn(root, spec["writable"])
 
     def test_generated_adapter_boundaries(self):
         launch = self.fixture["launch"]

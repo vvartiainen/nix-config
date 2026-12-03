@@ -216,9 +216,11 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
         # extension's review log is the only write this directory needs.
         "(deny file-write* (require-all "
         f"{subpath(extensions)} (require-not {subpath(extension_logs)})))",
-        r'(deny file-read* file-write* (regex #"/[^/]+\.(pem|key)$"))',
-        # Test fixtures create `.env` files in scratch space, where they are
-        # the agent's own. Workspace and home files stay denied.
+        # Test fixtures create key and `.env` files in scratch space, where
+        # they are the agent's own. Workspace and home files stay denied.
+        r'(deny file-read* file-write* (require-all (regex #"/[^/]+\.(pem|key)$")'
+        + "".join(f" (require-not {subpath(path)})" for path in scratch)
+        + "))",
         r'(deny file-read* file-write* (require-all '
         r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
         + "".join(f" (require-not {subpath(path)})" for path in scratch)
@@ -274,9 +276,12 @@ def main():
     # need their shared Git metadata, without the main checkout's source files.
     git_dirs = worktree_git_dirs(workdir)
     spec["writable"].extend(git_dirs)
-    # Protect the shared configuration of the existing repository.
+    # Protect the shared configuration of the existing repository and of the
+    # projects the sandbox can write. New clones and `git init` still work.
     if git_dirs:
         spec["protected"].append(str(Path(git_dirs[0]) / "config"))
+    for root in spec.get("projects", []):
+        spec["protected"].extend(str(path) for path in sorted(Path(root).glob("*/.git/config")))
     pointer = Path(workdir) / ".git"
     if pointer.is_file():
         # A linked worktree points at its Git directory through this file;
@@ -321,6 +326,14 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
         ":".join([*spec.get("pathPrepend", []), env.get("PATH", "")])
     )
     env["PI_CODING_AGENT_DIR"] = spec["agentDir"]
+    # Outside Full access, T3's injected bridge asks before every tool call,
+    # and T3 maps Auto to approval-required. A parent in Auto cannot start
+    # Full access children, so its Pi subagents prompted for every command.
+    # Safehouse and the permission extension's ask and deny rules are this
+    # client's boundary, as in a terminal session, so drop the bridge's
+    # per-call prompt here.
+    if env.get("T3_PI_RUNTIME_MODE") in ("approval-required", "auto-accept-edits"):
+        env["T3_PI_RUNTIME_MODE"] = "full-access"
     t3_env = sorted(key for key in os.environ if key.startswith("T3_"))
     passed = [
         "DEEPSEEK_API_KEY",

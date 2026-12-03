@@ -137,6 +137,30 @@ class StartupTests(unittest.TestCase):
         self.assertIn("T3_MCP_URL", passed)
         self.assertNotIn("SYNTHETIC_HOST_SECRET", passed)
 
+    def test_t3_bridge_prompts_give_way_to_the_sandbox_rules(self):
+        # T3 maps Auto to approval-required, where its bridge asks before every
+        # tool call; Safehouse and the permission extension decide instead.
+        for mode, expected in (
+            ("approval-required", "full-access"),
+            ("auto-accept-edits", "full-access"),
+            ("full-access", "full-access"),
+        ):
+            with self.subTest(mode=mode):
+                env = self.launch(env={"T3_PI_RUNTIME_MODE": mode})["env"]
+                self.assertEqual(env["T3_PI_RUNTIME_MODE"], expected)
+        self.assertNotIn("T3_PI_RUNTIME_MODE", self.launch()["env"])
+
+    def test_key_files_are_denied_everywhere_but_scratch_space(self):
+        work = self.root / "work"
+        work.mkdir()
+        scratch = self.root / "scratch"
+        scratch.mkdir()
+        profile = self.launch(cwd=work, env={"TMPDIR": str(scratch)})["profile"]
+        rule = next(line for line in profile.splitlines() if "(pem|key)" in line)
+        for path in (scratch, "/tmp", "/private/tmp"):
+            self.assertIn(f'(require-not (subpath "{path}"))', rule)
+        self.assertNotIn(f'(require-not (subpath "{work}"))', rule)
+
     def test_path_entries_resolve_away_from_profile_symlinks(self):
         # Safehouse grants the store, not the profile symlinks PATH names, so a
         # lookup of `mcp-nixos` under ~/.nix-profile/bin fails with EPERM.
@@ -207,6 +231,19 @@ class StartupTests(unittest.TestCase):
             self.assertIn(f'(deny file-write* (subpath "{protected}"))', profile)
         self.assertNotIn(f'(subpath "{git_dir / "hooks"}")', profile)
         self.assertNotIn(r'(regex #"/\.git/(config$|hooks(/|$))")', profile)
+
+    def test_existing_project_git_configs_stay_read_only(self):
+        # The projects directory is writable, so protect each existing
+        # repository's config there; a new clone still writes its own.
+        projects = self.root / "prog"
+        config = projects / "other/.git/config"
+        config.parent.mkdir(parents=True)
+        config.write_text("[core]\n")
+        work = self.root / "work"
+        work.mkdir()
+        profile = self.launch(cwd=work, projects=[str(projects)])["profile"]
+        self.assertIn(f'(deny file-write* (subpath "{config}"))', profile)
+        self.assertNotIn(r'\.git/config', profile)
 
     def test_nix_daemon_socket_is_reachable_without_opening_other_daemons(self):
         # Nix builds run in the daemon outside the sandbox, so the daemon socket

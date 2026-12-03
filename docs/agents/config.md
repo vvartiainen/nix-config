@@ -99,6 +99,8 @@ Change managed values in the module to keep them across switches.
   branches so threads can reopen.
 - Merge method: the default is **Rebase and merge**
   ([why](../design/t3-code.md#pull-request-merge-method)).
+- Permissions: new threads use **Auto**
+  ([what each client still asks](permissions.md#t3-code-permission-modes)).
 
 ## Configuration validation
 

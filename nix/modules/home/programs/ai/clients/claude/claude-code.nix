@@ -7,45 +7,13 @@
 }:
 let
   jsonFormat = pkgs.formats.json { };
-  siblingCheckouts = pkgs.writeShellApplication {
-    name = "claude-t3-sibling-checkouts";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.gnused
-    ];
-    text = builtins.readFile ./t3-sibling-checkouts.sh;
-  };
   # Keep Homebrew's release, but make config discovery independent of the
   # launching app's environment. Preserve explicit per-provider overrides.
   claudeLauncher = pkgs.writeShellScriptBin "claude" ''
     if [[ ! -v CLAUDE_CONFIG_DIR ]]; then
       export CLAUDE_CONFIG_DIR=${lib.escapeShellArg config.programs.claude-code.configDir}
     fi
-    # T3 gives a multi-repository thread one worktree per tracked folder under
-    # the thread root. Claude grants sandboxed Git writes to the worktree a
-    # session started in and to added directories, but not to a sibling reached
-    # with `cd`, so give it the siblings that belong to other repositories.
-    subcommand=
-    for argument in "$@"; do
-      case ''${argument-} in
-        -*) continue ;;
-        *)
-          subcommand=$argument
-          break
-          ;;
-      esac
-    done
-    grants=()
-    case $subcommand in
-      # Subcommands never start a session.
-      mcp | plugin | plugins | doctor | update | upgrade | auth | install | import | agents | attach | rm | stop | kill | logs | purge | respawn | setup-token | auto-mode | gateway | ultrareview) ;;
-      *)
-        while IFS= read -r checkout; do
-          grants+=(--add-dir "$checkout")
-        done < <(${lib.getExe siblingCheckouts} "$PWD")
-        ;;
-    esac
-    exec /opt/homebrew/bin/claude ''${grants[@]+"''${grants[@]}"} "$@"
+    exec /opt/homebrew/bin/claude "$@"
   '';
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   permissions = import ../../shared/permissions.nix { inherit lib config; };
@@ -58,6 +26,8 @@ let
     ;
 
   commandString = lib.concatStringsSep " ";
+  # The directory that holds this checkout and its sibling repositories.
+  projects = builtins.dirOf repoRoot;
 
   # Programs in sandbox.excludedCommands always run outside the sandbox;
   # every other command runs inside it without a prompt.
@@ -285,9 +255,13 @@ let
       # possible exfiltration channel through it.
       enableWeakerNetworkIsolation = false;
       filesystem = {
-        allowWrite = caches.writePaths ++ paths.tmp;
-        # Git config can run commands outside the sandbox.
-        denyWrite = map (path: "**/${path}") paths.gitProtected;
+        # Projects and worktrees, so commits in another repository's worktree
+        # reach its Git metadata. Claude keeps the session repository's other
+        # worktrees, hooks and config read-only regardless.
+        allowWrite = caches.writePaths ++ [ projects ] ++ paths.worktreeRoots ++ paths.tmp;
+        # Git config can run commands outside the sandbox. `**/` only matches
+        # under the working directory, so name the projects too.
+        denyWrite = map (path: "**/${path}") paths.gitProtected ++ map (path: "${projects}/*/${path}") paths.gitProtected;
         # Like Codex, deny the home directory apart from the projects
         # directory and the tool paths. Sandboxed commands can hand what they
         # read to Nix daemon builds, which have network access. Claude applies
@@ -296,9 +270,8 @@ let
         denyRead = [ config.home.homeDirectory ];
         allowRead =
           [
-            # User settings can't name each project, so allow the directory
-            # that holds this checkout and its sibling repositories.
-            (builtins.dirOf repoRoot)
+            # User settings can't name each project.
+            projects
             # The Bash tool sources its shell snapshot from here.
             "${config.programs.claude-code.configDir}/shell-snapshots"
             "${config.programs.claude-code.configDir}/session-env"

@@ -25,9 +25,12 @@ changes manually and start fresh sessions. In Copilot, run
 - The policy blocks known credential paths, shell history, browser profiles,
   private host data, project keys and environment files, and T3's settings,
   database and secrets. Use the declared T3 module to inspect configuration.
-- Claude, Codex and Pi read sibling projects kept next to this checkout; add
-  one elsewhere to a Claude session with `/add-dir` or `--add-dir` before
-  working on it.
+- Claude, Codex and Pi can write the projects directory that holds this
+  checkout (`~/prog`) and the T3 and Codex worktree roots, so an agent can
+  edit and commit in any repository's worktree. Credential, key and `.env`
+  denies still apply there, and Claude and Pi keep `.git/config` read-only.
+  Add a project kept elsewhere to a Claude session with `/add-dir` or
+  `--add-dir`.
 - Run `betterleaks` normally. It uses a temporary home for its regex cache
   when the sandbox blocks writes to `~/Library/Caches`.
 
@@ -127,28 +130,38 @@ Keep secrets out of exported variables and readable project files such as
 
 ## T3 Code permission modes
 
-| Provider | Mode | Behavior |
-| --- | --- | --- |
-| Claude | Auto (default) | Automatic review can approve sandbox escapes; unlisted hosts fail with `403` |
-| Claude | Auto-accept edits | Use when sandbox escapes should stay user-reviewed |
-| Codex | Auto | Workspace and `/tmp` writes run; automatic review approves escalations |
-| Pi | Auto | No automatic review, so T3 forwards the permission extension's ask decisions |
+New threads use this environment's default, **Auto**, apart from projects that
+override it. T3 injects a bridge into Pi sessions that, outside Full access,
+asks before each tool call, and subagents cannot run in a broader mode than
+their parent. The `pi` launcher therefore switches that bridge off in every
+mode, so Pi threads and subagents behave as in a terminal session. The
+permission extension still asks before T3 pull request merges and project
+deletes.
 
-Explicit ask rules, such as `nix profile`, still prompt in Auto. Claude's
-`autoMode.environment` tells the classifier which local work is routine.
-Commands with variables,
-`$(...)` or heredocs bypass sandbox auto-allow, so the global instructions ask
-agents to keep commands literal.
+T3's modes govern tool calls. What applies regardless:
 
-A Pi thread only prompts where the permission extension decides `ask`, so
+| Layer | Still in force |
+| --- | --- |
+| Claude | Its own ask rules prompt in every mode, and deny rules always block. A sandbox escape can still ask |
+| Pi | The permission extension's `ask` rules prompt for publishing and host-affecting commands, and its `deny` rules refuse force-pushes, hard resets and secret paths |
+| Codex | T3 launches it with `default_permissions=":workspace"`, so the workspace sandbox stays; Codex's own dangerous-command prompts are skipped |
+| Every client | The OS sandbox: Claude's Bash sandbox and protected paths, Pi's Safehouse, Codex's workspace sandbox |
+
+T3's permissions govern tool calls, not the OS sandbox, so Full access does not
+widen what a command can reach. Deny rules and the sandboxes remain the
+boundary.
+
+A Pi thread prompts only where the permission extension decides `ask`, so
 fewer ask rules in
 [pi-sandbox.nix](../../nix/modules/home/programs/ai/clients/pi/pi-sandbox.nix)
-mean fewer T3 prompts. The extension's wrapper floor (`nohup`, `xargs`,
-`sh -c`) always asks, and explicit `deny` rules never prompt.
+mean fewer prompts. The extension's wrapper floor (`nohup`, `xargs`, `sh -c`)
+always asks, and explicit `deny` rules never prompt.
 
 Existing threads and project overrides keep their modes; subagents use their
-parent's mode. T3 Codex gets a managed per-turn sandbox, so the terminal
-profile's network, cache and Git metadata grants do not apply. See
+parent's mode. T3 Codex gets a managed per-turn sandbox that configuration
+cannot widen ([T3 #16458](https://github.com/pingdotgg/t3code/issues/16458)),
+so the terminal profile's network, cache, projects and Git metadata grants do
+not apply: Codex subagents can edit and test, and the parent commits. See
 [T3 permission modes](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md).
 
 ## Worktrees
@@ -185,16 +198,10 @@ result with `EnterWorktree` and its `path` then grants the same writes, so
 later `git switch`, `add` and `commit` run sandboxed. Without that step,
 each Git write in the checkout needs approval.
 
-A session that works in a repository other than the one it started in hits the
-same limit: changing into a linked worktree grants its files, not its Git
-metadata, so a commit there fails with
-`fatal: Unable to create '<main>/.git/worktrees/<name>/index.lock': Operation not permitted`
-and Claude offers an approved retry outside the sandbox. A T3 thread that spans
-several repositories is this case, because each tracked folder becomes its own
-worktree under the thread root. The `claude` launcher therefore hands the
-session the sibling checkouts that belong to other repositories, and commits in
-them stay in the sandbox. A worktree of the same repository, such as another
-thread's checkout, is not handed over: commit in the thread's own worktree.
+That limit covers only the session's own repository. Other repositories'
+metadata lives under the writable projects directory, so commits in their
+worktrees stay in the sandbox, as in a T3 thread that spans several
+repositories. Commit in the thread's own worktree of the session's repository.
 
 In zsh, run `codex` from an existing linked checkout to get write access to
 both Git directories automatically. Use `codex --worktree` or
@@ -210,8 +217,8 @@ Launch `pi` from the project root. Safehouse confines Pi, its extensions, MCP
 servers and child commands, and no approval can leave it; run blocked work
 manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
-- **Files**: writes only to the project, scratch, Pi state, agent caches
-  and user tool install directories. `.env` and key files stay denied, except
+- **Files**: writes only to the project, the projects directory and worktree
+  roots, scratch, Pi state, agent caches and user tool install directories. `.env` and key files stay denied, except
   in scratch space, where test fixtures may create them.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
   Fetches, pulls, pushes and local commits run inside Safehouse.
