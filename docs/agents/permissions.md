@@ -150,7 +150,7 @@ T3's modes govern tool calls. What applies regardless:
 | --- | --- |
 | Claude | Its own ask rules prompt in every mode, and deny rules always block. A sandbox escape can still ask |
 | Pi | The permission extension's `ask` rules prompt for publishing and host-affecting commands, and its `deny` rules refuse hard resets, forced cleans and credential reads; every push asks |
-| Codex | T3 launches it with `default_permissions="t3-workspace"`, so the workspace sandbox stays; Codex's own dangerous-command prompts are skipped |
+| Codex | T3 launches it with `default_permissions="t3-workspace"`, so the workspace sandbox stays. In Auto, T3 decides on Codex's prompts and escalation requests itself; a read-only `rex ls` escalation ran outside the sandbox without a prompt. Use a stricter mode to review them |
 | Every client | The OS sandbox: Claude's Bash sandbox and protected paths, Pi's Safehouse, Codex's workspace sandbox |
 
 T3's permissions govern tool calls, not the OS sandbox, so Full access does not
@@ -256,8 +256,15 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 ## Terminal and VM control
 
-Start terminal Codex with `codex -p host-sockets` when you want it to reach
-Rex or Kitty.
+Codex runs Rex, Kitty and Incus commands through an escalation request: the
+default profile blocks their sockets, so the agent asks to run the command
+outside the sandbox, as Claude does after approval. The shared agent
+instructions tell Codex to request it up front. In T3's Auto mode, T3 decides
+on Codex escalation requests without a prompt; choose a stricter mode to
+review them yourself ([T3 Code permission modes](#t3-code-permission-modes)).
+
+For a session that uses Rex or Kitty throughout, start terminal Codex with
+`codex -p host-sockets` instead.
 Use plain `codex` for the default profile, or
 `codex --worktree -p host-sockets` for a new worktree with these grants.
 This startup option is for the terminal CLI. T3 uses its own managed sandbox.
