@@ -344,6 +344,17 @@ def package_activity(command):
             break
 
 
+def split_version(spec):
+    """(name, version) for npm, Go and Cargo `name@version` and pip `name==version` specs."""
+    at = spec.rfind("@")
+    if at > 0 and at > spec.rfind("/"):
+        return spec[:at], spec[at + 1:]
+    match = re.fullmatch(r"([^=<>!~\[]+)(?:\[[^\]]*\])?((?:==|>=|<=|~=|!=|>|<).+)", spec)
+    if match:
+        return match.group(1), match.group(2).removeprefix("==")
+    return spec, ""
+
+
 def command_name(command):
     for tokens in segments(command):
         while tokens and tokens[0] in LEADING_KEYWORDS:
@@ -617,20 +628,28 @@ def render(spec, since, now, details=False, home=None):
     out.section("Packages",
                 "Dependencies added, tools and packages installed, and packages run without "
                 "installing (npx, uvx and similar).")
+    # One row per package: versions of the same package merge, and a command
+    # that names several packages adds a row for each.
     grouped = {}
     for event, kind, packages, command in activity:
-        entry = grouped.setdefault((kind, packages), [0, set(), set(), event.time, command])
-        entry[0] += 1
-        entry[1].add(event.session.client)
-        entry[2].add(out.short(event.session.cwd))
-        entry[3], entry[4] = event.time, command
+        for spec in packages.split():
+            name, version = split_version(spec)
+            entry = grouped.setdefault((kind, name), [0, set(), set(), set(), event.time, command])
+            entry[0] += 1
+            entry[1].add(version or "unpinned")
+            entry[2].add(event.session.client)
+            entry[3].add(out.short(event.session.cwd))
+            entry[4], entry[5] = event.time, command
     rows = [
-        (kind, f"`{clip(packages, 60)}`", count, ", ".join(sorted(clients)),
-         clip(", ".join(sorted(cwds)), 80), local(last), f"`{clip(command, 80)}`")
-        for (kind, packages), (count, clients, cwds, last, command)
+        (kind, f"`{clip(name, 60)}`",
+         "—" if versions == {"unpinned"} else clip(", ".join(sorted(versions)), 40),
+         count, ", ".join(sorted(clients)), clip(", ".join(sorted(cwds)), 80), local(last),
+         f"`{clip(command, 80)}`")
+        for (kind, name), (count, versions, clients, cwds, last, command)
         in sorted(grouped.items(), key=lambda item: (KIND_ORDER.get(item[0][0], 9), item[0][1]))
     ]
-    out.table(["Kind", "Package", "Times", "Clients", "Sessions", "Last", "Last command"], rows, "None.")
+    out.table(["Kind", "Package", "Versions", "Times", "Clients", "Sessions", "Last", "Last command"],
+              rows, "None.")
 
     out.section("Commands outside the sandbox",
                 "Claude commands with the sandbox disabled and Codex escalation requests. "

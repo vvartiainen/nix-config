@@ -55,6 +55,21 @@ class CommandParsingTest(unittest.TestCase):
         self.assertEqual(audit.command_name("git -C repo push origin"), "git")
         self.assertEqual(audit.command_name("git push -u origin x"), "git push")
 
+    def test_version_splitting(self):
+        cases = {
+            "simple-icons@16.39.0": ("simple-icons", "16.39.0"),
+            "@scope/pkg@^2": ("@scope/pkg", "^2"),
+            "@scope/pkg": ("@scope/pkg", ""),
+            "golang.org/x/tools/gopls@latest": ("golang.org/x/tools/gopls", "latest"),
+            "requests==2.32.0": ("requests", "2.32.0"),
+            "uvicorn[standard]>=0.30": ("uvicorn", ">=0.30"),
+            "git+ssh://git@example.invalid/a/b": ("git+ssh://git@example.invalid/a/b", ""),
+            "(declared)": ("(declared)", ""),
+        }
+        for spec, expected in cases.items():
+            with self.subTest(spec=spec):
+                self.assertEqual(audit.split_version(spec), expected)
+
     def test_unparseable_shell_falls_back_to_words(self):
         self.assertEqual(self.activity("echo 'unterminated && cargo add serde"), [("dependency", "serde")])
 
@@ -113,6 +128,8 @@ class ReportTest(unittest.TestCase):
                 tool("Bash", {"command": "pnpm add ancient"})]}},
             {"type": "assistant", "cwd": cwd, "timestamp": RECENT, "message": {"content": [
                 tool("Bash", {"command": "uv tool install mytool"}),
+                tool("Bash", {"command": "npm install -D zod vitest@3.2.0"}),
+                tool("Bash", {"command": "npm install vitest"}),
                 tool("Bash", {"command": "ssh host uptime", "dangerouslyDisableSandbox": True}),
                 tool("Edit", {"file_path": str(self.home / ".zshrc")}),
                 tool("Write", {"file_path": str(self.prog / "other/README.md")}),
@@ -170,8 +187,11 @@ class ReportTest(unittest.TestCase):
     def test_packages_installs_and_outside_commands(self):
         text = self.render()
         packages = self.section(text, "Packages")
-        for row in ("| tool | `mytool` | 1 | Claude", "| dependency | `serde` | 1 | Codex", "| run | `biome` | 1 | Pi"):
+        for row in ("| tool | `mytool` | — | 1 | Claude", "| dependency | `serde` | — | 1 | Codex",
+                    "| run | `biome` | — | 1 | Pi", "| dependency | `zod` | — | 1 | Claude",
+                    "| dependency | `vitest` | 3.2.0, unpinned | 2 | Claude"):
             self.assertIn(row, packages)
+        self.assertEqual(packages.count("`vitest`"), 1)
         self.assertNotIn("ancient", text)
         installs = self.section(text, "Install directories")
         self.assertIn("`uv tool install mytool` (Claude", installs)
@@ -189,7 +209,7 @@ class ReportTest(unittest.TestCase):
         self.assertIn('`"left-pad": "1.3.0"`', repos)
         self.assertIn("1 uncommitted files changed in `~/prog/group/app`", repos)
         sessions = self.section(text, "Sessions")
-        self.assertIn("| Claude | `~/prog/group/app` | 2 | 3 | 1 |", sessions)
+        self.assertIn("| Claude | `~/prog/group/app` | 4 | 3 | 1 |", sessions)
         self.assertIn("| Codex | `~/prog/group/app` | 1 | 1 |", sessions)
         self.assertIn("| Pi | `~/prog/group/app` | 1 | 1 |", sessions)
 
