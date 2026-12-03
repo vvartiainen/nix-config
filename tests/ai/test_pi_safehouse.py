@@ -4,7 +4,6 @@ Run with SAFEHOUSE pointing to the pinned safehouse executable and
 PI_SANDBOX_TEST_ROOT pointing to a writable cache directory outside /tmp.
 """
 
-import errno
 import json
 import os
 from pathlib import Path
@@ -83,7 +82,7 @@ class SafehouseTests(unittest.TestCase):
         cls.scratch.cleanup()
         cls.plugin_scratch.cleanup()
 
-    def run_probe(self, source, workdir=None, ssh_socket=None, t3_url=None, tmpdir=None):
+    def run_probe(self, source, workdir=None, ssh_socket=None, tmpdir=None):
         env = dict(
             self.env,
             SYNTHETIC_HOST_SECRET="must-not-pass",
@@ -93,8 +92,6 @@ class SafehouseTests(unittest.TestCase):
             env["TMPDIR"] = str(tmpdir)
         if ssh_socket is not None:
             env["SSH_AUTH_SOCK"] = str(ssh_socket)
-        if t3_url is not None:
-            env["T3_MCP_URL"] = t3_url
         return subprocess.run([
             sys.executable, str(Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py"),
             str(self.spec), os.environ["SAFEHOUSE"], sys.executable, "-c", source,
@@ -374,75 +371,28 @@ class SafehouseTests(unittest.TestCase):
                 self.spec.write_text(original)
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_host_ip_services_are_blocked(self):
-        # Exercise IPv4/IPv6, TCP/UDP and a non-default loopback address. The
-        # server is outside Safehouse; the client runs in a child process.
-        for family, host in [
-            (socket.AF_INET, "127.0.0.1"),
-            (socket.AF_INET, "127.0.0.2"),
-            (socket.AF_INET6, "::1"),
-            (socket.AF_INET6, "::ffff:127.0.0.1"),
-        ]:
-            for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
-                with self.subTest(host=host, kind=kind), socket.socket(family, kind) as server:
-                    # Probe an actual host listener. On macOS, an unassigned
-                    # 127.0.0.2 can route off-host; a wildcard localhost rule
-                    # does not classify it as a service on this machine.
-                    try:
-                        server.bind((host, 0))
-                    except OSError as error:
-                        if error.errno == errno.EADDRNOTAVAIL:
-                            self.skipTest(f"{host} is not assigned on this host")
-                        raise
-                    if kind == socket.SOCK_STREAM:
-                        server.listen(1)
-                    address = (host, server.getsockname()[1])
-                    child = (
-                        "import socket\n"
-                        f"with socket.socket({int(family)}, {int(kind)}) as client:\n"
-                        " client.settimeout(2)\n"
-                        f" try: client.connect({address!r}); client.send(b'probe')\n"
-                        " except PermissionError: pass\n"
-                        " else: raise AssertionError('host IP service was reachable')\n"
-                    )
-                    result = self.run_probe(
-                        "import subprocess, sys; "
-                        f"subprocess.run([sys.executable, '-c', {child!r}], check=True)"
-                    )
-                    self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_t3_mcp_port_is_reachable_and_other_host_ports_stay_blocked(self):
-        # The injected tool endpoint is the one host TCP service a sandboxed Pi
-        # may reach. Pair it with another listener to keep the allow narrow.
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as t3, \
-                socket.socket(socket.AF_INET, socket.SOCK_STREAM) as other:
-            t3.bind(("127.0.0.1", 0))
-            t3.listen(1)
-            other.bind(("127.0.0.1", 0))
-            other.listen(1)
-            t3_port = t3.getsockname()[1]
-            other_port = other.getsockname()[1]
+    def test_dev_server_on_loopback_is_reachable(self):
+        # A sandboxed command can listen on a local port and connect to it, as
+        # a dev server and its smoke test do, and reach a host listener such
+        # as T3's tool endpoint.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as host:
+            host.bind(("127.0.0.1", 0))
+            host.listen(1)
+            host_port = host.getsockname()[1]
             child = (
                 "import socket\n"
-                f"for port, allowed in [({t3_port}, True), ({other_port}, False)]:\n"
-                " client = socket.socket()\n"
-                " client.settimeout(2)\n"
-                " try:\n"
-                "  client.connect(('127.0.0.1', port))\n"
-                " except PermissionError:\n"
-                "  if allowed: raise AssertionError('%s was blocked' % port)\n"
-                " else:\n"
-                "  if not allowed: raise AssertionError('%s was reachable' % port)\n"
-                " finally:\n"
-                "  client.close()\n"
+                "with socket.socket() as server:\n"
+                " server.bind(('127.0.0.1', 0))\n"
+                " server.listen(1)\n"
+                " for port in (server.getsockname()[1], %d):\n"
+                "  with socket.create_connection(('127.0.0.1', port), timeout=2):\n"
+                "   pass\n" % host_port
             )
             result = self.run_probe(
                 "import subprocess, sys; "
-                f"subprocess.run([sys.executable, '-c', {child!r}], check=True)",
-                t3_url=f"http://127.0.0.1:{t3_port}/mcp",
+                f"subprocess.run([sys.executable, '-c', {child!r}], check=True)"
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-
 
 if __name__ == "__main__":
     unittest.main()

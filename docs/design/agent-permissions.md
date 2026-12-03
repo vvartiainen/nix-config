@@ -35,7 +35,7 @@ The OS sandbox provides filesystem and network isolation. Command rules match
 common invocations. Rex, Kitty and Incus control host services, so the default
 profiles omit their sockets. Terminal Codex offers an explicit
 [`host-sockets` profile](../agents/permissions.md#terminal-and-vm-control) for
-sessions that need Rex, Kitty or local networking. File denies protect known
+sessions that need Rex or Kitty. File denies protect known
 credential paths, not exported variables or all project content, so any
 allowed host can receive readable data.
 
@@ -80,6 +80,12 @@ credential denies keep secrets unreadable, and 1Password holds the rest, so
 an allowlist mostly blocked routine downloads. Copilot keeps the exact host
 list for now.
 
+The same clients may listen on local ports and reach loopback and LAN
+services, so agents can run and probe dev servers. A local service without its
+own authentication becomes reachable from the sandbox, which matters only for
+an agent that already follows injected instructions. Host control stays on
+UNIX sockets, which remain closed.
+
 Scratch space (the session temporary directory and `/tmp`) is exempt from the
 environment-file deny, because test suites create `.env` fixtures there. The
 deny still covers the workspace and home, where a real secret could live, so
@@ -103,8 +109,8 @@ terminal profile.
 Use narrower store searches and serialize commands that contend for SQLite.
 Routine Nix builds use existing daemon access, so the clients that sandbox the
 whole process grant the daemon socket: Claude, Codex and Pi. Pi grants that
-socket beside the SSH agent socket, and every other host socket, including
-Rex and local loopback services, stays closed. The macOS configuration
+socket beside the SSH agent socket, and every other host UNIX socket,
+including Rex, stays closed. The macOS configuration
 disables Nix's build sandbox because system builds exceed its profile size
 limit. The command policy reviews `nix copy`, `nix store`, `nix profile` and
 direct forge writes. `nix build` and `nix develop` can use `--profile` where

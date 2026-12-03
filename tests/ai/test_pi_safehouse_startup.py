@@ -69,21 +69,18 @@ class StartupTests(unittest.TestCase):
     def test_generated_policy_expressions_are_balanced(self):
         spec = {"agentDir": "/tmp/agent", "writable": [], "denied": [], "protected": []}
         for sockets in ((), ('/tmp/SSH agent (fixture)/agent.sock',)):
-            for service in (None, 12345):
-                with self.subTest(sockets=sockets, service=service):
-                    profile = launcher.make_profile(
-                        spec, "/tmp/project", "/tmp", service, sockets,
-                    )
-                    # Ignore quoted strings (including regexes): paths may
-                    # contain parentheses and escaped quotes.
-                    depth = 0
-                    for token in re.findall(r'"(?:\\.|[^"\\])*"|[()]', profile):
-                        if token == "(":
-                            depth += 1
-                        elif token == ")":
-                            depth -= 1
-                            self.assertGreaterEqual(depth, 0, profile)
-                    self.assertEqual(depth, 0, profile)
+            with self.subTest(sockets=sockets):
+                profile = launcher.make_profile(spec, "/tmp/project", "/tmp", sockets)
+                # Ignore quoted strings (including regexes): paths may
+                # contain parentheses and escaped quotes.
+                depth = 0
+                for token in re.findall(r'"(?:\\.|[^"\\])*"|[()]', profile):
+                    if token == "(":
+                        depth += 1
+                    elif token == ")":
+                        depth -= 1
+                        self.assertGreaterEqual(depth, 0, profile)
+                self.assertEqual(depth, 0, profile)
 
     def test_optional_paths_and_first_launch_directories(self):
         existing = self.root / "existing"
@@ -175,43 +172,17 @@ class StartupTests(unittest.TestCase):
         })["env"]
         self.assertEqual(env["PATH"], f"{store_bin}:{plain}")
 
-    def test_only_the_t3_mcp_port_is_reachable_on_the_host(self):
-        # T3 Code serves its injected tools on a loopback port it advertises in
-        # T3_MCP_URL. Nothing else on the host, including the Nix daemon and
-        # Rex, may become reachable from the sandbox.
-        cases = [
-            ("http://127.0.0.1:3773/mcp", 3773),
-            ("http://localhost:4100/mcp", 4100),
-            ("http://[::1]:3773/mcp", 3773),
-            ("https://example.com:443/mcp", None),
-            ("http://192.168.1.5:3773/mcp", None),
-            ("http://127.0.0.1/mcp", None),
-            ("", None),
-        ]
-        for url, expected in cases:
-            with self.subTest(url=url):
-                self.assertEqual(launcher.loopback_service(url), expected)
-
+    def test_host_loopback_stays_open_for_dev_servers(self):
+        # Agents start and probe their own dev servers, and T3's injected tools
+        # use a loopback port, so the profile adds no localhost deny.
         spec = {
             "agentDir": "/state", "readable": [], "writable": [], "denied": [],
             "protected": [], "env": {},
         }
-        host_services = r'(deny network-outbound (remote ip "localhost:*"))'
         profile = launcher.make_profile(spec, "/work", "/tmp")
-        self.assertIn(host_services, profile)
-        self.assertNotIn('allow network-outbound (remote ip "localhost:', profile)
-        profile = launcher.make_profile(spec, "/work", "/tmp", 3773)
-        self.assertIn(host_services, profile)
-        # The allow must follow the deny: Seatbelt is last-match-wins, and the
-        # earlier require-not form parsed without exempting the port at runtime.
-        self.assertIn('(allow network-outbound (remote ip "localhost:3773"))', profile)
-        self.assertLess(
-            profile.index(host_services),
-            profile.index('(allow network-outbound (remote ip "localhost:3773"))'),
-        )
-        # The UNIX socket and LAN denies stay in place with the port exclusion.
+        self.assertNotIn('(remote ip "localhost', profile)
+        # UNIX sockets stay closed apart from the delegated ones.
         self.assertIn('(remote unix-socket)', profile)
-        self.assertNotIn('localhost:3774', profile)
 
     def test_existing_git_metadata_stays_read_only_but_new_repositories_work(self):
         # `git init` and `git clone` are ordinary sandboxed work, so the blanket

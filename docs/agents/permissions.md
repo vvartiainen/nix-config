@@ -36,6 +36,9 @@ Approved host commands and daemons can reach beyond the sandbox.
 - Claude, terminal Codex and Pi: ordinary internet access. Credential denies
   keep secrets unreadable, but readable data can reach any host. T3 Codex:
   its managed policy.
+- They can also listen on local ports and reach loopback services, so dev
+  servers and their smoke tests work. Bind dev servers to `127.0.0.1` when
+  they are only needed on this Mac.
 - Copilot uses the exact shell hosts in
   [`network.sandbox`](../../nix/modules/home/programs/ai/shared/permissions.nix),
   including `github.com` and its release asset hosts for tool downloads.
@@ -223,9 +226,8 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 - **Nix**: evaluation, builds and flake checks reach the daemon socket, which
   runs them outside the sandbox. The store stays read-only to Pi, and
   `nix copy`, `nix profile` and `nix store` still ask.
-- **Network**: internet without an allowlist; local services are blocked
-  except DNS, `T3_MCP_URL`, the SSH agent and the Nix daemon socket. LAN hosts
-  stay reachable.
+- **Network**: internet, local ports and LAN hosts without an allowlist. Host
+  UNIX sockets are blocked except DNS, the SSH agent and the Nix daemon.
 - **Commands**: `/permission-system show` lists the rules. Commands and
   tools run in Safehouse without prompts. Publishing, merges, Homebrew, host
   shell setup, host control (Rex, Kitty, Incus), `op` and MCP servers other
@@ -235,16 +237,12 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 ## Terminal and VM control
 
 Start terminal Codex with `codex -p host-sockets` when you want it to reach
-Rex or Kitty, start a dev server, or connect to a local service.
+Rex or Kitty.
 Use plain `codex` for the default profile, or
 `codex --worktree -p host-sockets` for a new worktree with these grants.
 This startup option is for the terminal CLI. T3 uses its own managed sandbox.
 Home Manager keeps the CLI profile writable so Codex can save project trust
 decisions made while using it.
-
-Codex's `allow_local_binding` setting allows processes to listen on local
-ports and reach loopback and private-network services. Bind dev servers to
-`127.0.0.1` when they are only needed on this Mac.
 
 The profile adds Rex's local server socket and the sockets in
 `~/.local/state/kitty`, where Kitty creates a separate `rc-<pid>` socket per

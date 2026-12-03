@@ -102,7 +102,7 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertEqual(network["domains"], {"*": "allow"})
         self.assertEqual(config["approval_policy"], "on-request")
         self.assertEqual(config["approvals_reviewer"], "user")
-        self.assertFalse(network["allow_local_binding"])
+        self.assertTrue(network["allow_local_binding"])
         self.assertFalse(network["dangerously_allow_all_unix_sockets"])
         self.assertEqual(
             network["unix_sockets"],
@@ -116,7 +116,6 @@ class AgentPermissionTests(unittest.TestCase):
         rex_socket = "/Users/agent/Library/Application Support/rex/server.sock"
         self.assertEqual(host_sockets["filesystem"], {rex_socket: "read"})
         self.assertEqual(host_sockets["network"], {
-            "allow_local_binding": True,
             "unix_sockets": {
                 rex_socket: "allow",
                 "/Users/agent/.local/state/kitty": "allow",
@@ -183,7 +182,7 @@ class AgentPermissionTests(unittest.TestCase):
 
     def test_sandbox_sockets_match_codex(self):
         # Only the Nix daemon socket and the agent plugin socket directory are
-        # reachable; Rex and localhost stay out.
+        # reachable; Rex stays out. Dev servers may listen on local ports.
         socket = self.fixture["paths"]["nixDaemonSocket"]
         socket_dirs = self.fixture["socketDirs"]
         cache_root = "/Users/agent/.cache/agents"
@@ -201,7 +200,7 @@ class AgentPermissionTests(unittest.TestCase):
             self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
         self.assertFalse(claude["sandbox"]["network"]["allowAllUnixSockets"])
         self.assertEqual(claude["sandbox"]["network"]["allowUnixSockets"], [socket, *socket_dirs])
-        self.assertFalse(claude["sandbox"]["network"]["allowLocalBinding"])
+        self.assertTrue(claude["sandbox"]["network"]["allowLocalBinding"])
         self.assertIn("**/.git/config", claude["sandbox"]["filesystem"]["denyWrite"])
         self.assertEqual(claude["env"]["PLUGIN_UNIX_SOCKET_DIR"], socket_dirs[0])
         self.assertEqual(claude["permissions"]["defaultMode"], "acceptEdits")

@@ -281,7 +281,8 @@ let
         # Ordinary internet access, like Codex and Pi. Credential denies keep
         # secrets unreadable; readable data can reach any host.
         allowedDomains = [ "*" ];
-        allowLocalBinding = false;
+        # Dev servers listen on local ports, like in Codex and Pi.
+        allowLocalBinding = true;
         # Let sandboxed nix commands reach the daemon; the user is not a
         # trusted nix user, so builds run unprivileged as nixbld.
         allowUnixSockets = [ paths.nixDaemonSocket ] ++ caches.socketDirs;

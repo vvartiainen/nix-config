@@ -1,13 +1,11 @@
 """Launch all of Pi inside Safehouse with the repository's final-deny policy."""
 
-import ipaddress
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from urllib.parse import urlsplit
 
 
 def sb_string(value):
@@ -38,53 +36,6 @@ def resolved_path(value):
         if directory.is_dir() and str(directory) not in entries:
             entries.append(str(directory))
     return ":".join(entries)
-
-
-def loopback_service(url):
-    """The TCP port of a URL naming a loopback host, otherwise None.
-
-    Only loopback URLs qualify: a host app that serves its tools on another
-    address already reaches the sandbox through the ordinary network grant.
-    """
-    try:
-        parts = urlsplit(url)
-        host = parts.hostname
-        port = parts.port
-    except ValueError:
-        return None
-    if not host or port is None:
-        return None
-    try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
-        if host != "localhost":
-            return None
-    else:
-        if not address.is_loopback:
-            return None
-    return port
-
-
-def loopback_rules(service):
-    """Deny host-local TCP, except the port an injected tool endpoint uses.
-
-    T3 Code runs its MCP endpoint on the host loopback interface and hands Pi
-    the URL in T3_MCP_URL. Excluding that one port keeps Pi's T3 tools usable
-    while every other host service, including the Nix daemon and Rex, stays
-    unreachable. The endpoint keeps its bearer token, and the exclusion applies
-    to child commands too: they can reach that port but nothing else on the
-    host.
-
-    A later allow wins over the blanket deny. The previous `require-not`
-    spelling parses but does not exempt the port at runtime, which blocked the
-    endpoint entirely.
-    """
-    rules = ['(deny network-outbound (remote ip "localhost:*"))']
-    if service is not None:
-        rules.append(
-            f'(allow network-outbound (remote ip "localhost:{service}"))'
-        )
-    return rules
 
 
 def worktree_git_dirs(workdir):
@@ -137,8 +88,7 @@ def socket_dir_grants(dirs):
     The directories sit inside the writable cache root, so reading them needs no
     new rule; only connect access does. Emitted after the blanket UNIX socket
     deny: Seatbelt is last-match-wins, and an allow that follows the deny is the
-    form proven to exempt a path at runtime, as the loopback port exception
-    above does. Only sockets directly inside the directory qualify.
+    form proven to exempt a path at runtime. Only sockets directly inside the directory qualify.
     """
     if not dirs:
         return []
@@ -168,7 +118,7 @@ def ssh_agent_sockets(value):
     return paths
 
 
-def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
+def make_profile(spec, workdir, tmpdir, ssh_sockets=()):
     nix_socket = spec.get("nixDaemonSocket")
     # Host sockets an approved adapter delegates: the SSH agent the host
     # exports and the Nix daemon that runs builds outside the sandbox.
@@ -238,11 +188,6 @@ def make_profile(spec, workdir, tmpdir, t3_service=None, ssh_sockets=()):
         '(require-not (literal "/private/var/run/mDNSResponder"))'
         + "".join(f" (require-not (literal {sb_string(path)}))" for path in sockets)
         + "))",
-        # Seatbelt's localhost selector covers host addresses (IPv4 and IPv6),
-        # not arbitrary LAN CIDRs. Keep host TCP/UDP services unreachable even
-        # through bash or an extension, apart from the endpoint a host app
-        # injects tools on; DNS still uses mDNSResponder above.
-        *loopback_rules(t3_service),
         # Agent plugin sockets live in a directory the sandbox already owns, so
         # one allow after the blanket deny covers them.
         *socket_dir_grants(spec.get("socketDirs") or []),
@@ -308,10 +253,9 @@ def main():
 
 def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     overlay = Path(scratch) / "policy.sb"
-    t3_service = loopback_service(os.environ.get("T3_MCP_URL", ""))
     overlay.write_text(
         make_profile(
-            spec, workdir, tmpdir, t3_service,
+            spec, workdir, tmpdir,
             ssh_agent_sockets(env.get("SSH_AUTH_SOCK", "")),
         )
     )

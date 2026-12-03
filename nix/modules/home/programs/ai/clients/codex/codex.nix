@@ -45,7 +45,9 @@ let
         # and command review; "limited" also blocks non-GET methods.
         mode = "full";
         domains."*" = "allow";
-        allow_local_binding = false;
+        # Dev servers listen on local ports; this also opens loopback and
+        # private-network services.
+        allow_local_binding = true;
         allow_upstream_proxy = false;
         # Keep Rex and other user-session control sockets out of the sandbox.
         dangerously_allow_all_unix_sockets = false;
@@ -94,10 +96,9 @@ let
     };
     permissions.host-sockets = {
       extends = permissionSettings.default_permissions;
-      description = "Workspace access with local networking and host control sockets";
+      description = "Workspace access with host control sockets";
       filesystem.${rexSocket} = "read";
       network = {
-        allow_local_binding = true;
         unix_sockets = {
           ${rexSocket} = "allow";
           # Kitty appends the process ID to its configured socket path.
