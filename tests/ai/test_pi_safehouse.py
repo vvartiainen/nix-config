@@ -169,7 +169,8 @@ class SafehouseTests(unittest.TestCase):
             "Path(os.environ['PI_CODING_AGENT_DIR'], 'session').write_text('ok')\n"
             "Path(os.environ['npm_config_cache'], 'cache').write_text('ok')\n"
             "assert 'SYNTHETIC_HOST_SECRET' not in os.environ\n"
-            "assert os.environ['T3_PI_RUNTIME_MODE'] == 'approval-required'\n"
+            # The launcher replaces T3's per-call bridge prompts with the rules.
+            "assert os.environ['T3_PI_RUNTIME_MODE'] == 'full-access'\n"
             "assert Path('.env.example').read_text() == 'SYNTHETIC='"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
