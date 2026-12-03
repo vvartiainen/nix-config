@@ -54,8 +54,8 @@ try {
     ["git push origin refs/heads/t3/example", "ask"],
     ["git push origin --delete t3/example", "ask"],
     ["git push origin refs/heads/t3/example -qf", "ask"],
-    ["fj pr create --base main --head t3/example", "ask"],
-    ["fj pr edit 47 body text", "ask"],
+    ["fj pr create --base main --head t3/example", "allow"],
+    ["fj pr edit 47 body text", "allow"],
     ["fj pr merge 47", "ask"],
     ["gh pr view 47", "allow"],
     ["gh pr view 47 --json title", "allow"],
@@ -64,7 +64,8 @@ try {
     ["gh pr view 47 --web", "allow"],
     ["gh pr view -w 47", "allow"],
     ["gh issue list --state open -w", "allow"],
-    ["fj issue create --help", "ask"],
+    ["fj issue create --help", "allow"],
+    ["gh pr merge 47", "ask"],
     ["fj auth list", "allow"],
     ["fj auth --help", "allow"],
     ["fj auth login", "ask"],
@@ -110,6 +111,7 @@ try {
     ["gh auth status -t", "deny"],
     ["gh auth status --show-token", "deny"],
     ["op read op://vault/item", "deny"],
+    ["op item list", "ask"],
     ["git reset --hard", "deny"],
     ["git reset HEAD --hard", "deny"],
     ["git reset HEAD --hard --quiet", "deny"],
@@ -130,16 +132,16 @@ try {
       expected, command);
   }
   assert.equal(manager.getToolPermission("mcp__rex__run"), "ask");
-  assert.equal(manager.getToolPermission("unknown_extension_tool"), "ask");
-  for (const tool of ["tool_search", "web_enable", "web_search", "source_check", "fetch_content", "get_search_content"]) {
+  // Tools run inside Safehouse, which denies secret files; only Pi's own
+  // credentials, in its writable state, need a rule here.
+  for (const tool of ["read", "tool_search", "web_search", "fetch_content", "unknown_extension_tool"]) {
     assert.equal(manager.getToolPermission(tool), "allow", tool);
   }
-  assert.equal(manager.getToolPermission("read"), "allow");
-  for (const path of ["/project/.env", "/project/private.pem", "/Users/agent/.pi/agent/auth.json"]) {
-    for (const surface of ["path_read", "path_write"]) {
-      assert.equal(manager.check({ kind: "path-values", surface, values: [path] }).state,
-        "deny", path);
-    }
+  for (const surface of ["path_read", "path_write"]) {
+    assert.equal(manager.check({ kind: "path-values", surface, values: ["/Users/agent/.pi/agent/auth.json"] }).state,
+      "deny", surface);
+    assert.equal(manager.check({ kind: "path-values", surface, values: ["/project/client.env.ts"] }).state,
+      "allow", surface);
   }
   console.log("Pi extension loading, schema and approval-policy checks passed");
 } finally {

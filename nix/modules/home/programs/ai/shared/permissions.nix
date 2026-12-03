@@ -99,34 +99,31 @@ in
   };
 
   caches = {
+    # The user's normal caches and tool install directories, so sandboxed
+    # tools use their defaults. A poisoned cache could reach a later
+    # unsandboxed run; that needs an agent that already acts maliciously.
     writePaths = [
-      # Agent-only caches. Normal user caches stay read-only in the sandbox.
-      cacheRoot
+      config.xdg.cacheHome
+      "${home}/Library/Caches"
+      # GOPATH (module cache and go install), Cargo's registry and installs,
+      # and the npm and pnpm stores.
+      "${home}/golang"
+      "${home}/.cargo"
+      "${home}/.npm"
+      "${home}/Library/pnpm"
 
-      # Paths used by go install, uv tool install, mise install and pipx.
-      "${home}/golang/bin"
+      # Paths used by uv tool install, mise install and pipx.
       "${home}/.local/bin"
       "${config.xdg.dataHome}/uv"
       "${config.xdg.dataHome}/mise"
       "${config.xdg.stateHome}/mise"
       "${home}/Library/Application Support/pipx"
-      "${config.xdg.cacheHome}/python"
     ];
     # OpenTofu and Terraform plugin sockets use a dedicated cache directory.
     socketDirs = [ pluginSocketDir ];
   };
 
   sandboxEnv = {
-    # Per-tool caches under the shared agent cache root.
-    CARGO_HOME = "${cacheRoot}/cargo";
-    GOCACHE = "${cacheRoot}/go/build";
-    GOMODCACHE = "${cacheRoot}/go/mod";
-    HOMEBREW_CACHE = "${cacheRoot}/homebrew";
-    MISE_CACHE_DIR = "${cacheRoot}/mise";
-    NIX_CACHE_HOME = "${cacheRoot}/nix";
-    XDG_CACHE_HOME = "${cacheRoot}/xdg";
-    npm_config_cache = "${cacheRoot}/npm";
-
     PLUGIN_UNIX_SOCKET_DIR = pluginSocketDir;
     # Go TLS verification needs a readable CA bundle in the sandbox.
     SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";

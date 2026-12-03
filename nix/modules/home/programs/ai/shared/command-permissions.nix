@@ -372,23 +372,16 @@ in
     "python3 -m pip config"
     "uv tool update-shell"
 
-    # Publishing and forge mutations. The read-only `fj auth list` and
-    # `--help` stay out so they do not prompt in every client.
+    # Publishing, merges and forge changes that alter access. Issues,
+    # comments, reviews and pull requests are routine agent work; in Claude
+    # and Codex the forge CLIs still need an approved host run. The
+    # read-only `fj auth list` and `--help` stay out of the auth rules.
     "cargo publish"
     "fj auth add-token"
     "fj auth login"
     "fj auth logout"
     "fj auth use-ssh"
-    "fj issue close"
-    "fj issue comment"
-    "fj issue create"
-    "fj issue edit"
-    "fj pr close"
-    "fj pr comment"
-    "fj pr create"
-    "fj pr edit"
     "fj pr merge"
-    "fj pr review"
     "fj release"
     "fj repo create"
     "fj repo delete"
@@ -399,33 +392,24 @@ in
     "gh auth refresh"
     "gh auth setup-git"
     "gh auth switch"
-    "gh issue close"
-    "gh issue comment"
-    "gh issue create"
-    "gh issue edit"
-    "gh pr close"
-    "gh pr comment"
-    "gh pr create"
-    "gh pr edit"
     "gh pr merge"
-    "gh pr review"
     # This prefix makes Codex prompt for the release reads above.
     # Copilot uses the explicit read allows.
     "gh release"
-    "gh run cancel"
-    "gh run rerun"
     "gh workflow run"
     "npm publish"
     "pnpm publish"
     "yarn publish"
 
-    # Credentials, host control, system changes and deployment.
+    # Credentials, host control, system changes and deployment. The 1Password
+    # CLI's secret reads are denied below; its other commands ask.
     "darwin-rebuild"
     "doas"
     "just bootstrap"
     "just rollback"
     "just rollback-to"
     "just switch"
+    "op"
     "open"
     "osascript"
     "rsync"

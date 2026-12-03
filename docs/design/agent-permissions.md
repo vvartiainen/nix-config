@@ -6,7 +6,10 @@ How the agent clients are restricted and why. Day-to-day behavior is in
 ## Guidelines
 
 - Keep routine work (inspect, edit, test, commit) inside the sandbox, using
-  workspace, scratch and agent-cache paths.
+  projects, worktrees, scratch and the normal caches.
+- Prefer each client's defaults. Add a restriction only where it blocks a
+  likely mistake or protects a credential, not a theoretical attack that
+  already needs a malicious agent.
 - Review anything beyond that as one specific operation: host installs,
   publishing, remote writes, privileged operations and host control. Avoid
   blanket runner approvals and control-socket grants.
@@ -64,21 +67,23 @@ permissions, including during agent commits and later host Git commands.
 Pushes need the user's approval. Sandbox and credential permissions
 govern what subprocesses can reach beyond the `git push` review.
 
-## Writable caches
+## Caches and network
 
-Sandboxed tools share one writable cache root with tool-specific
-subdirectories. Tools run from the user's shell keep their usual caches. Keeping those
-read-only prevents an agent from changing cached code those tools may use.
-Approved retries from an agent can inherit its cache settings. Only the
-OpenTofu subdirectory gets a plugin socket grant.
+Sandboxed tools write the user's normal caches and tool install directories,
+so they need no per-tool cache settings and share downloads with the shell.
+A poisoned cache or install could run code in a later unsandboxed command,
+but only an agent that already acts maliciously would plant one. Only the
+OpenTofu plugin directory under `~/.cache/agents` gets a socket grant.
+
+Claude, terminal Codex and Pi reach the internet without an allowlist. The
+credential denies keep secrets unreadable, and 1Password holds the rest, so
+an allowlist mostly blocked routine downloads. Copilot keeps the exact host
+list for now.
 
 Scratch space (the session temporary directory and `/tmp`) is exempt from the
 environment-file deny, because test suites create `.env` fixtures there. The
 deny still covers the workspace and home, where a real secret could live, so
 the exemption widens nothing an agent could not already read in `/tmp`.
-User tool install directories, such as `~/.local/bin`, are writable so package
-installs work in the sandbox, at the cost of letting an agent change tools the
-user later runs.
 
 ## When friction does not justify a grant
 
@@ -89,8 +94,7 @@ terminal profile.
 
 | Candidate | Decision |
 | --- | --- |
-| GitHub hosts | Allow exact API, raw-content, release download and npm package hosts from the shared policy. Readable data can be sent to those hosts. |
-| Normal caches and Git config | Protect from writes because later unsandboxed tools can use them to run code |
+| Git config | Protect from writes because host Git, including the shell prompt, runs commands it names |
 | Git hooks | Allow writes because protection blocked routine hook setup |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |

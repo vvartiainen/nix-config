@@ -20,7 +20,6 @@ let
   inherit (permissions)
     commands
     paths
-    network
     caches
     sandboxEnv
     ;
@@ -61,9 +60,7 @@ let
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
       ++ map (cmd: "Bash(${commandString cmd}:*)") remoteReads
-      ++ [ "Read(//nix/store/**)" ]
-      # WebFetch allows also widen the Bash sandbox's network allowlist.
-      ++ map (domain: "WebFetch(domain:${domain})") network.sandbox;
+      ++ [ "Read(//nix/store/**)" ];
     ask =
       map (cmd: "Bash(${commandString cmd}:*)") commands.review
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
@@ -263,10 +260,9 @@ let
         # under the working directory, so name the projects too.
         denyWrite = map (path: "**/${path}") paths.gitProtected ++ map (path: "${projects}/*/${path}") paths.gitProtected;
         # Like Codex, deny the home directory apart from the projects
-        # directory and the tool paths. Sandboxed commands can hand what they
-        # read to Nix daemon builds, which have network access. Claude applies
-        # nested and credential denies after these grants, so the Read
-        # denies above still win inside them.
+        # directory, caches and tool paths. Claude applies nested and
+        # credential denies after these grants, so the Read denies above
+        # still win inside them.
         denyRead = [ config.home.homeDirectory ];
         allowRead =
           [
@@ -278,14 +274,14 @@ let
             # Go's `go env -w` settings and telemetry mode (os.UserConfigDir).
             "${config.home.homeDirectory}/Library/Application Support/go"
           ]
-          ++ paths.readable;
+          ++ paths.readable
+          ++ caches.writePaths;
       };
       network = {
-        allowedDomains = network.sandbox;
+        # Ordinary internet access, like Codex and Pi. Credential denies keep
+        # secrets unreadable; readable data can reach any host.
+        allowedDomains = [ "*" ];
         allowLocalBinding = false;
-        # Other hosts prompt instead of failing (auto mode still refuses them
-        # unless the command declares the host).
-        strictAllowlist = false;
         # Let sandboxed nix commands reach the daemon; the user is not a
         # trusted nix user, so builds run unprivileged as nixbld.
         allowUnixSockets = [ paths.nixDaemonSocket ] ++ caches.socketDirs;

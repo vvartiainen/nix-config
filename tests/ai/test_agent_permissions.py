@@ -61,13 +61,17 @@ class AgentPermissionTests(unittest.TestCase):
             (["fj", "pr", "status", "forge.example/owner/repo#13"], "allow"),
             (["fj", "issue", "view", "forge.example/owner/repo#13"], "allow"),
             (["fj", "repo", "view", "forge.example/owner/repo"], "allow"),
-            (["fj", "pr", "create", "-r", "forge.example/owner/repo"], "prompt"),
-            (["fj", "issue", "create", "-r", "forge.example/owner/repo"], "prompt"),
+            # Routine forge writes run sandboxed and escalate when they need
+            # host credentials; merges keep a rule.
+            (["fj", "pr", "create", "-r", "forge.example/owner/repo"], None),
+            (["fj", "issue", "create", "-r", "forge.example/owner/repo"], None),
+            (["fj", "pr", "merge", "13"], "prompt"),
             (["gh", "pr", "checks", "13"], "allow"),
             (["gh", "pr", "view", "--web", "13"], "allow"),
             (["gh", "issue", "list", "-w"], "allow"),
             (["gh", "pr", "view", "13", "--web"], "allow"),
-            (["gh", "pr", "create"], "prompt"),
+            (["gh", "pr", "create"], None),
+            (["gh", "pr", "merge", "13"], "prompt"),
             (["gh", "auth", "status", "-t"], "forbidden"),
             (["gh", "auth", "token"], "forbidden"),
             (["gh", "auth", "status", "--show-token"], "forbidden"),
@@ -189,8 +193,11 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("fj *", claude["sandbox"]["excludedCommands"])
         for command in ("pr search", "pr view", "pr status", "issue search", "issue view", "repo view"):
             self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
+        # Routine forge writes need no ask rule: an excluded command that no
+        # allow rule matches already asks before it runs on the host.
+        self.assertIn("Bash(fj pr merge:*)", claude["permissions"]["ask"])
         for command in ("pr create", "issue create"):
-            self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["ask"])
+            self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["ask"])
             self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
         self.assertFalse(claude["sandbox"]["network"]["allowAllUnixSockets"])
         self.assertEqual(claude["sandbox"]["network"]["allowUnixSockets"], [socket, *socket_dirs])
@@ -225,27 +232,22 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["deny"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
-        self.assertEqual(claude["env"]["XDG_CACHE_HOME"], f"{cache_root}/xdg")
-        self.assertEqual(claude["env"]["npm_config_cache"], f"{cache_root}/npm")
+        # Sandboxed tools use their normal caches; nothing redirects them.
+        for variable in ("XDG_CACHE_HOME", "npm_config_cache", "GOMODCACHE", "CARGO_HOME"):
+            self.assertNotIn(variable, claude["env"])
         allow_write = claude["sandbox"]["filesystem"]["allowWrite"]
-        self.assertEqual(allow_write[0], cache_root)
         self.assertEqual(allow_write[-len(self.fixture["paths"]["tmp"]):], self.fixture["paths"]["tmp"])
-        for path in ("/golang/bin", "/.local/bin", "/.local/share/uv", "/.local/share/mise"):
-            self.assertTrue(any(entry.endswith(path) for entry in allow_write), path)
-        hosts = claude["sandbox"]["network"]["allowedDomains"]
+        for path in ("/Users/agent/.cache", "/Users/agent/Library/Caches", "/Users/agent/golang",
+                     "/Users/agent/.cargo", "/Users/agent/.npm", "/Users/agent/.local/bin"):
+            self.assertIn(path, allow_write)
+            self.assertIn(path, claude["sandbox"]["filesystem"]["allowRead"])
+        # Ordinary internet access, like Codex and Pi.
+        self.assertEqual(claude["sandbox"]["network"]["allowedDomains"], ["*"])
+        self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")])
+        # Copilot keeps the exact shared host list.
+        hosts = self.fixture["networkSandbox"]
         self.assertIn("wthziax2yejsqc4k.public.blob.vercel-storage.com", hosts)
-        for host in [
-            "api.github.com", "raw.githubusercontent.com", "registry.npmjs.org",
-            "npm.pkg.github.com", "pkg-npm.githubusercontent.com",
-            # mise tool downloads.
-            "github.com", "codeload.github.com", "release-assets.githubusercontent.com",
-        ]:
-            self.assertIn(host, hosts)
-            self.assertIn(f"WebFetch(domain:{host})", claude["permissions"]["allow"])
-        for host in [
-            "*.github.com", "*.githubusercontent.com", "*.vercel-storage.com", "*.npmjs.org",
-            "*.pkg.github.com", "*",
-        ]:
+        for host in ["*.github.com", "*.githubusercontent.com", "*"]:
             self.assertNotIn(host, hosts)
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         policy = copilot["sandbox"]["userPolicy"]

@@ -12,16 +12,13 @@ changes manually and start fresh sessions. In Copilot, run
 
 ### Files
 
-- The workspace, scratch space and `${XDG_CACHE_HOME:-$HOME/.cache}/agents`
-  are writable. Tools use subdirectories such as `npm`, `nix` and `xdg`
-  under that root. User tool install directories are also writable
-  ([routine commands](#routine-shell-commands)); your usual caches are read-only.
-- Tools without a dedicated setting (treefmt, uv, pre-commit) use the
-  `xdg` subdirectory. Under T3, Claude and Codex can keep the host's
-  `XDG_CACHE_HOME`. Use a tool-specific cache variable if a write fails.
-- T3 Codex uses its own managed writable roots: inherited cache variables are
-  not grants there, and Nix `fetcher-locks/*.lock` can fail. Use a reviewed
-  retry or a terminal session.
+- The workspace, scratch space, your normal caches (`~/.cache`,
+  `~/Library/Caches`, `~/golang`, `~/.cargo`, `~/.npm`, the pnpm store) and
+  user tool install directories ([routine commands](#routine-shell-commands))
+  are writable, so tools use their default cache locations.
+- T3 Codex uses its own managed writable roots, which leave out the caches,
+  and Nix `fetcher-locks/*.lock` can fail there. Use a reviewed retry or a
+  terminal session.
 - The policy blocks known credential paths, shell history, browser profiles,
   private host data, project keys and environment files, and T3's settings,
   database and secrets. Use the declared T3 module to inspect configuration.
@@ -31,19 +28,17 @@ changes manually and start fresh sessions. In Copilot, run
   denies still apply there, and Claude and Pi keep `.git/config` read-only.
   Add a project kept elsewhere to a Claude session with `/add-dir` or
   `--add-dir`.
-- Run `betterleaks` normally. It uses a temporary home for its regex cache
-  when the sandbox blocks writes to `~/Library/Caches`.
 
 Approved host commands and daemons can reach beyond the sandbox.
 
 ### Network
 
-- Terminal Codex and Pi: ordinary internet access. T3 Codex: its managed
-  policy.
-- Claude and Copilot use the exact shell hosts in
-  [`network.sandbox`](../../nix/modules/home/programs/ai/shared/permissions.nix).
-  The allowlist covers any request to those hosts, including `github.com`
-  and its release asset hosts for tool downloads.
+- Claude, terminal Codex and Pi: ordinary internet access. Credential denies
+  keep secrets unreadable, but readable data can reach any host. T3 Codex:
+  its managed policy.
+- Copilot uses the exact shell hosts in
+  [`network.sandbox`](../../nix/modules/home/programs/ai/shared/permissions.nix),
+  including `github.com` and its release asset hosts for tool downloads.
 - `nix build`, `nix flake check`, `nix develop`, `nix run` and `nix shell`
   use the client's existing sandbox and daemon access without a command
   prompt. The daemon runs builds outside the agent's sandbox. `nix copy`,
@@ -57,19 +52,15 @@ Approved host commands and daemons can reach beyond the sandbox.
 Package installs and temporary tool runners run in the sandbox. Use a
 project virtual environment for `pip install`. `go install`,
 `uv tool install`, `pipx install` and `mise install` can write their normal
-install directories, including `~/.local/bin`; downloads still depend on the
-network allowlist. Homebrew, commands that change host shell setup and
-publishing commands such as `npm publish` still ask.
+install directories, including `~/.local/bin`. Homebrew, commands that
+change host shell setup and publishing commands such as `npm publish` still
+ask.
 
 Copilot has no ask rule that overrides a broad allow, so it allows the
 shared routine command prefixes in its sandbox. Commands outside those
 prefixes, such as shell wrappers and interpreters, ask.
 
-Claude and Copilot allow `registry.npmjs.org`, `npm.pkg.github.com` and the
-GitHub Packages tarball host `pkg-npm.githubusercontent.com` in the sandbox.
-Packages that fetch from other hosts still depend on the network allowlist.
-`nix fmt`, `nix flake lock` and `nix flake update` also use the existing
-sandbox limits.
+`nix fmt`, `nix flake lock` and `nix flake update` also run in the sandbox.
 
 ### Git and the forge
 
@@ -86,7 +77,10 @@ or open a PR. `git push` asks in every client.
   remotes over HTTPS. Copilot's proxy adds the GitHub token, which commands
   never see. `git remote get-url` shows the HTTPS URL there.
 - Run `gh` and `fj` views standalone in Claude and Codex to use their
-  read-only host grants. Forge writes ask.
+  read-only host grants. Other forge commands need an approved host run
+  there. Pi's restricted token lets it open and comment on issues and pull
+  requests without a prompt. Merges, releases, repository and login changes,
+  `gh api` and workflow runs ask in every client.
 - Terminal Codex allows writes to Git config and hooks in writable
   repositories. Claude, Copilot and Pi protect Git config.
 - Follow the repository's branch-base rule with
@@ -218,8 +212,10 @@ servers and child commands, and no approval can leave it; run blocked work
 manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 - **Files**: writes only to the project, the projects directory and worktree
-  roots, scratch, Pi state, agent caches and user tool install directories. `.env` and key files stay denied, except
-  in scratch space, where test fixtures may create them.
+  roots, scratch, Pi state, normal caches and user tool install directories.
+  `.env` and key files stay denied, except in scratch space, where test
+  fixtures may create them. Safehouse is the file boundary; the permission
+  extension only keeps model tools from Pi's own login.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
   Fetches, pulls, pushes and local commits run inside Safehouse.
 - **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
@@ -230,9 +226,10 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 - **Network**: internet without an allowlist; local services are blocked
   except DNS, `T3_MCP_URL`, the SSH agent and the Nix daemon socket. LAN hosts
   stay reachable.
-- **Commands**: `/permission-system show` lists the rules. Package installs
-  and temporary tool runners use Safehouse. Homebrew, `npm publish`, host
-  shell setup, host control and unknown tools ask.
+- **Commands**: `/permission-system show` lists the rules. Commands and
+  tools run in Safehouse without prompts. Publishing, merges, Homebrew, host
+  shell setup, host control (Rex, Kitty, Incus), `op` and MCP servers other
+  than T3's ask.
 - **Extensions**: load only trusted ones; they share Pi's login.
 
 ## Terminal and VM control
@@ -270,7 +267,7 @@ Home Manager preserves extra keys in that table.
 | Error | Action |
 | --- | --- |
 | `Operation not permitted` | Check the path and grants; use workspace or temp paths |
-| `403`, `Forbidden`, `CONNECT tunnel failed` | Host not allowlisted; ask for a scoped approval |
+| `403`, `Forbidden`, `CONNECT tunnel failed` | Copilot: host not allowlisted; ask for a scoped approval |
 | `curl: (6) Could not resolve host` | DNS or sandbox network policy |
 | Nix `fetcher-locks/*.lock` denied | Check writable roots, especially in T3 Codex |
 | SSH `communication with agent failed` | Retry once; persistent failures are for the user to diagnose |

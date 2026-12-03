@@ -37,44 +37,24 @@ let
       "?${exe}?"
       (lib.replaceStrings [ " " ] [ "\\ " ] exe)
     ];
-  # Mirror the OS deny list on the permission layer. The sandbox is the
-  # boundary, but an exact-path deny misses a directory read, so deny each
-  # secret path and everything beneath it too.
-  secretPathRules = lib.genAttrs (
-    lib.concatMap (path: [
-      path
-      "${path}/*"
-    ]) denied
-  ) (_: "deny");
   permissionSettings = {
     yoloMode = false;
     permissionReviewLog = true;
     promptNotifications = [ "bell" ];
+    # Safehouse is the boundary: it confines Pi, its extensions and every
+    # command, and denies the secret paths. These rules only ask where a
+    # command reaches past it: publishing, host control (Rex, Kitty, Incus)
+    # through granted sockets, 1Password and system changes.
     permission = {
-      "*" = "ask";
-      read = "allow";
-      write = "allow";
-      edit = "allow";
-      grep = "allow";
-      find = "allow";
-      ls = "allow";
-      skill = "allow";
-      # Pi's deferred-tool discovery reads tool metadata, not files.
-      tool_search = "allow";
-      # The pinned web extension runs inside Safehouse too. Allow its exact
-      # research surfaces without approving arbitrary new extension tools.
-      web_enable = "allow";
-      web_search = "allow";
-      source_check = "allow";
-      fetch_content = "allow";
-      get_search_content = "allow";
-      # The kernel enforces external filesystem boundaries. Unknown tools,
-      # including direct MCP tools, still require approval.
+      # Built-in and extension tools run inside Safehouse like bash.
+      "*" = "allow";
       external_directory = "allow";
-      # T3 Code injects its own server over its loopback endpoint and gates every
-      # call with its runtime mode, so asking on the permission layer would
-      # prompt twice for the same tool. Both spellings come from the bridge's
-      # public and hidden tool names; T3 itself is the endpoint's owner.
+      # Other MCP servers can act on services outside Safehouse, so they ask.
+      # T3 Code injects its own server over its loopback endpoint; both
+      # spellings come from the bridge's public and hidden tool names. The
+      # launcher turns off T3's per-call bridge, so keep a review for its
+      # irreversible tools. Keys sort after the allows above, and the last
+      # matching rule wins.
       mcp =
         {
           "*" = "ask";
@@ -83,21 +63,15 @@ let
           "t3-code"
           "t3_code"
         ] (_: "allow")
-        # The launcher turns off T3's per-call bridge, so keep a review for
-        # its irreversible tools. Keys sort after the allows above, and the
-        # last matching rule wins.
         // lib.genAttrs [
           "t3_code:pull_request_merge"
           "t3_code:t3_project_delete"
         ] (_: "ask");
-      # Safehouse bounds what a command can touch and the path rules above still
-      # deny secrets, so asking per command only prompted for ordinary work and
-      # ended in session-wide `*` grants. Allow bash instead and keep asking
-      # for host control such as Rex. The sandbox still bounds Nix store writes:
-      # builds reach the granted daemon socket and run outside the sandbox. The
-      # extension still floors `sh -c`/`eval`, indirection wrappers (`sudo`,
-      # `xargs`, `find -exec`) and unparseable input to ask. Git fetch, pull and
-      # push stay inside Safehouse.
+      # Asking per command only prompted for ordinary work and ended in
+      # session-wide `*` grants. The sandbox still bounds Nix store writes:
+      # builds reach the granted daemon socket and run outside the sandbox.
+      # The extension still floors `sh -c`/`eval`, indirection wrappers
+      # (`sudo`, `xargs`, `find -exec`) and unparseable input to ask.
       bash =
         {
           "*" = "allow";
@@ -110,28 +84,12 @@ let
         // lib.genAttrs (map commandString policy.commands.hostExact) (_: "allow")
         // rules "deny" policy.commands.denied
         // lib.genAttrs policy.commands.deniedPatterns (_: "deny");
-      path =
-        {
-          "*" = "allow";
-          # Dotenv files by name, not every name containing `.env.` such as
-          # `client.env.ts`.
-          ".env" = "deny";
-          ".env.*" = "deny";
-          "*/.env" = "deny";
-          "*/.env.*" = "deny";
-          ".env.example" = "allow";
-          "*/.env.example" = "allow";
-          "*.pem" = "deny";
-          "*.key" = "deny";
-          # Pi itself needs its credentials; model tools do not.
-          "${agentDir}/auth.json" = "deny";
-          # The sandbox denies private keys outright; keep the model from asking
-          # for them, while `ssh` still reads config and known_hosts.
-          "${sshDir}/id_*" = "deny";
-          "${sshDir}/*.pem" = "deny";
-          "${sshDir}/*.key" = "deny";
-        }
-        // secretPathRules;
+      # Safehouse denies secret files; Pi's own credentials sit in its
+      # writable state, so keep model tools away from them here.
+      path = {
+        "*" = "allow";
+        "${agentDir}/auth.json" = "deny";
+      };
     };
   };
   sandboxSpec = pkgs.writeText "pi-safehouse.json" (
