@@ -6,6 +6,19 @@
 
 ## Execution
 
+### Agent roles
+
+- Orchestration and complex reasoning: Anthropic Claude Opus.
+- Research, repository exploration, implementation, routine fixes, test
+  implementation and E2E verification: DeepSeek `deepseek/deepseek-flash`.
+- Independent code review: OpenAI Codex `gpt-6.2-sol`, high reasoning effort.
+- Escalate complex implementation or difficult debugging to a stronger
+  approved model when needed.
+- When delegating, explicitly select the assigned provider and model instead
+  of inheriting the primary agent's model. Preserve the primary agent's quota
+  where practical; prefer DeepSeek for delegated work.
+- Reusable skills should refer to these roles, not name specific models.
+
 - Start useful work from my objective, including rough dictation. Make
   reasonable, reversible assumptions and state the ones that affect the
   result. Ask only when the answer materially affects correctness, security,
