@@ -50,3 +50,26 @@ Codex and Pi sessions hourly. Copilot sessions stay in the local archive.
 Uploads preserve remote files and skip unreachable servers. Check
 `~/Library/Logs/agent-transcripts-archive.log` and
 `~/Library/Logs/agent-transcripts-upload.log` for errors.
+
+## Audit
+
+`agent-audit` writes a Markdown report of what Claude, Codex and Pi changed.
+It reads the live session transcripts and scans `~/prog`, the T3 and Codex
+worktrees and the user tool install directories. It reads files only.
+
+```sh
+agent-audit                        # last day, to stdout
+agent-audit --since 12h            # also 30m, 2w or an ISO time
+agent-audit --details -o audit.md  # every command run outside the sandbox
+```
+
+**Attention** lists what to check first: new entries in install directories
+that no transcript command explains, edits outside the code roots and scratch
+space, Git config keys that run programs, and changed Git hooks. The other
+sections list packages installed or run, commands run outside the sandbox,
+commits, uncommitted changes and dependency file changes per repository, and
+each session's activity.
+
+The report matches changes to what agents asked to run; it can't tell which
+process made a change. It misses Copilot sessions and changes in directories
+it doesn't scan.

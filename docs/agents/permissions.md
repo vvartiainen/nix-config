@@ -29,7 +29,8 @@ changes manually and start fresh sessions. In Copilot, run
   Add a project kept elsewhere to a Claude session with `/add-dir` or
   `--add-dir`.
 
-Approved host commands and daemons can reach beyond the sandbox.
+Approved host commands and daemons can reach beyond the sandbox. To review
+what agents changed, run [`agent-audit`](sessions.md#audit).
 
 ### Network
 

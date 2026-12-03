@@ -7,6 +7,7 @@ in
     ./hooks/agent-hooks.nix
     ./clients/claude/claude.nix
     ./clients/claude/claude-code.nix
+    ./shared/agent-audit.nix
     ./shared/cleanup-agent-config.nix
     ./shared/agent-skills.nix
     ../../../../validation/validate-agent-config.nix
