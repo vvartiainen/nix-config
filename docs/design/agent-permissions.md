@@ -55,8 +55,8 @@ read-only, and settings cannot lift that, so parallel threads of one
 repository stay apart. Codex keeps the workspace's own linked Git directory
 read-only, so in zsh the `codex` wrapper adds a linked worktree's Git directory
 and shared Git directory, for existing checkouts and those it creates with
-`--worktree`. T3 Codex uses the `t3-workspace` profile, which grants the code
-roots but not linked Git directories by name.
+`--worktree`. T3 Codex's `t3-workspace` profile grants the code roots, but
+T3's per-turn sandbox drops writes outside the workspace.
 
 ## Local Git work and publishing
 

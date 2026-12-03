@@ -16,10 +16,11 @@ changes manually and start fresh sessions. In Copilot, run
   `~/Library/Caches`, `~/golang`, `~/.cargo`, `~/.npm`, the pnpm store) and
   user tool install directories ([routine commands](#routine-shell-commands))
   are writable, so tools use their default cache locations.
-- T3 Codex uses the `t3-workspace` profile, which T3's per-turn sandbox
-  overlays ([T3 Code permission modes](#t3-code-permission-modes)). If cache
-  writes or Nix `fetcher-locks/*.lock` still fail there, use a reviewed retry
-  or a terminal session.
+- T3 Codex writes only the workspace and temporary directories: T3's
+  per-turn sandbox drops the profile's other writes
+  ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes and
+  Nix `fetcher-locks/*.lock` fail there; use a reviewed retry or a terminal
+  session.
 - The policy blocks known credential paths, shell history, browser profiles,
   private host data, project keys and environment files, and T3's settings,
   database and secrets. Use the declared T3 module to inspect configuration.
@@ -37,7 +38,7 @@ what agents changed, run [`agent-audit`](sessions.md#audit).
 
 - Claude, terminal Codex and Pi: ordinary internet access. Credential denies
   keep secrets unreadable, but readable data can reach any host. T3 Codex:
-  `t3-workspace` grants the same, subject to T3's per-turn overlay.
+  the same through its `t3-workspace` profile.
 - They can also listen on local ports and reach loopback services, so dev
   servers and their smoke tests work. Bind dev servers to `127.0.0.1` when
   they are only needed on this Mac.
@@ -170,12 +171,12 @@ Codex turn, which aborts macOS shells under a profile that denies `:root`
 ([T3 #16458](https://github.com/pingdotgg/t3code/issues/16458)). T3 Codex
 therefore uses `t3-workspace`: the built-in `:workspace` with whole-disk reads,
 plus the terminal profile's network, cache, project and worktree writes and
-its credential and secret-file denies. Whether T3's overlay keeps these grants
-shows only at runtime: under the built-in profile alone, a Codex subagent could
-list `~/.config/gh`, and cache file writes, DNS and commits in linked worktrees
-failed. After applying a profile change, rerun a Codex subagent smoke test.
-Where a grant is still missing, Codex subagents edit and test, and the parent
-commits. See
+its credential and secret-file denies. A Codex subagent smoke test confirmed
+the network grant and the credential denies (`~/.config/gh` is unreadable).
+T3's overlay drops the extra writes, so cache writes and Git writes to a
+linked worktree's metadata in the main checkout still fail: Codex subagents
+edit and test, and the parent commits. Rerun the smoke test after changing the
+profile or updating T3. See
 [T3 permission modes](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md).
 
 ## Worktrees

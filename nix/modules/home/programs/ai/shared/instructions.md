@@ -76,10 +76,10 @@
   are blocked, and Claude and Pi keep existing repositories' `.git/config`
   read-only.
 - In T3 Code, Codex uses the `t3-workspace` profile under T3's per-turn
-  sandbox, which can drop its project, Git metadata, cache and network
-  grants. If `git commit` in a linked worktree fails, a delegated Codex
-  child leaves commits to its parent, and a top-level thread asks for an
-  approved retry.
+  sandbox, which keeps its network and credential denies but drops writes
+  outside the workspace, including caches and linked-worktree Git metadata.
+  A delegated Codex child leaves commits to its parent, and a top-level
+  thread asks for an approved retry.
   Claude and Pi subagents get the same access as their parent.
 - Keep shell commands literal for permission review. Put longer scripts in
   scratch files and run them by path. Edit files with the edit tools.
