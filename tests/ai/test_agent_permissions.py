@@ -72,6 +72,8 @@ class AgentPermissionTests(unittest.TestCase):
             (["gh", "pr", "view", "13", "--web"], "allow"),
             (["gh", "pr", "create"], None),
             (["gh", "pr", "merge", "13"], "prompt"),
+            # Codex cannot match a later method flag, so `gh api` reads ask too.
+            (["gh", "api", "-X", "GET", "repos/o/r/pulls"], "prompt"),
             (["gh", "auth", "status", "-t"], "forbidden"),
             (["gh", "auth", "token"], "forbidden"),
             (["gh", "auth", "status", "--show-token"], "forbidden"),
@@ -200,6 +202,14 @@ class AgentPermissionTests(unittest.TestCase):
         # Routine forge writes need no ask rule: an excluded command that no
         # allow rule matches already asks before it runs on the host.
         self.assertIn("Bash(fj pr merge:*)", claude["permissions"]["ask"])
+        # GET-only API reads run without a prompt. A broad `gh api` ask would
+        # win over that allow; other calls ask as excluded commands, and a
+        # later method flag asks explicitly.
+        self.assertIn("Bash(gh api -X GET:*)", claude["permissions"]["allow"])
+        self.assertNotIn("Bash(gh api:*)", claude["permissions"]["ask"])
+        self.assertNotIn("Bash(gh api:*)", claude["permissions"]["allow"])
+        for rule in ("Bash(gh api -X GET * -X*)", "Bash(gh api --method GET * --method*)"):
+            self.assertIn(rule, claude["permissions"]["ask"])
         for command in ("pr create", "issue create"):
             self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["ask"])
             self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])

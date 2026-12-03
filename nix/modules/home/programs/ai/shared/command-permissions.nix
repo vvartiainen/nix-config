@@ -307,6 +307,20 @@ in
     "gh search"
   ];
 
+  # Read-only GitHub API calls. With an explicit GET, gh sends `-f`/`-F`
+  # fields as query parameters, so the call cannot write. Only Claude and Pi
+  # can match mid-command, so only they allow these, and they ask again when a
+  # later flag changes the method. Codex and Copilot keep asking for `gh api`.
+  apiReads = argv [
+    "gh api -X GET"
+    "gh api --method GET"
+    "gh api --method=GET"
+  ];
+  apiMethodFlags = [
+    "-X*"
+    "--method*"
+  ];
+
   # These invocations are allowed only where an adapter can match every argument.
   exact = argv [
     "git branch --show-current"

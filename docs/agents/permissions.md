@@ -84,6 +84,11 @@ or open a PR. `git push` asks in every client.
   there. Pi's restricted token lets it open and comment on issues and pull
   requests without a prompt. Merges, releases, repository and login changes,
   `gh api` and workflow runs ask in every client.
+- Claude and Pi run read-only `gh api` calls without a prompt when the
+  method comes first: `gh api -X GET <path>` (`--method GET` also works).
+  With GET, `-f`/`-F` fields become query parameters. A later method flag,
+  GraphQL and every other `gh api` call ask, and in Codex and Copilot every
+  `gh api` call asks.
 - Terminal Codex allows writes to Git config and hooks in writable
   repositories. Claude, Copilot and Pi protect Git config.
 - Follow the repository's branch-base rule with

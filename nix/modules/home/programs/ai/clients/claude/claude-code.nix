@@ -43,13 +43,16 @@ let
   # Pushes ask, then run outside the sandbox with the host's SSH agent.
   hostGit = remoteReads ++ argv [ "git push" ];
   argv = map (lib.splitString " ");
+  apiMethodChanges = lib.concatMap (
+    cmd: map (flag: "Bash(${commandString cmd} * ${flag})") commands.apiMethodFlags
+  ) commands.apiReads;
 
   permissionSettings = {
     # Allow rules only matter outside the sandbox, so keep them for the
     # excluded programs and narrow host metadata calls. Broad runner allows
     # would let a retry outside the sandbox read denied paths without a prompt.
     allow =
-      map (cmd: "Bash(${commandString cmd}:*)") commands.hostReads
+      map (cmd: "Bash(${commandString cmd}:*)") (commands.hostReads ++ commands.apiReads)
       ++ map (cmd: "Bash(${commandString cmd})") (
         lib.filter (cmd: lib.elem (lib.head cmd) unsandboxedPrograms) commands.exact
       )
@@ -61,8 +64,14 @@ let
       )
       ++ map (cmd: "Bash(${commandString cmd}:*)") remoteReads
       ++ [ "Read(//nix/store/**)" ];
+    # Ask wins over allow, so a `gh api` ask would also catch the GET reads.
+    # Other `gh api` calls still ask: `gh` is excluded from the sandbox, and
+    # an excluded command that no allow rule matches asks.
     ask =
-      map (cmd: "Bash(${commandString cmd}:*)") commands.review
+      map (cmd: "Bash(${commandString cmd}:*)") (
+        lib.filter (cmd: cmd != [ "gh" "api" ]) commands.review
+      )
+      ++ apiMethodChanges
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
     deny =
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied

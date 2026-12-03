@@ -69,7 +69,8 @@
   to `127.0.0.1`.
 - Pushes, merges, releases, publishing, forge auth changes, `gh api`,
   Homebrew, host shell setup, and Kitty, Rex, Incus and 1Password (`op`)
-  commands ask. Credential files, keys, `.env` files and shell history are
+  commands ask. For GitHub API reads, use `gh api -X GET <path>`, which
+  Claude and Pi allow; other `gh api` calls ask. Credential files, keys, `.env` files and shell history are
   blocked, and Claude and Pi keep existing repositories' `.git/config`
   read-only.
 - In T3 Code, Codex runs in T3's managed workspace sandbox without this
