@@ -148,6 +148,7 @@ let
     path = "${config.home.homeDirectory}/.t3/userdata/settings.json";
     settings = {
       addProjectBaseDirectory = "~/prog";
+      compactIdleThreads = true;
       defaultAutoPull = true;
       defaultModelSelection = {
         instanceId = "claudeAgent";
@@ -193,6 +194,14 @@ let
           model = "claude-fable-5-2";
           provider = "claudeAgent";
         }
+        {
+          model = "claude-sonnet-5-5";
+          provider = "claudeAgent";
+        }
+        {
+          model = "gpt-6-luna";
+          provider = "codex";
+        }
       ];
       idleCompaction = "beforeCacheExpires";
       newWorktreesStartFromOrigin = true;
@@ -236,13 +245,22 @@ let
       # `pi` launcher drops T3's per-call Pi bridge, which Auto would keep.
       # T3 has no per-provider or per-instance permission default.
       defaultRuntimeMode = "auto";
-      # Settle a thread once every linked pull request has merged.
-      sidebarAutoSettleOnMerge = true;
+      enableAgentDeviceAccess = true;
+      enableDeviceSupport = true;
+      linkedEnvironmentsEnabled = true;
+      offeredSourceControlProviders = {
+        forgejo = true;
+        github = true;
+      };
+      requireConnectDeviceApproval = true;
+      # Keep threads open after their linked pull requests merge.
+      sidebarAutoSettleOnMerge = false;
       storageCleanup = {
         # Remove worktrees whose pull request commits reached the remote
         # default branch, including squash and rebase merges while the
         # worktree still sits at the pull request's last commit.
         worktreeOnMerge = true;
+        worktreeSettledAfterDays = 1;
         worktreeOnDelete = true;
         worktreeUnchanged = true;
       };
@@ -270,6 +288,11 @@ let
         # Override T3's built-in instance after removing the CLI.
         opencode = {
           driver = "opencode";
+          enabled = false;
+        };
+        cursor = {
+          displayName = "Cursor";
+          driver = "cursor";
           enabled = false;
         };
         pi = {
@@ -318,16 +341,89 @@ in
       name = "t3-code-client";
       path = "${config.home.homeDirectory}/.t3/userdata/client-settings.json";
       settings = {
+        appearanceContrast = 100;
+        boringSidebarEnabled = false;
+        boringSidebarMultilineRows = true;
+        browserAutoShowFloatingPreview = true;
+        browserCustomSearchUrl = "";
+        browserDefaultAppearance = "system";
+        browserDefaultViewport._tag = "fill";
+        browserDefaultZoomFactor = 1;
         notificationMode = "notifications-and-sound";
         inAppNotificationsEnabled = true;
         browserLinkTarget = "app";
+        browserRecordingFrameRate = 30;
+        browserRecordingShowKeyPresses = false;
+        browserRecordingShowMousePresses = false;
+        browserSearchEngine = "duckduckgo";
+        chatWidth = "comfortable";
+        composerRichTextEnabled = true;
         confirmQuit = "direct";
+        confirmTerminalClose = true;
+        confirmThreadArchive = false;
+        confirmThreadDelete = true;
+        confirmThreadUnpin = false;
+        diffColorScheme = "red-green";
+        diffFilesCollapsed = true;
+        diffIgnoreWhitespace = true;
+        diffLayout = "stacked";
+        environmentIdentificationMode = "artwork";
+        effortDisplay = "label";
+        followUpBehavior = "steer";
+        fontFamilyCode = "";
+        fontFamilyComposer = "";
+        fontFamilySans = "JetBrainsMonoNL Nerd Font";
+        fontFamilyTerminal = "";
+        fontSizeCode = 13;
         fontSizeInterface = 18;
+        fontSizePrompt = 14;
+        fontSizeTerminal = 12;
+        fontSmoothing = true;
+        glassOpacity = 80;
+        htmlPreviewWidth = "chat";
+        language = "en";
+        loadBalancingEnabled = false;
+        pullRequestMergeMethodOverrides = { };
+        providerModelPreferences = { };
+        mathRenderingEnabled = false;
+        panelAnimationDurationMs = 0;
+        persistComposerContextStrip = true;
         proactivePanelsEnabled = true;
+        pullRequestLinksOpenInApp = true;
+        screenReaderAnnouncements = "status";
+        screenReaderWindowTitle = false;
+        sendShortcut = "enter";
+        showSkillsInSlashMenu = false;
+        sideThreadOpenTarget = "panel";
+        sidebarProjectGroupingMode = "repository";
+        sidebarProjectSortOrder = "updated_at";
+        sidebarThreadSortOrder = "updated_at";
+        sidebarWorkingShelfEnabled = true;
+        snapShotAnimations = true;
+        snapShotEnabled = false;
+        snapShotFlash = true;
+        snapShotIncludeAccessibility = true;
+        snapShotPlaySound = true;
+        snapShotShortcut.kind = "both-shift-keys";
+        snapShotSound = "soft-pop";
+        speechPostProcessingPrompt = {
+          customInstructions = "";
+          mode = "default";
+        };
+        speechLanguage = "auto";
+        speechRemoveFillerWords = true;
+        speechSilenceFiltering = true;
+        speechStreaming = true;
+        speechTranslateToEnglish = false;
         threadDetailsItems = {
           openIn = true;
           context = true;
         };
+        threadDetailsUsageEnabled = false;
+        timestampFormat = "locale";
+        toolCallVisibility = "showAll";
+        voiceShortcutMode = "auto";
+        wordWrap = true;
       };
     });
   };

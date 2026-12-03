@@ -91,12 +91,10 @@ Change managed values in the module to keep them across switches.
   thread's directory in a new Kitty window, and files in Neovim.
 - New worktrees default to the selected local branch and include its unpushed
   commits. Uncommitted edits stay in the original checkout.
-- Worktrees: link pull requests to their T3 threads for merge cleanup. In
-  **Settings → Worktrees → Cleanup**, select the `nix-config` project and
-  choose **Custom**. Set settled worktree retention to **3 days** and leave
-  **Keep worktrees with local changes** on **Uncommitted changes**. This also covers settled
-  threads whose Forgejo rebase changed the commit IDs. T3 keeps local
-  branches so threads can reopen.
+- Worktrees: link pull requests to their T3 threads for merge cleanup. The
+  global settled worktree retention is **1 day**. The project-specific cleanup
+  policy and keep-local-changes choice remain app-owned because T3 stores them
+  against project IDs. T3 keeps local branches so threads can reopen.
 - Merge method: the default is **Rebase and merge**
   ([why](../design/t3-code.md#pull-request-merge-method)).
 - Permissions: new threads use **Auto**
