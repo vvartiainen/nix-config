@@ -62,10 +62,25 @@
   `docs/agents/permissions.md` in `~/prog/nix-config` for sandbox errors,
   forge commands, or Kitty and Rex access. Use the workspace copy when
   working in nix-config. `docs/agents/comparison.md` covers client differences.
+- Sessions run in an OS sandbox. Without prompts you can edit, build, test
+  and commit in the workspace, other repositories under `~/prog` and T3 and
+  Codex worktrees; use scratch space, the normal tool caches and the internet
+  (Copilot keeps a host allowlist); and run dev servers on local ports, bound
+  to `127.0.0.1`.
+- Pushes, merges, releases, publishing, forge auth changes, `gh api`,
+  Homebrew, host shell setup, and Kitty, Rex, Incus and 1Password (`op`)
+  commands ask. Credential files, keys, `.env` files and shell history are
+  blocked, and Claude and Pi keep existing repositories' `.git/config`
+  read-only.
+- In T3 Code, Codex runs in T3's managed workspace sandbox without this
+  configuration's projects, Git metadata, cache and network grants. It can
+  edit and test, but `git commit` in a linked worktree fails: a delegated
+  Codex child leaves commits to its parent, and a top-level thread asks for
+  an approved retry.
+  Claude and Pi subagents get the same access as their parent.
 - Keep shell commands literal for permission review. Put longer scripts in
   scratch files and run them by path. Edit files with the edit tools.
-- Use the assigned checkout, scratch space, and the session's tool caches.
-  Run authorized forge views and configured-remote fetches as standalone
+- Run authorized forge views and configured-remote fetches as standalone
   commands when the policy matches whole commands. Pass forge bodies through
   files when supported.
 - Diagnose failures from the exact command and error. Check the target path,
