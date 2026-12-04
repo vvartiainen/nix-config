@@ -6,5 +6,33 @@
   {
     "name": "terminal snippet just switch",
     "text": "just switch"
+  },
+  {
+    "name": "Use my refactor skill",
+    "text": "Use $dev-workflow:refactor to simplify the code while preserving its behavior."
+  },
+  {
+    "name": "Use my test refactor skill",
+    "text": "Use $dev-workflow:test-refactor to improve the tests while preserving regression coverage."
+  },
+  {
+    "name": "Use my UI refactor skill",
+    "text": "Use $dev-workflow:ui-refactor to improve the layout and styling while preserving behavior."
+  },
+  {
+    "name": "Use my structure refactor skill",
+    "text": "Use $dev-workflow:structure-refactor to reorganize files and modules while preserving behavior."
+  },
+  {
+    "name": "Use my user journey simplification skill",
+    "text": "Use $dev-workflow:user-journey-simplification to make this workflow easier to complete while preserving essential capabilities and security."
+  },
+  {
+    "name": "Use my orchestrated development skill",
+    "text": "Use $dev-workflow:orchestrated-development to coordinate implementation and independent verification."
+  },
+  {
+    "name": "Use my integration skill",
+    "text": "Use $dev-workflow:integration to integrate the PR into main and verify both existing and incoming functionality."
   }
 ]
