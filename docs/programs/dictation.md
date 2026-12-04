@@ -22,3 +22,14 @@ On Mac, open **Dictionary → Personal → Import** and select
 dictionary entries sync to the iPhone app when signed in to the same account.
 [Bulk import guide](https://docs.wisprflow.ai/articles/8955301725-how-do-i-bulk-import-for-dictionary-and-snippets) ·
 [Dictionary sync](https://docs.wisprflow.ai/articles/4052411709-teach-flow-your-words-with-the-dictionary)
+
+## Command snippets
+
+On Mac, open **Snippets → Personal → Import** and select
+[`wispr-flow-snippets.json`](dictation/wispr-flow-snippets.json).
+Say “terminal snippet just build” or “terminal snippet just switch” to
+insert the corresponding command as plain text. In a terminal at the
+repository root, press Enter to run it.
+
+If you imported the earlier “just build” and “just switch” triggers, delete
+those entries from Wispr Flow before importing the updated file.
