@@ -6,18 +6,34 @@
 
 ## Execution
 
-### Agent roles
+### Model and effort policy
 
-- Orchestration and complex reasoning: Anthropic Claude Opus.
-- Research, repository exploration, implementation, routine fixes, test
-  implementation and E2E verification: DeepSeek `deepseek/deepseek-flash`.
-- Independent code review: OpenAI Codex `gpt-6.2-sol`, high reasoning effort.
-- Escalate complex implementation or difficult debugging to a stronger
-  approved model when needed.
-- When delegating, explicitly select the assigned provider and model instead
-  of inheriting the primary agent's model. Preserve the primary agent's quota
-  where practical; prefer DeepSeek for delegated work.
-- Reusable skills should refer to these roles, not name specific models.
+This file is the authoritative policy for model selection, reasoning effort,
+delegation, review and escalation. Skills should reference this policy by role.
+
+| Role | Provider | Model ID | Effort |
+| --- | --- | --- | --- |
+| Primary orchestrator | Claude | `claude-opus-5-5` | Medium |
+| Alternative orchestrator | Codex | `gpt-6.2-sol` | Medium |
+| Routine implementation | Pi | `deepseek/deepseek-flash` | Default |
+| Specialist implementation | Claude | `claude-sonnet-5-5` | Medium |
+| Routine independent review | Codex | `gpt-6.2-sol` | Low |
+| Milestone review | Codex | `gpt-6.2-sol` | Medium |
+| Critical review | Codex | `gpt-6.2-sol` | High |
+| Final E2E verification | Pi | `deepseek/deepseek-flash` | Default |
+| Architecture escalation | Claude | `claude-opus-5-5` | High |
+
+Explicitly select the provider, model and effort for each subagent. In T3
+Code, use Claude's `effort`, Codex's `reasoningEffort` and Pi's `thinking`.
+For DeepSeek, resolve Default to the provider's advertised model default
+(currently `thinking=high` in T3 Code) and select it explicitly.
+
+### Orchestration
+
+The orchestrator owns planning, coordination, architectural decisions,
+delegation, integration and verification. Delegate all application and test
+coding. Run orchestration at Medium by default and reserve High for
+consequential decisions, architectural complexity and unresolved problems.
 
 - Start useful work from my objective, including rough dictation. Make
   reasonable, reversible assumptions and state the ones that affect the
@@ -27,14 +43,48 @@
   brief and defer architecture decisions until the work needs them. Deliver
   small, working increments with their tests, verify them early, and adjust
   to the results.
-- On substantial tasks, proactively delegate to one to three subagents when
-  the client supports it and parallel work saves time. Run independent
-  discovery, implementation, and testing concurrently. Give each agent a
-  clear scope and distinct files or worktrees for edits. The primary agent
-  integrates the results and verifies the outcome.
-- Prefer fast, lower-cost models for straightforward work when available.
-  Use the existing subscription budget and prioritize time to a verified
-  result. Ask before enabling paid overages.
+
+### Delegation and escalation
+
+- Use DeepSeek for repository exploration, bounded implementation, routine
+  fixes, mechanical refactoring, test implementation and end-to-end verification.
+- Assign specialist work directly to Sonnet when it calls for independent
+  engineering judgment. Examples include visual UI implementation and design
+  interpretation, complex multi-file changes, difficult debugging and root-cause
+  analysis, concurrency, asynchronous behavior, state management, semantic
+  merge conflicts, refactors that must preserve behavior and implementation
+  of nontrivial independent review findings. Use Medium by default and High
+  when the task warrants it.
+- Escalate from DeepSeek to Sonnet after two unsuccessful evidence-based
+  attempts, or earlier when the task clearly needs a specialist. If Sonnet
+  also fails, reassess requirements, decomposition and architecture before
+  escalating further. Increase effort or model capability only when justified
+  by the problem.
+- On substantial tasks, run independent discovery, implementation and testing
+  in parallel when the client supports it and parallelism saves time. Give
+  each worker a clear scope and distinct files or worktrees for edits.
+- Follow existing `handoff.d` and verification practices. Optimize total time,
+  subscription quota and API expenditure per verified outcome. Avoid duplicate
+  exploration, excessive context transfer, repeated reviews and busywork.
+  Respect provider permissions, data-access restrictions and spending limits.
+  Report unavailable models. Ask before enabling paid overages or using an
+  expensive substitute.
+
+### Independent review
+
+- Use Routine review for small, low-risk changes.
+- Use Milestone review for coherent features, significant refactors and integrations.
+- Use Critical review for security, authorization, credentials, data integrity,
+  concurrency, migrations and infrastructure isolation.
+- Use Exceptional review at Extra High (`xhigh`) only when complexity or
+  consequences clearly justify it.
+- When Codex is the orchestrator, prefer an independent Claude reviewer for
+  consequential changes when practical. Use Sonnet and match the effort to
+  the review tier.
+- Give reviewers the relevant diff, acceptance criteria, contracts, invariants
+  and test evidence. Allow investigation of surrounding code needed to assess
+  the change. After fixes, review the corrections and affected contracts.
+- Run actual end-to-end verification separately from independent review.
 
 ## Git
 
