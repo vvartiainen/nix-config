@@ -8,7 +8,7 @@ Keep that file applicable across projects. It directs agents to the
 [workstation permissions guide](permissions.md) for tool access, approval
 rules, and Kitty or Rex socket selection.
 
-Dictate the outcome and any hard constraints with Wispr Flow or Handy.
+Dictate the outcome and any hard constraints with Wispr Flow.
 Agents start with useful work and verify the first working increment before
 expanding it. Ask for parallel work in clients that require explicit
 delegation. See [dictation setup](../programs/dictation.md).

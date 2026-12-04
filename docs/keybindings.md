@@ -16,7 +16,6 @@ Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
 | Cmd+Space | Toggle Vicinae (see [Vicinae](programs/desktop.md#vicinae)) |
 | Ctrl+Cmd+U | Toggle CodexBar's usage menu |
 | Globe (Fn), hold | Dictate with Wispr Flow (see [dictation](programs/dictation.md)) |
-| §, hold or tap | Dictate with Handy (see [dictation](programs/dictation.md)) |
 | Ctrl+Cmd+Shift+M | Toggle microphone input volume between zero and its previous level (requires SketchyBar) |
 | Ctrl+1–9 / Left / Right | Select Space / previous / next Space |
 | Ctrl+Alt+H/J/K/L | Focus window left/down/up/right |

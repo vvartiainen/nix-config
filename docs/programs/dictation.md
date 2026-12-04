@@ -1,29 +1,13 @@
 # Dictation
 
-Nix installs Wispr Flow (cloud, account required), Handy (local models), and
-the direct-download version of Spokenly (local or cloud models).
-Hold **Globe (Fn)** to dictate with Wispr Flow. For Handy, hold **§**
-(left of `1` on the Finnish keyboard) to talk, or tap it to start and
-tap it again to stop.
+Nix installs Wispr Flow, which uses cloud transcription and requires an
+account. Hold **Globe (Fn)** to dictate.
 
 ## First run
 
-1. **Handy**: quit it before applying, because it keeps its settings in memory.
-   Activation sets the Transcribe shortcut to § in
-   `~/Library/Application Support/com.pais.handy/settings_store.json`. In
-   onboarding, download a model (Parakeet V3 is fast on Apple silicon) and
-   grant Microphone and Accessibility.
-2. **Wispr Flow**: sign in and grant Microphone and Accessibility. Its
-   shortcuts are saved per device. In Settings → General → Shortcuts → Change,
-   check that **Push to talk** is set to **Globe (Fn)**.
-3. **Spokenly**: grant Microphone and Accessibility, then select **Parakeet
-   Ultra** under **AI Models → Local Models** for offline English dictation.
-   Choose a recording shortcut that differs from the ones above. On Apple
-   silicon with macOS 15 or later, enable **Local Model Cleanup** under
-   **Settings → Transcript** to remove filler words and apply spoken corrections.
-4. Turn on **Launch at login** in each app if you want it.
-
-Handy's § shortcut stops working while macOS Secure Input is active.
+Sign in and grant Microphone and Accessibility permissions. Shortcuts are
+saved per device. In Settings → General → Shortcuts → Change, check that
+**Push to talk** is set to **Globe (Fn)**. You can also enable **Launch at login**.
 
 ## Development vocabulary
 
@@ -31,53 +15,10 @@ The [development vocabulary CSV](dictation/development-vocabulary.csv) is a
 starter list of common development and self-hosting terms used in this repo
 and the home lab, including the AI clients and model providers configured
 here (Claude Code, Codex, Copilot, DeepSeek, Pi, T3 Code) and common local
-and cloud AI tools. It has one term per line and no header. The
-[Spokenly replacement list](dictation/spokenly-replacements.tsv) pairs likely
-transcriptions in the first column with the spelling you want in the second.
-Keep the rules that match mistakes you actually see. A broad rule such as
-`cloud` → `Claude` would also change “cloud storage.”
-
-### Wispr Flow
+and cloud AI tools. It has one term per line and no header.
 
 On Mac, open **Dictionary → Personal → Import** and select
 `development-vocabulary.csv`. Review the preview and confirm. Personal
 dictionary entries sync to the iPhone app when signed in to the same account.
 [Bulk import guide](https://docs.wisprflow.ai/articles/8955301725-how-do-i-bulk-import-for-dictionary-and-snippets) ·
 [Dictionary sync](https://docs.wisprflow.ai/articles/4052411709-teach-flow-your-words-with-the-dictionary)
-
-### Handy
-
-Home Manager merges the CSV into **Settings → Advanced → Custom Words**.
-Quit Handy before applying and reopen it afterward. The merge skips entries
-already present, ignoring case. You can add personal words in Handy. When a
-term disappears from the CSV, activation removes it if Home Manager added it.
-
-### Spokenly
-
-With a local model such as Cohere or Parakeet, use **Settings → Word
-Replacements**. Add the pairs you want from the TSV. The replacement applies
-after speech recognition. Spokenly's custom recognition dictionaries are
-available for supported cloud models.
-[Word Replacements](https://spokenly.app/docs/word-replacements) ·
-[Cloud dictionaries](https://spokenly.app/docs/custom-dictionary)
-
-The Mac editor imports and exports Spokenly's own JSON format. To bulk-add
-the TSV instead, enable **Install CLI** under **Settings → Privacy & Updates**
-in the direct-download Mac app. Review any existing rules, keep Spokenly
-running, and run this once from the repository root.
-[Spokenly CLI](https://spokenly.app/docs/macos/cli) ·
-[Mac JSON import](https://spokenly.app/releases/macos#2.23.3)
-
-```sh
-(
-  set -eu
-  tab=$(printf '\t')
-  while IFS="$tab" read -r original replacement; do
-    spokenly replacements add "$original" "$replacement"
-  done < docs/programs/dictation/spokenly-replacements.tsv
-)
-```
-
-On iPhone, add the pairs you need in **Word Replacements**. With Local+ or
-Pro, **Settings → Sync Settings** can carry the rules over from your Mac.
-[Spokenly settings sync](https://spokenly.app/docs/sync)
