@@ -71,6 +71,17 @@ def socket_grants(paths):
     ]
 
 
+def known_hosts_grants(paths):
+    """Read grants for the system known-hosts file, by literal path.
+
+    Safehouse resolves the paths it grants with realpath, so naming
+    /etc/ssh/ssh_known_hosts there grants only the store file it links to and
+    leaves the links themselves unreadable. Grant every spelling instead; the
+    store target already sits under Safehouse's Nix store read.
+    """
+    return [f"(allow file-read* (literal {sb_string(path)}))" for path in paths or []]
+
+
 def contains(parent, path):
     """Whether path is the parent directory or lies beneath it."""
     return path == parent or path.startswith(parent.rstrip("/") + "/")
@@ -145,9 +156,12 @@ def make_profile(spec, workdir, tmpdir, ssh_sockets=()):
     # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
     # those grants to our disposable caches, Pi state and this invocation's cwd.
     profile = [
-        # nix-darwin's system SSH includes resolve through this symlink into
-        # the already-readable Nix store. Permit traversal, not its contents.
+        # nix-darwin's system SSH includes and known-hosts file resolve through
+        # this symlink into the already-readable Nix store. Permit traversal,
+        # not its contents, and name the known-hosts links by literal because
+        # Safehouse resolves the paths it grants.
         '(allow file-read-metadata (literal "/private/etc/static"))',
+        *known_hosts_grants(spec.get("knownHosts")),
         "(deny file-write* (require-all\n"
         + "\n".join(f"  (require-not {subpath(p)})" for p in writable)
         + "))",

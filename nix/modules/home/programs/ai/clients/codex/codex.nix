@@ -78,6 +78,9 @@ let
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
         // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
+        # Host verification, not key access: this profile denies `:root`, so the
+        # system known-hosts file needs its own grant.
+        // lib.genAttrs paths.knownHosts (_: "read")
         // lib.genAttrs caches.writePaths (_: "write")
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (

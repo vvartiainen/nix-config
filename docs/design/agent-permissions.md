@@ -108,6 +108,7 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | Git hooks | Allow writes because protection blocked routine hook setup |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
+| SSH host verification | Grant read-only access to the system file of public host keys |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 | Rex socket | Keep closed: it accepts terminal input as well as reads. The `rex-read` wrapper validates read-only commands and `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal |
 

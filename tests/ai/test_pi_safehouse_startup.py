@@ -161,6 +161,29 @@ class StartupTests(unittest.TestCase):
             self.assertIn(f'(require-not (subpath "{path}"))', rule)
         self.assertNotIn(f'(require-not (subpath "{work}"))', rule)
 
+    def test_system_known_hosts_are_granted_by_literal(self):
+        # The system file the private darwin module writes is a symlink into the
+        # store, and Safehouse resolves what it grants, so a run that named it
+        # only through `readable` would grant the store file and leave the links
+        # unread. Grant each spelling by literal instead.
+        paths = [
+            "/etc/ssh/ssh_known_hosts",
+            "/private/etc/ssh/ssh_known_hosts",
+            "/etc/static/ssh/ssh_known_hosts",
+            "/private/etc/static/ssh/ssh_known_hosts",
+        ]
+        profile = self.launch(knownHosts=paths)["profile"]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertIn(f'(allow file-read* (literal "{path}"))', profile)
+        # Host verification is not key access: this grants no ~/.ssh path, and
+        # the nix-darwin symlink target keeps its traversal through /etc/static.
+        self.assertIn('(allow file-read-metadata (literal "/private/etc/static"))', profile)
+
+    def test_no_known_hosts_paths_grants_nothing_extra(self):
+        # A host without the private module has no system file to verify against.
+        self.assertNotIn("ssh_known_hosts", self.launch()["profile"])
+
     def test_path_entries_resolve_away_from_profile_symlinks(self):
         # Safehouse grants the store, not the profile symlinks PATH names, so a
         # lookup of `mcp-nixos` under ~/.nix-profile/bin fails with EPERM.

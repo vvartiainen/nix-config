@@ -117,6 +117,42 @@ These match the read-only rules; writes still ask. `fj auth list` and
 `fj auth --help` also run without approval, while the subcommands that change
 a login ask. In Pi the host can be omitted (`fj pr view owner/repo#28`).
 
+### SSH host verification
+
+OpenSSH uses `/etc/ssh/ssh_known_hosts` to verify the Forgejo server before
+authenticating the client. A matching entry avoids an interactive host-trust
+prompt. Push approvals and SSH agent access follow the existing client rules.
+
+Add the server's public host key to a module in the private host directory.
+Get it from the server console or check its fingerprint against a trusted
+source. Use the hostname and port in the SSH remote URL.
+
+```nix
+# ~/.config/nix-config-host/ssh-known-hosts.nix
+{ ... }:
+{
+  programs.ssh.knownHosts.forge = {
+    # For port 22, use "forge.example.test".
+    hostNames = [ "[forge.example.test]:2222" ];
+    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPLACEHOLDERKEYMATERIALHERE";
+  };
+}
+```
+
+Append `./ssh-known-hosts.nix` to `darwinModules` in the private `default.nix`,
+then run `just switch` from the workstation's nix-config checkout.
+
+| Client | How the file is reached |
+| --- | --- |
+| Pi | Safehouse grants the system file and its symlink paths read-only |
+| Codex, terminal | `workspace-only` denies `:root`, so the file is an explicit read grant |
+| Codex, T3 Code | The managed sandbox needs read access to `/etc/ssh/ssh_known_hosts`. The repository's `t3-workspace` profile already permits this |
+| Claude | Its sandbox allows reads under `/etc` |
+| Copilot | GitHub SSH remotes use the HTTPS proxy |
+
+The read grants live in
+[filesystem-permissions.nix](../../nix/modules/home/programs/ai/shared/filesystem-permissions.nix).
+
 ## Secrets
 
 Personal credentials belong in 1Password, Keychain or a protected credential
@@ -240,8 +276,8 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
   the permission extension only keeps model tools from Pi's own login.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
   Fetches, pulls, pushes and local commits run inside Safehouse.
-- **SSH**: the SSH agent socket is reachable, key files are not. Connect to a
-  new host once outside Pi to store its host key.
+- **SSH**: the SSH agent socket is reachable. See
+  [SSH host verification](#ssh-host-verification) for adding trusted hosts.
 - **Nix**: evaluation, builds and flake checks reach the daemon socket, which
   runs them outside the sandbox. The store stays read-only to Pi, and
   `nix copy`, `nix profile` and `nix store` still ask.

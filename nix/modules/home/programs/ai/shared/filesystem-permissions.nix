@@ -165,6 +165,21 @@ rec {
     "${home}/.codex/worktrees"
   ];
 
+  # SSH host keys the whole system trusts, for verifying a remote's host key
+  # from inside a sandbox. The private darwin module supplies them through
+  # `programs.ssh.knownHosts`, so this file holds public keys only and grants
+  # no key material: `~/.ssh` stays denied. macOS keeps /etc at /private/etc,
+  # and nix-darwin writes the file through /etc/static into the already
+  # readable store, so name what ssh opens and both resolved spellings of it.
+  # Clients that deny reads outside their grants take these explicitly; see
+  # docs/agents/permissions.md.
+  knownHosts = [
+    "/etc/ssh/ssh_known_hosts"
+    "/private/etc/ssh/ssh_known_hosts"
+    "/etc/static/ssh/ssh_known_hosts"
+    "/private/etc/static/ssh/ssh_known_hosts"
+  ];
+
   # Extra read grants for system and tool paths.
   readonly = [
     "/nix/store"

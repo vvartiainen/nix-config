@@ -111,6 +111,10 @@ let
       # OpenTofu and Terraform plugin sockets stay in an agent-owned cache
       # directory, like the Claude and Codex grants.
       socketDirs = policy.caches.socketDirs;
+      # System SSH host keys from the private darwin module. Safehouse resolves
+      # the paths it grants, and these are symlinks into the store, so the
+      # launcher grants each spelling by literal instead.
+      inherit (policy.paths) knownHosts;
       readable =
         policy.paths.readonly
         ++ policy.paths.runtime

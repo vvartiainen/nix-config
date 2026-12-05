@@ -342,6 +342,30 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertFalse(any("agent-forge" in path for path in spec["denied"]))
         self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
 
+    def test_system_known_hosts_are_readable_where_reads_are_denied(self):
+        # Host verification uses the public system file the private darwin
+        # module writes. Terminal Codex denies `:root`, so it needs the grant;
+        # Pi takes the same list for its launcher. Claude reads outside its home
+        # deny already, and Copilot sends SSH remotes over HTTPS.
+        known = self.fixture["paths"]["knownHosts"]
+        self.assertEqual(known, [
+            "/etc/ssh/ssh_known_hosts",
+            "/private/etc/ssh/ssh_known_hosts",
+            "/etc/static/ssh/ssh_known_hosts",
+            "/private/etc/static/ssh/ssh_known_hosts",
+        ])
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        config = json.loads(Path(settings).read_text())
+        filesystem = config["permissions"]["workspace-only"]["filesystem"]
+        for path in known:
+            with self.subTest(path=path):
+                self.assertEqual(filesystem[path], "read")
+        # Verification is not key access: the private subtree stays denied and
+        # no spelling of the grant points into a home directory.
+        self.assertIn("/Users/agent/.ssh", self.fixture["paths"]["denied"])
+        self.assertFalse([path for path in known if path.startswith("/Users/") or ".ssh/" in path])
+        self.assertEqual(self.pi_spec()["knownHosts"], known)
+
     def test_pi_spec_grants_the_nix_daemon_and_code_roots(self):
         # Evaluation and builds run in the daemon outside Safehouse, and the
         # projects and worktrees are writable, like Claude and Codex. The
