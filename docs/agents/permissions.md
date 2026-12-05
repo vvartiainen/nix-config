@@ -300,6 +300,11 @@ instead when the session works with Rex.
   than T3's ask. Read-only Rex commands such as `rex ls`, `rex-read` and
   `rex-view` skip the prompt, but need a `pi-rex` session to reach the
   server.
+- **Activity view**: the launchers place the `agent-activity` pane before
+  Safehouse and close it after Pi exits, then hand its session id in for the
+  workstation plugin's extension to report commands and turn state under.
+  Plain `pi` therefore shows its commands in Rex without a socket grant;
+  management commands such as `pi list` get no pane.
 - **Extensions**: load only trusted ones; they share Pi's login.
 
 ## Terminal and VM control

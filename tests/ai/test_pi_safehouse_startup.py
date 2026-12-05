@@ -328,6 +328,16 @@ class StartupTests(unittest.TestCase):
         self.assertIn(f'(literal "{socket_path.parent}")', profile)
         self.assertIn("SSH_AUTH_SOCK", option(launched["command"], "env-pass").split(","))
 
+    def test_activity_session_id_reaches_the_sandboxed_process(self):
+        # The launcher places the Rex activity pane outside the sandbox, so the
+        # extension inside reports under the id it hands in. A launch without a
+        # pane passes nothing extra.
+        handed_in = self.launch(env={"REX_ACTIVITY_SID": "fixture1"})["command"]
+        self.assertIn("REX_ACTIVITY_SID", option(handed_in, "env-pass").split(","))
+        with patch.dict(os.environ):
+            os.environ.pop("REX_ACTIVITY_SID", None)
+            self.assertNotIn("REX_ACTIVITY_SID", option(self.launch()["command"], "env-pass").split(","))
+
     def test_sandbox_only_commands_go_first_on_path(self):
         # A host app can prepend commands that must not exist outside the
         # sandbox, such as a wrapper pointing a CLI at the sandbox's own

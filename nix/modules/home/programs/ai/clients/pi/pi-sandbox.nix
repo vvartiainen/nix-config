@@ -39,12 +39,36 @@ let
       (lib.replaceStrings [ " " ] [ "\\ " ] exe)
     ];
   # The launcher the two entry points share, so only the socket set differs.
+  # Rex's socket stays out of the sandbox, so the activity pane is placed here,
+  # before Safehouse, and closed after Pi exits; the extension inside reports
+  # into it under the session id this passes in.
   mkLauncher = name: spec: pkgs.writeShellApplication {
     inherit name;
-    runtimeInputs = [ pkgs.git ];
+    runtimeInputs = [
+      pkgs.git
+      pkgs.python3
+    ];
     text = ''
-      exec ${lib.getExe pkgs.python3} -I ${./pi-safehouse.py} \
-        ${spec} ${lib.getExe pkgs.agent-safehouse} ${lib.getExe pkgs.pi-coding-agent} "$@"
+      # Management commands and bare probes start no session, so they get no
+      # pane; a new pane would re-split the grid for the other agents.
+      pane=${agentSkills.root}/workstation/hooks/rex-activity.py
+      sid=""
+      manage=1
+      case " ''${1:-} " in
+        " list " | " install " | " remove " | " uninstall " | " update " | " config " | " auth " | " mcp " | " version ") ;;
+        " --version " | " -v " | " --help " | " -h ") ;;
+        *) manage="" ;;
+      esac
+      if [ -z "$manage" ] && [ -r "$pane" ]; then
+        begin=$(python3 -I "$pane" --begin --cwd "$PWD" 2>/dev/null || true)
+        case "$begin" in REX_ACTIVITY_SID=*) sid=''${begin#REX_ACTIVITY_SID=} ;; esac
+      fi
+      if [ -n "$sid" ]; then export REX_ACTIVITY_SID="$sid"; fi
+      status=0
+      python3 -I ${./pi-safehouse.py} ${spec} ${lib.getExe pkgs.agent-safehouse} \
+        ${lib.getExe pkgs.pi-coding-agent} "$@" || status=$?
+      if [ -n "$sid" ]; then python3 -I "$pane" --end --sid "$sid" >/dev/null 2>&1 || true; fi
+      exit "$status"
     '';
   };
   permissionSettings = {
