@@ -121,6 +121,27 @@ consequential decisions, architectural complexity and unresolved problems.
   (`git clone --depth 1 --filter=blob:none`) and read it locally rather
   than fetching files one at a time through the API.
 
+## Engineering simplicity and proportionality
+
+Prefer the simplest implementation that satisfies the actual requirements and
+preserves necessary correctness, reliability and security.
+
+- Prefer existing tools, standard libraries, scripts and established project
+  conventions over introducing new languages, dependencies, abstractions or
+  infrastructure.
+- Do not implement speculative requirements or protect against hypothetical
+  scenarios without a credible justification.
+- Consider ongoing maintenance burden as part of implementation cost.
+- Treat unnecessary complexity as a defect.
+- Distinguish realistic failure modes from theoretical edge cases.
+- Independent review findings are advisory, not automatic implementation
+  requirements.
+- The orchestrator must evaluate findings based on likelihood, impact,
+  relevance and the complexity introduced by addressing them.
+- Fix meaningful defects and regressions. Defer speculative improvements and
+  disproportionate defensive engineering.
+- When a simpler solution satisfies the same requirements, prefer it.
+
 ## Workstation tools and permissions
 
 - Follow the active session policy and repository instructions. Consult
