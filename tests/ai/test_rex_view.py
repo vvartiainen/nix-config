@@ -29,9 +29,9 @@ assert args[0] == "--autostart=false", args
 args = args[1:]
 def blocks(sid):
     return [b for b in state["blocks"] if b["session"] == sid]
-def new_block(sid, label, program):
+def new_block(sid, label, program, ratio=None):
     bid = f"b{len(state['blocks']) + 1}"
-    state["blocks"].append({"session": sid, "block_id": bid, "label": label, "program": program})
+    state["blocks"].append({"session": sid, "block_id": bid, "label": label, "program": program, "ratio": ratio})
 out = None
 match args:
     case ["ls", "--json"]:
@@ -45,8 +45,10 @@ match args:
         out = {"blocks": [{"block_id": b["block_id"], "label": b["label"]} for b in blocks(sid)]}
     case ["block", "rename", "-s", sid, bid, label]:
         next(b for b in blocks(sid) if b["block_id"] == bid)["label"] = label
-    case ["split", "-s", sid, "-b", _, _, "--label", label, "--focus=false", "--shell=none", "-c", _, "--", *program]:
-        new_block(sid, label, program)
+    case ["split", "-s", sid, "-b", _, _, "--label", label, "--focus=false", *rest]:
+        ratio = int(rest.pop(0).split("=")[1]) if rest[0].startswith("--ratio=") else None
+        assert rest[:3] == ["--shell=none", "-c", rest[2]], rest
+        new_block(sid, label, rest[4:], ratio)
     case ["client", "ls", "--json"]:
         out = {"clients": state["clients"]}
     case ["-C", _, "do", "session.select", _]:
@@ -175,6 +177,43 @@ class RexViewTests(unittest.TestCase):
                 self.assertEqual(call, ["-C", "client:app-1", "do", "session.select", "session_id=s2"])
             if "--" in call:
                 self.assertEqual(call[call.index("--") + 1:][:3], [sys.executable, "-I", str(FOLLOWER)])
+
+    def test_open_replaces_a_session_whose_panes_all_closed(self):
+        self.ok("open", "agent-demo", "one", "one.log")
+        self.ok("close", "agent-demo", "one")
+        self.assertEqual(self.session_blocks("agent-demo"), [])
+        self.ok("open", "agent-demo", "two", "two.log")
+        self.assertEqual([b["label"] for b in self.session_blocks("agent-demo")], ["two"])
+        self.assertEqual([c[0] for c in self.recorded() if c[0] == "session"], ["session"])
+        # follow cannot split an empty session and says so.
+        self.ok("close", "agent-demo", "two")
+        result = self.view("follow", "agent-demo", "x", "x.log")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no pane to split", result.stderr)
+
+    def test_open_without_showing_the_session(self):
+        self.ok("open", "agent-demo", "top", "top.log", "--show", "no")
+        self.ok("open", "agent-demo", "top", "top.log", "--show=no")
+        self.assertFalse([c for c in self.recorded() if "do" in c])
+        self.ok("open", "agent-demo", "top", "top.log")
+        self.assertEqual([c for c in self.recorded() if "do" in c],
+                         [["-C", "client:app-1", "do", "session.select", "session_id=s2"]])
+        self.assertEqual(self.view("open", "agent-demo", "top", "top.log", "--show=maybe").returncode, 2)
+
+    def test_follow_ratio_and_direction(self):
+        self.ok("open", "agent-demo", "top", "top.log")
+        self.ok("follow", "agent-demo", "main", "main.log", "--of", "top", "--split", "below", "--ratio", "85")
+        self.ok("follow", "agent-demo", "side", "side.log", "--of=main", "--split=above", "--ratio=15")
+        splits = [c for c in self.recorded() if c[0] == "split"]
+        self.assertEqual([c[5] for c in splits], ["--split=below", "--split=above"])
+        self.assertEqual([b["label"] for b in self.session_blocks("agent-demo")], ["top", "main", "side"])
+        self.assertEqual([b["ratio"] for b in self.session_blocks("agent-demo")], [None, 85, 15])
+        for bad in ("9", "91", "x", "50.5", "-5", "", "٥٠"):
+            with self.subTest(ratio=bad):
+                result = self.view("follow", "agent-demo", "bad", "bad.log", f"--ratio={bad}")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("rex-view:", result.stderr)
+        self.assertEqual(len(self.session_blocks("agent-demo")), 3)
 
     def test_refusals_change_nothing(self):
         # An agent-* session exists, so the checks, not lookup, refuse below.

@@ -272,8 +272,8 @@ Pi still cannot reach the socket from Safehouse.
 
 | Command | Effect |
 | --- | --- |
-| `rex-view open SESSION LABEL FILE` | Create session `SESSION` with pane `LABEL` following `FILE`, or add the pane, then show the session in the Rex app |
-| `rex-view follow SESSION LABEL FILE [--split right\|below] [--of LABEL]` | Add pane `LABEL` following `FILE` |
+| `rex-view open SESSION LABEL FILE` | Create session `SESSION` with pane `LABEL` following `FILE`, or add the pane, then show the session in the Rex app (`--show no` skips showing it). A session left with no pane is replaced |
+| `rex-view follow SESSION LABEL FILE [--split right\|below\|above\|left] [--of LABEL] [--ratio 10-90]` | Add pane `LABEL` following `FILE`; `--ratio` gives it that percent of the split |
 | `rex-view save SESSION OUT_DIR [--format text\|html]` | Write each pane's capture to `OUT_DIR/<label>.txt` or `.html` |
 | `rex-view close SESSION [LABEL]` | Close the pane or the session |
 

@@ -8,12 +8,17 @@ caller arguments through to rex. Log files and saved output live in one
 spool directory, /private/tmp/agent-rex-view-<uid>: FILE is a file directly in
 it and OUT_DIR a directory directly in it, given by name or full path.
 
-  rex-view open SESSION LABEL FILE
+  rex-view open SESSION LABEL FILE [--show yes|no]
       create session SESSION (agent-*) whose first pane LABEL follows FILE,
-      or add pane LABEL to it, then show the session in the Rex app
-  rex-view follow SESSION LABEL FILE [--split right|below] [--of LABEL]
+      or add pane LABEL to it, then show the session in the Rex app (not with
+      --show no: the app resets a pane ratio set after it shows a session, so
+      open without showing, follow --ratio, then open again to show it); a
+      session left with no pane is replaced by a new one
+  rex-view follow SESSION LABEL FILE [--split right|below|above|left]
+                  [--of LABEL] [--ratio PCT]
       add pane LABEL following FILE, split from pane --of (default: the
-      newest pane, alternating right and below); an existing LABEL is kept
+      newest pane, alternating right and below), giving it PCT percent
+      (10-90, default 50) of the split; an existing LABEL is kept
   rex-view save SESSION OUT_DIR [--format text|html]
       write each pane to OUT_DIR/<label>.<txt|html> and print the paths
   rex-view close SESSION [LABEL]
@@ -166,8 +171,9 @@ def options(args, allowed):
     return positional, values
 
 
-def add_pane(rex, session_id, label, log, split=None, of=None):
-    panes = rex.panes(session_id)
+def add_pane(rex, session_id, label, log, split=None, of=None, ratio=None, panes=None):
+    if panes is None:
+        panes = rex.panes(session_id)
     if any(existing == label for _, existing in panes):
         return
     if not panes:
@@ -178,7 +184,7 @@ def add_pane(rex, session_id, label, log, split=None, of=None):
     anchor = anchors[-1] if of is None else anchors[0]
     split = split or ("right" if len(panes) % 2 else "below")
     rex("split", "-s", session_id, "-b", anchor, f"--split={split}", "--label", label,
-        "--focus=false", *rex.program(log), capture=False)
+        "--focus=false", *([f"--ratio={ratio}"] if ratio else []), *rex.program(log), capture=False)
 
 
 def show(rex, session_id):
@@ -193,31 +199,42 @@ def show(rex, session_id):
 
 
 def cmd_open(rex, args):
-    positional, _ = options(args, {})
+    positional, values = options(args, {"--show": ("yes", "no")})
     if len(positional) != 3:
         usage()
     session, label = session_label(positional[0]), pane_label(positional[1])
     log = log_file(positional[2])
     session_id = rex.session(session, required=False)
+    panes = rex.panes(session_id) if session_id else []
+    if session_id and not panes:
+        # Rex keeps a session after its last pane closes, but nothing can be
+        # split from it, so replace it.
+        rex("session", "kill", session_id, capture=False)
+        session_id = None
     if session_id is None:
         session_id = rex.json("new", session, "--window", "Logs", "--json", *rex.program(log))["session_id"]
         rex("block", "rename", "-s", session_id, rex.panes(session_id)[0][0], label, capture=False)
     else:
-        add_pane(rex, session_id, label, log)
-    show(rex, session_id)
+        add_pane(rex, session_id, label, log, panes=panes)
+    if values.get("--show") != "no":
+        show(rex, session_id)
     print(os.path.join(*log))
 
 
 def cmd_follow(rex, args):
-    positional, values = options(args, {"--split": ("right", "below"), "--of": None})
+    positional, values = options(
+        args, {"--split": ("right", "below", "above", "left"), "--of": None, "--ratio": None})
     if len(positional) != 3:
         usage()
     session, label = session_label(positional[0]), pane_label(positional[1])
     of = values.get("--of")
     if of is not None:
         pane_label(of)
+    ratio = values.get("--ratio")
+    if ratio is not None and not (ratio.isascii() and ratio.isdigit() and 10 <= int(ratio) <= 90):
+        raise Refused(f"--ratio must be an integer from 10 to 90: {ratio}")
     log = log_file(positional[2])
-    add_pane(rex, rex.session(session), label, log, values.get("--split"), of)
+    add_pane(rex, rex.session(session), label, log, values.get("--split"), of, ratio and int(ratio))
     print(os.path.join(*log))
 
 
