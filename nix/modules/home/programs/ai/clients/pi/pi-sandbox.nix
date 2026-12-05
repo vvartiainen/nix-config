@@ -38,6 +38,15 @@ let
       "?${exe}?"
       (lib.replaceStrings [ " " ] [ "\\ " ] exe)
     ];
+  # The launcher the two entry points share, so only the socket set differs.
+  mkLauncher = name: spec: pkgs.writeShellApplication {
+    inherit name;
+    runtimeInputs = [ pkgs.git ];
+    text = ''
+      exec ${lib.getExe pkgs.python3} -I ${./pi-safehouse.py} \
+        ${spec} ${lib.getExe pkgs.agent-safehouse} ${lib.getExe pkgs.pi-coding-agent} "$@"
+    '';
+  };
   permissionSettings = {
     yoloMode = false;
     permissionReviewLog = true;
@@ -103,16 +112,16 @@ let
       };
     };
   };
-  sandboxSpec = pkgs.writeText "pi-safehouse.json" (
+  # One launcher per socket set: the plain `pi` reaches no host control
+  # socket, and `pi-rex` adds the local Rex server for sessions that read
+  # terminals or open views. Rex also accepts terminal input, so the grant is
+  # a session-long decision rather than every session's default.
+  sandboxSpec = name: hostSockets: pkgs.writeText name (
     builtins.toJSON {
-      inherit agentDir;
+      inherit agentDir hostSockets;
       # Nix replies with the daemon's store, so a readable socket path is what
       # makes evaluation and builds work; the agent never writes the store.
       nixDaemonSocket = policy.paths.nixDaemonSocket;
-      # The local Rex server, so `rex-read` and `rex-view` run without a
-      # prompt and the read-only Rex commands the rules allow reach it. Every
-      # other Rex command still asks first.
-      hostSockets = [ policy.paths.rexSocket ];
       # OpenTofu and Terraform plugin sockets stay in an agent-owned cache
       # directory, like the Claude and Codex grants.
       socketDirs = policy.caches.socketDirs;
@@ -175,20 +184,24 @@ let
   );
 in
 {
-  programs.pi-coding-agent.package = pkgs.writeShellApplication {
-    name = "pi";
-    runtimeInputs = [ pkgs.git ];
-    text = ''
-      exec ${lib.getExe pkgs.python3} -I ${./pi-safehouse.py} \
-        ${sandboxSpec} ${lib.getExe pkgs.agent-safehouse} ${lib.getExe pkgs.pi-coding-agent} "$@"
-    '';
+  programs.pi-coding-agent.package = mkLauncher "pi" (sandboxSpec "pi-safehouse.json" [ ]);
+
+  home = {
+    packages = [
+      # A session that works with Rex. The socket is granted to the whole
+      # Safehouse session, so a script that calls `rex` itself skips the
+      # prompt the rules ask for. See docs/agents/permissions.md.
+      (mkLauncher "pi-rex" (sandboxSpec "pi-rex-safehouse.json" [ policy.paths.rexSocket ]))
+    ];
+
+    file = {
+      "${permissionFile}".text = builtins.toJSON permissionSettings;
+
+      # App-hosted sessions (T3 Code drives Pi over RPC and injects its own
+      # extension) can start the unwrapped binary from this stable path
+      # instead of a store path that moves with every update. The tradeoff is
+      # explicit: no Safehouse boundary, only the host app's own approvals.
+      ".local/bin/pi-unsandboxed".source = lib.getExe pkgs.pi-coding-agent;
+    };
   };
-
-  home.file."${permissionFile}".text = builtins.toJSON permissionSettings;
-
-  # App-hosted sessions (T3 Code drives Pi over RPC and injects its own
-  # extension) can start the unwrapped binary from this stable path instead of
-  # a store path that moves with every update. The tradeoff is explicit: no
-  # Safehouse boundary, only the host app's own approvals.
-  home.file.".local/bin/pi-unsandboxed".source = lib.getExe pkgs.pi-coding-agent;
 }

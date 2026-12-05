@@ -274,7 +274,8 @@ outside the checkout.
 
 Launch `pi` from the project root. Safehouse confines Pi, its extensions, MCP
 servers and child commands, and no approval can leave it; run blocked work
-manually or in Claude/Codex, never through `pi-unsandboxed`.
+manually or in Claude/Codex, never through `pi-unsandboxed`. Start `pi-rex`
+instead when the session works with Rex.
 
 - **Files**: writes only to the project, the projects directory and worktree
   roots, scratch, Pi state, normal caches and user tool install directories.
@@ -290,22 +291,24 @@ manually or in Claude/Codex, never through `pi-unsandboxed`.
   runs them outside the sandbox. The store stays read-only to Pi, and
   `nix copy`, `nix profile` and `nix store` still ask.
 - **Network**: internet, local ports and LAN hosts without an allowlist. Host
-  UNIX sockets are blocked except DNS, the SSH agent, the Nix daemon, the Rex
-  server and `~/.cache/agents/tofu`.
+  UNIX sockets are blocked except DNS, the SSH agent, the Nix daemon and
+  `~/.cache/agents/tofu`. The `pi-rex` launcher adds the local Rex server
+  socket.
 - **Commands**: `/permission-system show` lists the rules. Commands and
   tools run in Safehouse without prompts. Publishing, merges, Homebrew, host
   shell setup, host control (Rex, Kitty, Incus), `op` and MCP servers other
   than T3's ask. Read-only Rex commands such as `rex ls`, `rex-read` and
-  `rex-view` skip the prompt.
+  `rex-view` skip the prompt, but need a `pi-rex` session to reach the
+  server.
 - **Extensions**: load only trusted ones; they share Pi's login.
 
 ## Terminal and VM control
 
 Claude and Codex run `rex-read` outside the sandbox without a prompt, and Pi
-runs it inside Safehouse. The wrapper accepts only `ls`, `whoami`, `capture`,
-`wait`, `client ls`, `window ls`, `block ls`, `block inspect`,
-`session inspect` and `block call process|modes`, with their usual arguments.
-It refuses `-S`,
+runs it in Safehouse when started as `pi-rex`. The wrapper accepts only `ls`,
+`whoami`, `capture`, `wait`, `client ls`, `window ls`, `block ls`,
+`block inspect`, `session inspect` and `block call process|modes`, with their
+usual arguments. It refuses `-S`,
 `-C` and `--`, drops the `REX_SERVER`, `REX_CLIENT` and related variables, and
 never autostarts a server, so it reads only the local server. Run it as a
 standalone command: Claude matches the whole command, and a pipeline or
@@ -343,7 +346,7 @@ another `do` action or `-S`, and passes no caller arguments through to `rex`.
 Claude runs both wrappers without a prompt in every permission mode. Codex
 runs them through an escalation that its allow rule approves without asking;
 in T3's Auto mode, T3 decides Codex escalations itself regardless of these
-rules. Pi runs them in Safehouse against the Rex socket its launcher grants.
+rules. Pi runs them in Safehouse when started as `pi-rex`.
 
 Every other Rex command still asks, including `rex ls`, so `new`, `run`,
 `split`, `send`, `send-key`, `kill`, `do` and `-C <client>` stay reviewed:
@@ -357,12 +360,13 @@ only the top-level command, so a script that calls `rex`, `rex-read` or
 call the wrappers directly and process their output in a separate sandboxed
 command.
 
-Pi has no escalation, so its launcher grants the socket to the whole Safehouse
-session instead. The permission rules still ask for every Rex command but the
-read-only ones, the wrappers and `--help`; a script that calls `rex` itself
-reaches the server without that prompt. Treat a Pi session like one where Rex
-is available, and start Pi elsewhere when the terminals must stay untouched.
-The grant also appears only while the Rex app runs.
+Pi has no escalation, so the socket is a launcher decision: plain `pi` keeps
+it closed and its allowed Rex commands fail to connect, while `pi-rex` grants
+it to the whole Safehouse session. The permission rules still ask for every
+Rex command but the read-only ones, the wrappers and `--help`, so a script
+that calls `rex` itself skips that prompt in a `pi-rex` session. Start plain
+`pi` when the terminals must stay untouched. The grant also appears only
+while the Rex app runs.
 
 Codex runs Rex, Kitty and Incus commands through an escalation request: the
 default profile blocks their sockets, so the agent asks to run the command

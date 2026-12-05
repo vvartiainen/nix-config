@@ -34,6 +34,9 @@ in
   pi = builtins.fromJSON piPolicy;
   # The Safehouse launcher, which names Pi's generated sandbox spec.
   piLauncher = pkgs.lib.getExe config.programs.pi-coding-agent.package;
+  piRexLauncher = pkgs.lib.getExe (
+    builtins.head (builtins.filter (package: (package.name or "") == "pi-rex") config.home.packages)
+  );
   # Referencing this output makes the packaged full runner build the native
   # extension loader/schema/policy check before it can run the Python suites.
   piCheckResult = piCheck;

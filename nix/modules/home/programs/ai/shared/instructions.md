@@ -121,27 +121,6 @@ consequential decisions, architectural complexity and unresolved problems.
   (`git clone --depth 1 --filter=blob:none`) and read it locally rather
   than fetching files one at a time through the API.
 
-## Engineering simplicity and proportionality
-
-Prefer the simplest implementation that satisfies the actual requirements and
-preserves necessary correctness, reliability and security.
-
-- Prefer existing tools, standard libraries, scripts and established project
-  conventions over introducing new languages, dependencies, abstractions or
-  infrastructure.
-- Do not implement speculative requirements or protect against hypothetical
-  scenarios without a credible justification.
-- Consider ongoing maintenance burden as part of implementation cost.
-- Treat unnecessary complexity as a defect.
-- Distinguish realistic failure modes from theoretical edge cases.
-- Independent review findings are advisory, not automatic implementation
-  requirements.
-- The orchestrator must evaluate findings based on likelihood, impact,
-  relevance and the complexity introduced by addressing them.
-- Fix meaningful defects and regressions. Defer speculative improvements and
-  disproportionate defensive engineering.
-- When a simpler solution satisfies the same requirements, prefer it.
-
 ## Workstation tools and permissions
 
 - Follow the active session policy and repository instructions. Consult
@@ -163,8 +142,9 @@ preserves necessary correctness, reliability and security.
   `/private/tmp/agent-rex-view-$UID`. Claude and Pi run both unprompted; Codex escalates them without a
   prompt. In Codex, request escalation for `rex`, `rex-read`, `rex-view`,
   `kitten` and `incus` up front:
-  the sandbox blocks their sockets. Pi grants only the Rex socket, so plain
-  `rex` still asks and Kitty and Incus stay unreachable. For GitHub API reads,
+  the sandbox blocks their sockets. Plain `pi` has no Rex socket at all, so
+  ask the user to start `pi-rex` for Rex work; there plain `rex` still asks,
+  and Kitty and Incus stay unreachable. For GitHub API reads,
   use `gh api -X GET <path>`, which Claude allows; other `gh api` calls ask,
   and Pi uses `fj`. Credential files, keys, `.env` files and shell history
   are blocked, and Claude and Pi keep existing repositories' `.git/config`

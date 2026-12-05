@@ -178,11 +178,11 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
 
-    def pi_spec(self):
+    def pi_spec(self, launcher=None):
         """Pi's generated Safehouse spec, whose path its launcher embeds."""
-        launcher = Path(self.fixture["piLauncher"])
+        launcher = Path(launcher or self.fixture["piLauncher"])
         self.assertTrue(launcher.exists(), "build the fixture system before Pi spec tests")
-        path = re.search(r"(/nix/store/[^ ]+-pi-safehouse\.json)", launcher.read_text()).group(1)
+        path = re.search(r"(/nix/store/[^ ]+-pi(-rex)?-safehouse\.json)", launcher.read_text()).group(1)
         return json.loads(Path(path).read_text())
 
     def test_claude_and_copilot_protect_git_config(self):
@@ -373,13 +373,19 @@ class AgentPermissionTests(unittest.TestCase):
         spec = self.pi_spec()
         self.assertEqual(spec["nixDaemonSocket"], self.fixture["paths"]["nixDaemonSocket"])
         self.assertEqual(spec["socketDirs"], self.fixture["socketDirs"])
-        # The Rex server socket is delegated so the reviewed wrappers reach the
-        # local server; the permission rules keep other Rex commands asking.
-        self.assertEqual(spec["hostSockets"], [self.fixture["paths"]["rexSocket"]])
         roots = ["/Users/agent/prog", "/Users/agent/.t3/worktrees", "/Users/agent/.codex/worktrees"]
         self.assertEqual(spec["codeRoots"], roots)
         for root in roots:
             self.assertIn(root, spec["writable"])
+
+    def test_only_the_pi_rex_launcher_grants_the_rex_socket(self):
+        # Rex serves reads and terminal input on one socket, so an ordinary
+        # session stays without it. The opt-in launcher grants it for the
+        # whole session, and the rules keep every Rex command but the
+        # read-only ones asking.
+        rex_socket = self.fixture["paths"]["rexSocket"]
+        self.assertFalse(self.pi_spec()["hostSockets"])
+        self.assertEqual(self.pi_spec(self.fixture["piRexLauncher"])["hostSockets"], [rex_socket])
 
     def test_generated_adapter_boundaries(self):
         launch = self.fixture["launch"]
