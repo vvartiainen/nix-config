@@ -51,6 +51,9 @@ let
       text = ''
         # Management commands and bare probes start no session, so they get no
         # pane; a new pane would re-split the grid for the other agents.
+        # --begin names this shell, because the command substitution runs it in
+        # a subshell whose pid dies at once: the supervisor has to watch the
+        # wrapper, which lives as long as the session.
         pane=${agentSkills.root}/workstation/hooks/rex-activity.py
         sid=""
         manage=1
@@ -60,7 +63,7 @@ let
           *) manage="" ;;
         esac
         if [ -z "$manage" ] && [ -r "$pane" ]; then
-          begin=$(python3 -I "$pane" --begin --cwd "$PWD" 2>/dev/null || true)
+          begin=$(python3 -I "$pane" --begin --cwd "$PWD" --pid $$ 2>/dev/null || true)
           case "$begin" in REX_ACTIVITY_SID=*) sid=''${begin#REX_ACTIVITY_SID=} ;; esac
         fi
         if [ -n "$sid" ]; then export REX_ACTIVITY_SID="$sid"; fi
