@@ -33,7 +33,8 @@ in
         modelOverrides."openai-codex/gpt-6.2-sol".reserveTokens = 100000;
       };
 
-      # ville-skills subset that works for Pi (see shared/pi-skills.nix).
+      # ville-skills skills, the same as the other clients (see
+      # shared/pi-skills.nix).
       skills = agentSkills.paths;
 
       packages = [

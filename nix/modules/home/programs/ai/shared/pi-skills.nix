@@ -9,19 +9,18 @@ let
   # only through the explicit skill paths below.
   root = "${config.programs.claude-code.configDir}/plugins/marketplaces/ville-skills/plugins";
 
-  # Allow-list, not `!` exclusions: a new marketplace skill stays out of Pi
-  # until it is reviewed here, because the missing ones are the orchestration
-  # and host-control skills that fail or mislead inside a Pi sandbox.
+  # Allow-list, not `!` exclusions, kept explicit per plugin: a new
+  # marketplace skill stays out of Pi until it is reviewed here.
   #
-  # Excluded on purpose:
-  # - orchestrated-development, integration, issue-triage, refactor,
-  #   test-refactor, ui-refactor, user-journey-simplification, pick-issues:
-  #   tell the agent to act as orchestrator and delegate all code, which
-  #   Pi implementation subagents must not do (they start no subagents).
-  # - rex-command-log, rex-user-step, rex-workspace: need the Rex socket,
-  #   which Pi's sandbox deliberately blocks.
-  # - mac-disk-cleanup: needs commands run outside the sandbox.
-  # - personal-skills: not in the marketplace manifest.
+  # The two orchestration-facing skills tell the session to delegate all code
+  # and start subagents. That holds at the top level, but a Pi child session
+  # must do the work itself, as the global instructions say.
+  #
+  # Host control needs more than these paths:
+  # - rex-command-log, rex-user-step, rex-workspace: reach the Rex socket only
+  #   through `pi-rex` or an app-hosted session; plain `pi` asks for it.
+  # - mac-disk-cleanup: needs commands outside Safehouse, so it works only in
+  #   an app-hosted (unsandboxed) Pi session.
   included = {
     dev-workflow = [
       "cleanup-merged"
@@ -30,11 +29,25 @@ let
       "epic-planning"
       "git-workflow"
       "init-agent-repo"
+      "integration"
+      "issue-triage"
+      "orchestrated-development"
       "plan-feature"
       "plan-tasks"
+      "refactor"
       "resume-work"
       "review-agent-configs"
       "structure-refactor"
+      "test-refactor"
+      "ui-refactor"
+      "user-journey-simplification"
+    ];
+    forgejo-t3 = [ "pick-issues" ];
+    workstation = [
+      "mac-disk-cleanup"
+      "rex-command-log"
+      "rex-user-step"
+      "rex-workspace"
     ];
   };
 in
