@@ -47,6 +47,10 @@ init-host host=host:
 bootstrap host=host: (init-host host)
     sudo nix run nix-darwin -- switch --flake '.#{{ host }}' {{ host_flags }}
 
+# Trust a remote SSH host key in the private host config (see docs/agents/permissions.md).
+known-host *args:
+    python3 nix/scripts/known-host.py --host-dir {{ quote(host_dir) }} {{ args }}
+
 # Fast read-only checks; --all includes unchanged files, --format checks style.
 lint *args:
     python3 nix/validation/check-repository.py {{ args }}

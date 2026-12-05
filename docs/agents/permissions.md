@@ -123,24 +123,32 @@ OpenSSH uses `/etc/ssh/ssh_known_hosts` to verify the Forgejo server before
 authenticating the client. A matching entry avoids an interactive host-trust
 prompt. Push approvals and SSH agent access follow the existing client rules.
 
-Add the server's public host key to a module in the private host directory.
-Get it from the server console or check its fingerprint against a trusted
-source. Use the hostname and port in the SSH remote URL.
+Add the server's public host key to the private host directory:
 
-```nix
-# ~/.config/nix-config-host/ssh-known-hosts.nix
-{ ... }:
-{
-  programs.ssh.knownHosts.forge = {
-    # For port 22, use "forge.example.test".
-    hostNames = [ "[forge.example.test]:2222" ];
-    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPLACEHOLDERKEYMATERIALHERE";
-  };
-}
+```sh
+just known-host git.example.test
 ```
 
-Append `./ssh-known-hosts.nix` to `darwinModules` in the private `default.nix`,
-then run `just switch` from the workstation's nix-config checkout.
+The recipe runs `nix/scripts/known-host.py`. It reuses the key that
+`~/.ssh/known_hosts` already trusts when there is one, and otherwise takes
+`ssh-keyscan`'s key and asks before trusting it. A key copied from the server
+console or a fingerprint from its administrators passes as `--key-file` and
+`--fingerprint SHA256:...`. `--port` covers a non-default port, `--yes` an
+unattended run and `--force` the replacement of a different existing key.
+
+The recipe keeps `ssh-known-hosts.json` (the entries) and `ssh-known-hosts.nix`
+(generated from it) in `~/.config/nix-config-host/`, adds
+`./ssh-known-hosts.nix` to `darwinModules`, and prints the apply command. Edit
+the JSON, not the generated module, and rerun the recipe. Run it on each Mac.
+Then apply from the workstation's nix-config checkout and verify the entry:
+
+```sh
+just check
+just switch
+ssh-keygen -F git.example.test -f /etc/ssh/ssh_known_hosts
+```
+
+`just known-host <host> --apply` runs `just switch` as part of the recipe.
 
 | Client | How the file is reached |
 | --- | --- |
