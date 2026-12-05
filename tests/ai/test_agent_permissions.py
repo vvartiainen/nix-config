@@ -373,6 +373,9 @@ class AgentPermissionTests(unittest.TestCase):
         spec = self.pi_spec()
         self.assertEqual(spec["nixDaemonSocket"], self.fixture["paths"]["nixDaemonSocket"])
         self.assertEqual(spec["socketDirs"], self.fixture["socketDirs"])
+        # The Rex server socket is delegated so the reviewed wrappers reach the
+        # local server; the permission rules keep other Rex commands asking.
+        self.assertEqual(spec["hostSockets"], [self.fixture["paths"]["rexSocket"]])
         roots = ["/Users/agent/prog", "/Users/agent/.t3/worktrees", "/Users/agent/.codex/worktrees"]
         self.assertEqual(spec["codeRoots"], roots)
         for root in roots:

@@ -26,7 +26,7 @@ agent in 1Password before connecting.
 
 Agents run read-only Rex commands through `rex-read`, which takes the same
 arguments as `rex`, and open log views through `rex-view`. Both run without a
-permission prompt in Claude and Codex. `rex-view` treats sessions labelled
+permission prompt in Claude, Codex and Pi. `rex-view` treats sessions labelled
 `agent-*` as its own; don't use that prefix for your own sessions.
 See [agent permissions](../agents/permissions.md#terminal-and-vm-control).
 

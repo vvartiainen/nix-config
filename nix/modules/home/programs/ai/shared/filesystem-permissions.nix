@@ -219,4 +219,9 @@ rec {
   ];
 
   nixDaemonSocket = "/nix/var/nix/daemon-socket/socket";
+
+  # Rex serves reads and terminal input on one socket, so a client grants it
+  # only where its rules also decide which commands reach it. The GUI app
+  # creates it while it runs.
+  rexSocket = "${home}/Library/Application Support/rex/server.sock";
 }

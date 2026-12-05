@@ -90,6 +90,7 @@ let
         // lib.genAttrs (lib.concatMap (
           cmd: map (flag: "${commandString cmd} * ${flag}") policy.commands.apiMethodFlags
         ) policy.commands.apiReads) (_: "ask")
+        // rules "allow" (map (exe: [ exe ]) (lib.concatMap spellings policy.commands.rexWrappers))
         // rules "allow" policy.commands.hostInspection
         // lib.genAttrs (map commandString policy.commands.hostExact) (_: "allow")
         // rules "deny" policy.commands.denied
@@ -108,6 +109,10 @@ let
       # Nix replies with the daemon's store, so a readable socket path is what
       # makes evaluation and builds work; the agent never writes the store.
       nixDaemonSocket = policy.paths.nixDaemonSocket;
+      # The local Rex server, so `rex-read` and `rex-view` run without a
+      # prompt and the read-only Rex commands the rules allow reach it. Every
+      # other Rex command still asks first.
+      hostSockets = [ policy.paths.rexSocket ];
       # OpenTofu and Terraform plugin sockets stay in an agent-owned cache
       # directory, like the Claude and Codex grants.
       socketDirs = policy.caches.socketDirs;

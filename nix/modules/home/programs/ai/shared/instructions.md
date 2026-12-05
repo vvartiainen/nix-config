@@ -160,10 +160,11 @@ preserves necessary correctness, reliability and security.
   `block call process|modes`), run `rex-read` with the same arguments as a
   standalone command instead. To show the user a log, use `rex-view open`,
   `follow`, `save` and `close` with `agent-*` sessions and log files in
-  `/private/tmp/agent-rex-view-$UID`. Claude runs both unprompted; Codex escalates them without a
+  `/private/tmp/agent-rex-view-$UID`. Claude and Pi run both unprompted; Codex escalates them without a
   prompt. In Codex, request escalation for `rex`, `rex-read`, `rex-view`,
   `kitten` and `incus` up front:
-  the sandbox blocks their sockets. For GitHub API reads,
+  the sandbox blocks their sockets. Pi grants only the Rex socket, so plain
+  `rex` still asks and Kitty and Incus stay unreachable. For GitHub API reads,
   use `gh api -X GET <path>`, which Claude allows; other `gh api` calls ask,
   and Pi uses `fj`. Credential files, keys, `.env` files and shell history
   are blocked, and Claude and Pi keep existing repositories' `.git/config`
