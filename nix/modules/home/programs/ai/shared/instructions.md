@@ -20,7 +20,7 @@ delegation, review and escalation. Skills should reference this policy by role.
 | Routine independent review | Codex | `gpt-6.2-sol` | Low |
 | Milestone review | Codex | `gpt-6.2-sol` | Medium |
 | Critical review | Codex | `gpt-6.2-sol` | High |
-| Final E2E verification | Pi | `deepseek/deepseek-flash` | Default |
+| End-to-end testing | Claude | `claude-sonnet-5-5` | Medium |
 | Architecture escalation | Claude | `claude-opus-5-5` | High |
 
 Explicitly select the provider, model and effort for each subagent. In T3
@@ -47,7 +47,9 @@ consequential decisions, architectural complexity and unresolved problems.
 ### Delegation and escalation
 
 - Use DeepSeek for repository exploration, bounded implementation, routine
-  fixes, mechanical refactoring, test implementation and end-to-end verification.
+  fixes, mechanical refactoring and unit or integration test implementation.
+- Use Sonnet for end-to-end testing at every scope, including focused flows
+  and final end-to-end verification.
 - Assign specialist work directly to Sonnet when it calls for independent
   engineering judgment. Examples include visual UI implementation and design
   interpretation, complex multi-file changes, difficult debugging and root-cause
