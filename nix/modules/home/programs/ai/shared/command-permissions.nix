@@ -23,6 +23,9 @@ let
       "${home}/Applications/Rex Beta.app"
     ]
   );
+  # Reviewed Rex wrappers from programs/rex.nix: rex-read only reads, and
+  # rex-view only opens, saves and closes agent-* log views.
+  rexWrappers = lib.unique (executables "rex-read" ++ executables "rex-view");
   hostExecutables = lib.unique (
     rexExecutables
     ++ lib.concatMap (bin: executables bin ++ [ "/opt/homebrew/bin/${bin}" ]) [
@@ -367,7 +370,7 @@ in
     ];
 
   # Executable spellings used by adapters when reviewing host commands.
-  inherit rexExecutables hostExecutables;
+  inherit rexExecutables rexWrappers hostExecutables;
 
   review = argv [
     # Publishing Git changes and Nix store or profile changes.

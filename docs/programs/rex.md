@@ -22,6 +22,14 @@ details private, and check access from the phone on cellular.
 The Mac app uses the 1Password SSH agent for `ssh://` hosts. Enable the SSH
 agent in 1Password before connecting.
 
+## Agents
+
+Agents run read-only Rex commands through `rex-read`, which takes the same
+arguments as `rex`, and open log views through `rex-view`. Both run without a
+permission prompt in Claude and Codex. `rex-view` treats sessions labelled
+`agent-*` as its own; don't use that prefix for your own sessions.
+See [agent permissions](../agents/permissions.md#terminal-and-vm-control).
+
 ## Update
 
 Run `just up rex` to check for a new CLI preview. Use the

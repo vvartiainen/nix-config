@@ -48,6 +48,12 @@ class AgentPermissionTests(unittest.TestCase):
             (["sudo", "id"], "prompt"),
             (["rex", "run", "--", "id"], "prompt"),
             (["rex", "--help"], "prompt"),
+            (["rex", "ls"], "prompt"),
+            (["rex", "send", "-b", "b1", "id"], "prompt"),
+            # The wrapper refuses commands that act, so it may leave the sandbox.
+            (["rex-read", "ls", "--json"], "allow"),
+            (["rex-read", "capture", "-b", "b1", "--trim"], "allow"),
+            (["rex-view", "open", "agent-log", "log", "/tmp/claude-1/x.log"], "allow"),
             (["kitty", "@", "send-text", "payload"], "prompt"),
             (["incus", "exec", "guest", "--", "id"], "prompt"),
             (["git", "push", "origin", "main"], "prompt"),
@@ -251,7 +257,16 @@ class AgentPermissionTests(unittest.TestCase):
         for executable in self.fixture["commands"]["rexExecutables"]:
             self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
             self.assertIn(f"Bash({executable} *)", claude["permissions"]["ask"])
-        self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("Bash(rex")])
+        # Plain Rex, read or not, asks; only the reviewed wrappers are allowed.
+        rex_allows = [rule for rule in claude["permissions"]["allow"] if rule.startswith("Bash(rex")]
+        self.assertEqual(rex_allows, ["Bash(rex-read:*)", "Bash(rex-view:*)"])
+        for executable in self.fixture["commands"]["rexWrappers"]:
+            self.assertIn(f"Bash({executable}:*)", claude["permissions"]["allow"])
+            self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
+            self.assertFalse([rule for rule in claude["permissions"]["ask"] if executable in rule])
+        # The control socket stays closed: it also accepts `rex send`.
+        self.assertFalse([path for path in claude["sandbox"]["network"]["allowUnixSockets"]
+                          if "rex" in path.lower()])
         # Fetches and pulls leave the sandbox unprompted. Pushes ask, then use
         # the host's SSH agent. Local history edits stay sandboxed.
         for command in ("git fetch", "git pull"):

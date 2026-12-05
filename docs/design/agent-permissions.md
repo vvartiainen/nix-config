@@ -109,6 +109,7 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
+| Rex socket | Keep closed: it accepts terminal input as well as reads. The `rex-read` wrapper validates read-only commands and `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal |
 
 Use narrower store searches and serialize commands that contend for SQLite.
 Routine Nix builds use existing daemon access, so the clients that sandbox the

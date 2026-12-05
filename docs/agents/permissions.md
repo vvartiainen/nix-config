@@ -257,6 +257,61 @@ manually or in Claude/Codex, never through Rex or `pi-unsandboxed`.
 
 ## Terminal and VM control
 
+Claude and Codex run `rex-read` outside the sandbox without a prompt. The
+wrapper accepts only `ls`, `whoami`, `capture`, `wait`, `client ls`,
+`window ls`, `block ls`, `block inspect`, `session inspect` and
+`block call process|modes`, with their usual arguments. It refuses `-S`,
+`-C` and `--`, drops the `REX_SERVER`, `REX_CLIENT` and related variables, and
+never autostarts a server, so it reads only the local server. Run it as a
+standalone command: Claude matches the whole command, and a pipeline or
+`$(...)` asks. `capture` returns terminal scrollback, which can include
+anything the user's terminals have shown; treat it like other readable data.
+Pi still cannot reach the socket from Safehouse.
+
+`rex-view` opens views for the user the same way, without a prompt:
+
+| Command | Effect |
+| --- | --- |
+| `rex-view open SESSION LABEL FILE` | Create session `SESSION` with pane `LABEL` following `FILE`, or add the pane, then show the session in the Rex app |
+| `rex-view follow SESSION LABEL FILE [--split right\|below] [--of LABEL]` | Add pane `LABEL` following `FILE` |
+| `rex-view save SESSION OUT_DIR [--format text\|html]` | Write each pane's capture to `OUT_DIR/<label>.txt` or `.html` |
+| `rex-view close SESSION [LABEL]` | Close the pane or the session |
+
+Sessions must be labelled `agent-*`. The prefix marks a session as
+`rex-view`'s, so don't use it for your own sessions. Log files and `OUT_DIR`
+live in one spool directory, `/private/tmp/agent-rex-view-$UID`: `FILE` is a
+file directly in it and `OUT_DIR` a directory directly in it, given by name or
+full path. `rex-view` creates the spool with mode 0700 and refuses it if it is
+a symlink, another user's or open to others. Every agent sandbox, including
+T3's Codex `t3-workspace`, can write `/private/tmp`, and the spool holds
+nothing else, so a pane can show only what an agent could already read.
+`rex-view` prints the log's full path for the agent to write to. Each pane
+runs only a
+follower, started without a shell, that prints the last 500 lines and follows
+the file like `tail -F`. Rex runs it outside the sandbox, and `rex-read
+capture` can read its pane, so it opens the file without following symlinks
+and stops if the file becomes a symlink, a hard link or another user's file:
+otherwise an agent could swap its log for a link to a file the sandbox hides,
+such as an SSH key. The only client action is `session.select` on an app
+client from `rex client ls`. `rex-view` never runs `send`, `send-key`, `run`,
+another `do` action or `-S`, and passes no caller arguments through to `rex`.
+
+Claude runs both wrappers without a prompt in every permission mode. Codex
+runs them through an escalation that its allow rule approves without asking;
+in T3's Auto mode, T3 decides Codex escalations itself regardless of these
+rules.
+
+Every other Rex command still asks, including `rex ls`, so `new`, `run`,
+`split`, `send`, `send-key`, `kill`, `do` and `-C <client>` stay reviewed:
+typing a command for the user (`rex-user-step`), workspace panes that run
+commands (`rex-workspace`) and remote servers (`--host`, `-S`).
+The Rex socket stays out of every sandbox: Rex serves reads and terminal
+input on the same socket, so granting it would let any sandboxed command
+type into the user's terminals without a prompt. The grant covers only the
+top-level command, so a script that calls `rex`, `rex-read` or `rex-view`
+internally still needs an approved run outside the sandbox. Skills call the
+wrappers directly and process their output in a separate sandboxed command.
+
 Codex runs Rex, Kitty and Incus commands through an escalation request: the
 default profile blocks their sockets, so the agent asks to run the command
 outside the sandbox, as Claude does after approval. The shared agent
@@ -278,7 +333,8 @@ process. In Rex, the CLI can use the local server as usual. For Kitty from
 another terminal, list the sockets in that directory and pass the intended
 one to `kitten @ --to "unix:/absolute/path/to/rc-<pid>" ls`.
 
-Direct Rex, Kitty and Incus commands still prompt for manual approval.
+Direct Rex (other than `rex-read` and `rex-view`), Kitty and Incus commands still prompt
+for manual approval.
 Selecting `host-sockets` also makes the granted sockets reachable by other
 programs for the full session. Rex and Kitty can control terminals that run
 outside Codex's sandbox.
