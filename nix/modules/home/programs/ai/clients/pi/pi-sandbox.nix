@@ -8,6 +8,7 @@
 let
   policy = import ../../shared/permissions.nix { inherit lib config; };
   forge = import ../../shared/forge.nix { inherit config lib pkgs; };
+  agentSkills = import ../../shared/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
   sshDir = "${config.home.homeDirectory}/.ssh";
   # The projects next to this checkout. A checkout placed directly under
@@ -120,6 +121,8 @@ let
         ++ [
           "${config.home.homeDirectory}/.agents"
           forge.keystoreDir
+          # Read-only ville-skills checkout behind the skills in Pi's settings.
+          agentSkills.root
         ];
       # Sandbox-only commands, ahead of the profile on PATH.
       pathPrepend = [ "${forge.fj}/bin" ];

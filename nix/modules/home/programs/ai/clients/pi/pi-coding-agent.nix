@@ -6,6 +6,7 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  agentSkills = import ../../shared/pi-skills.nix { inherit config; };
 in
 {
   imports = [ ./pi-sandbox.nix ];
@@ -31,6 +32,9 @@ in
         modelOverrides."deepseek/deepseek-flash".reserveTokens = 200000;
         modelOverrides."openai-codex/gpt-6.2-sol".reserveTokens = 100000;
       };
+
+      # ville-skills subset that works for Pi (see shared/pi-skills.nix).
+      skills = agentSkills.paths;
 
       packages = [
         "npm:@gotgenes/pi-permission-system@42.0.0"

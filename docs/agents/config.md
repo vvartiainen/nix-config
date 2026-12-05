@@ -41,6 +41,12 @@ Run `just update-agent-plugins` to refresh both marketplaces and update the
 `dev-workflow`, `forgejo-t3`, and `workstation` user plugins in Claude Code.
 Start fresh agent sessions to load the updates.
 
+Pi loads a fixed subset of `ville-skills` straight from Claude Code's
+read-only marketplace checkout, so it follows the refresh above with no extra
+step. [`shared/pi-skills.nix`](../../nix/modules/home/programs/ai/shared/pi-skills.nix)
+lists the skills and why the orchestration, T3 launch and Rex skills are left
+out. A new marketplace skill reaches Pi only after you add it there.
+
 Use `$skill-name` to invoke a skill in Codex. In Claude Code, the bundled
 skills listed in `skillOverrides` are available through `/skill-name`.
 
