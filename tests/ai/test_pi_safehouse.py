@@ -29,6 +29,7 @@ class SafehouseTests(unittest.TestCase):
         # macOS limits UNIX socket paths to about 100 bytes, so the synthetic
         # daemon and plugin sockets stay outside the long test root.
         cls.daemon_socket = f"/tmp/pi-nix-daemon-{os.getpid()}.sock"
+        cls.host_socket = f"/tmp/pi-rex-{os.getpid()}.sock"
         cls.plugin_scratch = tempfile.TemporaryDirectory(prefix="pi-plugins-", dir="/tmp")
         cls.plugin_dir = Path(cls.plugin_scratch.name).resolve()
         cls.config_env = {
@@ -71,6 +72,7 @@ class SafehouseTests(unittest.TestCase):
             "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
             "writable": [str(cls.agent), str(cls.cache)],
             "nixDaemonSocket": cls.daemon_socket,
+            "hostSockets": [cls.host_socket],
             "socketDirs": [str(cls.plugin_dir)],
             "denied": [str(cls.home / ".aws")],
             "protected": [str(cls.policy)],
@@ -262,6 +264,35 @@ class SafehouseTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
             finally:
                 for path in (self.daemon_socket, other_path):
+                    Path(path).unlink(missing_ok=True)
+
+    def test_delegated_host_socket_connects_but_other_host_sockets_do_not(self):
+        # The Rex server socket is delegated, so `rex-read` and `rex-view` reach
+        # the local server; the permission rules keep other Rex commands behind
+        # a prompt. Only the delegated path becomes reachable.
+        other_path = self.host_socket + ".other"
+        for path in (self.host_socket, other_path):
+            Path(path).unlink(missing_ok=True)
+        with socket.socket(socket.AF_UNIX) as host, socket.socket(socket.AF_UNIX) as other:
+            try:
+                host.bind(self.host_socket)
+                host.listen(1)
+                other.bind(other_path)
+                other.listen(1)
+                result = self.run_probe(
+                    "import socket\n"
+                    "with socket.socket(socket.AF_UNIX) as client:\n"
+                    " client.settimeout(2)\n"
+                    f" client.connect({self.host_socket!r})\n"
+                    "with socket.socket(socket.AF_UNIX) as client:\n"
+                    " client.settimeout(2)\n"
+                    f" try: client.connect({other_path!r})\n"
+                    " except PermissionError: pass\n"
+                    " else: raise AssertionError('undelegated host socket was reachable')\n"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+            finally:
+                for path in (self.host_socket, other_path):
                     Path(path).unlink(missing_ok=True)
 
     def test_plugin_socket_directory_connects_but_nested_sockets_do_not(self):

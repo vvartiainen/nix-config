@@ -15,7 +15,6 @@ let
     sandboxEnv
     ;
   quote = s: ''"${s}"'';
-  rexSocket = "${config.home.homeDirectory}/Library/Application Support/rex/server.sock";
   kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
   projects = builtins.dirOf repoRoot;
   # Projects and worktrees, like Claude and Pi, so work in another
@@ -103,10 +102,10 @@ let
       host-sockets = {
         extends = permissionSettings.default_permissions;
         description = "Workspace access with host control sockets";
-        filesystem.${rexSocket} = "read";
+        filesystem.${paths.rexSocket} = "read";
         network = {
           unix_sockets = {
-            ${rexSocket} = "allow";
+            ${paths.rexSocket} = "allow";
             # Kitty appends the process ID to its configured socket path.
             ${kittySocketDir} = "allow";
           };

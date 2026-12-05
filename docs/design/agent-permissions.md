@@ -35,7 +35,8 @@ The OS sandbox provides filesystem and network isolation. Command rules match
 common invocations. Rex, Kitty and Incus control host services, so the default
 profiles omit their sockets. Terminal Codex offers an explicit
 [`host-sockets` profile](../agents/permissions.md#terminal-and-vm-control) for
-sessions that need Rex or Kitty. File denies protect known
+sessions that need Rex or Kitty, and Pi offers a `pi-rex` launcher because it
+has no escalation path. File denies protect known
 credential paths, not exported variables or all project content, so any
 allowed host can receive readable data.
 
@@ -110,14 +111,14 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
 | SSH host verification | Grant read-only access to the system file of public host keys |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
-| Rex socket | Keep closed: it accepts terminal input as well as reads. The `rex-read` wrapper validates read-only commands and `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal |
+| Rex socket | Keep closed by default in every client, Claude and Codex included: it accepts terminal input as well as reads. Claude and Codex escalate instead, and their `rex-read` wrapper validates read-only commands while `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal. Pi cannot escalate, so its `pi-rex` launcher grants the socket to the whole session |
 
 Use narrower store searches and serialize commands that contend for SQLite.
 Routine Nix builds use existing daemon access, so the clients that sandbox the
 whole process grant the daemon socket: Claude, Codex and Pi. Pi grants that
 socket beside the SSH agent socket and the OpenTofu plugin socket directory,
-and every other host UNIX socket,
-including Rex, stays closed. The macOS configuration
+and every other host UNIX socket stays closed; `pi-rex` adds the Rex server
+socket for sessions that work with Rex. The macOS configuration
 disables Nix's build sandbox because system builds exceed its profile size
 limit. The command policy reviews `nix copy`, `nix store`, `nix profile` and
 direct forge writes. `nix build` and `nix develop` can use `--profile` where

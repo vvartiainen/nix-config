@@ -132,8 +132,15 @@ def ssh_agent_sockets(value):
 def make_profile(spec, workdir, tmpdir, ssh_sockets=()):
     nix_socket = spec.get("nixDaemonSocket")
     # Host sockets an approved adapter delegates: the SSH agent the host
-    # exports and the Nix daemon that runs builds outside the sandbox.
-    sockets = [*ssh_sockets, *([nix_socket] if nix_socket else [])]
+    # exports, the Nix daemon that runs builds outside the sandbox, and the
+    # Rex server socket, which the permission rules keep behind a prompt for
+    # every command except the reviewed wrappers. A socket belongs to a
+    # running app, so an absent one is skipped rather than widened.
+    sockets = [
+        *ssh_sockets,
+        *([nix_socket] if nix_socket else []),
+        *[path for path in spec.get("hostSockets") or [] if Path(path).exists()],
+    ]
     # An inherited TMPDIR may be empty, relative, `/` or an ancestor of the
     # workspace. None of those may widen the writable grants, the scratch
     # exceptions or the `.env` deny beyond the workspace already granted.
@@ -196,8 +203,9 @@ def make_profile(spec, workdir, tmpdir, ssh_sockets=()):
         # daemon runs builds outside the sandbox, so `nix build`, `nix develop`
         # and `nix flake check` work as they do for Claude and Codex.
         *socket_grants(sockets),
-        # Do not grant access to other host daemons, including Rex, through UNIX
-        # sockets. DNS uses Safehouse's separate resolver grant.
+        # Do not grant access to other host daemons, including other user
+        # terminals, through UNIX sockets. DNS uses Safehouse's separate
+        # resolver grant.
         "(deny network-outbound (require-all (remote unix-socket) "
         '(require-not (literal "/private/var/run/mDNSResponder"))'
         + "".join(f" (require-not (literal {sb_string(path)}))" for path in sockets)
