@@ -43,23 +43,16 @@ complexity or unresolved problems.
 
 ### Delegation and escalation
 
-- Use Routine implementation for repository exploration, bounded
-  implementation, routine fixes, mechanical refactoring and unit or
-  integration test implementation.
-- Use End-to-end testing for independent verification when the testing
-  cadence calls for an end-to-end check.
-- Assign Specialist implementation directly when work calls for independent
-  engineering judgment. Examples include visual UI implementation and design
-  interpretation, complex multi-file changes, difficult debugging and root-cause
-  analysis, concurrency, asynchronous behavior, state management, semantic
-  merge conflicts, refactors that must preserve behavior and implementation
-  of nontrivial independent review findings. Use the role's effort by default
-  and raise it when the task warrants it.
-- Escalate from Routine implementation to Specialist implementation after two
-  unsuccessful evidence-based attempts, or earlier when the task clearly needs
-  a specialist. If Specialist implementation also fails, reassess requirements,
-  decomposition and architecture before escalating further. Increase effort or
-  model capability only when justified by the problem.
+- Delegate substantial research, repository mapping and evidence gathering.
+  Prefer lower-cost models for discovery and ask for concise findings backed
+  by evidence.
+- Choose Routine implementation for bounded work and Specialist
+  implementation when the work needs specialist judgment. Give delegated
+  implementation and testing clear ownership. Send larger confirmed fixes
+  back to the implementers.
+- Make reversible decisions autonomously. Escalate consequential decisions or
+  genuine blockers. Reassess the requirements and work split before raising
+  effort or moving to a more capable model.
 - Start useful independent work together and dispatch newly unblocked work
   as results arrive. Use completion notifications when available. Give each
   worker a clear objective, ownership boundary, context and expected evidence.
