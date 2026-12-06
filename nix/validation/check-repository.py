@@ -150,7 +150,9 @@ def diagnostics_only(command, output):
     """
     if command[:2] != ["git", "diff"] or "--check" not in command:
         return output
-    kept = [line for line in output.splitlines() if re.match(r"[^+\-\s].*:\d+: ", line)]
+    # Git ends lines with \n only; splitlines() would also split a source line
+    # at a Unicode separator and let its tail pass as a diagnostic.
+    kept = [line for line in output.split("\n") if re.match(r"[^+\-\s].*:\d+: ", line)]
     return "\n".join(kept) + "\n" if kept else ""
 
 

@@ -120,6 +120,15 @@ class RepositoryChecksTest(unittest.TestCase):
         self.assertIn("tracked.py:1: trailing whitespace", response)
         self.assertIn("new.txt:1: trailing whitespace", response)
 
+    def test_unicode_line_separator_cannot_forge_a_diagnostic(self):
+        token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
+        # Plain text, so only Git's whitespace check sees the line.
+        self.write("notes.txt", f"x = 1\u2028token:1: {token} \n")
+        with self.without_scanner():
+            response = json.dumps(self.hook("stop"))
+        self.assertNotIn(token, response)
+        self.assertIn("notes.txt:1: trailing whitespace", response)
+
     def test_commands_detect_shebangs_and_keep_formatting_opt_in(self):
         files = ["./tool", "./shell.zsh", "./module.nix", "./helper.py", "./config.lua"]
         self.write("tool", "#!/usr/bin/env bash\ntrue\n")
