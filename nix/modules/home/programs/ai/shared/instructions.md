@@ -18,15 +18,19 @@ delegation, review and escalation. Skills should reference this policy by role.
 Explicitly select the provider, model and effort for each subagent. Use the
 effort setting of the selected client: Claude's `effort`, Codex's
 `reasoningEffort` and Pi's `thinking`. Read Default as the provider's
-advertised model default, and select that value explicitly.
+advertised model default, and select that value explicitly. Apply any provider,
+model or effort override explicitly requested for the current task.
 
 ### Orchestration
 
 The orchestrator owns planning, coordination, architectural decisions,
-delegation, integration and verification. Delegate all application and test
-coding. Orchestrate at the Primary orchestrator role's effort, and raise it
-only for consequential decisions, architectural complexity and unresolved
-problems.
+integration, verification and delivery. Use the selected orchestrator role's
+effort by default. Raise it for consequential decisions, architectural
+complexity or unresolved problems.
+
+- Handle small, well-scoped changes directly when the active instructions
+  permit. Delegate substantial discovery, implementation, test preparation,
+  verification and fixes.
 
 - Start useful work from my objective, including rough dictation. Make
   reasonable, reversible assumptions and state the ones that affect the
@@ -42,8 +46,8 @@ problems.
 - Use Routine implementation for repository exploration, bounded
   implementation, routine fixes, mechanical refactoring and unit or
   integration test implementation.
-- Use End-to-end testing at every scope, including focused flows and final
-  end-to-end verification.
+- Use End-to-end testing for independent verification when the testing
+  cadence calls for an end-to-end check.
 - Assign Specialist implementation directly when work calls for independent
   engineering judgment. Examples include visual UI implementation and design
   interpretation, complex multi-file changes, difficult debugging and root-cause
@@ -56,9 +60,11 @@ problems.
   a specialist. If Specialist implementation also fails, reassess requirements,
   decomposition and architecture before escalating further. Increase effort or
   model capability only when justified by the problem.
-- On substantial tasks, run independent discovery, implementation and testing
-  in parallel when the client supports it and parallelism saves time. Give
-  each worker a clear scope and distinct files or worktrees for edits.
+- Start useful independent work together and dispatch newly unblocked work
+  as results arrive. Use completion notifications when available. Give each
+  worker a clear objective, ownership boundary, context and expected evidence.
+  Keep tightly coupled work sequential and scale concurrency to the task,
+  provider limits and your capacity to integrate results.
 - Follow existing `handoff.d` and verification practices. Optimize total time,
   subscription quota and API expenditure per verified outcome. Avoid duplicate
   exploration, excessive context transfer, repeated reviews and busywork.
@@ -68,7 +74,9 @@ problems.
 
 ### Independent review
 
-- Use Routine independent review for small, low-risk changes.
+- Review small, low-risk diffs directly unless the active instructions call
+  for independent review. Use Routine independent review when required for
+  that scope.
 - Use Milestone review for coherent features, significant refactors and integrations.
 - Use Critical review for security, authorization, credentials, data integrity,
   concurrency, migrations and infrastructure isolation.
@@ -77,10 +85,20 @@ problems.
 - When the Alternative orchestrator runs the work, prefer an independent
   reviewer from another provider for consequential changes when practical.
   Use Specialist implementation and match the effort to the review tier.
-- Give reviewers the relevant diff, acceptance criteria, contracts, invariants
-  and test evidence. Allow investigation of surrounding code needed to assess
-  the change. After fixes, review the corrections and affected contracts.
-- Run actual end-to-end verification separately from independent review.
+- Give reviewers the diff, acceptance criteria, relevant contracts and test
+  evidence. Check findings against supported behavior, fix confirmed issues
+  within scope, and rerun affected checks.
+
+### Verification
+
+- Run focused checks while iterating on small changes. For significant
+  changes, run relevant integration and end-to-end checks on the combined
+  result and repeat them before an authorized push or deployment. Follow
+  earlier checks required by the task or repository.
+- When end-to-end verification is called for, assign it to a tester
+  independent of the implementers and separate from code review. Exercise
+  the final integrated application or CLI with isolated test data and report
+  any checks that remain unverified.
 
 ## Git
 
