@@ -6,6 +6,7 @@ let
     deadnix
     git
     luajit
+    lychee
     nixfmt
     nodejs
     python3

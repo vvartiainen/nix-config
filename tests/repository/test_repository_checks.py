@@ -228,6 +228,23 @@ class RepositoryChecksTest(unittest.TestCase):
         self.write("notes.md", "text\n")
         self.assertIsNone(checks.format_command(self.root, "./notes.md"))
 
+    def test_changed_markdown_is_link_checked_offline(self):
+        self.write("a.md", "a\n")
+        self.write("b.md", "b\n")
+        commands = list(checks.commands(self.root, ["./a.md", "./b.md", "./tracked.py"]))
+        self.assertIn(["lychee", "--offline", "--no-progress", "./a.md", "./b.md"], commands)
+        self.assertFalse(any(c[0] == "lychee" for c in checks.commands(self.root, ["./tracked.py"])))
+
+    @unittest.skipUnless(shutil.which("lychee"), "lychee must be installed")
+    def test_broken_relative_markdown_link_fails_the_check(self):
+        self.write("exists.md", "# Title\n")
+        self.write("good.md", "[ok](exists.md#title)\n")
+        self.assertEqual(checks.check(self.root), "")
+        self.write("bad.md", "[gone](missing.md)\n")
+        failure = checks.check(self.root)
+        self.assertIn("lychee --offline", failure)
+        self.assertIn("missing.md", failure)
+
     def test_secret_scans_cover_branch_history_and_current_files(self):
         commands = list(checks.commands(self.root, ["./tracked.py"]))
         history = [c for c in commands if c[:2] == ["betterleaks", "git"]]

@@ -50,6 +50,9 @@ It uses the stdlib regex engine, which works in the agent sandbox. The history
 scan takes about a second here and shares the 45 second budget of the other
 checks; a repository too large for it needs a narrower `--log-opts` range.
 
+Changed Markdown files also get `lychee --offline`, which resolves local paths
+and fragments without contacting any URL.
+
 The dev shell also sets `core.hooksPath` to `nix/git-hooks` when it is unset
 (it stays off where `.git/config` is read-only), which runs betterleaks on
 staged changes before each commit. Outside the shell the hook starts
