@@ -179,6 +179,23 @@ class RepositoryChecksTest(unittest.TestCase):
             self.commit()  # new HEAD, same contents
             self.hook("stop")
             self.assertEqual(check.call_count, 5)
+            self.hook("stop")
+            before = (self.root / "tracked.py").read_text()
+            self.write("tracked.py", "print('staged') \n")
+            self.git("add", "tracked.py")
+            self.write("tracked.py", before)  # worktree equals HEAD again
+            self.hook("stop")
+            self.assertEqual(check.call_count, 6)
+            self.git("reset", "-q")
+            self.hook("stop")
+            self.hook("stop")
+            self.assertEqual(check.call_count, 7)
+            self.git("branch", "other")  # a new ref tip changes the history scan
+            self.hook("stop")
+            self.assertEqual(check.call_count, 8)
+            self.git("tag", "release")
+            self.hook("stop")
+            self.assertEqual(check.call_count, 9)
         self.hook("end")
         self.assertFalse(self.state.with_name(self.state.name + ".pass").exists())
 

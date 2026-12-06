@@ -263,12 +263,16 @@ def hook_state(root, session):
 
 
 def fingerprint(root, base):
-    """Key of the checked state: commit, base, diff and untracked names and contents."""
+    """Key of the checked state: commit, base, index, diff, ref tips and untracked files."""
     digest = hashlib.sha256()
     for part in (
         git(root, "rev-parse", "HEAD"),
         (base or "").encode(),
         git(root, "diff", "--no-renames", "--binary", "HEAD", "--"),
+        git(root, "diff", "--cached", "--no-renames", "--binary", "HEAD", "--"),
+        # The history scan reads every branch, remote and tag.
+        git(root, "for-each-ref", "--format=%(objectname) %(refname)",
+            "refs/heads", "refs/remotes", "refs/tags"),
     ):
         digest.update(len(part).to_bytes(8, "big") + part)
     for name in os.fsdecode(
