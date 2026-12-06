@@ -297,12 +297,13 @@ def fingerprint(root, base):
             continue
         path = root / name
         try:
+            # The kind prefix keeps a symlink and a file holding its target apart.
             if path.is_symlink():
-                content = os.readlink(path).encode()
+                content = b"link\0" + os.fsencode(os.readlink(path))
             else:
-                content = path.read_bytes()
+                content = b"file\0" + path.read_bytes()
         except OSError:
-            content = b""
+            content = b"missing\0"
         digest.update(name.encode() + b"\0" + hashlib.sha256(content).digest())
     return digest.hexdigest()
 

@@ -223,6 +223,16 @@ class RepositoryChecksTest(unittest.TestCase):
         self.hook("end")
         self.assertFalse(self.state.with_name(self.state.name + ".pass").exists())
 
+    def test_untracked_symlink_replaced_by_file_with_its_target_is_rechecked(self):
+        link = self.root / "scratch.py"
+        link.symlink_to("missing.py")
+        with patch.object(checks, "check", return_value="") as check:
+            self.hook("stop")
+            link.unlink()
+            link.write_text("missing.py")  # same bytes as the link's target
+            self.hook("stop")
+            self.assertEqual(check.call_count, 2)
+
     def test_failed_check_is_not_remembered(self):
         with patch.object(checks, "check", return_value="lint failure") as check:
             self.hook("stop")
