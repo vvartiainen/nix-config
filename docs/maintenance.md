@@ -55,6 +55,11 @@ The dev shell also sets `core.hooksPath` to `nix/git-hooks` when it is unset
 staged changes before each commit. Outside the shell the hook starts
 `nix develop` to find betterleaks.
 
+The Stop hook blocks once on failures. After the corrective turn it checks
+again; if checks still fail it does not block but returns a message telling the
+agent to report the remaining failures, so a missing tool or a pre-existing
+failure cannot loop.
+
 Claude also runs `nix-config-check --hook edit` after each `Edit`, `MultiEdit`
 or `Write` in this repository, including subagent edits. It formats the one
 file with the repository's formatters (`nixfmt`, `ruff format`, `shfmt -i 2`,

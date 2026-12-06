@@ -251,8 +251,6 @@ def hook(event, configured_repository):
     # Subagents' edits are checked as they happen; their stop is the parent's.
     if event != "edit" and (payload.get("agent_id") or payload.get("agentId")):
         return {}
-    if payload.get("stop_hook_active"):
-        return {}
     cwd = payload.get("cwd")
     if not isinstance(cwd, str) or not cwd:
         return {}
@@ -291,6 +289,16 @@ def hook(event, configured_repository):
         return {}
     base = state.read_text().strip() if state.exists() else None
     failure = check(root, base=base, tests=True)
+    if failure and payload.get("stop_hook_active"):
+        # Checked again after the corrective turn. Do not loop when a missing
+        # tool or a pre-existing failure needs the user instead.
+        return {
+            "systemMessage": (
+                "Repository checks still fail after the corrective turn. Report the "
+                "remaining failures to the user; the hook will not request another retry.\n"
+                + failure[:12000]
+            )
+        }
     if failure:
         return {
             "decision": "block",

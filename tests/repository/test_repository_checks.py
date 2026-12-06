@@ -133,17 +133,21 @@ class RepositoryChecksTest(unittest.TestCase):
         self.hook("end")
         self.assertFalse(self.state.exists())
 
-    def test_failure_blocks_once_and_subagents_do_not_run_checks(self):
+    def test_failure_blocks_once_then_reports_without_looping(self):
         with patch.object(checks, "check", return_value="lint failure") as check:
-            result = self.hook("stop")
-            self.assertEqual(result["decision"], "block")
-            self.assertIn("lint failure", result["reason"])
-            check.reset_mock()
-            for payload in (
-                {"stop_hook_active": True},
-                {"agent_id": "child"},
-                {"agentId": "child"},
-            ):
+            self.assertEqual(self.hook("stop")["decision"], "block")
+            result = self.hook("stop", stop_hook_active=True)
+            self.assertEqual(check.call_count, 2)
+        self.assertNotIn("decision", result)
+        self.assertIn("lint failure", result["systemMessage"])
+        self.assertIn("Report the remaining failures", result["systemMessage"])
+        with patch.object(checks, "check", return_value="") as check:
+            self.assertEqual(self.hook("stop", stop_hook_active=True), {})
+            check.assert_called_once()
+
+    def test_subagents_do_not_run_checks(self):
+        with patch.object(checks, "check", return_value="lint failure") as check:
+            for payload in ({"agent_id": "child"}, {"agentId": "child"}):
                 self.assertEqual(self.hook("stop", **payload), {})
             check.assert_not_called()
 
