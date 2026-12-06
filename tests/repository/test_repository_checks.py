@@ -160,6 +160,16 @@ class RepositoryChecksTest(unittest.TestCase):
             self.assertEqual(self.hook("stop", stop_hook_active=True), {})
             check.assert_called_once()
 
+    def test_git_failure_blocks_once_then_reports_without_looping(self):
+        error = subprocess.CalledProcessError(128, "git", stderr=b"broken")
+        with patch.object(checks, "fingerprint", side_effect=error):
+            first = self.hook("stop")
+            second = self.hook("stop", stop_hook_active=True)
+        self.assertEqual(first["decision"], "block")
+        self.assertIn("validation unavailable", first["reason"])
+        self.assertNotIn("decision", second)
+        self.assertIn("validation unavailable", second["systemMessage"])
+
     def test_unchanged_tree_skips_stop_checks_until_something_changes(self):
         self.hook("prompt")
         with patch.object(checks, "check", return_value="") as check:

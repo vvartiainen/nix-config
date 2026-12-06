@@ -352,13 +352,18 @@ def hook(event, configured_repository):
         # Remember HEAD so a commit made before Stop cannot hide changed files.
         state.write_bytes(git(root, "rev-parse", "HEAD"))
         return {}
-    base = state.read_text().strip() if state.exists() else None
-    key = fingerprint(root, base)
-    if stamp.exists() and stamp.read_text() == key:
-        return {}
-    failure = check(root, base=base, tests=True)
-    if not failure:
-        stamp.write_text(key)
+    base = None
+    try:
+        base = state.read_text().strip() if state.exists() else None
+        key = fingerprint(root, base)
+        if stamp.exists() and stamp.read_text() == key:
+            return {}
+        failure = check(root, base=base, tests=True)
+        if not failure:
+            stamp.write_text(key)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        # Reported like any failed check, so the single retry still applies.
+        failure = f"Repository validation unavailable: {error}"
     if failure and payload.get("stop_hook_active"):
         # Checked again after the corrective turn. Do not loop when a missing
         # tool or a pre-existing failure needs the user instead.
