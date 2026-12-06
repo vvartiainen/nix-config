@@ -100,6 +100,21 @@ class RepositoryChecksTest(unittest.TestCase):
         self.assertEqual(checks.selected_files(self.root), ["./tracked.py"])
         self.assertIn("trailing whitespace", checks.check(self.root))
 
+    def test_whitespace_diagnostics_do_not_echo_source_lines(self):
+        token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
+        self.write("tracked.py", f"token = '{token}' \n")
+        self.write("new.txt", f"token = {token} \n")
+        real = checks.commands
+        with patch.object(checks, "commands", lambda *a, **k: (
+            c for c in real(*a, **k) if c[0] != "betterleaks"
+        )):
+            first = self.hook("stop")
+            self.assertEqual(first["decision"], "block")
+            response = json.dumps([first, self.hook("stop", stop_hook_active=True)])
+        self.assertNotIn(token, response)
+        self.assertIn("tracked.py:1: trailing whitespace", response)
+        self.assertIn("new.txt:1: trailing whitespace", response)
+
     def test_commands_detect_shebangs_and_keep_formatting_opt_in(self):
         files = ["./tool", "./shell.zsh", "./module.nix", "./helper.py", "./config.lua"]
         self.write("tool", "#!/usr/bin/env bash\ntrue\n")

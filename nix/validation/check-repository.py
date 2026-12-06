@@ -142,6 +142,18 @@ def commands(root, files, formatting=False, base=None, history=True):
         yield ["betterleaks", "dir", *SCAN, *files]
 
 
+def diagnostics_only(command, output):
+    """Drop the source lines Git echoes after each whitespace diagnostic.
+
+    Hook responses go to the agent, and a line with a trailing space may hold
+    a secret. Keep the `file:line: problem` lines.
+    """
+    if command[:2] != ["git", "diff"] or "--check" not in command:
+        return output
+    kept = [line for line in output.splitlines() if re.match(r"[^+\-\s].*:\d+: ", line)]
+    return "\n".join(kept) + "\n" if kept else ""
+
+
 def run_commands(root, selected, deadline):
     failures = []
     for command in selected:
@@ -164,7 +176,9 @@ def run_commands(root, selected, deadline):
                 and not result.stdout
             )
             if result.returncode and not clean_addition:
-                failures.append(" ".join(command) + "\n" + result.stdout)
+                failures.append(
+                    " ".join(command) + "\n" + diagnostics_only(command, result.stdout)
+                )
         except (OSError, subprocess.TimeoutExpired) as error:
             failures.append(" ".join(command) + "\n" + str(error))
         if time.monotonic() >= deadline:
