@@ -134,10 +134,10 @@ def commands(root, files, formatting=False, base=None, history=True):
         # Offline: local paths and fragments resolve; no URL is contacted.
         yield ["lychee", "--offline", "--no-progress", *markdown]
     if history:
-        # Branches, remotes and tags only: refs such as T3's checkpoints
-        # snapshot untracked files and are never pushed.
+        # Branches, remotes, tags and HEAD (which may be detached): refs such
+        # as T3's checkpoints snapshot untracked files and are never pushed.
         yield ["betterleaks", "git", *SCAN,
-               "--log-opts=--full-history --branches --remotes --tags", "."]
+               "--log-opts=--full-history --branches --remotes --tags HEAD", "."]
     if files:
         yield ["betterleaks", "dir", *SCAN, *files]
 
