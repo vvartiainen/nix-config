@@ -229,6 +229,15 @@ class RepositoryChecksTest(unittest.TestCase):
             self.assertEqual(self.hook("edit", tool_input={}), {})
             run.assert_not_called()
 
+    def test_edit_hook_ignores_paths_through_symlinked_directories(self):
+        self.write("real/helper.py", "value= 1\n")
+        self.commit()
+        (self.root / "link").symlink_to(self.root / "real", target_is_directory=True)
+        with patch.object(checks, "run_commands") as run:
+            self.assertEqual(self.edit("link/helper.py"), {})
+            run.assert_not_called()
+        self.assertEqual((self.root / "real/helper.py").read_text(), "value= 1\n")
+
     def test_edit_hook_is_scoped_to_the_repository(self):
         other = self.root.parent / "other"
         other.mkdir()

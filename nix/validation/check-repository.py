@@ -239,11 +239,24 @@ def edited_path(root, cwd, payload):
     if not isinstance(given, str) or not given:
         return None
     absolute = Path(os.path.abspath(Path(cwd) / given))
-    # Resolve the directory only: a symlinked file itself is skipped below.
-    absolute = Path(os.path.realpath(absolute.parent)) / absolute.name
+    candidates = [absolute]
     try:
-        name = absolute.relative_to(root).as_posix()
+        # The root is canonical; the session's cwd may reach it through an alias.
+        candidates.append(Path(os.path.realpath(cwd)) / absolute.relative_to(cwd))
     except ValueError:
+        pass
+    for candidate in candidates:
+        try:
+            name = candidate.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        break
+    else:
+        return None
+    # Checked before any resolution: a symlinked directory would otherwise
+    # point the formatter at its target.
+    path = root / name
+    if any(p.is_symlink() for p in (path, *path.parents) if p != root and root in p.parents):
         return None
     # Tracked or untracked files that are not ignored, as in changed_names().
     listed = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", name)
