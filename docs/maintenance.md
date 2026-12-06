@@ -38,6 +38,22 @@ just check-fixture              # Statix and public fixture evaluation, no build
 just build-fixture              # public fixture system build, no apply
 ```
 
+### Test tiers
+
+- Fast (`just test-fast`, also `just lint --tests`): unit suites with fakes and
+  synthetic data, no Nix build, Kitty app or network. Runs on macOS and Linux.
+- Full (`just test`): the fast suites plus schema, policy and Kitty runtime
+  suites with pinned dependencies.
+- Integration (`just test-integration`): macOS only, with the real Safehouse and
+  Neovim runtimes.
+
+Tests run on every platform. A test of macOS-only behavior (Seatbelt, the Rex
+app, Launch Services) carries the
+`@unittest.skipUnless(sys.platform == "darwin", "macOS: <feature>")` decorator
+on its class or method. Portable logic gets portable tests, without hard-coded
+`/bin/bash` or `/usr/bin` tool paths. The runner lists skipped tests with their
+reasons after the suite output.
+
 Formatting is opt-in while existing files have mixed styles. Missing tools
 fail the check; before the first apply, run the packaged checker instead:
 

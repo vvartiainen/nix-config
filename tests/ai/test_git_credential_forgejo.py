@@ -12,6 +12,14 @@ import unittest
 HELPER = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/git-credential-forgejo.sh"
 
 
+def bash():
+    """Return the bash on PATH; the test process must have one."""
+    path = shutil.which("bash")
+    if path is None:
+        raise RuntimeError("bash must be on PATH to run the credential helper")
+    return path
+
+
 class ForgejoCredentialTests(unittest.TestCase):
     def setUp(self):
         if shutil.which("jq") is None:
@@ -32,7 +40,7 @@ class ForgejoCredentialTests(unittest.TestCase):
             env["FORGE_KEYSTORE"] = str(keystore or self.keystore)
         request = f"protocol=https\nhost={host}\n\n" if host is not None else ""
         return subprocess.run(
-            ["/bin/bash", str(HELPER), operation],
+            [bash(), str(HELPER), operation],
             input=request, env=env, text=True, capture_output=True,
         )
 

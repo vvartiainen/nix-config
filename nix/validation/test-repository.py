@@ -1,9 +1,12 @@
 """Run behavior suites without reading real host configuration or credentials."""
 
 import argparse
+import ast
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +28,25 @@ FAST = {
         "test_rex_view.py",
     ],
 }
+
+
+def skipped(output):
+    """Yield the reason of each test that unittest reported as skipped."""
+    for line in output.splitlines():
+        # unittest prints the reason with repr(), so it may use either quote.
+        match = re.search(r"\.\.\. skipped ('.*'|\".*\")$", line.rstrip())
+        if match:
+            yield ast.literal_eval(match.group(1))
+
+
+def report_skips(outputs):
+    """Print why tests were skipped, so that no suite passes silently."""
+    counts = Counter(reason for output in outputs for reason in skipped(output))
+    if not counts:
+        return
+    print(f"\nSkipped {sum(counts.values())} tests on {sys.platform}:", flush=True)
+    for reason, count in sorted(counts.items()):
+        print(f"  {count}x {reason}", flush=True)
 
 
 def main():
@@ -95,6 +117,7 @@ def main():
         print("+ " + " ".join(command), flush=True)
         print(output, end="", flush=True)
         failed |= failure
+    report_skips(output for _, output in results)
     return int(failed)
 
 

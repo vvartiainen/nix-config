@@ -87,6 +87,9 @@ def is_read(call):
     return tuple(call[:1]) in READS or tuple(call[:2]) in READS
 
 
+@unittest.skipUnless(
+    sys.platform == "darwin", "macOS: Rex app spool in /private/tmp, fcntl.F_GETPATH"
+)
 class RexViewTests(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -263,6 +266,9 @@ class RexViewTests(unittest.TestCase):
         self.assertFalse([c for c in self.recorded() if "do" in c])
 
 
+@unittest.skipUnless(
+    sys.platform == "darwin", "macOS: Rex app spool in /private/tmp, fcntl.F_GETPATH"
+)
 class FollowerTests(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()

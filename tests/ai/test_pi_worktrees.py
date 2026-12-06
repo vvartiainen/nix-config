@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -53,6 +54,9 @@ class PiWorktreeTests(unittest.TestCase):
         self.assertEqual(Path(current).parent, self.repo / ".git/worktrees")
         self.assertNotIn(str(self.repo), (common, current))
 
+    @unittest.skipUnless(
+        sys.platform == "darwin", "macOS: Seatbelt sandbox profile under /private/tmp"
+    )
     def test_launcher_passes_grants_and_protects_configs(self):
         spec_path = self.root / "spec.json"
         agent = self.root / "agent"

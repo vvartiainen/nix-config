@@ -2,12 +2,37 @@
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "nix/modules/home/programs/ai/shared/betterleaks.sh"
+
+# The wrapper runs under a PATH holding only links to the coreutils it uses
+# (mktemp, rm, rmdir), as its runtimeInputs provide, plus touch for the fake
+# betterleaks. The rest is a shell builtin or an absolute path.
+COREUTILS = ("mktemp", "rm", "rmdir", "touch")
+
+
+def bash():
+    """Return the bash on PATH; the test process must have one."""
+    path = shutil.which("bash")
+    if path is None:
+        raise RuntimeError("bash must be on PATH to run the wrapper")
+    return path
+
+
+def coreutils_path(directory):
+    """Link the wrapper's coreutils into DIRECTORY and return it as PATH."""
+    directory.mkdir()
+    for name in COREUTILS:
+        path = shutil.which(name)
+        if path is None:
+            raise RuntimeError(f"{name} from coreutils must be on PATH to run the wrapper")
+        (directory / name).symlink_to(Path(path).resolve())
+    return str(directory)
 
 
 class BetterleaksTests(unittest.TestCase):
@@ -29,17 +54,18 @@ class BetterleaksTests(unittest.TestCase):
         self.caches.mkdir(parents=True)
         self.tmp = self.root / "tmp"
         self.tmp.mkdir()
+        self.path = coreutils_path(self.root / "bin")
 
     def run_wrapper(self, **extra):
         env = {
-            "PATH": "/usr/bin:/bin",
+            "PATH": self.path,
             "HOME": str(self.user_home),
             "TMPDIR": str(self.tmp),
             "BETTERLEAKS": str(self.fake),
             **extra,
         }
         return subprocess.run(
-            ["bash", "-euo", "pipefail", str(SCRIPT), "dir", "a b"],
+            [bash(), "-euo", "pipefail", str(SCRIPT), "dir", "a b"],
             env=env, capture_output=True, text=True,
         )
 

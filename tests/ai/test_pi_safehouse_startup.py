@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -32,6 +33,9 @@ def granted(command):
     return grants
 
 
+@unittest.skipUnless(
+    sys.platform == "darwin", "macOS: Seatbelt sandbox profile under /private/tmp"
+)
 class StartupTests(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -314,10 +318,6 @@ class StartupTests(unittest.TestCase):
                     self.assertNotIn(f'(require-not (subpath "{path}"))', env_rule)
                 self.assertIn('(require-not (subpath "/tmp"))', env_rule)
 
-    def test_regex_path_matches_literally(self):
-        self.assertEqual(launcher.regex_path("/a.b+c(d)[e]"), r"/a\.b\+c\(d\)\[e\]")
-        self.assertEqual(launcher.regex_path("/plain/path"), "/plain/path")
-
     def test_environment_files_are_denied_everywhere_but_scratch_space(self):
         # Test fixtures write `.env` in their own scratch directories. Workspace
         # and home files keep the deny, so a real secret stays unreadable.
@@ -373,6 +373,13 @@ class StartupTests(unittest.TestCase):
         host_bin.mkdir()
         env = self.launch(pathPrepend=[str(wrapper)], env={"PATH": f"{host_bin}:{wrapper}"})["env"]
         self.assertEqual(env["PATH"], f"{wrapper}:{host_bin}")
+
+
+# Escaping is portable, so it runs on every platform.
+class RegexPathTests(unittest.TestCase):
+    def test_regex_path_matches_literally(self):
+        self.assertEqual(launcher.regex_path("/a.b+c(d)[e]"), r"/a\.b\+c\(d\)\[e\]")
+        self.assertEqual(launcher.regex_path("/plain/path"), "/plain/path")
 
 
 if __name__ == "__main__":

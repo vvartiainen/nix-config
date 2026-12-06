@@ -17,7 +17,7 @@ class DefaultApplicationTests(unittest.TestCase):
         self.duti = Path(scratch.name) / "fake duti"
         self.set_log = Path(scratch.name) / "set-calls"
         self.duti.write_text(
-            "#!/bin/bash\n"
+            "#!/usr/bin/env bash\n"
             "if [[ $1 == -x || $1 == -d ]]; then\n"
             '  [[ $1 == -x && .$2 == "$EXPECTED_TYPE" || $1 == -d && $2 == "$EXPECTED_TYPE" ]] || exit 99\n'
             '  printf "%s" "$QUERY_OUTPUT"\n'
