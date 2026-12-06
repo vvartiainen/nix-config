@@ -305,7 +305,8 @@ class SafehouseTests(unittest.TestCase):
         plugin = str(self.plugin_dir / "plugin-1234.sock")
         owned = str(self.plugin_dir / "plugin-5678.sock")
         nested = str(nested_dir / "plugin.sock")
-        for path in (plugin, owned, nested):
+        fresh = str(nested_dir / "fresh.sock")  # nothing occupies it, so only policy can refuse
+        for path in (plugin, owned, nested, fresh):
             Path(path).unlink(missing_ok=True)
         with socket.socket(socket.AF_UNIX) as first, socket.socket(socket.AF_UNIX) as second:
             try:
@@ -323,19 +324,26 @@ class SafehouseTests(unittest.TestCase):
                     "with socket.socket(socket.AF_UNIX) as client:\n"
                     " client.settimeout(2)\n"
                     f" client.connect({plugin!r})\n"
+                    " client.sendall(b'ping')\n"
                     "with socket.socket(socket.AF_UNIX) as client:\n"
                     " client.settimeout(2)\n"
                     f" try: client.connect({nested!r})\n"
                     " except PermissionError: pass\n"
                     " else: raise AssertionError('nested host socket was reachable')\n"
                     "with socket.socket(socket.AF_UNIX) as server:\n"
-                    f" try: server.bind({nested!r})\n"
+                    f" try: server.bind({fresh!r})\n"
                     " except PermissionError: pass\n"
                     " else: raise AssertionError('nested socket directory was bindable')\n"
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
+                # The sandboxed client reached the listener, not only its path.
+                first.settimeout(2)
+                connection, _ = first.accept()
+                with connection:
+                    connection.settimeout(2)
+                    self.assertEqual(connection.recv(4), b"ping")
             finally:
-                for path in (plugin, owned, nested):
+                for path in (plugin, owned, nested, fresh):
                     Path(path).unlink(missing_ok=True)
 
     def test_host_unix_socket_is_blocked(self):
