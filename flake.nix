@@ -115,6 +115,8 @@
           # The checker's bare python3 would otherwise shadow the one with libraries.
           packages = [
             (import ./nix/validation/python.nix { inherit pkgs; })
+            # The validation recipes in AGENTS.md run through just.
+            pkgs.just
           ]
           ++ pkgs.lib.remove pkgs.python3 self.packages.aarch64-darwin.check-repository.tools;
           # Kitty sources for Pyright (see pyrightconfig.json); the Homebrew app

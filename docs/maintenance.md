@@ -16,7 +16,9 @@ to load the validation hooks.
 ## Development shell
 
 `direnv allow` loads the devShell from `.envrc`: `python3` with the libraries
-the scripts and tests import, and the checker's tools. Start Neovim from the
+the scripts and tests import, `just`, and the checker's tools, including
+`betterleaks` and `lychee`. Entering it the first time sets `core.hooksPath`
+to `nix/git-hooks`, which enables the pre-commit secret scan. Start Neovim from the
 checkout so Pyright uses that interpreter. The shell links the pinned Kitty
 sources to `.direnv/kitty-src` so Pyright resolves `kitty` and `kittens`
 imports. Home Manager sets `PYTHONPYCACHEPREFIX` to keep `__pycache__` out of
