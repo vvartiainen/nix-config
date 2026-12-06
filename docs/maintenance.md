@@ -43,10 +43,17 @@ fail the check; before the first apply, run the packaged checker instead:
 nix run .#check-repository --override-input host "path:$PWD/nix/fixtures/host" -- --all --tests
 ```
 
+Every lint also scans for secrets with betterleaks: the history of branches,
+remotes and tags (not other refs such as T3's checkpoint refs, which snapshot
+untracked files and are never pushed), and the selected files as they are now.
+It uses the stdlib regex engine, which works in the agent sandbox. The history
+scan takes about a second here and shares the 45 second budget of the other
+checks; a repository too large for it needs a narrower `--log-opts` range.
+
 Claude also runs `nix-config-check --hook edit` after each `Edit`, `MultiEdit`
 or `Write` in this repository, including subagent edits. It formats the one
 file with the repository's formatters (`nixfmt`, `ruff format`, `shfmt -i 2`,
-`stylua`), then lints it with the same commands as `just lint`, and returns a
+`stylua`), then lints it with the same commands as `just lint` (without the history scan), and returns a
 block decision with the output on failure. It skips files outside the
 repository, ignored or vendored files and symlinks. Codex and Copilot only run
 the Stop check: Codex's `PostToolUse` payload carries patch text, not a path.

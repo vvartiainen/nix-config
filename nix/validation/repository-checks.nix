@@ -2,6 +2,7 @@
 let
   tools = with pkgs; [
     bash
+    betterleaks
     deadnix
     git
     luajit

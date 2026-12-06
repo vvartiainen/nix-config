@@ -72,7 +72,13 @@ def shell_kind(path):
     return {".sh": "sh", ".bash": "bash", ".zsh": "zsh"}.get(path.suffix)
 
 
-def commands(root, files, formatting=False, base=None):
+# betterleaks needs the stdlib regex engine in the agent sandbox; re2 wants a
+# writable cache directory. --verbose names the file and line of a finding.
+SCAN = ["--redact", "--verbose", "--no-color", "--no-banner", "--log-level", "warn",
+        "--regex-engine", "stdlib"]
+
+
+def commands(root, files, formatting=False, base=None, history=True):
     if files:
         yield ["git", "diff", "--check", base or "HEAD", "--", *files]
         yield ["git", "diff", "--cached", "--check", base or "HEAD", "--", *files]
@@ -123,6 +129,13 @@ def commands(root, files, formatting=False, base=None):
             yield ["shellcheck", path]
             if formatting:
                 yield ["shfmt", "-i", "2", "-d", path]
+    if history:
+        # Branches, remotes and tags only: refs such as T3's checkpoints
+        # snapshot untracked files and are never pushed.
+        yield ["betterleaks", "git", *SCAN,
+               "--log-opts=--full-history --branches --remotes --tags", "."]
+    if files:
+        yield ["betterleaks", "dir", *SCAN, *files]
 
 
 def run_commands(root, selected, deadline):
@@ -195,7 +208,7 @@ def edit_check(root, path):
     deadline = time.monotonic() + 20
     formatter = format_command(root, path)
     failures = run_commands(root, [formatter] if formatter else [], deadline)
-    failures += run_commands(root, list(commands(root, [path])), deadline)
+    failures += run_commands(root, list(commands(root, [path], history=False)), deadline)
     return "\n".join(failures)
 
 

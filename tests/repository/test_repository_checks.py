@@ -191,10 +191,35 @@ class RepositoryChecksTest(unittest.TestCase):
                           side_effect=lambda root, selected, deadline: seen.append(selected) or []):
             self.assertEqual(self.edit("tool"), {})
         self.assertEqual(seen[0], [["shfmt", "-i", "2", "-w", "./tool"]])
-        self.assertEqual(seen[1], list(checks.commands(self.root, ["./tool"])))
+        self.assertEqual(seen[1], list(checks.commands(self.root, ["./tool"], history=False)))
         self.assertEqual(checks.format_command(self.root, "./tracked.py")[:2], ["ruff", "format"])
         self.write("notes.md", "text\n")
         self.assertIsNone(checks.format_command(self.root, "./notes.md"))
+
+    def test_secret_scans_cover_branch_history_and_current_files(self):
+        commands = list(checks.commands(self.root, ["./tracked.py"]))
+        history = [c for c in commands if c[:2] == ["betterleaks", "git"]]
+        self.assertEqual(len(history), 1)
+        self.assertIn("--log-opts=--full-history --branches --remotes --tags", history[0])
+        self.assertIn("stdlib", history[0])
+        self.assertIn(["betterleaks", "dir", *checks.SCAN, "./tracked.py"], commands)
+        # No files: only history is scanned, and the edit hook skips history.
+        self.assertEqual([c[:2] for c in checks.commands(self.root, [])],
+                         [["betterleaks", "git"]])
+        self.assertEqual([c[:2] for c in checks.commands(self.root, [], history=False)], [])
+
+    @unittest.skipUnless(shutil.which("betterleaks"), "betterleaks must be installed")
+    def test_secret_in_a_file_or_in_history_fails_the_check(self):
+        token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
+        self.write("config.txt", f"token = {token}\n")
+        failure = checks.check(self.root)
+        self.assertIn("betterleaks dir", failure)
+        self.assertNotIn(token, failure)
+        self.commit()
+        (self.root / "config.txt").unlink()
+        self.commit()
+        failure = checks.check(self.root, all_files=True)
+        self.assertIn("betterleaks git", failure)
 
     def test_copilot_session_and_unrelated_repository(self):
         self.assertEqual(self.hook("prompt", session_id=None, sessionId="copilot"), {})
@@ -223,12 +248,12 @@ class RepositoryChecksTest(unittest.TestCase):
             patch.object(
                 checks.subprocess,
                 "run",
-                side_effect=[FileNotFoundError("git"), success, success, success],
+                side_effect=[FileNotFoundError("git"), *[success] * 5],
             ) as run,
         ):
             failure = checks.check(self.root)
         self.assertIn("git", failure)
-        self.assertEqual(run.call_count, 4)
+        self.assertEqual(run.call_count, 6)
 
     def test_untracked_whitespace_errors_are_reported(self):
         self.write("new.md", "trailing space \n")
