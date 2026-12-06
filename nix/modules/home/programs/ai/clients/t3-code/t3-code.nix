@@ -35,11 +35,6 @@ let
       }
     ]
   );
-  # T3 only offers editors from a built-in list, found by command name. This
-  # takes the VSCodium slot so "Open in editor" opens Kitty instead.
-  openInKitty = pkgs.writeShellScriptBin "codium" ''
-    exec ${lib.getExe pkgs.python3} -I ${./open-in-kitty.py} "$@"
-  '';
   mergeKeybindings = pkgs.writeShellScript "t3-code-keybindings" ''
     set -eu
     destination="$1"
@@ -323,7 +318,6 @@ in
       '';
 
   home = {
-    packages = [ openInKitty ];
     sessionVariables.T3CODE_TELEMETRY_ENABLED = "false";
 
     # Merge shortcuts and settings into the files T3 also writes.
