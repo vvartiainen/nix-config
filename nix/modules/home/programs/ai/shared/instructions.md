@@ -105,6 +105,8 @@ complexity or unresolved problems.
   from them without asking. Ask before pushing any other branch.
 - Before opening a pull request, read the repository's pull request
   template, such as those under `.forgejo/` or `.github/`, and follow it.
+- Before opening an issue, read and follow the repository's applicable issue
+  template, such as those under `.forgejo/` or `.github/`.
 
 ## Code and docs
 
