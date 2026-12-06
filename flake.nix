@@ -107,33 +107,40 @@
         };
       };
 
-      devShells.aarch64-darwin.default =
+      # Linux too, for `nix develop` in agent workspaces; the checks and the
+      # fast tests need no Darwin system.
+      devShells = nixpkgs.lib.genAttrs [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ] (
+        system:
         let
-          pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+          pkgs = nixpkgs.legacyPackages.${system};
+          checker = import ./nix/validation/repository-checks.nix { inherit pkgs; };
         in
-        pkgs.mkShellNoCC {
-          # The checker's bare python3 would otherwise shadow the one with libraries.
-          packages = [
-            (import ./nix/validation/python.nix { inherit pkgs; })
-            # The validation recipes in AGENTS.md run through just.
-            pkgs.just
-          ]
-          ++ pkgs.lib.remove pkgs.python3 self.packages.aarch64-darwin.check-repository.tools;
-          # Kitty sources for Pyright (see pyrightconfig.json); the Homebrew app
-          # only ships compiled modules.
-          shellHook = ''
-            mkdir -p .direnv
-            ln -sfn ${pkgs.kitty.src} .direnv/kitty-src
-            # Scan staged changes for secrets. Set only when unset; a sandbox
-            # with a read-only .git/config just keeps the hook off.
-            if _hooks_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
-              [ -d "$_hooks_root/nix/git-hooks" ] &&
-              ! git config --get core.hooksPath >/dev/null 2>&1; then
-              git config core.hooksPath nix/git-hooks 2>/dev/null || true
-            fi
-            unset _hooks_root
-          '';
-        };
+        {
+          default = pkgs.mkShellNoCC {
+            # The checker's bare python3 would otherwise shadow the one with libraries.
+            packages = [
+              (import ./nix/validation/python.nix { inherit pkgs; })
+              # The validation recipes in AGENTS.md run through just.
+              pkgs.just
+            ]
+            ++ pkgs.lib.remove pkgs.python3 checker.tools;
+            # Kitty sources for Pyright (see pyrightconfig.json); the Homebrew app
+            # only ships compiled modules.
+            shellHook = ''
+              mkdir -p .direnv
+              ln -sfn ${pkgs.kitty.src} .direnv/kitty-src
+              # Scan staged changes for secrets. Set only when unset; a sandbox
+              # with a read-only .git/config just keeps the hook off.
+              if _hooks_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
+                [ -d "$_hooks_root/nix/git-hooks" ] &&
+                ! git config --get core.hooksPath >/dev/null 2>&1; then
+                git config core.hooksPath nix/git-hooks 2>/dev/null || true
+              fi
+              unset _hooks_root
+            '';
+          };
+        }
+      );
 
       darwinConfigurations.${hostName} = nix-darwin.lib.darwinSystem {
         modules = [
