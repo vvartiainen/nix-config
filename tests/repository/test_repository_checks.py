@@ -351,6 +351,42 @@ class RepositoryChecksTest(unittest.TestCase):
         for name, text in files.items():
             self.assertEqual((self.root / name).read_text(), text)
 
+PRE_COMMIT = SCRIPT.parents[1] / "git-hooks/pre-commit"
+
+
+@unittest.skipUnless(shutil.which("betterleaks"), "betterleaks must be installed")
+class PreCommitHookTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+
+    def run_hook(self):
+        return subprocess.run(
+            [str(PRE_COMMIT)], cwd=self.root, text=True, capture_output=True, check=False
+        )
+
+    def stage(self, name, text):
+        (self.root / name).write_text(text)
+        subprocess.run(["git", "-C", str(self.root), "add", name], check=True)
+
+    def test_staged_secret_blocks_and_clean_change_passes(self):
+        self.stage("notes.txt", "nothing secret\n")
+        self.assertEqual(self.run_hook().returncode, 0)
+        token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
+        self.stage("config.txt", f"token = {token}\n")
+        result = self.run_hook()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("config.txt", result.stdout + result.stderr)
+        self.assertNotIn(token, result.stdout + result.stderr)
+
+    def test_hook_is_executable_and_enabled_by_the_dev_shell(self):
+        self.assertTrue(PRE_COMMIT.stat().st_mode & 0o100)
+        flake = (SCRIPT.parents[2] / "flake.nix").read_text()
+        self.assertIn("git config core.hooksPath nix/git-hooks", flake)
+        self.assertIn("! git config --get core.hooksPath", flake)
+
 
 if __name__ == "__main__":
     unittest.main()

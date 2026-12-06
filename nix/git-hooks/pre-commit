@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Scan staged changes for secrets. The dev shell enables this hook by setting
+# core.hooksPath (see flake.nix); the stdlib regex engine runs in the agent
+# sandbox, where re2 cannot write its cache.
+set -euo pipefail
+
+# Commits made outside the dev shell find betterleaks through it.
+if ! command -v betterleaks >/dev/null 2>&1; then
+  if [ -n "${NIX_CONFIG_PRE_COMMIT:-}" ]; then
+    echo "pre-commit: betterleaks is unavailable in the dev shell" >&2
+    exit 1
+  fi
+  NIX_CONFIG_PRE_COMMIT=1 exec nix develop --command "$0" "$@"
+fi
+
+exec betterleaks git --pre-commit --staged --redact --verbose --no-banner \
+  --no-color --log-level warn --regex-engine stdlib .

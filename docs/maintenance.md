@@ -50,6 +50,11 @@ It uses the stdlib regex engine, which works in the agent sandbox. The history
 scan takes about a second here and shares the 45 second budget of the other
 checks; a repository too large for it needs a narrower `--log-opts` range.
 
+The dev shell also sets `core.hooksPath` to `nix/git-hooks` when it is unset
+(it stays off where `.git/config` is read-only), which runs betterleaks on
+staged changes before each commit. Outside the shell the hook starts
+`nix develop` to find betterleaks.
+
 Claude also runs `nix-config-check --hook edit` after each `Edit`, `MultiEdit`
 or `Write` in this repository, including subagent edits. It formats the one
 file with the repository's formatters (`nixfmt`, `ruff format`, `shfmt -i 2`,
