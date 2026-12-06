@@ -280,6 +280,12 @@ def hook_state(root, session):
     return directory / key
 
 
+def pass_stamp(state):
+    """The last tree that passed, beside the session state, so a turn that
+    changed nothing skips the checks."""
+    return state.with_name(state.name + ".pass")
+
+
 def fingerprint(root, base):
     """Key of the checked state: commit, base, index, diff, ref tips and untracked files."""
     digest = hashlib.sha256()
@@ -346,20 +352,19 @@ def hook(event, configured_repository):
     session = payload.get("session_id") or payload.get("sessionId")
     if not isinstance(session, str) or not session:
         return {}
-    state = hook_state(root, session)
-    # Remembers the last tree that passed, so a turn that changed nothing
-    # skips the checks. It lives beside the session state.
-    stamp = state.with_name(state.name + ".pass")
     if event == "end":
+        state = hook_state(root, session)
         state.unlink(missing_ok=True)
-        stamp.unlink(missing_ok=True)
+        pass_stamp(state).unlink(missing_ok=True)
         return {}
     if event == "prompt":
         # Remember HEAD so a commit made before Stop cannot hide changed files.
-        state.write_bytes(git(root, "rev-parse", "HEAD"))
+        hook_state(root, session).write_bytes(git(root, "rev-parse", "HEAD"))
         return {}
     base = None
     try:
+        state = hook_state(root, session)
+        stamp = pass_stamp(state)
         base = state.read_text().strip() if state.exists() else None
         key = fingerprint(root, base)
         if stamp.exists() and stamp.read_text() == key:

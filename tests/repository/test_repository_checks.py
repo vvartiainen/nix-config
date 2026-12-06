@@ -233,6 +233,14 @@ class RepositoryChecksTest(unittest.TestCase):
             self.hook("stop")
             self.assertEqual(check.call_count, 2)
 
+    def test_state_directory_error_blocks_once_then_reports(self):
+        with patch.object(checks, "hook_state", side_effect=OSError("not private")):
+            first = self.hook("stop")
+            second = self.hook("stop", stop_hook_active=True)
+        self.assertEqual(first["decision"], "block")
+        self.assertNotIn("decision", second)
+        self.assertIn("not private", second["systemMessage"])
+
     def test_failed_check_is_not_remembered(self):
         with patch.object(checks, "check", return_value="lint failure") as check:
             self.hook("stop")
