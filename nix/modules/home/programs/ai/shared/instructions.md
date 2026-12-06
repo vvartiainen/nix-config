@@ -118,10 +118,10 @@ complexity or unresolved problems.
 - Before writing new code, look for an existing helper or pattern and
   follow the surrounding style. Mention any new dependency.
 - Use a library or the language's built-ins for escaping, quoting,
-  encoding, and parsing. Don't build JSON, URLs, or shell commands by
+  encoding, and parsing. Prefer to not build JSON, URLs, or shell commands by
   joining strings.
-- Use comments to explain reasoning that the code cannot express. Add
-  documentation when readers need it. Remove debug output and temporary
+- Use comments to explain reasoning that the code cannot express.
+- Add documentation when readers need it. Remove debug output and temporary
   files before finishing.
 - To explore a third-party repository, check its size first and ask
   before cloning anything over 1 GB. Use a shallow clone in scratch space
@@ -141,7 +141,7 @@ complexity or unresolved problems.
   to `127.0.0.1`.
 - Pushes, merges, releases, publishing, forge auth changes, `gh api`,
   Homebrew, host shell setup, and Kitty, Rex, Incus and 1Password (`op`)
-  commands ask. For read-only Rex commands (`ls`, `whoami`, `capture`,
+  commands might ask or directly block. For read-only Rex commands (`ls`, `whoami`, `capture`,
   `wait`, `client`/`window`/`block ls`, `session`/`block inspect`,
   `block call process|modes`), run `rex-read` with the same arguments as a
   standalone command instead. To show the user a log, use `rex-view open`,
@@ -164,6 +164,8 @@ complexity or unresolved problems.
   Claude and Pi subagents get the same access as their parent.
 - Keep shell commands literal for permission review. Put longer scripts in
   scratch files and run them by path. Edit files with the edit tools.
+- Scripts you give to me for running should be easy to read and understand,
+have short lines, proper line breaks etc.
 - Run authorized forge views and configured-remote fetches as standalone
   commands when the policy matches whole commands. Pass forge bodies through
   files when supported.
