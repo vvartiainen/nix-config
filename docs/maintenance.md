@@ -61,7 +61,10 @@ staged changes before each commit. Outside the shell the hook starts
 The Stop hook blocks once on failures. After the corrective turn it checks
 again; if checks still fail it does not block but returns a message telling the
 agent to report the remaining failures, so a missing tool or a pre-existing
-failure cannot loop.
+failure cannot loop. Copilot's `agentStop` honors only `decision` and `reason`
+(see its [hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference)),
+so it has no way to show that message: after the retry, failures that remain
+are not visible in Copilot. Run `just lint --tests` there.
 
 A Stop that finds the tree unchanged since the last passing check (same HEAD,
 base, branch, remote and tag tips, staged and unstaged diffs, and untracked
