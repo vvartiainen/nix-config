@@ -310,7 +310,8 @@ class RepositoryChecksTest(unittest.TestCase):
         self.assertIn("trailing whitespace", failure)
 
     def test_clean_untracked_file_passes_whitespace_check(self):
-        self.write("new.md", "clean\n")
+        # Not Markdown, so the result does not depend on lychee being installed.
+        self.write("new.txt", "clean\n")
         self.assertEqual(checks.check(self.root), "")
 
     def test_syntax_checks_reject_invalid_data_lua_and_javascript(self):
