@@ -8,6 +8,11 @@ Keep that file applicable across projects. It directs agents to the
 [workstation permissions guide](permissions.md) for tool access, approval
 rules, and Kitty or Rex socket selection.
 
+`shared/instructions.nix` fills that file with the host's model and effort
+Markdown for every client and passes the result to all four clients as their
+global context. The table is data from the private host input, not repository
+text.
+
 Dictate the outcome and any hard constraints with Wispr Flow.
 Agents start with useful work and verify the first working increment before
 expanding it. Ask for parallel work in clients that require explicit
@@ -15,6 +20,48 @@ delegation. See [dictation setup](../programs/dictation.md).
 
 [Agent comparison](comparison.md) · [Permissions and Forgejo](permissions.md) ·
 [Keybindings](keybindings.md) · [Quotas and session history](sessions.md)
+
+## Model and effort policy
+
+The model and effort table in the global instructions is the authoritative
+policy. Instructions and skills refer to roles, not to provider or model
+names, so a model change is a host-data edit with no repository commit.
+
+The private host file supplies the table as plain Markdown in
+`agentModelsMarkdown`. `shared/instructions.nix` replaces the
+`<!-- agent-models -->` marker in `instructions.md` with it:
+
+```nix
+  agentModelsMarkdown = ''
+    | Role | Provider | Model ID | Effort |
+    | --- | --- | --- | --- |
+    | Primary orchestrator | Claude | `model-id` | Medium |
+  '';
+```
+
+Keep rows for the primary and alternative orchestrator, routine and
+specialist implementation, routine independent, milestone and critical review,
+end-to-end testing, and architecture escalation. Add or rename a role by
+editing the rows; nothing else validates them. A separate file works too:
+`agentModelsMarkdown = builtins.readFile ./agent-models.md;`.
+
+Selection policy only covers which model to pick for a role. Start-up model
+defaults stay in the client modules, such as Pi's `defaultProvider`,
+`defaultModel` and compaction overrides, or the T3 Code model presets.
+
+### Migrating an existing host file
+
+A host file that still defines the older structured `agentModels` attribute
+set fails to build until it supplies `agentModelsMarkdown`. To migrate:
+
+1. Run `git log -p -- nix/modules/home/programs/ai/shared/instructions.md`
+   and take the rows from the last commit that still contained them.
+2. Paste them into `agentModelsMarkdown` in
+   `~/.config/nix-config-host/default.nix`, as in the example above. The
+   [host data note](../design/host-data.md) shows the surrounding file.
+3. Run `just switch <HOSTNAME>` and check the table in `~/.claude/CLAUDE.md`.
+
+`nix/fixtures/host` carries synthetic rows for the public checks.
 
 ## Skills, plugins, and project tools
 

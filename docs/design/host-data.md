@@ -16,6 +16,15 @@ work-specific configuration.
   hostName = "YOUR-HOSTNAME"; # also the darwinConfigurations name
   repoRoot = "/Users/your-user/prog/nix-config";
   nestedVirtualization = true; # M3+ and macOS 15+; false on older Macs
+  # Model and effort table for the global agent instructions, as plain
+  # Markdown that replaces the `agent-models` marker. The
+  # [model and effort policy](../agents/config.md#model-and-effort-policy)
+  # shows more rows.
+  agentModelsMarkdown = ''
+    | Role | Provider | Model ID | Effort |
+    | --- | --- | --- | --- |
+    | Primary orchestrator | Claude | `model-id` | Medium |
+  '';
   darwinModules = [ ];
   homeModules = [
     ./zen-work.nix # optional private module; remove if unused
@@ -32,7 +41,10 @@ work-specific configuration.
 ```
 
 `just init-host <HOSTNAME>` generates it from the current user, hostname, chip
-and repository path; `just bootstrap` creates it if it is missing.
+and repository path; `just bootstrap` creates it if it is missing. It writes
+no `agentModelsMarkdown`, so add that block as described in the
+[model and effort policy](../agents/config.md#model-and-effort-policy) before
+the first switch.
 
 ## How it is passed in
 

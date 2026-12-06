@@ -87,6 +87,11 @@
         repoRoot
         ;
 
+      # The model and effort table for the agent instructions, as plain
+      # Markdown from the host. Old host files without it fail with a
+      # message pointing at docs/agents/config.md.
+      agentModelsMarkdown = host.agentModelsMarkdown or null;
+
       # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
         inherit (host) nestedVirtualization;
@@ -159,6 +164,7 @@
             userName
             hostName
             repoRoot
+            agentModelsMarkdown
             ;
         };
       };

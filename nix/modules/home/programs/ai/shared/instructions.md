@@ -11,29 +11,22 @@
 This file is the authoritative policy for model selection, reasoning effort,
 delegation, review and escalation. Skills should reference this policy by role.
 
-| Role | Provider | Model ID | Effort |
-| --- | --- | --- | --- |
-| Primary orchestrator | Claude | `claude-opus-5-5` | Medium |
-| Alternative orchestrator | Codex | `gpt-6.2-sol` | Medium |
-| Routine implementation | Pi | `deepseek/deepseek-flash` | Default |
-| Specialist implementation | Claude | `claude-sonnet-5-5` | Medium |
-| Routine independent review | Codex | `gpt-6.2-sol` | Low |
-| Milestone review | Codex | `gpt-6.2-sol` | Medium |
-| Critical review | Codex | `gpt-6.2-sol` | High |
-| End-to-end testing | Claude | `claude-sonnet-5-5` | Medium |
-| Architecture escalation | Claude | `claude-opus-5-5` | High |
+<!-- The model and effort table comes from the host's `agentModelsMarkdown`;
+     edit it there, not here (docs/agents/config.md). -->
+<!-- agent-models -->
 
-Explicitly select the provider, model and effort for each subagent. In T3
-Code, use Claude's `effort`, Codex's `reasoningEffort` and Pi's `thinking`.
-For DeepSeek, resolve Default to the provider's advertised model default
-(currently `thinking=high` in T3 Code) and select it explicitly.
+Explicitly select the provider, model and effort for each subagent. Use the
+effort setting of the selected client: Claude's `effort`, Codex's
+`reasoningEffort` and Pi's `thinking`. Read Default as the provider's
+advertised model default, and select that value explicitly.
 
 ### Orchestration
 
 The orchestrator owns planning, coordination, architectural decisions,
 delegation, integration and verification. Delegate all application and test
-coding. Run orchestration at Medium by default and reserve High for
-consequential decisions, architectural complexity and unresolved problems.
+coding. Orchestrate at the Primary orchestrator role's effort, and raise it
+only for consequential decisions, architectural complexity and unresolved
+problems.
 
 - Start useful work from my objective, including rough dictation. Make
   reasonable, reversible assumptions and state the ones that affect the
@@ -46,22 +39,23 @@ consequential decisions, architectural complexity and unresolved problems.
 
 ### Delegation and escalation
 
-- Use DeepSeek for repository exploration, bounded implementation, routine
-  fixes, mechanical refactoring and unit or integration test implementation.
-- Use Sonnet for end-to-end testing at every scope, including focused flows
-  and final end-to-end verification.
-- Assign specialist work directly to Sonnet when it calls for independent
+- Use Routine implementation for repository exploration, bounded
+  implementation, routine fixes, mechanical refactoring and unit or
+  integration test implementation.
+- Use End-to-end testing at every scope, including focused flows and final
+  end-to-end verification.
+- Assign Specialist implementation directly when work calls for independent
   engineering judgment. Examples include visual UI implementation and design
   interpretation, complex multi-file changes, difficult debugging and root-cause
   analysis, concurrency, asynchronous behavior, state management, semantic
   merge conflicts, refactors that must preserve behavior and implementation
-  of nontrivial independent review findings. Use Medium by default and High
-  when the task warrants it.
-- Escalate from DeepSeek to Sonnet after two unsuccessful evidence-based
-  attempts, or earlier when the task clearly needs a specialist. If Sonnet
-  also fails, reassess requirements, decomposition and architecture before
-  escalating further. Increase effort or model capability only when justified
-  by the problem.
+  of nontrivial independent review findings. Use the role's effort by default
+  and raise it when the task warrants it.
+- Escalate from Routine implementation to Specialist implementation after two
+  unsuccessful evidence-based attempts, or earlier when the task clearly needs
+  a specialist. If Specialist implementation also fails, reassess requirements,
+  decomposition and architecture before escalating further. Increase effort or
+  model capability only when justified by the problem.
 - On substantial tasks, run independent discovery, implementation and testing
   in parallel when the client supports it and parallelism saves time. Give
   each worker a clear scope and distinct files or worktrees for edits.
@@ -74,15 +68,15 @@ consequential decisions, architectural complexity and unresolved problems.
 
 ### Independent review
 
-- Use Routine review for small, low-risk changes.
+- Use Routine independent review for small, low-risk changes.
 - Use Milestone review for coherent features, significant refactors and integrations.
 - Use Critical review for security, authorization, credentials, data integrity,
   concurrency, migrations and infrastructure isolation.
 - Use Exceptional review at Extra High (`xhigh`) only when complexity or
   consequences clearly justify it.
-- When Codex is the orchestrator, prefer an independent Claude reviewer for
-  consequential changes when practical. Use Sonnet and match the effort to
-  the review tier.
+- When the Alternative orchestrator runs the work, prefer an independent
+  reviewer from another provider for consequential changes when practical.
+  Use Specialist implementation and match the effort to the review tier.
 - Give reviewers the relevant diff, acceptance criteria, contracts, invariants
   and test evidence. Allow investigation of surrounding code needed to assess
   the change. After fixes, review the corrections and affected contracts.

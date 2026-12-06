@@ -3,10 +3,12 @@
   pkgs,
   config,
   repoRoot,
+  agentModelsMarkdown,
   ...
 }:
 let
   jsonFormat = pkgs.formats.json { };
+  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   # Keep Homebrew's release, but make config discovery independent of the
   # launching app's environment. Preserve explicit per-provider overrides.
   claudeLauncher = pkgs.writeShellScriptBin "claude" ''
@@ -333,7 +335,7 @@ in
     # The launcher delegates to the claude-code@latest Homebrew cask.
     package = claudeLauncher;
     configDir = "${config.home.homeDirectory}/.claude";
-    context = ../../shared/instructions.md;
+    context = instructions.text;
   };
 
   home = {

@@ -3,11 +3,13 @@
   pkgs,
   config,
   repoRoot,
+  agentModelsMarkdown,
   ...
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   permissions = import ../../shared/permissions.nix { inherit lib config; };
+  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   inherit (permissions)
     commands
     paths
@@ -193,7 +195,7 @@ in
 {
   programs.github-copilot-cli = {
     enable = true;
-    context = ../../shared/instructions.md;
+    context = instructions.text;
     # Generate the shell completions missing from the upstream package.
     package = pkgs.github-copilot-cli.overrideAttrs (old: {
       nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.installShellFiles ];

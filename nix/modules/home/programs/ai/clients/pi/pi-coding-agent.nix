@@ -2,18 +2,20 @@
   lib,
   pkgs,
   config,
+  agentModelsMarkdown,
   ...
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   agentSkills = import ../../shared/pi-skills.nix { inherit config; };
+  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
 in
 {
   imports = [ ./pi-sandbox.nix ];
 
   programs.pi-coding-agent = {
     enable = true;
-    context = ../../shared/instructions.md;
+    context = instructions.text;
 
     # Pi installs configured npm packages on first launch. Make npm/npx
     # available to both the package manager and extensions such as MCP.
