@@ -85,7 +85,7 @@ git -C "$HOME/.claude/plugins/marketplaces/ville-skills" ls-remote --exit-code o
 ```
 
 Run `just update-agent-plugins` to refresh both marketplaces and update the
-`dev-workflow`, `forgejo-t3`, and `workstation` user plugins in Claude Code.
+`dev-workflow` and `workstation` user plugins in Claude Code.
 Start fresh agent sessions to load the updates.
 
 Pi loads the same `ville-skills` skills as Claude Code and Codex straight

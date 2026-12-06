@@ -105,7 +105,6 @@ validate-agent-config *args:
 update-agent-plugins:
     claude plugin marketplace update ville-skills
     claude plugin update --scope user dev-workflow@ville-skills
-    claude plugin update --scope user forgejo-t3@ville-skills
     claude plugin update --scope user workstation@ville-skills
     codex plugin marketplace upgrade ville-skills
 

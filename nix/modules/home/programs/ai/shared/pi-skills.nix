@@ -42,7 +42,6 @@ let
       "ui-refactor"
       "user-journey-simplification"
     ];
-    forgejo-t3 = [ "pick-issues" ];
     workstation = [
       "mac-disk-cleanup"
       "rex-command-log"
