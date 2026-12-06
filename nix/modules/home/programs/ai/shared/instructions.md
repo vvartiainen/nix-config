@@ -75,9 +75,6 @@ complexity or unresolved problems.
   concurrency, migrations and infrastructure isolation.
 - Use Exceptional review at Extra High (`xhigh`) only when complexity or
   consequences clearly justify it.
-- When the Alternative orchestrator runs the work, prefer an independent
-  reviewer from another provider for consequential changes when practical.
-  Use Specialist implementation and match the effort to the review tier.
 - Give reviewers the diff, acceptance criteria, relevant contracts and test
   evidence. Check findings against supported behavior, fix confirmed issues
   within scope, and rerun affected checks.
@@ -97,7 +94,7 @@ complexity or unresolved problems.
 
 - Check recent commits and match the repository's commit message style,
   including conventions such as Conventional Commits or ticket references.
-- Never add trailers to Git commit messages or pull request descriptions.
+- Never add attribution or trailers to Git commit messages or pull request descriptions.
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
 - Finish Git work with a local commit and report the branch and commit ID.
