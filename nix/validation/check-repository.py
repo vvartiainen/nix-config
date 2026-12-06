@@ -240,6 +240,9 @@ def edited_path(root, cwd, payload):
     given = tool_input.get("file_path") or tool_input.get("path")
     if not isinstance(given, str) or not given:
         return None
+    # abspath() would collapse `link/..` before the symlink check below.
+    if ".." in Path(given).parts:
+        return None
     absolute = Path(os.path.abspath(Path(cwd) / given))
     candidates = [absolute]
     try:

@@ -267,8 +267,13 @@ class RepositoryChecksTest(unittest.TestCase):
         self.write("real/helper.py", "value= 1\n")
         self.commit()
         (self.root / "link").symlink_to(self.root / "real", target_is_directory=True)
+        outside = self.root.parent / "outside" / "subdir"
+        outside.mkdir(parents=True)
+        (self.root / "away").symlink_to(outside, target_is_directory=True)
         with patch.object(checks, "run_commands") as run:
             self.assertEqual(self.edit("link/helper.py"), {})
+            # The real target is outside/tracked.py, not the repository's file.
+            self.assertEqual(self.edit("away/../tracked.py"), {})
             run.assert_not_called()
         self.assertEqual((self.root / "real/helper.py").read_text(), "value= 1\n")
 
