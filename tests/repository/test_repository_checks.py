@@ -53,6 +53,14 @@ class RepositoryChecksTest(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-qm", "fixture")
 
+    def without_scanner(self):
+        """Drop the secret scans; dedicated tests run the real scanner."""
+        real = checks.commands
+        return patch.object(
+            checks, "commands",
+            lambda *a, **k: (c for c in real(*a, **k) if c[0] != "betterleaks"),
+        )
+
     def hook(self, event, **payload):
         data = {"cwd": str(self.root), "session_id": "fixture", **payload}
         with patch.object(checks.sys, "stdin", io.StringIO(json.dumps(data))):
@@ -104,10 +112,7 @@ class RepositoryChecksTest(unittest.TestCase):
         token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
         self.write("tracked.py", f"token = '{token}' \n")
         self.write("new.txt", f"token = {token} \n")
-        real = checks.commands
-        with patch.object(checks, "commands", lambda *a, **k: (
-            c for c in real(*a, **k) if c[0] != "betterleaks"
-        )):
+        with self.without_scanner():
             first = self.hook("stop")
             self.assertEqual(first["decision"], "block")
             response = json.dumps([first, self.hook("stop", stop_hook_active=True)])
@@ -373,13 +378,15 @@ class RepositoryChecksTest(unittest.TestCase):
 
     def test_untracked_whitespace_errors_are_reported(self):
         self.write("new.md", "trailing space \n")
-        failure = checks.check(self.root)
+        with self.without_scanner():
+            failure = checks.check(self.root)
         self.assertIn("trailing whitespace", failure)
 
     def test_clean_untracked_file_passes_whitespace_check(self):
         # Not Markdown, so the result does not depend on lychee being installed.
         self.write("new.txt", "clean\n")
-        self.assertEqual(checks.check(self.root), "")
+        with self.without_scanner():
+            self.assertEqual(checks.check(self.root), "")
 
     def test_syntax_checks_reject_invalid_data_lua_and_javascript(self):
         for name, source in {
@@ -420,7 +427,9 @@ class RepositoryChecksTest(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, stdout="")
             return real_run(command, *args, **kwargs)
 
-        with patch.object(checks.subprocess, "run", side_effect=run) as mock:
+        with self.without_scanner(), patch.object(
+            checks.subprocess, "run", side_effect=run
+        ) as mock:
             self.assertEqual(checks.check(self.root, tests=True), "")
         self.assertIn(suite, [call.args[0] for call in mock.call_args_list])
 
