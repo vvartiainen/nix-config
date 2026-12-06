@@ -124,10 +124,13 @@ OpenSSH uses `/etc/ssh/ssh_known_hosts` to verify the Forgejo server before
 authenticating the client. A matching entry avoids an interactive host-trust
 prompt. Push approvals and SSH agent access follow the existing client rules.
 
-Add the server's public host key to the private host directory:
+Add the server's public host key to the private host directory. Pass the
+port the Git remote uses: OpenSSH matches a non-default port only through the
+bracketed `[host]:port` entry, and the forge's SSH server usually has a
+different key from the host's own on port 22.
 
 ```sh
-just known-host git.example.test
+just known-host git.example.test --port 2222
 ```
 
 The recipe runs `nix/scripts/known-host.py`. It reuses the key that
@@ -146,7 +149,7 @@ Then apply from the workstation's nix-config checkout and verify the entry:
 ```sh
 just check
 just switch
-ssh-keygen -F git.example.test -f /etc/ssh/ssh_known_hosts
+ssh-keygen -F "[git.example.test]:2222" -f /etc/ssh/ssh_known_hosts
 ```
 
 `just known-host <host> --apply` runs `just switch` as part of the recipe.
