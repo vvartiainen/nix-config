@@ -295,14 +295,17 @@ class SafehouseTests(unittest.TestCase):
                 for path in (self.host_socket, other_path):
                     Path(path).unlink(missing_ok=True)
 
-    def test_plugin_socket_directory_connects_but_nested_sockets_do_not(self):
-        # OpenTofu puts provider plugin sockets in an agent-owned directory.
-        # The grant is that directory's own entries, not everything beneath it.
+    def test_plugin_socket_directory_connects_and_binds_but_nested_sockets_do_not(self):
+        # OpenTofu puts provider plugin sockets in an agent-owned directory, and
+        # the plugin binds and listens on its own socket there before `tofu`
+        # connects. The grant is that directory's own entries, not everything
+        # beneath it.
         nested_dir = self.plugin_dir / "nested"
         nested_dir.mkdir(exist_ok=True)
         plugin = str(self.plugin_dir / "plugin-1234.sock")
+        owned = str(self.plugin_dir / "plugin-5678.sock")
         nested = str(nested_dir / "plugin.sock")
-        for path in (plugin, nested):
+        for path in (plugin, owned, nested):
             Path(path).unlink(missing_ok=True)
         with socket.socket(socket.AF_UNIX) as first, socket.socket(socket.AF_UNIX) as second:
             try:
@@ -312,6 +315,11 @@ class SafehouseTests(unittest.TestCase):
                 second.listen(1)
                 result = self.run_probe(
                     "import socket\n"
+                    # A plugin binds and listens where `tofu` connects.
+                    "with socket.socket(socket.AF_UNIX) as server:\n"
+                    f" server.bind({owned!r})\n"
+                    " server.listen(1)\n"
+                    " server.close()\n"
                     "with socket.socket(socket.AF_UNIX) as client:\n"
                     " client.settimeout(2)\n"
                     f" client.connect({plugin!r})\n"
@@ -320,10 +328,14 @@ class SafehouseTests(unittest.TestCase):
                     f" try: client.connect({nested!r})\n"
                     " except PermissionError: pass\n"
                     " else: raise AssertionError('nested host socket was reachable')\n"
+                    "with socket.socket(socket.AF_UNIX) as server:\n"
+                    f" try: server.bind({nested!r})\n"
+                    " except PermissionError: pass\n"
+                    " else: raise AssertionError('nested socket directory was bindable')\n"
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
             finally:
-                for path in (plugin, nested):
+                for path in (plugin, owned, nested):
                     Path(path).unlink(missing_ok=True)
 
     def test_host_unix_socket_is_blocked(self):

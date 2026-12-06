@@ -276,6 +276,31 @@ class StartupTests(unittest.TestCase):
             profile.index(plugin_allow),
         )
 
+    def test_plugin_socket_directory_grants_bind_and_accept_only_there(self):
+        # A provider plugin binds and listens on its own socket in the cache
+        # directory, and Safehouse allows bind only on local IP ports, so the
+        # directory needs network-bind and network-inbound as well as the
+        # connect grant. Each covers that directory's own entries only.
+        plugins = self.root / "plugins"
+        profile = self.launch(socketDirs=[str(plugins)])["profile"]
+        entries = f'path-regex #"^{launcher.regex_path(plugins)}/[^/]+$"'
+        deny = profile.index("(deny network-outbound (require-all (remote unix-socket)")
+        for operation, role in (
+            ("network-outbound", "remote"),
+            ("network-bind", "local"),
+            ("network-inbound", "local"),
+        ):
+            with self.subTest(operation=operation):
+                grant = f"(allow {operation} ({role} unix-socket ({entries})))"
+                self.assertIn(grant, profile)
+                self.assertLess(deny, profile.index(grant))
+        # A path that would end the raw policy string grants nothing at all.
+        for value in ('/tmp/would"end', "/tmp/new\nline", ""):
+            with self.subTest(value=value):
+                self.assertEqual(launcher.socket_dir_grants([value]), [])
+        # An absent socket directory list grants nothing.
+        self.assertEqual(launcher.socket_dir_grants([]), [])
+
     def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
         # An inherited TMPDIR of /, the empty string, a relative path, or one
         # that overlaps the workspace must not turn scratch into a wider grant

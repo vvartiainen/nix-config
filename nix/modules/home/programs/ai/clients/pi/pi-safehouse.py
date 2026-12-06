@@ -94,23 +94,34 @@ def regex_path(value):
 
 
 def socket_dir_grants(dirs):
-    """Grants for agent-owned directories that hold tool plugin sockets.
+    """Network grants for agent-owned directories that hold plugin sockets.
 
-    The directories sit inside the writable cache root, so reading them needs no
-    new rule; only connect access does. Emitted after the blanket UNIX socket
-    deny: Seatbelt is last-match-wins, and an allow that follows the deny is the
-    form proven to exempt a path at runtime. Only sockets directly inside the directory qualify.
+    The directories sit inside the writable cache root, so creating a socket
+    file in them needs no new rule. `tofu` connecting to a provider plugin is a
+    network-outbound connection, while the plugin binding and listening on its
+    own socket is network-bind and network-inbound. Seatbelt classifies those as
+    network operations, not file access, so Safehouse's `(deny default)` and its
+    `(allow network-bind (local ip))` refuse the plugin's socket outright unless
+    the directory grants them. All three allows are appended after the base
+    profile and after this overlay's blanket UNIX socket deny: Seatbelt is
+    last-match-wins, and an allow that follows the deny is the form proven to
+    exempt a path at runtime. Only sockets directly inside the directory
+    qualify.
     """
     if not dirs:
         return []
-    return [
-        '(allow network-outbound (remote unix-socket (path-regex #"^'
-        + regex_path(directory)
-        + '/[^/]+$")))'
-        for directory in dirs
+    grants = []
+    for directory in dirs:
         # A quote would end the raw policy string; skip rather than widen.
-        if '"' not in str(directory) and "\n" not in str(directory)
-    ]
+        if not str(directory) or '"' in str(directory) or "\n" in str(directory):
+            continue
+        entries = '"^' + regex_path(directory) + '/[^/]+$"'
+        grants.extend([
+            f"(allow network-outbound (remote unix-socket (path-regex #{entries})))",
+            f"(allow network-bind (local unix-socket (path-regex #{entries})))",
+            f"(allow network-inbound (local unix-socket (path-regex #{entries})))",
+        ])
+    return grants
 
 
 def ssh_agent_sockets(value):
@@ -211,7 +222,7 @@ def make_profile(spec, workdir, tmpdir, ssh_sockets=()):
         + "".join(f" (require-not (literal {sb_string(path)}))" for path in sockets)
         + "))",
         # Agent plugin sockets live in a directory the sandbox already owns, so
-        # one allow after the blanket deny covers them.
+        # these allows after the blanket deny cover connect, bind and accept.
         *socket_dir_grants(spec.get("socketDirs") or []),
     ])
     return "\n".join(profile) + "\n"

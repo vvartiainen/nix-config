@@ -51,7 +51,8 @@ what agents changed, run [`agent-audit`](sessions.md#audit).
   `nix profile` and `nix store` still ask.
 - In Claude, Pi and default terminal Codex sessions, the Nix daemon and
   `~/.cache/agents/tofu` are the socket grants. The latter lets OpenTofu
-  contact providers in sandboxed commands such as `tofu validate`.
+  contact providers in sandboxed commands such as `tofu validate`, and lets
+  those providers bind their own sockets in that directory.
 
 ### Routine shell commands
 
