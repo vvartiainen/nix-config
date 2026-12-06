@@ -132,7 +132,7 @@ def commands(root, files, formatting=False, base=None, history=True):
     markdown = [f for f in files if f.endswith(".md")]
     if markdown:
         # Offline: local paths and fragments resolve; no URL is contacted.
-        yield ["lychee", "--offline", "--no-progress", *markdown]
+        yield ["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress", *markdown]
     if history:
         # Branches, remotes, tags and HEAD (which may be detached): refs such
         # as T3's checkpoints snapshot untracked files and are never pushed.

@@ -283,7 +283,8 @@ class RepositoryChecksTest(unittest.TestCase):
         self.write("a.md", "a\n")
         self.write("b.md", "b\n")
         commands = list(checks.commands(self.root, ["./a.md", "./b.md", "./tracked.py"]))
-        self.assertIn(["lychee", "--offline", "--no-progress", "./a.md", "./b.md"], commands)
+        self.assertIn(["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress",
+                       "./a.md", "./b.md"], commands)
         self.assertFalse(any(c[0] == "lychee" for c in checks.commands(self.root, ["./tracked.py"])))
 
     @unittest.skipUnless(shutil.which("lychee"), "lychee must be installed")
@@ -295,6 +296,10 @@ class RepositoryChecksTest(unittest.TestCase):
         failure = checks.check(self.root)
         self.assertIn("lychee --offline", failure)
         self.assertIn("missing.md", failure)
+        self.git("add", "bad.md")
+        self.commit()
+        self.write("anchor.md", "[bad](exists.md#nowhere)\n")
+        self.assertIn("nowhere", checks.check(self.root))
 
     def test_secret_scans_cover_branch_history_and_current_files(self):
         commands = list(checks.commands(self.root, ["./tracked.py"]))
