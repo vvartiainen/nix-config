@@ -43,6 +43,14 @@ fail the check; before the first apply, run the packaged checker instead:
 nix run .#check-repository --override-input host "path:$PWD/nix/fixtures/host" -- --all --tests
 ```
 
+Claude also runs `nix-config-check --hook edit` after each `Edit`, `MultiEdit`
+or `Write` in this repository, including subagent edits. It formats the one
+file with the repository's formatters (`nixfmt`, `ruff format`, `shfmt -i 2`,
+`stylua`), then lints it with the same commands as `just lint`, and returns a
+block decision with the output on failure. It skips files outside the
+repository, ignored or vendored files and symlinks. Codex and Copilot only run
+the Stop check: Codex's `PostToolUse` payload carries patch text, not a path.
+
 macOS runtime suites run separately, outside the agent sandbox if it blocks
 them:
 

@@ -39,7 +39,9 @@ def changed_names(root, base=None, all_files=False):
         names += git(root, "ls-files", "--cached", "-z")
     else:
         names += git(root, "diff", "--no-renames", "--name-only", "-z", base or "HEAD", "--")
-        names += git(root, "diff", "--cached", "--no-renames", "--name-only", "-z", base or "HEAD", "--")
+        names += git(
+            root, "diff", "--cached", "--no-renames", "--name-only", "-z", base or "HEAD", "--"
+        )
     return sorted(set(os.fsdecode(names).split("\0")) - {""})
 
 
@@ -103,9 +105,13 @@ def commands(root, files, formatting=False, base=None):
         elif path.endswith(".json"):
             yield [sys.executable, "-B", "-m", "json.tool", path, os.devnull]
         elif path.endswith(".toml"):
-            yield [sys.executable, "-B", "-c",
-                   "import pathlib, sys, tomllib; tomllib.loads(pathlib.Path(sys.argv[1]).read_text())",
-                   path]
+            yield [
+                sys.executable,
+                "-B",
+                "-c",
+                "import pathlib, sys, tomllib; tomllib.loads(pathlib.Path(sys.argv[1]).read_text())",
+                path,
+            ]
         elif path.endswith((".yaml", ".yml")):
             yield ["yamllint", "-d", "{rules: {key-duplicates: enable}}", path]
     for path in files:
@@ -119,23 +125,8 @@ def commands(root, files, formatting=False, base=None):
                 yield ["shfmt", "-i", "2", "-d", path]
 
 
-def check(root, *, base=None, all_files=False, formatting=False, tests=False):
-    names = changed_names(root, base, all_files)
-    files = selected_files(root, base, all_files, names=names)
+def run_commands(root, selected, deadline):
     failures = []
-    deadline = time.monotonic() + 45
-    selected = list(commands(root, files, formatting, base))
-    # Choose suites from every changed path: deleting a file can break tests
-    # too, though only existing files are linted.
-    if tests and any(
-        not name.startswith(VENDORED)
-        and (
-            name.startswith(("nix/", "dotfiles/", "tests/"))
-            or name in {"flake.nix", "flake.lock", "justfile", "ruff.toml"}
-        )
-        for name in names
-    ):
-        selected.append([sys.executable, "-B", "nix/validation/test-repository.py"])
     for command in selected:
         try:
             result = subprocess.run(
@@ -162,7 +153,72 @@ def check(root, *, base=None, all_files=False, formatting=False, tests=False):
         if time.monotonic() >= deadline:
             failures.append("Validation exceeded 45 seconds; run checks manually.")
             break
+    return failures
+
+
+def check(root, *, base=None, all_files=False, formatting=False, tests=False):
+    names = changed_names(root, base, all_files)
+    files = selected_files(root, base, all_files, names=names)
+    deadline = time.monotonic() + 45
+    selected = list(commands(root, files, formatting, base))
+    # Choose suites from every changed path: deleting a file can break tests
+    # too, though only existing files are linted.
+    if tests and any(
+        not name.startswith(VENDORED)
+        and (
+            name.startswith(("nix/", "dotfiles/", "tests/"))
+            or name in {"flake.nix", "flake.lock", "justfile", "ruff.toml"}
+        )
+        for name in names
+    ):
+        selected.append([sys.executable, "-B", "nix/validation/test-repository.py"])
+    failures = run_commands(root, selected, deadline)
     return "\n".join(failures)
+
+
+def format_command(root, path):
+    """The formatter for one file, writing in place; none for other kinds."""
+    if path.endswith(".nix"):
+        return ["nixfmt", path]
+    if path.endswith(".py"):
+        return ["ruff", "format", "--no-cache", path]
+    if path.endswith(".lua"):
+        return ["stylua", "--search-parent-directories", path]
+    kind = shell_kind(root / path)
+    if kind and kind != "zsh":
+        return ["shfmt", "-i", "2", "-w", path]
+    return None
+
+
+def edit_check(root, path):
+    """Format one edited file, then lint it with the commands check() uses."""
+    deadline = time.monotonic() + 20
+    formatter = format_command(root, path)
+    failures = run_commands(root, [formatter] if formatter else [], deadline)
+    failures += run_commands(root, list(commands(root, [path])), deadline)
+    return "\n".join(failures)
+
+
+def edited_path(root, cwd, payload):
+    """Repository-relative path from a tool payload, or None when not checked."""
+    tool_input = payload.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return None
+    given = tool_input.get("file_path") or tool_input.get("path")
+    if not isinstance(given, str) or not given:
+        return None
+    absolute = Path(os.path.abspath(Path(cwd) / given))
+    # Resolve the directory only: a symlinked file itself is skipped below.
+    absolute = Path(os.path.realpath(absolute.parent)) / absolute.name
+    try:
+        name = absolute.relative_to(root).as_posix()
+    except ValueError:
+        return None
+    # Tracked or untracked files that are not ignored, as in changed_names().
+    listed = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", name)
+    if not listed or not selected_files(root, names=[name]):
+        return None
+    return "./" + name
 
 
 def hook_state(root, session):
@@ -177,7 +233,10 @@ def hook_state(root, session):
 
 def hook(event, configured_repository):
     payload = json.load(sys.stdin)
-    if not isinstance(payload, dict) or payload.get("agent_id") or payload.get("agentId"):
+    if not isinstance(payload, dict):
+        return {}
+    # Subagents' edits are checked as they happen; their stop is the parent's.
+    if event != "edit" and (payload.get("agent_id") or payload.get("agentId")):
         return {}
     if payload.get("stop_hook_active"):
         return {}
@@ -193,6 +252,18 @@ def hook(event, configured_repository):
     except (OSError, subprocess.SubprocessError):
         return {}  # Other repositories and non-repository sessions are unaffected.
     if actual != expected:
+        return {}
+    if event == "edit":
+        path = edited_path(root, cwd, payload)
+        failure = edit_check(root, path) if path else ""
+        if failure:
+            return {
+                "decision": "block",
+                "reason": (
+                    f"Checks failed for {path[2:]}; formatting was already applied. "
+                    "Fix the problems below.\n" + failure[:12000]
+                ),
+            }
         return {}
     session = payload.get("session_id") or payload.get("sessionId")
     if not isinstance(session, str) or not session:
@@ -228,8 +299,10 @@ def main():
     parser.add_argument(
         "--format", action="store_true", help="also check formatting; never write files"
     )
-    parser.add_argument("--hook", choices=["prompt", "stop", "end"])
-    parser.add_argument("--tests", action="store_true", help="also run fast behavior tests for code changes")
+    parser.add_argument("--hook", choices=["prompt", "stop", "end", "edit"])
+    parser.add_argument(
+        "--tests", action="store_true", help="also run fast behavior tests for code changes"
+    )
     parser.add_argument(
         "--repository", type=Path, help="restrict hooks to this repository and its worktrees"
     )
@@ -241,14 +314,17 @@ def main():
             output = hook(args.hook, args.repository)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             output = {"decision": "block", "reason": f"Repository validation unavailable: {error}"}
-            if args.hook != "stop":
+            if args.hook not in {"stop", "edit"}:
                 print(output["reason"], file=sys.stderr)
                 return 1
         print(json.dumps(output))
         return 0
     try:
         failure = check(
-            repository(Path.cwd()), base=args.base, all_files=args.all, formatting=args.format,
+            repository(Path.cwd()),
+            base=args.base,
+            all_files=args.all,
+            formatting=args.format,
             tests=args.tests,
         )
     except (OSError, subprocess.SubprocessError) as error:

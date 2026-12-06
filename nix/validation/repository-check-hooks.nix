@@ -25,7 +25,16 @@ in
       # Codex caps SessionEnd at three seconds; this only removes tracking state.
       SessionEnd = [ { hooks = [ ((hook "end") // { timeout = 3; }) ]; } ];
     };
-    claude = common;
+    # Codex's PostToolUse payload carries patch text rather than a path, so
+    # only Claude formats and lints each edited file.
+    claude = common // {
+      PostToolUse = [
+        {
+          matcher = "Edit|MultiEdit|Write";
+          hooks = [ ((hook "edit") // { timeout = 30; }) ];
+        }
+      ];
+    };
     copilot = {
       userPromptSubmitted = [ (copilotHook "prompt") ];
       agentStop = [ (copilotHook "stop") ];

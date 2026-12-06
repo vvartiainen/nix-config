@@ -147,6 +147,55 @@ class RepositoryChecksTest(unittest.TestCase):
                 self.assertEqual(self.hook("stop", **payload), {})
             check.assert_not_called()
 
+    def edit(self, name, **payload):
+        file_path = name if name.startswith("/") else str(self.root / name)
+        return self.hook(
+            "edit", tool_input={"file_path": file_path}, hook_event_name="PostToolUse", **payload
+        )
+
+    def test_edit_hook_ignores_files_the_lint_skips(self):
+        self.write("ignored.py", "x =1\n")
+        self.write("dotfiles/yazi/plugins/vendor.lua", "local x={}\n")
+        outside = self.root.parent / "outside.py"
+        outside.write_text("x =1\n")
+        with patch.object(checks, "run_commands") as run:
+            for name in ("ignored.py", "dotfiles/yazi/plugins/vendor.lua", "missing.py",
+                         str(outside)):
+                self.assertEqual(self.edit(name), {}, name)
+            self.assertEqual(self.hook("edit", tool_input={}), {})
+            run.assert_not_called()
+
+    def test_edit_hook_is_scoped_to_the_repository(self):
+        other = self.root.parent / "other"
+        other.mkdir()
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        (other / "x.py").write_text("x =1\n")
+        self.assertEqual(self.hook("edit", cwd=str(other),
+                                   tool_input={"file_path": str(other / "x.py")}), {})
+
+    @unittest.skipUnless(shutil.which("ruff"), "ruff must be installed")
+    def test_edit_hook_formats_then_lints_and_runs_for_subagents(self):
+        self.write("helper.py", "value= 1\n")
+        self.assertEqual(self.edit("helper.py", agent_id="child"), {})
+        self.assertEqual((self.root / "helper.py").read_text(), "value = 1\n")
+        self.write("helper.py", "import os\nvalue = 1\n")
+        result = self.hook("edit", tool_input={"path": "helper.py"})
+        self.assertEqual(result["decision"], "block")
+        self.assertIn("ruff check", result["reason"])
+        self.assertIn("helper.py", result["reason"])
+
+    def test_edit_hook_lints_with_the_commands_used_by_check(self):
+        self.write("tool", "#!/usr/bin/env bash\ntrue\n")
+        seen = []
+        with patch.object(checks, "run_commands",
+                          side_effect=lambda root, selected, deadline: seen.append(selected) or []):
+            self.assertEqual(self.edit("tool"), {})
+        self.assertEqual(seen[0], [["shfmt", "-i", "2", "-w", "./tool"]])
+        self.assertEqual(seen[1], list(checks.commands(self.root, ["./tool"])))
+        self.assertEqual(checks.format_command(self.root, "./tracked.py")[:2], ["ruff", "format"])
+        self.write("notes.md", "text\n")
+        self.assertIsNone(checks.format_command(self.root, "./notes.md"))
+
     def test_copilot_session_and_unrelated_repository(self):
         self.assertEqual(self.hook("prompt", session_id=None, sessionId="copilot"), {})
         self.assertTrue(self.state.exists())
