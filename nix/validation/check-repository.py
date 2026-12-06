@@ -244,6 +244,32 @@ def hook_state(root, session):
     return directory / key
 
 
+def fingerprint(root, base):
+    """Key of the checked state: commit, base, diff and untracked names and contents."""
+    digest = hashlib.sha256()
+    for part in (
+        git(root, "rev-parse", "HEAD"),
+        (base or "").encode(),
+        git(root, "diff", "--no-renames", "--binary", "HEAD", "--"),
+    ):
+        digest.update(len(part).to_bytes(8, "big") + part)
+    for name in os.fsdecode(
+        git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    ).split("\0"):
+        if not name:
+            continue
+        path = root / name
+        try:
+            if path.is_symlink():
+                content = os.readlink(path).encode()
+            else:
+                content = path.read_bytes()
+        except OSError:
+            content = b""
+        digest.update(name.encode() + b"\0" + hashlib.sha256(content).digest())
+    return digest.hexdigest()
+
+
 def hook(event, configured_repository):
     payload = json.load(sys.stdin)
     if not isinstance(payload, dict):
@@ -280,15 +306,24 @@ def hook(event, configured_repository):
     if not isinstance(session, str) or not session:
         return {}
     state = hook_state(root, session)
+    # Remembers the last tree that passed, so a turn that changed nothing
+    # skips the checks. It lives beside the session state.
+    stamp = state.with_name(state.name + ".pass")
     if event == "end":
         state.unlink(missing_ok=True)
+        stamp.unlink(missing_ok=True)
         return {}
     if event == "prompt":
         # Remember HEAD so a commit made before Stop cannot hide changed files.
         state.write_bytes(git(root, "rev-parse", "HEAD"))
         return {}
     base = state.read_text().strip() if state.exists() else None
+    key = fingerprint(root, base)
+    if stamp.exists() and stamp.read_text() == key:
+        return {}
     failure = check(root, base=base, tests=True)
+    if not failure:
+        stamp.write_text(key)
     if failure and payload.get("stop_hook_active"):
         # Checked again after the corrective turn. Do not loop when a missing
         # tool or a pre-existing failure needs the user instead.

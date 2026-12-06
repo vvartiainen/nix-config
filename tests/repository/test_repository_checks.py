@@ -145,6 +145,34 @@ class RepositoryChecksTest(unittest.TestCase):
             self.assertEqual(self.hook("stop", stop_hook_active=True), {})
             check.assert_called_once()
 
+    def test_unchanged_tree_skips_stop_checks_until_something_changes(self):
+        self.hook("prompt")
+        with patch.object(checks, "check", return_value="") as check:
+            self.hook("stop")
+            self.hook("stop")
+            self.assertEqual(check.call_count, 1)
+            self.write("new.txt", "one\n")
+            self.hook("stop")
+            self.assertEqual(check.call_count, 2)
+            self.hook("stop")
+            self.write("new.txt", "two\n")  # same names, different contents
+            self.hook("stop")
+            self.assertEqual(check.call_count, 3)
+            self.write("tracked.py", "print('edited')\n")
+            self.hook("stop")
+            self.assertEqual(check.call_count, 4)
+            self.commit()  # new HEAD, same contents
+            self.hook("stop")
+            self.assertEqual(check.call_count, 5)
+        self.hook("end")
+        self.assertFalse(self.state.with_name(self.state.name + ".pass").exists())
+
+    def test_failed_check_is_not_remembered(self):
+        with patch.object(checks, "check", return_value="lint failure") as check:
+            self.hook("stop")
+            self.hook("stop")
+            self.assertEqual(check.call_count, 2)
+
     def test_subagents_do_not_run_checks(self):
         with patch.object(checks, "check", return_value="lint failure") as check:
             for payload in ({"agent_id": "child"}, {"agentId": "child"}):

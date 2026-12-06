@@ -60,6 +60,11 @@ again; if checks still fail it does not block but returns a message telling the
 agent to report the remaining failures, so a missing tool or a pre-existing
 failure cannot loop.
 
+A Stop that finds the tree unchanged since the last passing check (same HEAD
+and base, diff, and untracked names and contents) returns immediately. The
+stamp sits beside the hook's per-session state in the private per-user
+directory under the temporary directory and is removed when the session ends.
+
 Claude also runs `nix-config-check --hook edit` after each `Edit`, `MultiEdit`
 or `Write` in this repository, including subagent edits. It formats the one
 file with the repository's formatters (`nixfmt`, `ruff format`, `shfmt -i 2`,
