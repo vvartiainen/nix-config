@@ -27,9 +27,11 @@
     };
 
     # Agent Hub's agentctl comes from Nix so that agents run the store copy,
-    # which they cannot modify and which its user-step runner accepts. The
-    # repository has no remote yet: switch the URL to the forge once it has
-    # one.
+    # which they cannot modify and which its user-step runner accepts. It
+    # tracks the local checkout rather than the forge because Nix fetches run
+    # in the agent sandbox, which cannot use the SSH key, so agents could not
+    # update the lock. The trade-off: another host cannot build this lock
+    # without its own checkout at the same path.
     agent-hub = {
       url = "git+file:///Users/villevartiainen/prog/agent-hub?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
