@@ -20,6 +20,9 @@ changes manually and start fresh sessions. In Copilot, run
   steps and questions in its database. `agentctl` itself comes from Nix and
   runs from `/nix/store`: the step runner only launches an immutable
   executable, and agents can write tool directories such as `~/.cargo/bin`.
+  Its `agent-hub` skill is likewise installed from the same flake input, at
+  `~/.agents/skills/agent-hub` for Codex and Pi and `~/.claude/skills/agent-hub`
+  for Claude, so the user-step guidance matches that binary.
 - T3 Codex writes only the workspace and temporary directories: T3's
   per-turn sandbox drops the profile's other writes
   ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes,

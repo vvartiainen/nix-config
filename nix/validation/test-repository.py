@@ -92,7 +92,7 @@ def main():
         commands.append(["node", "tests/desktop/test_zen_tab_shortcuts.mjs"])
         if args.full:
             for pattern in ("test_agent_config_validation.py", "test_cleanup_agent_config.py",
-                            "test_agent_permissions.py"):
+                            "test_agent_permissions.py", "test_agent_skills.py"):
                 suite("ai", pattern)
             for name in ("test_kitty_open_actions.py", "test_kitty_restart.py"):
                 serial.append(["kitty", "+runpy", "import runpy; "

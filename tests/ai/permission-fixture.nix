@@ -32,6 +32,11 @@ in
   socketDirs = policy.caches.socketDirs;
   # Agent-owned state, such as Agent Hub's tracker database.
   stateWritePaths = policy.state.writePaths;
+  # Every global skill link, so a test can assert each client reads the skill
+  # that ships with the binary.
+  skillLinks = builtins.filter (name: pkgs.lib.hasInfix "/skills/" name) (
+    builtins.attrNames config.home.file
+  );
   agentCachesActivation = config.home.activation.agentCaches.data;
   networkSandbox = policy.network.sandbox;
   pi = builtins.fromJSON piPolicy;

@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   pkgs,
   ...
 }:
@@ -11,6 +12,14 @@ let
 in
 {
   home.packages = [ agentHub ];
+
+  # Codex and Pi share .agents/skills; Claude uses its own directory. The
+  # skill comes from the same flake input as the binary, so it always
+  # describes the installed agentctl. Pi discovers ~/.agents/skills on its own
+  # (see shared/pi-skills.nix for the marketplace skills it lists explicitly).
+  home.file = lib.genAttrs [ ".agents/skills/agent-hub" ".claude/skills/agent-hub" ] (_: {
+    source = "${inputs.agent-hub}/skills/agent-hub";
+  });
 
   agentHooks = {
     # Store paths change on upgrades, so identify this handler by a stable
