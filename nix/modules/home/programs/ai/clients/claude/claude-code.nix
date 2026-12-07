@@ -102,6 +102,10 @@ let
         "Read(**/.env.*)"
         "Edit(**/.env)"
         "Edit(**/.env.*)"
+        # The sandbox's denyWrite covers only shell commands; Edit and Write
+        # follow these rules. `//` starts an absolute path.
+        "Edit(**/.git/config)"
+        "Edit(/${dotfiles}/**)"
       ]
       ++ map (path: "Read(~/${path})") paths.homeSecrets
       ++ map (pattern: "Read(${pattern})") paths.secretFiles;

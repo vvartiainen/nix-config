@@ -117,6 +117,10 @@ Copilot's sandbox settings cannot match the others in these places:
   access.
 - **`gh api`:** a prefix rule cannot see a later `-X` flag, so every `gh api`
   call asks.
+- **Loopback:** `auth.git` runs Copilot's credential proxy. On macOS that lets
+  a command listen on a local port, but direct TCP connections to it may
+  fail. HTTP clients that use the proxy reach it. A raw-socket smoke test needs
+  Claude, Codex or Pi. Not verified in a live session.
 
 `nix fmt`, `nix flake lock` and `nix flake update` also run in the sandbox.
 

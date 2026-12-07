@@ -144,9 +144,10 @@ in
     PIPX_MAN_DIR = "${agentTools}/share/man";
     # `npm -g` would otherwise write into the mise-managed Node install.
     NPM_CONFIG_PREFIX = agentTools;
-    # pnpm's home holds its global packages and shims; the store stays in
-    # `~/Library/pnpm/store`.
+    # pnpm's home holds its global packages and shims. It would also move the
+    # default store to `$PNPM_HOME/store`, so pin the user's store.
     PNPM_HOME = "${agentTools}/bin";
+    pnpm_config_store_dir = "${home}/Library/pnpm/store";
     # The mise data directory is read-only, so `mise install` needs the user.
     # Shims and `mise exec` still write state (tracked and trusted configs) on
     # every run and fail with EPERM without a writable state directory.

@@ -1,6 +1,12 @@
-{ lib, config, ... }:
+{
+  lib,
+  config,
+  repoRoot,
+  ...
+}:
 let
   permissions = import ./shared/permissions.nix { inherit lib config; };
+  projects = builtins.dirOf repoRoot;
 in
 {
   imports = [
@@ -20,6 +26,15 @@ in
     ./clients/pi/pi-coding-agent.nix
     ./clients/t3-code/t3-code.nix
     ../../../../validation/repository-check-hooks.nix
+  ];
+
+  # Every client grants writes to the directory that holds this checkout.
+  assertions = [
+    {
+      assertion =
+        lib.hasPrefix "/" projects && projects != "/" && projects != config.home.homeDirectory;
+      message = "repoRoot ${repoRoot}: keep the checkout in a projects directory such as ~/prog, not directly in $HOME or /, since agents may write the directory that holds it.";
+    }
   ];
 
   # The parent cache is read-only in the sandbox. Create the writable roots,

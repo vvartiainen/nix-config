@@ -290,6 +290,8 @@ class AgentPermissionTests(unittest.TestCase):
                      for i in range(int(claude["env"]["GIT_CONFIG_COUNT"]))}
         self.assertEqual(overrides["commit.gpgSign"], "false")
         self.assertEqual(overrides["tag.gpgSign"], "false")
+        # PNPM_HOME would otherwise move pnpm's store into the agents' bin.
+        self.assertEqual(claude["env"]["pnpm_config_store_dir"], "/Users/agent/Library/pnpm/store")
         # Sandboxed tools use their normal caches; nothing redirects them.
         for variable in ("XDG_CACHE_HOME", "npm_config_cache", "GOMODCACHE", "CARGO_HOME"):
             self.assertNotIn(variable, claude["env"])
@@ -430,6 +432,10 @@ class AgentPermissionTests(unittest.TestCase):
         # The checkout is writable as part of the projects, with the dotfiles
         # denied inside it.
         self.assertIn(dotfiles, claude["denyWrite"])
+        # Claude's Edit and Write tools ignore denyWrite and follow these rules.
+        claude_deny = self.settings_file("claude", "claude-code-settings")["permissions"]["deny"]
+        self.assertIn(f"Edit(/{dotfiles}/**)", claude_deny)
+        self.assertIn("Edit(**/.git/config)", claude_deny)
         self.assertIn(dotfiles, copilot["readonlyPaths"])
         self.assertIn(f"write({dotfiles}/**)", self.fixture["launch"])
         for profile in ("workspace-only", "t3-workspace"):
