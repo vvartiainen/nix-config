@@ -141,7 +141,8 @@ let
     };
   };
 
-  # Fetches and pulls leave the sandbox to use the host's SSH agent.
+  # Fetches, pulls and remote ref listings leave the sandbox to use the host's
+  # SSH agent.
   remoteReads = [
     [
       "git"
@@ -150,6 +151,10 @@ let
     [
       "git"
       "pull"
+    ]
+    [
+      "git"
+      "ls-remote"
     ]
   ];
 

@@ -161,7 +161,7 @@ complexity or unresolved problems.
   `follow`, `save` and `close` with `agent-*` sessions and log files in
   `/private/tmp/agent-rex-view-$UID`. Claude and Pi run both unprompted; Codex escalates them without a
   prompt. In Codex, request escalation for `rex`, `rex-read`, `rex-view`,
-  `kitten` and `incus` up front:
+  `kitten`, `incus`, `ssh`, `scp` and `rsync` up front:
   the sandbox blocks their sockets. Plain `pi` has no Rex socket at all, so
   ask the user to start `pi-rex` for Rex work; there plain `rex` still asks,
   and Kitty and Incus stay unreachable. For GitHub API reads,
@@ -182,6 +182,10 @@ have short lines, proper line breaks etc.
 - Run authorized forge views and configured-remote fetches as standalone
   commands when the policy matches whole commands. Pass forge bodies through
   files when supported.
+- Run `git fetch`, `git pull` and `git ls-remote` on their own from the
+  repository's directory, not chained or with `git -C`: only then do they
+  reach the host's SSH agent. If a fetch still fails, fix that or tell me
+  before you compare, review or branch against possibly stale refs.
 - Diagnose failures from the exact command and error. Check the target path,
   endpoint, or socket against the policy before requesting a reviewed retry.
   Inspect the intended terminal target before acting.

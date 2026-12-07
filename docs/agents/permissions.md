@@ -84,9 +84,14 @@ or open a PR. `git push` asks in every client.
 
 - Fetch with `git fetch origin` or `git fetch --prune origin`. Use
   `git pull --ff-only` to update from a configured upstream.
-- Claude and Codex run fetches and pulls on the host with the user's SSH
-  agent, without a prompt. In Claude, approved pushes also run on the host.
+- Claude and Codex run fetches, pulls and `git ls-remote` on the host with
+  the user's SSH agent, without a prompt. Only a standalone command matches:
+  a chained fetch or `git -C <path> fetch` stays in the sandbox, where SSH
+  authentication fails. In Claude, approved pushes also run on the host.
   Pi and Copilot fetch, pull and push inside their sandboxes.
+- `ssh`, `scp` and `rsync` ask in every client. Claude runs an approved call
+  on the host; Codex needs the escalation requested with the call, since its
+  sandbox has no SSH agent.
 - Copilot's sandbox only proxies HTTP(S), so its sessions send GitHub SSH
   remotes over HTTPS. Copilot's proxy adds the GitHub token, which commands
   never see. `git remote get-url` shows the HTTPS URL there.

@@ -38,13 +38,22 @@ let
     "fj"
   ];
 
-  # Fetches and pulls run outside the sandbox without a prompt.
+  # Fetches, pulls and remote ref listings run outside the sandbox without a
+  # prompt.
   remoteReads = argv [
     "git fetch"
     "git pull"
+    "git ls-remote"
   ];
   # Pushes ask, then run outside the sandbox with the host's SSH agent.
   hostGit = remoteReads ++ argv [ "git push" ];
+  # Their review rules still ask. The sandbox has no SSH agent, so an approved
+  # run goes to the host instead of failing and asking again for an escape.
+  hostSsh = argv [
+    "ssh"
+    "scp"
+    "rsync"
+  ];
   argv = map (lib.splitString " ");
   apiMethodChanges = lib.concatMap (
     cmd: map (flag: "Bash(${commandString cmd} * ${flag})") commands.apiMethodFlags
@@ -74,7 +83,13 @@ let
     # an excluded command that no allow rule matches asks.
     ask =
       map (cmd: "Bash(${commandString cmd}:*)") (
-        lib.filter (cmd: cmd != [ "gh" "api" ]) commands.review
+        lib.filter (
+          cmd:
+          cmd != [
+            "gh"
+            "api"
+          ]
+        ) commands.review
       )
       ++ apiMethodChanges
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
@@ -256,13 +271,13 @@ let
       # Rex delegates to the host terminal server, whose socket stays closed
       # because it also accepts input for terminals. The explicit ask rules
       # above still require approval; only rex-read and rex-view skip it.
-      # SSH remotes need the host's SSH agent.
+      # SSH remotes and SSH clients need the host's SSH agent.
       excludedCommands =
         map (exe: "${exe} *") (unsandboxedPrograms ++ commands.rexExecutables ++ commands.rexWrappers)
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"
-        ]) hostGit;
+        ]) (hostGit ++ hostSsh);
       # Would let Go tools reach trustd inside the sandbox, at the cost of a
       # possible exfiltration channel through it.
       enableWeakerNetworkIsolation = false;
@@ -275,27 +290,26 @@ let
         # Git config can run commands outside the sandbox. A leading `**/`
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
-        denyWrite = lib.concatMap (
-          root: map (path: "${root}/${path}") paths.gitProtected
-        ) ([ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots));
+        denyWrite = lib.concatMap (root: map (path: "${root}/${path}") paths.gitProtected) (
+          [ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots)
+        );
         # Like Codex, deny the home directory apart from the projects
         # directory, caches and tool paths. Claude applies nested and
         # credential denies after these grants, so the Read denies above
         # still win inside them.
         denyRead = [ config.home.homeDirectory ];
-        allowRead =
-          [
-            # User settings can't name each project.
-            projects
-            # The Bash tool sources its shell snapshot from here.
-            "${config.programs.claude-code.configDir}/shell-snapshots"
-            "${config.programs.claude-code.configDir}/session-env"
-            # Go's `go env -w` settings and telemetry mode (os.UserConfigDir).
-            "${config.home.homeDirectory}/Library/Application Support/go"
-          ]
-          ++ paths.readable
-          ++ caches.writePaths
-          ++ state.writePaths;
+        allowRead = [
+          # User settings can't name each project.
+          projects
+          # The Bash tool sources its shell snapshot from here.
+          "${config.programs.claude-code.configDir}/shell-snapshots"
+          "${config.programs.claude-code.configDir}/session-env"
+          # Go's `go env -w` settings and telemetry mode (os.UserConfigDir).
+          "${config.home.homeDirectory}/Library/Application Support/go"
+        ]
+        ++ paths.readable
+        ++ caches.writePaths
+        ++ state.writePaths;
       };
       network = {
         # Ordinary internet access, like Codex and Pi. Credential denies keep
@@ -346,26 +360,25 @@ in
     # inside it; Home Manager only exports this for non-default directories.
     sessionVariables.CLAUDE_CONFIG_DIR = config.programs.claude-code.configDir;
 
-    activation.claudeCodeState =
-      lib.hm.dag.entryBetween [ "agentToolsCleanup" ] [ "writeBoundary" ] ''
-        claude_home=${lib.escapeShellArg config.home.homeDirectory}
-        claude_dir=${lib.escapeShellArg config.programs.claude-code.configDir}
-        # Preflight every destination before moving anything. Close Claude
-        # before switching so an old process cannot recreate the legacy file.
-        for source in "$claude_home"/.claude.json "$claude_home"/.claude.json.backup*; do
-          [[ -e "$source" || -L "$source" ]] || continue
-          target="$claude_dir/''${source##*/}"
-          if [[ -e "$target" || -L "$target" ]]; then
-            echo "Claude state migration: resolve $source and $target before switching." >&2
-            exit 1
-          fi
-        done
-        for source in "$claude_home"/.claude.json "$claude_home"/.claude.json.backup*; do
-          [[ -e "$source" || -L "$source" ]] || continue
-          run mkdir -p "$claude_dir"
-          run mv -n "$source" "$claude_dir/''${source##*/}"
-        done
-      '';
+    activation.claudeCodeState = lib.hm.dag.entryBetween [ "agentToolsCleanup" ] [ "writeBoundary" ] ''
+      claude_home=${lib.escapeShellArg config.home.homeDirectory}
+      claude_dir=${lib.escapeShellArg config.programs.claude-code.configDir}
+      # Preflight every destination before moving anything. Close Claude
+      # before switching so an old process cannot recreate the legacy file.
+      for source in "$claude_home"/.claude.json "$claude_home"/.claude.json.backup*; do
+        [[ -e "$source" || -L "$source" ]] || continue
+        target="$claude_dir/''${source##*/}"
+        if [[ -e "$target" || -L "$target" ]]; then
+          echo "Claude state migration: resolve $source and $target before switching." >&2
+          exit 1
+        fi
+      done
+      for source in "$claude_home"/.claude.json "$claude_home"/.claude.json.backup*; do
+        [[ -e "$source" || -L "$source" ]] || continue
+        run mkdir -p "$claude_dir"
+        run mv -n "$source" "$claude_dir/''${source##*/}"
+      done
+    '';
 
     # claude ships no zsh completion; this one is derived from `--help` output.
     packages = [
@@ -376,77 +389,77 @@ in
       # Stable path for GUI provider settings and shell command discovery.
       ".local/bin/claude".source = lib.getExe claudeLauncher;
 
-      "${config.programs.claude-code.configDir}/themes/catppuccin-mocha.json".source =
-        catppuccinMocha;
+      "${config.programs.claude-code.configDir}/themes/catppuccin-mocha.json".source = catppuccinMocha;
 
       "${config.programs.claude-code.configDir}/keybindings.json".source =
-        jsonFormat.generate "claude-code-keybindings.json" {
-          "$schema" = "https://www.schemastore.org/claude-code-keybindings.json";
-          bindings = [
-            {
-              context = "Chat";
-              bindings = {
-                "alt+a" = "command:tasks";
-                "alt+t" = "command:effort";
-                "alt+y" = "command:copy";
-              };
-            }
-            # Navigation belongs to UI contexts; keep prompt editing non-modal.
-            {
-              context = "Select";
-              bindings = {
-                j = "select:next";
-                k = "select:previous";
-                "g g" = "select:first";
-                "shift+g" = "select:last";
-              };
-            }
-            {
-              context = "Confirmation";
-              bindings = {
-                j = "confirm:next";
-                k = "confirm:previous";
-              };
-            }
-            {
-              context = "Tabs";
-              bindings = {
-                h = "tabs:previous";
-                l = "tabs:next";
-              };
-            }
-            {
-              context = "ModelPicker";
-              bindings = {
-                h = "modelPicker:decreaseEffort";
-                l = "modelPicker:increaseEffort";
-              };
-            }
-            {
-              context = "EffortSlider";
-              bindings = {
-                h = "effortSlider:decreaseEffort";
-                l = "effortSlider:increaseEffort";
-              };
-            }
-            {
-              context = "Footer";
-              bindings = {
-                h = "footer:previous";
-                j = "footer:down";
-                k = "footer:up";
-                l = "footer:next";
-              };
-            }
-            {
-              context = "Attachments";
-              bindings = {
-                h = "attachments:previous";
-                l = "attachments:next";
-              };
-            }
-          ];
-        };
+        jsonFormat.generate "claude-code-keybindings.json"
+          {
+            "$schema" = "https://www.schemastore.org/claude-code-keybindings.json";
+            bindings = [
+              {
+                context = "Chat";
+                bindings = {
+                  "alt+a" = "command:tasks";
+                  "alt+t" = "command:effort";
+                  "alt+y" = "command:copy";
+                };
+              }
+              # Navigation belongs to UI contexts; keep prompt editing non-modal.
+              {
+                context = "Select";
+                bindings = {
+                  j = "select:next";
+                  k = "select:previous";
+                  "g g" = "select:first";
+                  "shift+g" = "select:last";
+                };
+              }
+              {
+                context = "Confirmation";
+                bindings = {
+                  j = "confirm:next";
+                  k = "confirm:previous";
+                };
+              }
+              {
+                context = "Tabs";
+                bindings = {
+                  h = "tabs:previous";
+                  l = "tabs:next";
+                };
+              }
+              {
+                context = "ModelPicker";
+                bindings = {
+                  h = "modelPicker:decreaseEffort";
+                  l = "modelPicker:increaseEffort";
+                };
+              }
+              {
+                context = "EffortSlider";
+                bindings = {
+                  h = "effortSlider:decreaseEffort";
+                  l = "effortSlider:increaseEffort";
+                };
+              }
+              {
+                context = "Footer";
+                bindings = {
+                  h = "footer:previous";
+                  j = "footer:down";
+                  k = "footer:up";
+                  l = "footer:next";
+                };
+              }
+              {
+                context = "Attachments";
+                bindings = {
+                  h = "attachments:previous";
+                  l = "attachments:next";
+                };
+              }
+            ];
+          };
     };
 
     # Claude Code persists /config changes here, so merge defaults into a
