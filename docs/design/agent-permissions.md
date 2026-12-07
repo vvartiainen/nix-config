@@ -86,8 +86,8 @@ of the Nix profile (mise shims and installs, `~/.cargo/bin`, `~/golang/bin`,
 `rex-view` outside the sandbox without a prompt, resolving them through PATH,
 so one sandboxed write of a fake `git` into any of those directories would
 be an unprompted sandbox escape, with no malicious intent needed beyond an
-injected instruction. Those directories are read-only to agents, and installs
-go to `~/.local/share/agent-tools` through each tool's environment variable.
+injected instruction. No agent grant covers those directories (Cargo and Go
+get only their cache subdirectories), and installs go to `~/.local/share/agent-tools` through each tool's environment variable.
 That directory is last on PATH only in Pi, whose whole process is sandboxed.
 Copilot's environment also reaches its host-run commands, so it, Claude and
 Codex run installed tools by full path. uv's managed Pythons move there too
@@ -141,6 +141,9 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access. Claude and Codex keep the agent socket closed and run approved `ssh`, `scp`, `rsync` and Git remote commands on the host, so each use is a reviewed command. Pi cannot escalate and is the cheapest model, so it gets no SSH agent: its forge Git uses the restricted HTTPS token |
 | SSH host verification | Grant read-only access to the system file of public host keys |
+| Live-linked dotfiles | Keep `dotfiles/` in the main checkout read-only: Home Manager links it live, so a write changes what skhd, yabai, sketchybar, kitty, tmux, nvim and mise run on next start. Worktrees stay writable |
+| Host-run `git fetch`, `pull` and `ls-remote` | Accepted risk, still unprompted: a prompt-injected agent that writes Git hooks (`fetch` runs `reference-transaction`, `pull` runs `post-merge` and `post-checkout`) or passes `--upload-pack` gets host execution. Closing it needs a validating wrapper or a prompt on every fetch |
+| Executed caches | Accepted risk, stay writable: a poisoned `~/.npm/_npx` entry or Cargo registry source with a build script runs when the user later uses it. Read-only caches break npx and Cargo builds in the sandbox |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 | Rex socket | Keep closed by default in every client, Claude and Codex included: it accepts terminal input as well as reads. Claude and Codex escalate instead, and their `rex-read` wrapper validates read-only commands while `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal. Pi cannot escalate, so its `pi-rex` launcher grants the socket to the whole session |
 
