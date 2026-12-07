@@ -159,15 +159,14 @@ complexity or unresolved problems.
   the same arguments as a standalone command instead. To show the user a log,
   use `rex-view open`, `follow`, `save` and `close` with `agent-*` sessions and
   log files in `/private/tmp/agent-rex-view-$UID`. Claude and Pi run both
-  unprompted; Codex escalates them without a prompt. In Codex, request
-  escalation for `rex`, `rex-read`, `rex-view`, `kitten` and `incus` up front:
-  the sandbox blocks their sockets. Codex and Pi have no SSH agent: their forge
-  Git uses an HTTPS token, and `ssh`, `scp` and `rsync` need Claude. Plain
-  `pi` has no Rex socket at all, so ask the user to start `pi-rex` for Rex
-  work; there plain `rex` still asks, and Kitty and Incus stay unreachable.
-  For GitHub API reads,
-  use `gh api -X GET <path>`, which Claude allows; other `gh api` calls ask,
-  and Pi uses `fj`. Credential files, keys, `.env` files and shell history are
+  unprompted. Codex escalations stay in its sandbox, so Rex, Kitty and Incus
+  fail there unless the user started `codex -p host-sockets` (Rex and Kitty).
+  Codex and Pi have no SSH agent: their forge Git uses an HTTPS token, and
+  `ssh`, `scp` and `rsync` need Claude. Plain `pi` has no Rex socket at all,
+  so ask the user to start `pi-rex` for Rex work; there plain `rex` still
+  asks, and Kitty and Incus stay unreachable. For GitHub API reads, use
+  `gh api -X GET <path>`, which Claude allows; other `gh api` calls ask, and
+  Pi uses `fj`. Credential files, keys, `.env` files and shell history are
   blocked, and Claude and Pi keep existing repositories' `.git/config`
   read-only.
 - In T3 Code, Codex uses the `t3-workspace` profile under T3's per-turn

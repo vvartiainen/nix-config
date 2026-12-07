@@ -85,7 +85,7 @@ maliciously would plant one. Only the OpenTofu plugin directory under
 
 Install directories are different because they sit on the user's PATH ahead
 of the Nix profile (mise shims and installs, `~/.cargo/bin`, `~/golang/bin`,
-`~/.local/bin`). Claude and Codex run `git fetch`, `gh`, `fj`, `rex-read` and
+`~/.local/bin`). Claude runs `git fetch`, `gh`, `fj`, `rex-read` and
 `rex-view` outside the sandbox without a prompt, resolving them through PATH,
 so one sandboxed write of a fake `git` into any of those directories would
 be an unprompted sandbox escape, with no malicious intent needed beyond an
@@ -153,7 +153,7 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | Host-run `git fetch`, `pull` and `ls-remote` | Accepted risk, still unprompted: a prompt-injected agent that writes Git hooks (`fetch` runs `reference-transaction`, `pull` runs `post-merge` and `post-checkout`) or passes `--upload-pack` gets host execution, and a pull into the main checkout can update its live-linked dotfiles. Closing it needs a validating wrapper or a prompt on every fetch |
 | Executed caches | Accepted risk, stay writable: a poisoned `~/.npm/_npx` entry or Cargo registry source with a build script runs when the user later uses it. Read-only caches break npx and Cargo builds in the sandbox |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
-| Rex socket | Keep closed by default in every client, Claude and Codex included: it accepts terminal input as well as reads. Claude and Codex escalate instead, and their `rex-read` wrapper validates read-only commands while `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal. Pi cannot escalate, so its `pi-rex` launcher grants the socket to the whole session |
+| Rex socket | Keep closed by default in every client, Claude and Codex included: it accepts terminal input as well as reads. Claude escalates instead, and its `rex-read` wrapper validates read-only commands while `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal. Codex escalations stay sandboxed and Pi cannot escalate, so the `codex -p host-sockets` profile and the `pi-rex` launcher grant the socket to the whole session |
 
 Use narrower store searches and serialize commands that contend for SQLite.
 

@@ -273,7 +273,7 @@ T3's modes govern tool calls. What applies regardless:
 | --- | --- |
 | Claude | Its own ask rules prompt in every mode, and deny rules always block. A sandbox escape can still ask |
 | Pi | The permission extension's `ask` rules prompt for publishing and host-affecting commands, and its `deny` rules refuse hard resets, forced cleans and credential reads; every push asks |
-| Codex | T3 launches it with `default_permissions="t3-workspace"`, so the workspace sandbox stays. In Auto, T3 decides on Codex's prompts and escalation requests itself; a read-only `rex ls` escalation ran outside the sandbox without a prompt. Use a stricter mode to review them |
+| Codex | T3 launches it with `default_permissions="t3-workspace"`, so the workspace sandbox stays. In Auto, T3 decides on Codex's prompts and escalation requests itself. Approved escalations still run in the workspace sandbox |
 | Every client | The OS sandbox: Claude's Bash sandbox and protected paths, Pi's Safehouse, Codex's workspace sandbox |
 
 T3's permissions govern tool calls, not the OS sandbox, so Full access does not
@@ -390,9 +390,9 @@ instead when the session works with Rex.
 
 ## Terminal and VM control
 
-Claude and Codex run the `rex-read` and `rex-view` wrappers outside the
-sandbox without a prompt, and Pi runs them in Safehouse when started as
-`pi-rex`. `rex-read` accepts only `ls`, `whoami`, `capture`, `wait`,
+Claude runs the `rex-read` and `rex-view` wrappers outside the sandbox
+without a prompt. Codex runs them in its sandbox only when started as
+`codex -p host-sockets`, and Pi only when started as `pi-rex`. `rex-read` accepts only `ls`, `whoami`, `capture`, `wait`,
 `client ls`, `window ls`, `block ls`, `block inspect`, `session inspect` and
 `block call process|modes`, with their usual arguments. It refuses `-S`, `-C`
 and `--`, drops the `REX_SERVER`, `REX_CLIENT` and related variables, and
@@ -428,8 +428,8 @@ such as an SSH key. The only client action is `session.select` on an app
 client from `rex client ls`. `rex-view` never runs `send`, `send-key`, `run`,
 another `do` action or `-S`, and passes no caller arguments through to `rex`.
 
-Claude skips the prompt for both wrappers in every permission mode. Codex
-runs them through an escalation that its allow rule approves without asking.
+Claude skips the prompt for both wrappers in every permission mode. Codex's
+allow rule also skips it, but the command stays in Codex's sandbox.
 
 In Claude and Codex, every other Rex command still asks, including `rex ls`.
 So `new`, `run`, `split`, `send`, `send-key`, `kill`, `do` and `-C <client>`
@@ -438,9 +438,10 @@ remote servers (`--host`, `-S`). A step that only the user can perform goes
 through Agent Hub instead: `agentctl step` records it and the agent reads the
 outcome back, so no sandboxed command types into the user's terminals.
 
-Claude and Codex keep the Rex socket out of every sandbox: Rex serves reads
-and terminal input on the same socket, so granting it would let any sandboxed
-command type into the user's terminals without a prompt. Their grant covers
+Claude and Codex's default profile keep the Rex socket out of the sandbox:
+Rex serves reads and terminal input on the same socket, so granting it would
+let any sandboxed command type into the user's terminals without a prompt.
+Claude's grant covers
 only the top-level command, so a script that calls `rex`, `rex-read` or
 `rex-view` internally still needs an approved run outside the sandbox. Skills
 call the wrappers directly and process their output in a separate sandboxed
@@ -454,15 +455,13 @@ that calls `rex` itself skips that prompt in a `pi-rex` session. Start plain
 `pi` when the terminals must stay untouched. The grant also appears only
 while the Rex app runs.
 
-Codex runs Rex, Kitty and Incus commands through an escalation request: the
-default profile blocks their sockets, so the agent asks to run the command
-outside the sandbox, as Claude does after approval. The shared agent
-instructions tell Codex to request it up front. In T3's Auto mode, T3 decides
-on Codex escalation requests without a prompt; choose a stricter mode to
-review them yourself ([T3 Code permission modes](#t3-code-permission-modes)).
+Codex's default profile blocks the Rex, Kitty and Incus sockets, and an
+approved escalation still runs in that sandbox, so those commands fail there.
+Its profiles' deny entries keep every command sandboxed (see
+[Git and the forge](#git-and-the-forge)). Leave that work to Claude.
 
-For a session that uses Rex or Kitty throughout, start terminal Codex with
-`codex -p host-sockets` instead. Use plain `codex` for the default profile, or
+For a terminal Codex session that uses Rex or Kitty, start it with
+`codex -p host-sockets`. Use plain `codex` for the default profile, or
 `codex --worktree -p host-sockets` for a new worktree with these grants.
 This startup option is for the terminal CLI. T3 uses its own managed sandbox.
 Home Manager keeps the CLI profile writable so Codex can save project trust
