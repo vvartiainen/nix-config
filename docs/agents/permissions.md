@@ -129,7 +129,10 @@ or open a PR. `git push` asks in every client.
 - Fetch with `git fetch origin` or `git fetch --prune origin`. Use
   `git pull --ff-only` to update from a configured upstream.
 - Claude and Codex run fetches, pulls and `git ls-remote` on the host with
-  the user's SSH agent, without a prompt. Only a standalone command matches:
+  the SSH agent, without a prompt. Once the
+  [agent SSH key](../runbooks/agent-ssh-key.md) is set up, they offer only
+  that key to the forge and authenticate as the `agent` bot, which can't push
+  `main`. Only a standalone command matches:
   a chained fetch or `git -C <path> fetch` stays in the sandbox, where SSH
   authentication fails. Claude does run a compound command on the host when
   every segment matches an excluded command, such as `git fetch && git pull`. In Claude, approved pushes also run on the host.

@@ -4,8 +4,17 @@ let
   cacheRoot = "${config.xdg.cacheHome}/agents";
   pluginSocketDir = "${cacheRoot}/tofu";
   agentTools = "${config.xdg.dataHome}/agent-tools";
+  # Set in every agent session, including the commands that run on the host,
+  # so host tools can tell agent sessions apart. ssh uses it to offer agents
+  # only their own key (agent-ssh.nix).
+  agentSessionMarker = {
+    name = "NIX_CONFIG_AGENT";
+    value = "1";
+  };
 in
 {
+  inherit agentSessionMarker;
+
   # Each client renders these rules in its own permission format.
   commands = import ./command-permissions.nix { inherit lib config; };
   paths = import ./filesystem-permissions.nix { inherit lib config; };
@@ -103,6 +112,7 @@ in
   };
 
   sandboxEnv = {
+    ${agentSessionMarker.name} = agentSessionMarker.value;
     PLUGIN_UNIX_SOCKET_DIR = pluginSocketDir;
     # Go TLS verification needs a readable CA bundle in the sandbox.
     SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";

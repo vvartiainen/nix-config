@@ -28,7 +28,7 @@ let
     '';
 in
 {
-  inherit (policy) commands paths;
+  inherit (policy) commands paths agentSessionMarker;
   socketDirs = policy.caches.socketDirs;
   # Agent-owned state, such as Agent Hub's tracker database.
   stateWritePaths = policy.state.writePaths;
@@ -38,6 +38,8 @@ in
     builtins.attrNames config.home.file
   );
   agentCachesActivation = config.home.activation.agentCaches.data;
+  # The agent-only SSH identity.
+  agentSshConfig = config.home.file.".ssh/agent-identity.conf".text;
   pi = builtins.fromJSON piPolicy;
   # The Safehouse launcher, which names Pi's generated sandbox spec.
   piLauncher = pkgs.lib.getExe config.programs.pi-coding-agent.package;

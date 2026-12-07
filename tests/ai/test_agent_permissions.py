@@ -365,6 +365,25 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("/bin/agentctl prime --format claude-hook",
                       self.fixture["hooks"]["commandMarkers"])
 
+    def test_agent_sessions_offer_only_the_agent_ssh_key(self):
+        # Host-run ssh and Git inherit the session's environment. The marker
+        # selects the agent key, so the forge sees the agent account, not the
+        # user, and no other key is offered.
+        marker = self.fixture["agentSessionMarker"]
+        name, value = marker["name"], marker["value"]
+        claude = self.settings_file("claude", "claude-code-settings")
+        self.assertEqual(claude["env"][name], value)
+        codex = json.loads(Path(re.search(
+            r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)).read_text())
+        self.assertEqual(codex["shell_environment_policy"]["set"][name], value)
+        self.assertIn(f"{name}={value}", self.fixture["launch"])
+        self.assertEqual(self.pi_spec()["env"][name], value)
+        config = self.fixture["agentSshConfig"].splitlines()
+        self.assertIn(f'Match host git.lab.vartiainen.io exec "test x${name} = x{value}"', config)
+        self.assertIn("  IdentitiesOnly yes", config)
+        identity = next(line.split()[1] for line in config if line.strip().startswith("IdentityFile"))
+        self.assertRegex(identity, r"^/nix/store/[a-z0-9]+-agent-ssh-key\.pub$")
+
     def test_agents_cannot_write_user_tool_dirs_or_live_linked_dotfiles(self):
         # Host-run commands resolve through the user's install directories, and
         # Home Manager links dotfiles live from the checkout, so a write to

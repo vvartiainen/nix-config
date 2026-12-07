@@ -37,6 +37,8 @@
           { vault = "Fixture"; }
         ];
       };
+      # Evaluates the agents' SSH identity; this private half was discarded too.
+      agentSsh.publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKJSKrsophlvmEP1sn2hR6FvY2EIxod7+wPYPCabjtXy";
     }
   ];
 }
