@@ -26,7 +26,10 @@ lib.mkIf agentHub {
   agentHooks = {
     # Store paths change on upgrades, so identify this handler by a stable
     # command fragment; installs then replace or drop stale copies.
-    commandMarkers = [ "/bin/agentctl prime --format claude-hook" ];
+    commandMarkers = [
+      "/bin/agentctl prime --format claude-hook"
+      "/bin/agentctl agent end --claude-hook"
+    ];
     # Prime every session start, resume, clear and compaction with the agent's
     # steps and open questions. `prime` reads the hook input from stdin and
     # derives the agent from its session id.
@@ -37,6 +40,20 @@ lib.mkIf agentHub {
             type = "command";
             command = "${agentctl}/bin/agentctl prime --format claude-hook";
             timeout = 10;
+          }
+        ];
+      }
+    ];
+    # Hide the agent from the dashboard once its session exits; it reappears
+    # if the session is resumed. Sessions that crash are left to
+    # `agentctl agent prune`.
+    claude.SessionEnd = [
+      {
+        hooks = [
+          {
+            type = "command";
+            command = "${agentctl}/bin/agentctl agent end --claude-hook";
+            timeout = 5;
           }
         ];
       }
