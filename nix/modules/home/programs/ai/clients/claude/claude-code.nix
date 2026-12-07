@@ -312,7 +312,10 @@ let
           )
           # Linked live into the home directory, so a write changes what the
           # user's shell and desktop run on next start.
-          ++ [ dotfiles ];
+          ++ [ dotfiles ]
+          # Read denies don't stop writes under a write grant, such as the
+          # app caches inside ~/Library/Caches.
+          ++ paths.denied;
         # Like Codex, deny the home directory apart from the projects
         # directory, caches and tool paths. Claude applies nested and
         # credential denies after these grants, so the Read denies above
