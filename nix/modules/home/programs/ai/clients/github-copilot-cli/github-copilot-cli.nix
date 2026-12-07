@@ -22,6 +22,10 @@ let
 
   commandString = lib.concatStringsSep " ";
 
+  # Writable like Claude, Codex and Pi: the projects directory and the T3 and
+  # Codex worktree roots, so commits in another repository's worktree work.
+  codeRoots = [ (builtins.dirOf repoRoot) ] ++ paths.worktreeRoots;
+
   # Copilot has no config file setting for tool rules or file tool paths,
   # only the `--allow-tool` / `--deny-tool` / `--add-dir` CLI flags.
   # Deny rules win over allow rules, so a broad allow cannot leave reviewed
@@ -30,15 +34,21 @@ let
   sandboxedDevelopment = lib.filter (
     cmd: !(lib.any (review: lib.take (lib.length cmd) review == cmd) commands.review)
   ) commands.development;
+  # Copilot is used with GitHub only.
+  forgeReads = lib.filter (cmd: lib.head cmd != "fj") commands.hostReads;
   toolPermissions = {
     # Copilot has no per-command ask override for a blanket shell grant.
     # Keep host control, arbitrary runners and wrappers subject to approval.
     allowTools =
       map (cmd: "shell(${commandString cmd}:*)") (
-        commands.inspection ++ sandboxedDevelopment ++ commands.hostReads ++ commands.hostInspection
+        commands.inspection ++ sandboxedDevelopment ++ forgeReads ++ commands.hostInspection
       )
       ++ map (cmd: "shell(${commandString cmd})") (commands.exact ++ commands.hostExact)
-      ++ [ "write" ];
+      # Routine like `git fetch`, which the others also run unprompted.
+      ++ [
+        "shell(git ls-remote:*)"
+        "write"
+      ];
     # A relative write() path matches trailing components in any directory.
     denyTools =
       map (cmd: "shell(${commandString cmd}:*)") commands.denied
@@ -91,7 +101,7 @@ let
         # one. ~/.nix-profile dangles when packages live in the per-user
         # profile; its target under XDG state is granted on its own.
         readonlyPaths = lib.unique (
-          lib.subtractLists [ "${config.home.homeDirectory}/.nix-profile" ] (
+          lib.subtractLists ([ "${config.home.homeDirectory}/.nix-profile" ] ++ codeRoots) (
             paths.readonly ++ paths.runtime ++ paths.readable
           )
           ++ [
@@ -103,6 +113,7 @@ let
         # Connecting to a socket needs write. Nix builds run unprivileged
         # through the daemon, outside the agent sandbox.
         readwritePaths = [ paths.nixDaemonSocket ]
+        ++ codeRoots
         # allowDevToolAccess grants a moved cache instead of its default
         # location, but only to its own ecosystem; mise has none.
         ++ caches.writePaths
@@ -112,11 +123,13 @@ let
         deniedPaths = paths.denied ++ paths.workspaceSecrets;
         clearPolicyOnExit = true;
       };
-      # Local access otherwise adds localhost to a nonempty host allowlist,
-      # exposing user-session services such as Rex outside this sandbox.
+      # Like Claude, Codex and Pi: no host list, loopback open for dev servers,
+      # and the LAN reachable. Rex and the other host-control services use
+      # UNIX sockets, which a network setting does not grant; Copilot opens a
+      # socket only through a readwritePaths entry.
       userPolicy.network = {
-        allowedHosts = network.sandbox;
-        allowLocalNetwork = false;
+        allowOutbound = true;
+        allowLocalNetwork = true;
       };
       # Git fetches, pulls and approved pushes to GitHub use HTTPS with a
       # masked token (see gitConfig). `git push` asks: it has no allow rule.

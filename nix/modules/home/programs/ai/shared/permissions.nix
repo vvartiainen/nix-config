@@ -56,47 +56,6 @@ in
       "json.schemastore.org"
       "www.schemastore.org"
     ];
-
-    # Exact hosts only. Allowed hosts can also receive workspace data.
-    sandbox = [
-      # GitHub API and raw source.
-      "api.github.com"
-      "raw.githubusercontent.com"
-
-      # Nix's global flake registry resolves references such as `nixpkgs#hello`.
-      "channels.nixos.org"
-
-      # The Rex flake input's tarball and its Vercel Blob redirect target.
-      "pkgs.superlogical.com"
-      "wthziax2yejsqc4k.public.blob.vercel-storage.com"
-
-      # Package registries. The npm registry also serves publishing.
-      "registry.npmjs.org"
-      "npm.pkg.github.com"
-      # GitHub Packages can redirect npm tarball downloads here.
-      "pkg-npm.githubusercontent.com"
-      "pypi.org"
-      "files.pythonhosted.org"
-      "index.crates.io"
-      "static.crates.io"
-      "proxy.golang.org"
-      "sum.golang.org"
-
-      # mise's version index and tool downloads. Most tools come from GitHub
-      # releases, which redirect to the asset hosts; Node and Go use their own.
-      "mise-versions.jdx.dev"
-      "github.com"
-      "codeload.github.com"
-      "objects.githubusercontent.com"
-      "release-assets.githubusercontent.com"
-      "nodejs.org"
-      "go.dev"
-      "dl.google.com"
-
-      # JSON schemas and the redirect from json.schemastore.org to www.
-      "json.schemastore.org"
-      "www.schemastore.org"
-    ];
   };
 
   caches = {
@@ -117,7 +76,7 @@ in
       "${home}/.cargo/registry"
       "${home}/.cargo/git"
       "${home}/.npm"
-      "${home}/Library/pnpm"
+      "${home}/Library/pnpm/store"
       agentTools
     ];
     # Cargo's cache locks and last-use database sit beside its `bin`, so they
@@ -169,6 +128,9 @@ in
     PIPX_MAN_DIR = "${agentTools}/share/man";
     # `npm -g` would otherwise write into the mise-managed Node install.
     NPM_CONFIG_PREFIX = agentTools;
+    # pnpm's home holds its global packages and shims; the store stays in
+    # `~/Library/pnpm/store`.
+    PNPM_HOME = "${agentTools}/bin";
     # The mise data directory is read-only, so `mise install` needs the user.
     # Shims and `mise exec` still write state (tracked and trusted configs) on
     # every run and fail with EPERM without a writable state directory.

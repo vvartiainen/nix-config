@@ -149,9 +149,8 @@ complexity or unresolved problems.
   working in nix-config. `docs/agents/comparison.md` covers client differences.
 - Sessions run in an OS sandbox. Without prompts you can edit, build, test
   and commit in the workspace, other repositories under `~/prog` and T3 and
-  Codex worktrees; use scratch space, the normal tool caches and the internet
-  (Copilot keeps a host allowlist); and run dev servers on local ports, bound
-  to `127.0.0.1`.
+  Codex worktrees; use scratch space, the normal tool caches and the internet;
+  and run dev servers on local ports, bound to `127.0.0.1`.
 - Pushes, merges, releases, publishing, forge auth changes, `gh api`,
   Homebrew, host shell setup, and Kitty, Rex, Incus and 1Password (`op`)
   commands might ask or directly block. For read-only Rex commands (`ls`, `whoami`, `capture`,

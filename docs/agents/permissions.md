@@ -44,10 +44,12 @@ changes manually and start fresh sessions. In Copilot, run
 - The policy blocks known credential paths, shell history, browser profiles,
   private host data, project keys and environment files, and T3's settings,
   database and secrets. Use the declared T3 module to inspect configuration.
-- Claude, Codex and Pi can write the projects directory that holds this
-  checkout (`~/prog`) and the T3 and Codex worktree roots, so an agent can
-  edit and commit in any repository's worktree. Credential, key and `.env`
+- Claude, Codex, Copilot and Pi can write the projects directory that holds
+  this checkout (`~/prog`) and the T3 and Codex worktree roots, so an agent
+  can edit and commit in any repository's worktree. Credential, key and `.env`
   denies still apply there, and Claude and Pi keep `.git/config` read-only.
+  Copilot's file tools refuse to write it, but its shell can: see
+  [Copilot limits](#copilot-limits).
   Add a project kept elsewhere to a Claude session with `/add-dir` or
   `--add-dir`.
 
@@ -56,15 +58,12 @@ what agents changed, run [`agent-audit`](sessions.md#audit).
 
 ### Network
 
-- Claude, terminal Codex and Pi: ordinary internet access. Credential denies
-  keep secrets unreadable, but readable data can reach any host. T3 Codex:
-  the same through its `t3-workspace` profile.
+- Claude, terminal Codex, Copilot and Pi: ordinary internet access.
+  Credential denies keep secrets unreadable, but readable data can reach any
+  host. T3 Codex: the same through its `t3-workspace` profile.
 - They can also listen on local ports and reach loopback services, so dev
   servers and their smoke tests work. Bind dev servers to `127.0.0.1` when
   they are only needed on this Mac.
-- Copilot uses the exact shell hosts in
-  [`network.sandbox`](../../nix/modules/home/programs/ai/shared/permissions.nix),
-  including `github.com` and its release asset hosts for tool downloads.
 - `nix build`, `nix flake check`, `nix develop`, `nix run` and `nix shell`
   use the client's existing sandbox and daemon access without a command
   prompt. The daemon runs builds outside the agent's sandbox. `nix copy`,
@@ -101,6 +100,23 @@ ask.
 Copilot has no ask rule that overrides a broad allow, so it allows the
 shared routine command prefixes in its sandbox. Commands outside those
 prefixes, such as shell wrappers and interpreters, ask.
+
+#### Copilot limits
+
+Copilot's sandbox settings cannot match the others in these places:
+
+- **Git config:** `deniedPaths` globs resolve from the session workspace only
+  and also block reads, and `readonlyPaths` takes no globs. Copilot therefore
+  protects `.git/config` only in its file tools (`write(**/.git/config)`), and
+  its shell can write it in every repository it can write. Likewise, `.env` and
+  key denies cover the workspace in the OS sandbox and other repositories only
+  in the file tools.
+- **Host commands:** Copilot's sandbox keeps the Rex, Kitty and Incus sockets
+  closed, so `rex-read`, `rex-view` and `rex ls` fail there. `ssh`, `scp` and
+  `rsync` also fail: the sandbox only proxies HTTP(S). There is no Forgejo
+  access.
+- **`gh api`:** a prefix rule cannot see a later `-X` flag, so every `gh api`
+  call asks.
 
 `nix fmt`, `nix flake lock` and `nix flake update` also run in the sandbox.
 
@@ -473,7 +489,6 @@ Home Manager preserves extra keys in that table.
 | Error | Action |
 | --- | --- |
 | `Operation not permitted` | Check the path and grants; use workspace or temp paths |
-| `403`, `Forbidden`, `CONNECT tunnel failed` | Copilot: host not allowlisted; ask for a scoped approval |
 | `curl: (6) Could not resolve host` | DNS or sandbox network policy |
 | Nix `fetcher-locks/*.lock` denied | Check writable roots, especially in T3 Codex |
 | SSH `communication with agent failed` | Retry once; persistent failures are for the user to diagnose |

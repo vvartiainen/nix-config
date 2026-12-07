@@ -203,6 +203,12 @@ class AgentPermissionTests(unittest.TestCase):
         for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
             self.assertIn(root, claude["allowWrite"])
         self.assertEqual([rule for rule in copilot if re.search(r"/\.git(/|\))", rule)], ["write(**/.git/config)"])
+        # Copilot's OS sandbox cannot protect other repositories' Git config;
+        # only the file-tool rule above covers it.
+        policy = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["userPolicy"]["filesystem"]
+        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+            self.assertIn(root, policy["readwritePaths"])
+            self.assertNotIn(root, policy["readonlyPaths"])
 
     def test_claude_generated_rules_do_not_mix_globs_and_prefix_syntax(self):
         permissions = self.settings_file("claude", "claude-code-settings")["permissions"]
@@ -304,20 +310,19 @@ class AgentPermissionTests(unittest.TestCase):
         # Ordinary internet access, like Codex and Pi.
         self.assertEqual(claude["sandbox"]["network"]["allowedDomains"], ["*"])
         self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")])
-        # Copilot keeps the exact shared host list.
-        hosts = self.fixture["networkSandbox"]
-        self.assertIn("wthziax2yejsqc4k.public.blob.vercel-storage.com", hosts)
-        for host in ["*.github.com", "*.githubusercontent.com", "*"]:
-            self.assertNotIn(host, hosts)
+        # Copilot also has no host list and opens loopback. Host-control
+        # services stay behind UNIX sockets, which only a readwritePaths entry
+        # grants.
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         policy = copilot["sandbox"]["userPolicy"]
         self.assertTrue(copilot["sandbox"]["enabled"])
-        self.assertEqual(policy["network"]["allowedHosts"], hosts)
-        self.assertFalse(policy["network"]["allowLocalNetwork"])
+        self.assertEqual(policy["network"], {"allowOutbound": True, "allowLocalNetwork": True})
         self.assertFalse([p for p in policy["filesystem"]["readwritePaths"] if "rex" in p.lower()])
         self.assertIn(socket, policy["filesystem"]["readwritePaths"])
         launch = self.fixture["launch"]
         self.assertIn("shell(rex ls:*)", launch)
+        self.assertIn("shell(git ls-remote:*)", launch)
+        self.assertNotIn("shell(fj", launch)
         self.assertNotIn("shell(rex:*)", launch)
         self.assertNotIn("shell(rex run", launch)
 

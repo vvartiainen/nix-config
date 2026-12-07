@@ -42,7 +42,7 @@ allowed host can receive readable data.
 
 ## Projects and worktrees
 
-Claude, Codex and Pi may write the projects directory that holds this checkout
+Claude, Codex, Copilot and Pi may write the projects directory that holds this checkout
 and the T3 and Codex worktree roots. Agents work across repositories, and a
 worktree's Git metadata lives in its main checkout, so a commit in another
 repository's worktree needs that checkout's `.git`. Granting the roots once
@@ -65,7 +65,10 @@ metadata and Agent Hub database writes fail there.
 Claude, Copilot and Pi protect `.git/config` because even a shell prompt's
 `git status` can run
 programs configured there. Claude and Pi cover every repository in the
-projects directory and worktree roots. Terminal Codex does not: its glob
+projects directory and worktree roots. Copilot has no OS-level equivalent:
+its denied paths also block reads, resolve globs only from the workspace, and
+its read-only paths take no globs, so only its file tools protect the config.
+Terminal Codex does not: its glob
 rules only deny, and a denied config breaks Git, so its writable roots
 leave Git config unprotected. Git hooks run with the invoking process's
 permissions, including during agent commits and later host Git commands.
@@ -101,16 +104,16 @@ as a cache: `agentctl` records steps and questions the agent reads back in a
 later session, and SQLite keeps `-wal` and `-shm` sidecars beside the file.
 Losing it loses work rather than downloads.
 
-Claude, terminal Codex and Pi reach the internet without an allowlist. The
-credential denies keep secrets unreadable, and 1Password holds the rest, so
-an allowlist mostly blocked routine downloads. Copilot keeps the exact host
-list for now.
+Claude, terminal Codex, Copilot and Pi reach the internet without an
+allowlist. The credential denies keep secrets unreadable, and 1Password holds
+the rest, so an allowlist mostly blocked routine downloads.
 
 The same clients may listen on local ports and reach loopback and LAN
 services, so agents can run and probe dev servers. A local service without its
 own authentication becomes reachable from the sandbox, which matters only for
 an agent that already follows injected instructions. Host control stays on
-UNIX sockets, which remain closed.
+UNIX sockets, which remain closed. Copilot's network settings do not open
+them: it grants a socket only through a filesystem entry.
 
 Loopback TCP has no per-port grant, so a sandbox can't open some local
 services and not others. Bind dev servers to `127.0.0.1` so the LAN can't

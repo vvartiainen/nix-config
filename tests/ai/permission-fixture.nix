@@ -38,7 +38,6 @@ in
     builtins.attrNames config.home.file
   );
   agentCachesActivation = config.home.activation.agentCaches.data;
-  networkSandbox = policy.network.sandbox;
   pi = builtins.fromJSON piPolicy;
   # The Safehouse launcher, which names Pi's generated sandbox spec.
   piLauncher = pkgs.lib.getExe config.programs.pi-coding-agent.package;
