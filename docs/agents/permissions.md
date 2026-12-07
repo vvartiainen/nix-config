@@ -304,6 +304,10 @@ instead when the session works with Rex.
   Fetches, pulls, pushes and local commits run inside Safehouse.
 - **SSH**: the SSH agent socket is reachable. See
   [SSH host verification](#ssh-host-verification) for adding trusted hosts.
+  `ssh`, `scp` and `rsync` ask, but the socket is open to every command in
+  the session, so a script that uses it directly runs without a prompt. The
+  ask rule guards against mistakes, not injected instructions. A Pi
+  subagent's prompts go to its T3 parent agent, which decides them.
 - **Nix**: evaluation, builds and flake checks reach the daemon socket, which
   runs them outside the sandbox. The store stays read-only to Pi, and
   `nix copy`, `nix profile` and `nix store` still ask.

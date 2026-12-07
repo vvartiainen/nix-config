@@ -115,7 +115,7 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | Git hooks | Allow writes because protection blocked routine hook setup |
 | Agent Hub database | Grant writes: it holds the agent's to-do and question tracker, so a step the user performs is recorded and read back instead of typed into their terminal |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
-| SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
+| SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access. Claude and Codex keep the agent socket closed and run approved `ssh`, `scp`, `rsync` and Git remote commands on the host, so each use is a reviewed command. Pi cannot escalate, so its sandbox reaches the socket and only its ask rules prompt; that guards against mistakes, not injected instructions |
 | SSH host verification | Grant read-only access to the system file of public host keys |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 | Rex socket | Keep closed by default in every client, Claude and Codex included: it accepts terminal input as well as reads. Claude and Codex escalate instead, and their `rex-read` wrapper validates read-only commands while `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal. Pi cannot escalate, so its `pi-rex` launcher grants the socket to the whole session |
