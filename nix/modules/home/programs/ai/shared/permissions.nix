@@ -123,6 +123,14 @@ in
     socketDirs = [ pluginSocketDir ];
   };
 
+  # Agent-owned state that is not a cache: losing it loses work, and tools
+  # read it back in later sessions. Agent Hub keeps its tracker database here,
+  # which `agentctl` writes while a hook or the agent records steps and
+  # questions. The database has SQLite `-wal` and `-shm` sidecars beside it.
+  state = {
+    writePaths = [ "${config.xdg.dataHome}/agent-hub" ];
+  };
+
   sandboxEnv = {
     PLUGIN_UNIX_SOCKET_DIR = pluginSocketDir;
     # Go TLS verification needs a readable CA bundle in the sandbox.

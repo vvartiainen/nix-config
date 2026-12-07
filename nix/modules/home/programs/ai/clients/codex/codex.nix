@@ -14,6 +14,7 @@ let
     commands
     paths
     caches
+    state
     sandboxEnv
     ;
   quote = s: ''"${s}"'';
@@ -83,6 +84,7 @@ let
         # system known-hosts file needs its own grant.
         // lib.genAttrs paths.knownHosts (_: "read")
         // lib.genAttrs caches.writePaths (_: "write")
+        // lib.genAttrs state.writePaths (_: "write")
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
@@ -129,6 +131,7 @@ let
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
         // lib.genAttrs caches.writePaths (_: "write")
+        // lib.genAttrs state.writePaths (_: "write")
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets

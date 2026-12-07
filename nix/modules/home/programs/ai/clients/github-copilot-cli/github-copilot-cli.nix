@@ -15,6 +15,7 @@ let
     paths
     network
     caches
+    state
     sandboxEnv
     ;
 
@@ -95,6 +96,7 @@ let
         # allowDevToolAccess grants a moved cache instead of its default
         # location, but only to its own ecosystem; mise has none.
         ++ caches.writePaths
+        ++ state.writePaths
         ++ paths.tmp;
         deniedPaths = paths.denied ++ paths.workspaceSecrets;
         clearPolicyOnExit = true;

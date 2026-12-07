@@ -57,7 +57,8 @@ repository stay apart. Codex keeps the workspace's own linked Git directory
 read-only, so in zsh the `codex` wrapper adds a linked worktree's Git directory
 and shared Git directory, for existing checkouts and those it creates with
 `--worktree`. T3 Codex's `t3-workspace` profile grants the code roots, but
-T3's per-turn sandbox drops writes outside the workspace.
+T3's per-turn sandbox drops writes outside the workspace, so the cache, Git
+metadata and Agent Hub database writes fail there.
 
 ## Local Git work and publishing
 
@@ -78,6 +79,11 @@ so they need no per-tool cache settings and share downloads with the shell.
 A poisoned cache or install could run code in a later unsandboxed command,
 but only an agent that already acts maliciously would plant one. Only the
 OpenTofu plugin directory under `~/.cache/agents` gets a socket grant.
+
+Agent Hub's database under `~/.local/share/agent-hub` is granted as state, not
+as a cache: `agentctl` records steps and questions the agent reads back in a
+later session, and SQLite keeps `-wal` and `-shm` sidecars beside the file.
+Losing it loses work rather than downloads.
 
 Claude, terminal Codex and Pi reach the internet without an allowlist. The
 credential denies keep secrets unreadable, and 1Password holds the rest, so
@@ -107,6 +113,7 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | --- | --- |
 | Git config | Protect from writes because host Git, including the shell prompt, runs commands it names |
 | Git hooks | Allow writes because protection blocked routine hook setup |
+| Agent Hub database | Grant writes: it holds the agent's to-do and question tracker, so a step the user performs is recorded and read back instead of typed into their terminal |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
 | SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access |
 | SSH host verification | Grant read-only access to the system file of public host keys |

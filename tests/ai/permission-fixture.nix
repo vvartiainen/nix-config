@@ -30,6 +30,9 @@ in
 {
   inherit (policy) commands paths;
   socketDirs = policy.caches.socketDirs;
+  # Agent-owned state, such as Agent Hub's tracker database.
+  stateWritePaths = policy.state.writePaths;
+  agentCachesActivation = config.home.activation.agentCaches.data;
   networkSandbox = policy.network.sandbox;
   pi = builtins.fromJSON piPolicy;
   # The Safehouse launcher, which names Pi's generated sandbox spec.

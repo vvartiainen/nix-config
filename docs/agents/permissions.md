@@ -15,12 +15,14 @@ changes manually and start fresh sessions. In Copilot, run
 - The workspace, scratch space, your normal caches (`~/.cache`,
   `~/Library/Caches`, `~/golang`, `~/.cargo`, `~/.npm`, the pnpm store) and
   user tool install directories ([routine commands](#routine-shell-commands))
-  are writable, so tools use their default cache locations.
+  are writable, so tools use their default cache locations. Agent Hub's
+  `~/.local/share/agent-hub` is writable as state, so `agentctl` records
+  steps and questions in its database.
 - T3 Codex writes only the workspace and temporary directories: T3's
   per-turn sandbox drops the profile's other writes
-  ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes and
-  Nix `fetcher-locks/*.lock` fail there; use a reviewed retry or a terminal
-  session.
+  ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes,
+  `agentctl` writes and Nix `fetcher-locks/*.lock` fail there; use a reviewed
+  retry or a terminal session.
 - The policy blocks known credential paths, shell history, browser profiles,
   private host data, project keys and environment files, and T3's settings,
   database and secrets. Use the declared T3 module to inspect configuration.
@@ -221,10 +223,10 @@ therefore uses `t3-workspace`: the built-in `:workspace` with whole-disk reads,
 plus the terminal profile's network, cache, project and worktree writes and
 its credential and secret-file denies. A Codex subagent smoke test confirmed
 the network grant and the credential denies (`~/.config/gh` is unreadable).
-T3's overlay drops the extra writes, so cache writes and Git writes to a
-linked worktree's metadata in the main checkout still fail: Codex subagents
-edit and test, and the parent commits. Rerun the smoke test after changing the
-profile or updating T3. See
+T3's overlay drops the extra writes, so cache writes, `agentctl` writes and
+Git writes to a linked worktree's metadata in the main checkout still fail:
+Codex subagents edit and test, and the parent commits. Rerun the smoke test
+after changing the profile or updating T3. See
 [T3 permission modes](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md).
 
 ## Worktrees
@@ -282,7 +284,8 @@ manually or in Claude/Codex, never through `pi-unsandboxed`. Start `pi-rex`
 instead when the session works with Rex.
 
 - **Files**: writes only to the project, the projects directory and worktree
-  roots, scratch, Pi state, normal caches and user tool install directories.
+  roots, scratch, Pi state, normal caches, user tool install directories and
+  Agent Hub's `~/.local/share/agent-hub`.
   `.env` and key files stay denied, except in scratch space, where test
   fixtures may create them. `.pi` directories other than Pi's own state stay
   read-only everywhere, including scratch. Safehouse is the file boundary;
@@ -359,8 +362,11 @@ rules. Pi runs them in Safehouse when started as `pi-rex`.
 
 Every other Rex command still asks, including `rex ls`, so `new`, `run`,
 `split`, `send`, `send-key`, `kill`, `do` and `-C <client>` stay reviewed:
-typing a command for the user (`rex-user-step`), workspace panes that run
-commands (`rex-workspace`) and remote servers (`--host`, `-S`).
+workspace panes that run commands (`rex-workspace`) and remote servers
+(`--host`, `-S`).
+A step that only the user can perform goes through Agent Hub instead:
+`agentctl step` records it and the agent reads the outcome back, so no
+sandboxed command types into the user's terminals.
 Claude and Codex keep the Rex socket out of every sandbox: Rex serves reads
 and terminal input on the same socket, so granting it would let any sandboxed
 command type into the user's terminals without a prompt. Their grant covers

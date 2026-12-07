@@ -17,8 +17,8 @@ let
   # must do the work itself, as the global instructions say.
   #
   # Host control needs more than these paths:
-  # - rex-command-log, rex-user-step, rex-workspace: reach the Rex socket only
-  #   through `pi-rex` or an app-hosted session; plain `pi` asks for it.
+  # - rex-command-log, rex-workspace: reach the Rex socket only through
+  #   `pi-rex` or an app-hosted session; plain `pi` asks for it.
   # - mac-disk-cleanup: needs commands outside Safehouse, so it works only in
   #   an app-hosted (unsandboxed) Pi session.
   included = {
@@ -45,7 +45,6 @@ let
     workstation = [
       "mac-disk-cleanup"
       "rex-command-log"
-      "rex-user-step"
       "rex-workspace"
     ];
   };

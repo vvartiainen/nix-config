@@ -24,5 +24,8 @@ in
   # and the provider socket directory before sessions start.
   home.activation.agentCaches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run mkdir -p ${lib.escapeShellArgs (permissions.caches.writePaths ++ permissions.caches.socketDirs)}
+    # Agent state holds no secrets, but it outlives the session and no other user
+    # needs it: create its directory private to the user.
+    run mkdir -p -m 0700 ${lib.escapeShellArgs permissions.state.writePaths}
   '';
 }

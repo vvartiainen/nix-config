@@ -177,7 +177,12 @@ let
         # key and `.env` denies still apply inside, and the launcher protects
         # the Git config of each repository it finds there.
         codeRoots = projectRoots ++ policy.paths.worktreeRoots;
-        writable = policy.caches.writePaths ++ [ agentDir ] ++ projectRoots ++ policy.paths.worktreeRoots;
+        writable =
+          policy.caches.writePaths
+          ++ policy.state.writePaths
+          ++ [ agentDir ]
+          ++ projectRoots
+          ++ policy.paths.worktreeRoots;
         inherit denied;
         protected = [
           permissionFile

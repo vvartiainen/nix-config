@@ -23,6 +23,7 @@ let
     commands
     paths
     caches
+    state
     sandboxEnv
     ;
 
@@ -269,7 +270,8 @@ let
         # Projects and worktrees, so commits in another repository's worktree
         # reach its Git metadata. Claude keeps the session repository's other
         # worktrees, hooks and config read-only regardless.
-        allowWrite = caches.writePaths ++ [ projects ] ++ paths.worktreeRoots ++ paths.tmp;
+        allowWrite =
+          caches.writePaths ++ state.writePaths ++ [ projects ] ++ paths.worktreeRoots ++ paths.tmp;
         # Git config can run commands outside the sandbox. A leading `**/`
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
@@ -292,7 +294,8 @@ let
             "${config.home.homeDirectory}/Library/Application Support/go"
           ]
           ++ paths.readable
-          ++ caches.writePaths;
+          ++ caches.writePaths
+          ++ state.writePaths;
       };
       network = {
         # Ordinary internet access, like Codex and Pi. Credential denies keep

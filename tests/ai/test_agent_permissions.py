@@ -308,6 +308,28 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("shell(rex:*)", launch)
         self.assertNotIn("shell(rex run", launch)
 
+    def test_agents_write_agent_hub_state(self):
+        # Agent Hub's tracker database outlives the session: `agentctl` records
+        # a step the user performs and the agent reads the outcome back. Its
+        # directory is state rather than a cache, and SQLite keeps `-wal` and
+        # `-shm` sidecars beside the file. T3 Codex drops writes outside the
+        # workspace, so these fail there like cache writes.
+        data_dir = "/Users/agent/.local/share/agent-hub"
+        self.assertEqual(self.fixture["stateWritePaths"], [data_dir])
+        claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
+        self.assertIn(data_dir, claude["allowWrite"])
+        self.assertIn(data_dir, claude["allowRead"])
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")
+        self.assertIn(data_dir, copilot["sandbox"]["userPolicy"]["filesystem"]["readwritePaths"])
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        config = json.loads(Path(settings).read_text())
+        for profile in ("workspace-only", "t3-workspace"):
+            with self.subTest(profile=profile):
+                self.assertEqual(config["permissions"][profile]["filesystem"][data_dir], "write")
+        self.assertIn(data_dir, self.pi_spec()["writable"])
+        # Home Manager creates it private, before a session can write it.
+        self.assertIn(f"mkdir -p -m 0700 {data_dir}", self.fixture["agentCachesActivation"])
+
     def test_t3_private_settings_and_credentials_stay_denied(self):
         paths = self.fixture["paths"]
         for name in ("settings.json", "client-settings.json", "secrets", "statev2.sqlite",
