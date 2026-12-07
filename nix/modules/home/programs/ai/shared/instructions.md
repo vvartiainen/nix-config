@@ -2,7 +2,23 @@
 
 - Default to English in your replies, even when I write or dictate in Finnish.
   Switch languages only if I explicitly ask.
-- Keep updates, replies, plans, and commit messages short.
+
+## Writing and replies
+
+- Lead with the answer or outcome. A simple question usually needs one short
+  paragraph. Add detail when I ask for it or need it to understand, verify, or
+  act on the result.
+- For completed work, say what changed, how you verified it, and what remains
+  unresolved. Include required links and commit IDs. Skip the work log and
+  repeat findings from progress updates only when they matter to the result.
+- Before the first tool call, give one sentence about what you’ll do. After
+  that, give brief updates when a finding, blocker, or change of direction
+  matters.
+- Use plain, precise English and active verbs. Cut filler and repeated
+  conclusions. Keep plans and commit messages short.
+- Choose the format that makes the answer easiest to understand. Use prose for
+  direct answers, lists for distinct points or steps, tables for side-by-side
+  comparisons, and headings for longer replies.
 
 ## Execution
 
