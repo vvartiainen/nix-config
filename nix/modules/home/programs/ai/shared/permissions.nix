@@ -69,13 +69,13 @@ in
 
   caches = {
     # The user's normal caches and the agents' own tool install directory.
-    # Install and shim directories that sit on the user's PATH ahead of the
-    # Nix profile stay out, so Cargo and Go get only their cache subdirectories
-    # and `~/.cargo/bin` and `~/golang/bin` stay read-only: Claude runs `git fetch`, `gh`, `fj` and `rex-read`
-    # outside its sandbox by name, so a binary an agent planted there would be
-    # an unprompted sandbox escape, and so would any command the user runs
-    # later. `sandboxEnv` points installs at `agentTools` instead; mise installs
-    # need the user.
+    # Install and shim directories on the user's PATH ahead of the Nix profile
+    # stay out, so Cargo and Go get only their cache subdirectories. Claude
+    # runs `git fetch`, `gh`, `fj` and `rex-read` outside its sandbox by name,
+    # so a binary planted in `~/.cargo/bin` or `~/golang/bin` would escape the
+    # sandbox unprompted, and the user's own commands would run it later.
+    # `sandboxEnv` points installs at `agentTools` instead; mise installs need
+    # the user.
     writePaths = [
       config.xdg.cacheHome
       "${home}/Library/Caches"

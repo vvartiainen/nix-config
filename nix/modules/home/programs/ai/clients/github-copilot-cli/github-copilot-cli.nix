@@ -28,17 +28,17 @@ let
 
   # Copilot has no config file setting for tool rules or file tool paths,
   # only the `--allow-tool` / `--deny-tool` / `--add-dir` CLI flags.
-  # Deny rules win over allow rules, so a broad allow cannot leave reviewed
-  # commands asking. Exclude any prefix that would also approve a reviewed
-  # operation, notably `just switch`. Keep `just` recipes scoped.
+  # It has no ask rule that overrides an allow, so drop any allow prefix that
+  # would also approve a reviewed command, notably `just switch`. Keep `just`
+  # recipes scoped.
   sandboxedDevelopment = lib.filter (
     cmd: !(lib.any (review: lib.take (lib.length cmd) review == cmd) commands.review)
   ) commands.development;
   # Copilot is used with GitHub only.
   forgeReads = lib.filter (cmd: lib.head cmd != "fj") commands.hostReads;
   toolPermissions = {
-    # Copilot has no per-command ask override for a blanket shell grant.
-    # Keep host control, arbitrary runners and wrappers subject to approval.
+    # No blanket shell grant: host control, arbitrary runners and wrappers
+    # stay subject to approval.
     allowTools =
       map (cmd: "shell(${commandString cmd}:*)") (
         commands.inspection ++ sandboxedDevelopment ++ forgeReads ++ commands.hostInspection
@@ -55,8 +55,8 @@ let
       ++ [ "write(.env)" ]
       # Globs work in write().
       ++ map (path: "write(**/${path})") paths.gitProtected
-      # Dotfiles linked live into the home directory; the sandbox keeps them
-      # read-only too.
+      # Linked live into the home directory; see link-dotfiles.nix. The sandbox
+      # keeps them read-only too.
       ++ [
         "write(${dotfiles})"
         "write(${dotfiles}/**)"
@@ -107,7 +107,8 @@ let
           ++ [
             "${config.programs.github-copilot-cli.configDir}/hooks"
           ]
-          # Dotfiles linked live from the checkout inside the writable projects.
+          # Linked live into the home directory; see link-dotfiles.nix. Keeps
+          # them read-only inside the writable projects.
           ++ [ dotfiles ]
         );
         # Connecting to a socket needs write. Nix builds run unprivileged

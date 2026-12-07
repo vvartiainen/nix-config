@@ -156,8 +156,8 @@ def make_profile(spec, workdir, tmpdir):
     # Host sockets an approved adapter delegates: the Nix daemon that runs
     # builds outside the sandbox, and the Rex server socket, which the
     # permission rules keep behind a prompt for every command except the
-    # reviewed wrappers. A socket belongs to a
-    # running app, so an absent one is skipped rather than widened.
+    # reviewed wrappers. A socket belongs to a running app, so an absent one is
+    # skipped rather than widened.
     sockets = [
         *([nix_socket] if nix_socket else []),
         *[path for path in spec.get("hostSockets") or [] if Path(path).exists()],
@@ -183,16 +183,15 @@ def make_profile(spec, workdir, tmpdir):
     files = [f"(literal {sb_string(path)})" for path in spec.get("writableFiles", [])]
     extensions = f'{spec["agentDir"]}/extensions'
     extension_logs = f"{extensions}/pi-permission-system/logs"
-    # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
-    # those grants to our disposable caches, Pi state and this invocation's cwd.
     profile = [
         # nix-darwin's system SSH includes and known-hosts file resolve through
         # this symlink into the already-readable Nix store. Permit traversal,
-        # not its contents, and name the known-hosts links by literal because
-        # Safehouse resolves the paths it grants.
+        # not its contents.
         '(allow file-read-metadata (literal "/private/etc/static"))',
         *known_hosts_grants(spec.get("knownHosts")),
         *[f"(allow file-write* {entry})" for entry in files],
+        # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
+        # writes to the working directory, scratch and the spec's grants.
         "(deny file-write* (require-all\n"
         + "\n".join(
             f"  (require-not {entry})" for entry in [*map(subpath, writable), *files]
@@ -288,8 +287,8 @@ def main():
     # optional probes such as ~/.gitconfig and profile links; skip absent or
     # broken links without widening access to their parent directories.
     readable = [path for path in spec["readable"] if Path(path).exists()]
-    # These are the explicitly configured disposable caches and Pi state,
-    # rather than optional read paths. Ensure first launch can write to them.
+    # Unlike the optional read paths, these are configured write grants. Create
+    # missing ones so the first launch can write to them.
     for path in spec["writable"]:
         Path(path).mkdir(parents=True, exist_ok=True)
     # Never hand the host's SSH agent (1Password, launchd) to the sandbox.
@@ -307,13 +306,8 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     overlay.write_text(
         make_profile(spec, workdir, tmpdir)
     )
-    # Safehouse sanitizes the inherited environment; pass only the selected
-    # API key, our cache variables and T3's session variables. T3 Code drives
-    # Pi over RPC and hands its MCP endpoint, runtime mode and injected
-    # extension path to the process through T3_* names. Stored Pi credentials
-    # also work.
-    # A host app may put sandbox-only commands first, e.g. a wrapper that
-    # points an app-managed CLI at the sandbox's own credential store.
+    # The spec puts sandbox-only commands first, such as the `fj` wrapper that
+    # uses the sandbox's own credential store, and agent-installed tools last.
     env["PATH"] = resolved_path(
         ":".join([*spec.get("pathPrepend", []), env.get("PATH", ""), *spec.get("pathAppend", [])])
     )
@@ -326,6 +320,11 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     # per-call prompt here.
     if env.get("T3_PI_RUNTIME_MODE") in ("approval-required", "auto-accept-edits"):
         env["T3_PI_RUNTIME_MODE"] = "full-access"
+    # Safehouse sanitizes the inherited environment; pass only the selected
+    # API key, the spec's variables and T3's session variables. T3 Code drives
+    # Pi over RPC and hands its MCP endpoint, runtime mode and injected
+    # extension path to the process through T3_* names. Stored Pi credentials
+    # also work.
     t3_env = sorted(key for key in os.environ if key.startswith("T3_"))
     passed = [
         "DEEPSEEK_API_KEY",

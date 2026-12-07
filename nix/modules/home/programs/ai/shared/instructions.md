@@ -153,20 +153,20 @@ complexity or unresolved problems.
   and run dev servers on local ports, bound to `127.0.0.1`.
 - Pushes, merges, releases, publishing, forge auth changes, `gh api`,
   Homebrew, host shell setup, and Kitty, Rex, Incus and 1Password (`op`)
-  commands might ask or directly block. For read-only Rex commands (`ls`, `whoami`, `capture`,
-  `wait`, `client`/`window`/`block ls`, `session`/`block inspect`,
-  `block call process|modes`), run `rex-read` with the same arguments as a
-  standalone command instead. To show the user a log, use `rex-view open`,
-  `follow`, `save` and `close` with `agent-*` sessions and log files in
-  `/private/tmp/agent-rex-view-$UID`. Claude and Pi run both unprompted; Codex escalates them without a
-  prompt. In Codex, request escalation for `rex`, `rex-read`, `rex-view`,
-  `kitten`, `incus`, `ssh`, `scp` and `rsync` up front:
-  the sandbox blocks their sockets. Plain `pi` has no Rex socket at all, so
-  ask the user to start `pi-rex` for Rex work; there plain `rex` still asks,
-  and Kitty and Incus stay unreachable. For GitHub API reads,
+  commands might ask or directly block. For read-only Rex commands (`ls`,
+  `whoami`, `capture`, `wait`, `client`/`window`/`block ls`,
+  `session`/`block inspect`, `block call process|modes`), run `rex-read` with
+  the same arguments as a standalone command instead. To show the user a log,
+  use `rex-view open`, `follow`, `save` and `close` with `agent-*` sessions and
+  log files in `/private/tmp/agent-rex-view-$UID`. Claude and Pi run both
+  unprompted; Codex escalates them without a prompt. In Codex, request
+  escalation for `rex`, `rex-read`, `rex-view`, `kitten`, `incus`, `ssh`, `scp`
+  and `rsync` up front: the sandbox blocks their sockets. Plain `pi` has no Rex
+  socket at all, so ask the user to start `pi-rex` for Rex work; there plain
+  `rex` still asks, and Kitty and Incus stay unreachable. For GitHub API reads,
   use `gh api -X GET <path>`, which Claude allows; other `gh api` calls ask,
-  and Pi uses `fj`. Credential files, keys, `.env` files and shell history
-  are blocked, and Claude and Pi keep existing repositories' `.git/config`
+  and Pi uses `fj`. Credential files, keys, `.env` files and shell history are
+  blocked, and Claude and Pi keep existing repositories' `.git/config`
   read-only.
 - In T3 Code, Codex uses the `t3-workspace` profile under T3's per-turn
   sandbox, which keeps its network and credential denies but drops writes

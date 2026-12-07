@@ -21,7 +21,7 @@ let
   quote = s: ''"${s}"'';
   kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
   projects = builtins.dirOf repoRoot;
-  # Projects and worktrees, like Claude and Pi, so work in another
+  # Projects and worktrees, like the other clients, so work in another
   # repository's worktree reaches its Git metadata. Codex still keeps the
   # workspace's own linked Git directory read-only; the zsh wrapper adds it.
   codeRoots = [ projects ] ++ paths.worktreeRoots;
@@ -40,8 +40,8 @@ let
     default_permissions = "workspace-only";
     permissions = {
       workspace-only = {
-        # Built-in workspace writes; our :root deny
-        # replaces its whole-disk reads. See docs/agents/permissions.md.
+        # Built-in workspace writes; our :root deny replaces its whole-disk
+        # reads. See docs/agents/permissions.md.
         extends = ":workspace";
         network = {
           enabled = true;
@@ -80,20 +80,11 @@ let
           }
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
+        # Reads.
         // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
         # Host verification, not key access: this profile denies `:root`, so the
         # system known-hosts file needs its own grant.
         // lib.genAttrs paths.knownHosts (_: "read")
-        // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
-        // {
-          # Linked live into the home directory; see link-dotfiles.nix.
-          ${dotfiles} = "read";
-        }
-        // lib.genAttrs paths.denied (_: "deny")
-        // lib.genAttrs (lib.concatMap (
-          dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
-        ) codeRoots) (_: "deny")
-        // lib.genAttrs codeRoots (_: "write")
         // {
           # Node's OpenSSL startup probes this even for local commands.
           "/System/Library/OpenSSL" = "read";
@@ -105,7 +96,20 @@ let
           # Nix probes the socket before selecting the daemon store. The
           # network allowlist above permits connecting, not filesystem probes.
           ${paths.nixDaemonSocket} = "read";
-        };
+        }
+        # Writes, in the order caches, state, code roots. Later entries win,
+        # so code roots override the reads above.
+        // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
+        // lib.genAttrs codeRoots (_: "write")
+        # Read-only and denied paths inside those writes.
+        // {
+          # Linked live into the home directory; see link-dotfiles.nix.
+          ${dotfiles} = "read";
+        }
+        // lib.genAttrs paths.denied (_: "deny")
+        // lib.genAttrs (lib.concatMap (
+          dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
+        ) codeRoots) (_: "deny");
       };
       host-sockets = {
         extends = permissionSettings.default_permissions;
@@ -135,6 +139,7 @@ let
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
         // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
+        // lib.genAttrs codeRoots (_: "write")
         // {
           # Linked live into the home directory; see link-dotfiles.nix.
           ${dotfiles} = "read";
@@ -142,8 +147,7 @@ let
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
-        ) codeRoots) (_: "deny")
-        // lib.genAttrs codeRoots (_: "write");
+        ) codeRoots) (_: "deny");
       };
     };
   };
@@ -167,8 +171,8 @@ let
 
   # Leave routine commands to the sandbox and on-request approval policy.
   # Explicit prompt rules also prompt inside the sandbox, while allow rules
-  # can authorize leaving it. Only standalone forge reads and the reviewed
-  # rex-read and rex-view wrappers get that allowance.
+  # can authorize leaving it. Only forge reads, remote Git reads and the
+  # reviewed rex-read and rex-view wrappers get that allowance.
   # Codex cannot express exact-only rules.
   commandRules = pkgs.writeText "codex-nix-config.rules" (
     lib.concatMapStringsSep "\n" (toCodexRule "prompt") (

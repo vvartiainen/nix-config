@@ -14,44 +14,42 @@ changes manually and start fresh sessions. In Copilot, run
 
 - The workspace, scratch space, your normal caches (`~/.cache`,
   `~/Library/Caches`, `~/golang/pkg`, `~/.cargo/registry`, `~/.cargo/git`,
-  Cargo's lock files, `~/.npm`, the pnpm store) and
-  the agents' tool directory `~/.local/share/agent-tools`
+  Cargo's lock files, `~/.npm`, the pnpm store) and the agents' tool
+  directory `~/.local/share/agent-tools`
   ([routine commands](#routine-shell-commands)) are writable, so tools use
-  their default cache locations. Agent Hub's
-  `~/.local/share/agent-hub` is writable as state, so `agentctl` records
-  steps and questions in its database. `agentctl` itself comes from Nix and
-  runs from `/nix/store`, so the step runner only launches an immutable
-  executable.
-  Its `agent-hub` skill is likewise installed from the same flake input, at
-  `~/.agents/skills/agent-hub` for Codex and Pi and `~/.claude/skills/agent-hub`
-  for Claude, so the user-step guidance matches that binary.
+  their default cache locations.
+- Agent Hub's `~/.local/share/agent-hub` is writable as state, so `agentctl`
+  records steps and questions in its database. `agentctl` itself comes from
+  Nix and runs from `/nix/store`, so the step runner only launches an
+  immutable executable. Its `agent-hub` skill is installed from the same
+  flake input, at `~/.agents/skills/agent-hub` for Codex and Pi and
+  `~/.claude/skills/agent-hub` for Claude, so the user-step guidance matches
+  that binary.
 - Your install directories, which sit on your PATH ahead of the Nix profile,
   are read-only: `~/.local/bin`, `~/.cargo/bin`, `~/golang/bin` and the mise
   data directory (`~/.local/share/mise`, including its shims). Host-run
   commands such as `git fetch`, `gh` and `rex-read` resolve through PATH, so
-  a planted binary there would escape the sandbox. No grant covers them:
-  Cargo and Go get only the cache subdirectories above.
-- Dotfiles that Home Manager links live from this checkout (`dotfiles/`) are
-  read-only too, because skhd, yabai, sketchybar, kitty, tmux, nvim and mise
-  run them on their next start. Edit dotfiles in a worktree. A merge or commit
-  in the main checkout that writes them needs an approved run outside the
-  sandbox, or you.
-- T3 Codex writes only the workspace and temporary directories: T3's
-  per-turn sandbox drops the profile's other writes
-  ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes,
-  `agentctl` writes and Nix `fetcher-locks/*.lock` fail there; use a reviewed
-  retry or a terminal session.
-- The policy blocks known credential paths, shell history, browser profiles,
-  private host data, project keys and environment files, and T3's settings,
-  database and secrets. Use the declared T3 module to inspect configuration.
+  a planted binary there would escape the sandbox.
 - Claude, Codex, Copilot and Pi can write the projects directory that holds
   this checkout (`~/prog`) and the T3 and Codex worktree roots, so an agent
   can edit and commit in any repository's worktree. Credential, key and `.env`
   denies still apply there, and Claude and Pi keep `.git/config` read-only.
   Copilot's file tools refuse to write it, but its shell can: see
-  [Copilot limits](#copilot-limits).
-  Add a project kept elsewhere to a Claude session with `/add-dir` or
-  `--add-dir`.
+  [Copilot limits](#copilot-limits). Add a project kept elsewhere to a Claude
+  session with `/add-dir` or `--add-dir`.
+- Dotfiles that Home Manager links live from this checkout (`dotfiles/`) are
+  read-only, because skhd, yabai, sketchybar, kitty, tmux, nvim and mise run
+  them on their next start. Edit dotfiles in a worktree. A merge or commit in
+  the main checkout that writes them needs an approved run outside the
+  sandbox, or you.
+- The policy blocks known credential paths, shell history, browser profiles,
+  private host data, project keys and environment files, and T3's settings,
+  database and secrets. Use the declared T3 module to inspect configuration.
+- T3 Codex writes only the workspace and temporary directories: T3's
+  per-turn sandbox drops the profile's other writes
+  ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes,
+  `agentctl` writes and Nix `fetcher-locks/*.lock` fail there; use a reviewed
+  retry or a terminal session.
 
 Approved host commands and daemons can reach beyond the sandbox. To review
 what agents changed, run [`agent-audit`](sessions.md#audit).
@@ -77,25 +75,26 @@ what agents changed, run [`agent-audit`](sessions.md#audit).
 
 ### Routine shell commands
 
-Package installs and temporary tool runners run in the sandbox. Use a
-project virtual environment for `pip install`. `cargo install`, `go install`,
-`uv tool install`, `pipx install` and `npm install -g` write
-`~/.local/share/agent-tools` instead of your install directories: every
-client's environment sets `CARGO_INSTALL_ROOT`, `GOBIN`, `UV_TOOL_DIR`,
-`UV_TOOL_BIN_DIR`, `UV_PYTHON_BIN_DIR`, `UV_PYTHON_INSTALL_DIR`, `PIPX_HOME`, `PIPX_BIN_DIR` and
-`NPM_CONFIG_PREFIX` there, and `UV_PYTHON_INSTALL_DIR` puts uv's managed
-Pythons there too (`~/.local/share/uv` is read-only). Pi adds its `bin`
-directory to the end of PATH. Claude and Codex cannot extend PATH (Claude's
-shell snapshot restores yours), and Copilot's PATH would also reach its
-host-run commands, so run installed tools by full path or with
-`PATH="$HOME/.local/share/agent-tools/bin:$PATH"`. Install a tool you want
-yourself outside the sandbox. `mise install` and `mise use` write the
-read-only mise data directory, so they ask in Claude and Codex and fail in
-Pi and Copilot. Shims and `mise exec` keep working: `MISE_STATE_DIR` points
-mise's state at the agents' directory. Configs you trusted are untrusted for
-agents until `mise trust` (which asks). Homebrew, commands that
-change host shell setup and publishing commands such as `npm publish` still
-ask.
+Package installs and temporary tool runners run in the sandbox, as do
+`nix fmt`, `nix flake lock` and `nix flake update`. Use a project virtual
+environment for `pip install`. Homebrew, commands that change host shell
+setup and publishing commands such as `npm publish` still ask.
+
+`cargo install`, `go install`, `uv tool install`, `pipx install` and
+`npm install -g` write `~/.local/share/agent-tools` instead of your install
+directories. Every client's environment points each tool there
+([permissions.nix](../../nix/modules/home/programs/ai/shared/permissions.nix)),
+including uv's managed Pythons. Pi adds its `bin` directory to the end of
+PATH. In the other clients, run installed tools by full path or with
+`PATH="$HOME/.local/share/agent-tools/bin:$PATH"`
+([why](../design/agent-permissions.md#caches-and-network)). Install a tool
+you want yourself outside the sandbox.
+
+`mise install` and `mise use` write the read-only mise data directory, so
+they ask in Claude and Codex and fail in Pi and Copilot. Shims and
+`mise exec` keep working: `MISE_STATE_DIR` points mise's state at the agents'
+directory. Configs you trusted are untrusted for agents until `mise trust`
+(which asks).
 
 Copilot has no ask rule that overrides a broad allow, so it allows the
 shared routine command prefixes in its sandbox. Commands outside those
@@ -122,8 +121,6 @@ Copilot's sandbox settings cannot match the others in these places:
   fail. HTTP clients that use the proxy reach it. A raw-socket smoke test needs
   Claude, Codex or Pi. Not verified in a live session.
 
-`nix fmt`, `nix flake lock` and `nix flake update` also run in the sandbox.
-
 ### Git and the forge
 
 Use plain Git to edit, stage and commit inside the assigned worktree. Let T3
@@ -136,13 +133,14 @@ or open a PR. `git push` asks in every client.
   the SSH agent, without a prompt. Once the
   [agent SSH key](../runbooks/agent-ssh-key.md) is set up, they offer only
   that key to the forge and authenticate as the `agent` bot, which can't push
-  `main`. Only a standalone command matches:
-  a chained fetch or `git -C <path> fetch` stays in the sandbox, where SSH
-  authentication fails. Claude does run a compound command on the host when
-  every segment matches an excluded command, such as `git fetch && git pull`. In Claude, approved pushes also run on the host.
-  Pi and Copilot fetch, pull and push inside their sandboxes, Pi over
-  HTTPS: its Git config sends forge remotes through the agent token and
-  GitHub remotes to public HTTPS.
+  `main`. Only a standalone command matches: a chained fetch or
+  `git -C <path> fetch` stays in the sandbox, where SSH authentication fails.
+  Claude does run a compound command on the host when every segment matches
+  an excluded command, such as `git fetch && git pull`. In Claude, approved
+  pushes also run on the host.
+- Pi and Copilot fetch, pull and push inside their sandboxes. Pi uses HTTPS:
+  its Git config sends forge remotes through the agent token and GitHub
+  remotes to public HTTPS.
 - `ssh`, `scp` and `rsync` ask in Claude and Codex. Claude runs an
   approved call on the host; Codex needs the escalation requested with the
   call, since its sandbox has no SSH agent. Pi has no SSH agent or key, so
@@ -158,16 +156,16 @@ or open a PR. `git push` asks in every client.
 - Claude runs read-only `gh api` calls without a prompt when the method
   comes first: `gh api -X GET <path>` (`--method GET` also works). Pi's
   rules allow the same calls, but Safehouse denies `gh`'s configuration, so
-  use `fj` there.
-  With GET, `-f`/`-F` fields become query parameters. A later method flag,
-  GraphQL and every other `gh api` call ask, and in Codex and Copilot every
-  `gh api` call asks.
+  use `fj` there. With GET, `-f`/`-F` fields become query parameters. A later
+  method flag, GraphQL and every other `gh api` call ask, and in Codex and
+  Copilot every `gh api` call asks.
 - Terminal Codex allows writes to Git config and hooks in writable
   repositories. Claude, Copilot and Pi protect Git config, so under the
   projects directory and worktree roots `git init`, `git clone`,
   `git remote add` and `git config` fail in the sandbox, and a failed
-  `git init` leaves a partial `.git`. Clones in scratch space still work. In Claude, run them once with
-  an approved retry outside the sandbox; in Pi, ask the user.
+  `git init` leaves a partial `.git`. Clones in scratch space still work. In
+  Claude, run them once with an approved retry outside the sandbox; in Pi,
+  ask the user.
 - Claude also protects `.claude/settings.json`, `.claude/settings.local.json`,
   `.claude/hooks` and `.claude/skills` in its session repositories. A
   checkout, merge or rebase that writes them stops partway and leaves the
@@ -392,18 +390,18 @@ instead when the session works with Rex.
 
 ## Terminal and VM control
 
-Claude and Codex run `rex-read` outside the sandbox without a prompt, and Pi
-runs it in Safehouse when started as `pi-rex`. The wrapper accepts only `ls`,
-`whoami`, `capture`, `wait`, `client ls`, `window ls`, `block ls`,
-`block inspect`, `session inspect` and `block call process|modes`, with their
-usual arguments. It refuses `-S`,
-`-C` and `--`, drops the `REX_SERVER`, `REX_CLIENT` and related variables, and
+Claude and Codex run the `rex-read` and `rex-view` wrappers outside the
+sandbox without a prompt, and Pi runs them in Safehouse when started as
+`pi-rex`. `rex-read` accepts only `ls`, `whoami`, `capture`, `wait`,
+`client ls`, `window ls`, `block ls`, `block inspect`, `session inspect` and
+`block call process|modes`, with their usual arguments. It refuses `-S`, `-C`
+and `--`, drops the `REX_SERVER`, `REX_CLIENT` and related variables, and
 never autostarts a server, so it reads only the local server. Run it as a
 standalone command: Claude matches the whole command, and a pipeline or
 `$(...)` asks. `capture` returns terminal scrollback, which can include
 anything the user's terminals have shown; treat it like other readable data.
 
-`rex-view` opens views for the user the same way, without a prompt:
+`rex-view` opens log views for the user:
 
 | Command | Effect |
 | --- | --- |
@@ -421,8 +419,7 @@ a symlink, another user's or open to others. Every agent sandbox, including
 T3's Codex `t3-workspace`, can write `/private/tmp`, and the spool holds
 nothing else, so a pane can show only what an agent could already read.
 `rex-view` prints the log's full path for the agent to write to. Each pane
-runs only a
-follower, started without a shell, that prints the last 500 lines and follows
+runs only a follower, started without a shell, that prints the last 500 lines and follows
 the file like `tail -F`. Rex runs it outside the sandbox, and `rex-read
 capture` can read its pane, so it opens the file without following symlinks
 and stops if the file becomes a symlink, a hard link or another user's file:
@@ -431,18 +428,16 @@ such as an SSH key. The only client action is `session.select` on an app
 client from `rex client ls`. `rex-view` never runs `send`, `send-key`, `run`,
 another `do` action or `-S`, and passes no caller arguments through to `rex`.
 
-Claude runs both wrappers without a prompt in every permission mode. Codex
-runs them through an escalation that its allow rule approves without asking;
-in T3's Auto mode, T3 decides Codex escalations itself regardless of these
-rules. Pi runs them in Safehouse when started as `pi-rex`.
+Claude skips the prompt for both wrappers in every permission mode. Codex
+runs them through an escalation that its allow rule approves without asking.
 
-Every other Rex command still asks, including `rex ls`, so `new`, `run`,
-`split`, `send`, `send-key`, `kill`, `do` and `-C <client>` stay reviewed:
-workspace panes that run commands (`rex-workspace`) and remote servers
-(`--host`, `-S`).
-A step that only the user can perform goes through Agent Hub instead:
-`agentctl step` records it and the agent reads the outcome back, so no
-sandboxed command types into the user's terminals.
+In Claude and Codex, every other Rex command still asks, including `rex ls`.
+So `new`, `run`, `split`, `send`, `send-key`, `kill`, `do` and `-C <client>`
+stay reviewed, as do workspace panes that run commands (`rex-workspace`) and
+remote servers (`--host`, `-S`). A step that only the user can perform goes
+through Agent Hub instead: `agentctl step` records it and the agent reads the
+outcome back, so no sandboxed command types into the user's terminals.
+
 Claude and Codex keep the Rex socket out of every sandbox: Rex serves reads
 and terminal input on the same socket, so granting it would let any sandboxed
 command type into the user's terminals without a prompt. Their grant covers
@@ -467,8 +462,7 @@ on Codex escalation requests without a prompt; choose a stricter mode to
 review them yourself ([T3 Code permission modes](#t3-code-permission-modes)).
 
 For a session that uses Rex or Kitty throughout, start terminal Codex with
-`codex -p host-sockets` instead.
-Use plain `codex` for the default profile, or
+`codex -p host-sockets` instead. Use plain `codex` for the default profile, or
 `codex --worktree -p host-sockets` for a new worktree with these grants.
 This startup option is for the terminal CLI. T3 uses its own managed sandbox.
 Home Manager keeps the CLI profile writable so Codex can save project trust

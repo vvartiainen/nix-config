@@ -37,9 +37,8 @@ in
     }
   ];
 
-  # The parent cache is read-only in the sandbox. Create the writable roots,
-  # the agents' tool bin directory and the provider socket directory before
-  # sessions start.
+  # Create the writable cache roots, the agents' tool bin directory and the
+  # provider socket directory before sessions start.
   home.activation.agentCaches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run mkdir -p ${lib.escapeShellArgs (
       permissions.caches.writePaths

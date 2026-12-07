@@ -36,18 +36,18 @@ common invocations. Rex, Kitty and Incus control host services, so the default
 profiles omit their sockets. Terminal Codex offers an explicit
 [`host-sockets` profile](../agents/permissions.md#terminal-and-vm-control) for
 sessions that need Rex or Kitty, and Pi offers a `pi-rex` launcher because it
-has no escalation path. File denies protect known
-credential paths, not exported variables or all project content, so any
-allowed host can receive readable data.
+has no escalation path. File denies protect known credential paths, not
+exported variables or all project content, so any allowed host can receive
+readable data.
 
 ## Projects and worktrees
 
-Claude, Codex, Copilot and Pi may write the projects directory that holds this checkout
-and the T3 and Codex worktree roots. Agents work across repositories, and a
-worktree's Git metadata lives in its main checkout, so a commit in another
-repository's worktree needs that checkout's `.git`. Granting the roots once
-replaced launchers that discovered each thread's sibling checkouts and granted
-their Git directories. The cost is that an agent can change any project,
+Claude, Codex, Copilot and Pi may write the projects directory that holds
+this checkout and the T3 and Codex worktree roots. Agents work across
+repositories, and a worktree's Git metadata lives in its main checkout, so a
+commit in another repository's worktree needs that checkout's `.git`.
+Granting the roots once replaced launchers that discovered each thread's
+sibling checkouts and granted their Git directories. The cost is that an agent can change any project,
 including main checkouts and their hooks; credential, key and
 environment-file denies still apply inside.
 
@@ -63,17 +63,17 @@ metadata and Agent Hub database writes fail there.
 ## Local Git work and publishing
 
 Claude, Copilot and Pi protect `.git/config` because even a shell prompt's
-`git status` can run
-programs configured there. Claude and Pi cover every repository in the
-projects directory and worktree roots. Copilot has no OS-level equivalent:
-its denied paths also block reads, resolve globs only from the workspace, and
-its read-only paths take no globs, so only its file tools protect the config.
-Terminal Codex does not: its glob
-rules only deny, and a denied config breaks Git, so its writable roots
-leave Git config unprotected. Git hooks run with the invoking process's
-permissions, including during agent commits and later host Git commands.
-Pushes need the user's approval. Sandbox and credential permissions
-govern what subprocesses can reach beyond the `git push` review.
+`git status` can run programs configured there. Claude and Pi cover every
+repository in the projects directory and worktree roots. Copilot has no
+OS-level equivalent: its denied paths also block reads, resolve globs only
+from the workspace, and its read-only paths take no globs, so only its file
+tools protect the config. Terminal Codex does not protect it: its glob rules
+only deny, and a denied config breaks Git.
+
+Git hooks run with the invoking process's permissions, including during agent
+commits and later host Git commands. Pushes need the user's approval. Sandbox
+and credential permissions govern what subprocesses can reach beyond the
+`git push` review.
 
 ## Caches and network
 
@@ -90,12 +90,17 @@ of the Nix profile (mise shims and installs, `~/.cargo/bin`, `~/golang/bin`,
 so one sandboxed write of a fake `git` into any of those directories would
 be an unprompted sandbox escape, with no malicious intent needed beyond an
 injected instruction. No agent grant covers those directories (Cargo and Go
-get only their cache subdirectories), and installs go to `~/.local/share/agent-tools` through each tool's environment variable.
-That directory is last on PATH only in Pi, whose whole process is sandboxed.
-Copilot's environment also reaches its host-run commands, so it, Claude and
-Codex run installed tools by full path. uv's managed Pythons move there too
-(`UV_PYTHON_INSTALL_DIR`): `~/.local/share/uv` holds interpreters and tools
-linked from the user's PATH, so it is read-only. Making the mise data directory read-only breaks
+get only their cache subdirectories).
+
+Installs go to `~/.local/share/agent-tools` through each tool's environment
+variable. Its `bin` is last on PATH only in Pi, whose whole process is
+sandboxed. Claude and Codex cannot extend PATH (Claude's shell snapshot
+restores the user's), and Copilot's environment also reaches its host-run
+commands, so those clients run installed tools by full path.
+
+uv's managed Pythons move there too (`UV_PYTHON_INSTALL_DIR`):
+`~/.local/share/uv` holds interpreters and tools linked from the user's PATH,
+so it is read-only. Making the mise data directory read-only breaks
 `mise exec` and shims through their state writes, so `MISE_STATE_DIR` moves
 that state into the agents' directory; `mise install` then needs the user.
 
@@ -151,16 +156,18 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | Rex socket | Keep closed by default in every client, Claude and Codex included: it accepts terminal input as well as reads. Claude and Codex escalate instead, and their `rex-read` wrapper validates read-only commands while `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal. Pi cannot escalate, so its `pi-rex` launcher grants the socket to the whole session |
 
 Use narrower store searches and serialize commands that contend for SQLite.
-Routine Nix builds use existing daemon access, so the clients that sandbox the
-whole process grant the daemon socket: Claude, Codex and Pi. Pi grants that
-socket beside the OpenTofu plugin socket directory,
-and every other host UNIX socket stays closed. Pi grants those paths literally
-and only when canonical. Seatbelt matches the resolved path, and the plugin
-directory is agent-writable, so following a symlink would let an agent point
-the next launch's grant at any host socket directory. A symlinked, relative or
-empty path gets no grant and a stderr warning, so it fails closed; `pi-rex` adds the Rex server
-socket for sessions that work with Rex. The macOS configuration
-disables Nix's build sandbox because system builds exceed its profile size
-limit. The command policy reviews `nix copy`, `nix store`, `nix profile` and
-direct forge writes. `nix build` and `nix develop` can use `--profile` where
-the client can write the target.
+
+Routine Nix builds use existing daemon access, so every client's sandbox
+grants the daemon socket. The macOS configuration disables Nix's build
+sandbox because system builds exceed its profile size limit. The command
+policy reviews `nix copy`, `nix store`, `nix profile` and direct forge
+writes. `nix build` and `nix develop` can use `--profile` where the client
+can write the target.
+
+Pi grants the daemon socket and the OpenTofu plugin socket directory, and
+every other host UNIX socket stays closed; `pi-rex` adds the Rex server
+socket. Pi grants these paths literally and only when canonical. Seatbelt
+matches the resolved path, and the plugin directory is agent-writable, so
+following a symlink would let an agent point the next launch's grant at any
+host socket directory. A symlinked, relative or empty path gets no grant and a
+stderr warning, so it fails closed.

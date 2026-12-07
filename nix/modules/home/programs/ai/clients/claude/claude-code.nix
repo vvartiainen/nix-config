@@ -29,11 +29,12 @@ let
     ;
 
   commandString = lib.concatStringsSep " ";
+  argv = map (lib.splitString " ");
   # The directory that holds this checkout and its sibling repositories.
   projects = builtins.dirOf repoRoot;
 
-  # Programs in sandbox.excludedCommands always run outside the sandbox;
-  # every other command runs inside it without a prompt.
+  # Forge CLIs, which always run outside the sandbox; see
+  # sandbox.excludedCommands.
   unsandboxedPrograms = [
     "gh"
     "fj"
@@ -55,7 +56,6 @@ let
     "scp"
     "rsync"
   ];
-  argv = map (lib.splitString " ");
   apiMethodChanges = lib.concatMap (
     cmd: map (flag: "Bash(${commandString cmd} * ${flag})") commands.apiMethodFlags
   ) commands.apiReads;
@@ -267,16 +267,18 @@ let
       enabled = true;
       # Not the default since 2.1.325: without it sandboxed Bash prompts too.
       autoAllowBashIfSandboxed = true;
-      # gh and fj need the user's token and their forge APIs, both outside
-      # the sandbox, so they run through the normal permission flow: read-only
-      # allow rules run without prompting, deny rules still apply, everything
-      # else asks. Terraform and Go run sandboxed; upstream Go binaries such
-      # as Terraform's provider downloads still fail TLS there and need an
+      # Every other command runs sandboxed without a prompt. These run outside
+      # it, through the normal permission flow:
+      # - gh and fj need the user's token and their forge APIs. Read-only
+      #   allow rules run them without a prompt, deny rules still apply and
+      #   everything else asks.
+      # - Rex talks to the host terminal server, whose socket stays closed
+      #   because it also accepts terminal input. The ask rules above still
+      #   require approval; only rex-read and rex-view skip it.
+      # - SSH remotes and SSH clients need the host's SSH agent.
+      # Terraform and Go stay sandboxed. Upstream Go binaries, such as the one
+      # behind Terraform's provider downloads, fail TLS there and need an
       # approved retry.
-      # Rex delegates to the host terminal server, whose socket stays closed
-      # because it also accepts input for terminals. The explicit ask rules
-      # above still require approval; only rex-read and rex-view skip it.
-      # SSH remotes and SSH clients need the host's SSH agent.
       excludedCommands =
         map (exe: "${exe} *") (unsandboxedPrograms ++ commands.rexExecutables ++ commands.rexWrappers)
         ++ lib.concatMap (cmd: [
@@ -300,12 +302,12 @@ let
         # Git config can run commands outside the sandbox. A leading `**/`
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
-        # Home Manager links these dotfiles live from the checkout, so a write
-        # here changes what the user's shell and desktop run on next start.
         denyWrite =
           lib.concatMap (root: map (path: "${root}/${path}") paths.gitProtected) (
             [ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots)
           )
+          # Linked live into the home directory, so a write changes what the
+          # user's shell and desktop run on next start.
           ++ [ dotfiles ];
         # Like Codex, deny the home directory apart from the projects
         # directory, caches and tool paths. Claude applies nested and

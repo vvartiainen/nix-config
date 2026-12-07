@@ -163,11 +163,11 @@ let
             ".cargo"
             "golang"
           ]
-          # The agent-only forge home: its `fj` wrapper shadows the profile one,
-          # and this grant lets `fj` and git read the restricted token there
-          # instead of relying on the keychain or SSH authentication.
           ++ [
             "${config.home.homeDirectory}/.agents"
+            # The agent-only forge home. The sandbox's `fj` wrapper and git read
+            # the restricted token here instead of relying on the keychain or
+            # SSH authentication.
             forge.keystoreDir
             # Read-only ville-skills checkout behind the skills in Pi's settings.
             agentSkills.root
@@ -176,7 +176,7 @@ let
         pathPrepend = [ "${forge.fj}/bin" ];
         # The agents' tool installs, last so they cannot shadow a profile command.
         pathAppend = [ policy.caches.agentBin ];
-        # Like Claude and Codex, write the projects and worktrees, so work in
+        # Like the other clients, write the projects and worktrees, so work in
         # another repository's worktree reaches its Git metadata. Credential,
         # key and `.env` denies still apply inside, and the launcher protects
         # the Git config of each repository it finds there.

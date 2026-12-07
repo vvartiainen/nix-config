@@ -156,15 +156,6 @@ rec {
 
   readable = map (path: "${home}/${path}") homeReadable ++ hostShared;
 
-  # Worktree roots that the clients write besides the projects directory.
-  # Agents work in each other's worktrees and in several repositories at
-  # once, so a fixed grant replaces per-session discovery. Claude's own
-  # worktrees live under the repository, inside the projects directory.
-  worktreeRoots = [
-    "${home}/.t3/worktrees"
-    "${home}/.codex/worktrees"
-  ];
-
   # SSH host keys the whole system trusts, for verifying a remote's host key
   # from inside a sandbox. The private darwin module supplies them through
   # `programs.ssh.knownHosts`, so this file holds public keys only and grants
@@ -208,6 +199,15 @@ rec {
     "/private/var/run/current-system"
     "/nix/var/nix/profiles"
     "/etc/nix"
+  ];
+
+  # Worktree roots that the clients write besides the projects directory.
+  # Agents work in each other's worktrees and in several repositories at
+  # once, so a fixed grant replaces per-session discovery. Claude's own
+  # worktrees live under the repository, inside the projects directory.
+  worktreeRoots = [
+    "${home}/.t3/worktrees"
+    "${home}/.codex/worktrees"
   ];
 
   # Shared scratch space, writable in every sandbox so agents can use
