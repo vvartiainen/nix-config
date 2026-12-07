@@ -382,8 +382,8 @@ in
         mathRenderingEnabled = false;
         panelAnimationDurationMs = 0;
         persistComposerContextStrip = true;
-        proactivePanelsEnabled = true;
-        pullRequestLinksOpenInApp = true;
+        proactivePanelsEnabled = false;
+        pullRequestLinksOpenInApp = false;
         screenReaderAnnouncements = "status";
         screenReaderWindowTitle = false;
         sendShortcut = "enter";
