@@ -123,10 +123,11 @@ rec {
     lib.concatMap (root: map (pattern: "${root}/${pattern}") workspaceSecrets) (lib.unique roots);
 
   # Roots every client denies secret files under, besides its own projects
-  # directory: user configuration, worktrees and scratch space. Tool and
-  # cache directories stay out, since they ship legitimate `.pem` files such
-  # as CA bundles and test fixtures.
-  secretRoots = [ config.xdg.configHome ] ++ worktreeRoots ++ tmp;
+  # directory: user configuration and worktrees. Tool and cache directories
+  # stay out, since they ship legitimate `.pem` files such as CA bundles and
+  # test fixtures, and so does scratch space, where tests write and read
+  # back generated keys.
+  secretRoots = [ config.xdg.configHome ] ++ worktreeRoots;
 
   # homeSecrets as plain paths, for sandboxes that don't take globs.
   denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;

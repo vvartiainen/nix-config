@@ -34,8 +34,8 @@ changes manually and start fresh sessions. In Copilot, run
   this checkout (`~/prog`) and the T3 and Codex worktree roots, so an agent
   can edit and commit in any repository's worktree. Credential, key and `.env`
   denies still apply there (Claude and Codex name the projects directory,
-  worktree roots, `~/.config` and scratch space explicitly, because a leading
-  `**/` only matches under the working directory), and Claude and Pi keep
+  worktree roots and `~/.config` explicitly, because a leading `**/` only
+  matches under the working directory), and Claude and Pi keep
   `.git/config` read-only.
   Copilot's file tools refuse to write it, but its shell can: see
   [Copilot limits](#copilot-limits). Add a project kept elsewhere to a Claude
