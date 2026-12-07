@@ -9,14 +9,14 @@
       "locked": {
         "lastModified": 1796634420,
         "narHash": "sha256-5CHnRxBbxPKnsxIw6E3l/dXLgoNBCf/WSiiaEUcM0H8=",
-        "ref": "t3/rex-skill-agent-hub-feasibility",
+        "ref": "main",
         "rev": "2902ef4b16d28a69f853a8dc94ec9e6acbbed05e",
         "revCount": 23,
         "type": "git",
         "url": "file:///Users/villevartiainen/prog/agent-hub"
       },
       "original": {
-        "ref": "t3/rex-skill-agent-hub-feasibility",
+        "ref": "main",
         "type": "git",
         "url": "file:///Users/villevartiainen/prog/agent-hub"
       }

@@ -28,10 +28,10 @@
 
     # Agent Hub's agentctl comes from Nix so that agents run the store copy,
     # which they cannot modify and which its user-step runner accepts. The
-    # repository has no remote yet: switch the ref to main once the branch is
-    # merged, and the URL to the forge once the repository has one.
+    # repository has no remote yet: switch the URL to the forge once it has
+    # one.
     agent-hub = {
-      url = "git+file:///Users/villevartiainen/prog/agent-hub?ref=t3/rex-skill-agent-hub-feasibility";
+      url = "git+file:///Users/villevartiainen/prog/agent-hub?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
