@@ -9,6 +9,7 @@
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   permissions = import ../../shared/permissions.nix { inherit lib config; };
+  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   inherit (permissions)
     commands
@@ -83,9 +84,11 @@ let
         # Host verification, not key access: this profile denies `:root`, so the
         # system known-hosts file needs its own grant.
         // lib.genAttrs paths.knownHosts (_: "read")
-        // lib.genAttrs caches.writePaths (_: "write")
-        // lib.genAttrs state.writePaths (_: "write")
-        // lib.genAttrs caches.readOnlyPaths (_: "read")
+        // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
+        // {
+          # Linked live into the home directory; see link-dotfiles.nix.
+          ${dotfiles} = "read";
+        }
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
@@ -131,9 +134,11 @@ let
           }
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
-        // lib.genAttrs caches.writePaths (_: "write")
-        // lib.genAttrs state.writePaths (_: "write")
-        // lib.genAttrs caches.readOnlyPaths (_: "read")
+        // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
+        // {
+          # Linked live into the home directory; see link-dotfiles.nix.
+          ${dotfiles} = "read";
+        }
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets

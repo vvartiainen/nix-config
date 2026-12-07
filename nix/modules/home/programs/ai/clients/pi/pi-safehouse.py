@@ -179,6 +179,8 @@ def make_profile(spec, workdir, tmpdir):
         )
     )
     writable = [workdir, *scratch, "/dev", *spec["writable"]]
+    # Single files, which may not exist yet: Safehouse only grants existing paths.
+    files = [f"(literal {sb_string(path)})" for path in spec.get("writableFiles", [])]
     extensions = f'{spec["agentDir"]}/extensions'
     extension_logs = f"{extensions}/pi-permission-system/logs"
     # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
@@ -190,8 +192,11 @@ def make_profile(spec, workdir, tmpdir):
         # Safehouse resolves the paths it grants.
         '(allow file-read-metadata (literal "/private/etc/static"))',
         *known_hosts_grants(spec.get("knownHosts")),
+        *[f"(allow file-write* {entry})" for entry in files],
         "(deny file-write* (require-all\n"
-        + "\n".join(f"  (require-not {subpath(p)})" for p in writable)
+        + "\n".join(
+            f"  (require-not {entry})" for entry in [*map(subpath, writable), *files]
+        )
         + "))",
     ]
     for path in spec["denied"]:

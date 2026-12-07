@@ -9,6 +9,7 @@
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   permissions = import ../../shared/permissions.nix { inherit lib config; };
+  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   inherit (permissions)
     commands
@@ -44,11 +45,12 @@ let
       ++ [ "write(.env)" ]
       # Globs work in write().
       ++ map (path: "write(**/${path})") paths.gitProtected
-      # PATH install directories; the sandbox keeps them read-only too.
-      ++ lib.concatMap (path: [
-        "write(${path})"
-        "write(${path}/**)"
-      ]) caches.readOnlyPaths
+      # Dotfiles linked live into the home directory; the sandbox keeps them
+      # read-only too.
+      ++ [
+        "write(${dotfiles})"
+        "write(${dotfiles}/**)"
+      ]
       ++ lib.concatMap (path: [
         "read(${path})"
         "read(${path}/**)"
@@ -95,9 +97,8 @@ let
           ++ [
             "${config.programs.github-copilot-cli.configDir}/hooks"
           ]
-          # Inside the writable `~/.cargo` and `~/golang`: the user's PATH
-          # install directories, which host-run commands resolve through.
-          ++ caches.readOnlyPaths
+          # Dotfiles linked live from the checkout inside the writable projects.
+          ++ [ dotfiles ]
         );
         # Connecting to a socket needs write. Nix builds run unprivileged
         # through the daemon, outside the agent sandbox.
@@ -105,6 +106,7 @@ let
         # allowDevToolAccess grants a moved cache instead of its default
         # location, but only to its own ecosystem; mise has none.
         ++ caches.writePaths
+        ++ caches.writeFiles
         ++ state.writePaths
         ++ paths.tmp;
         deniedPaths = paths.denied ++ paths.workspaceSecrets;

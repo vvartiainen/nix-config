@@ -26,8 +26,8 @@ class SafehouseTests(unittest.TestCase):
         cls.work = cls.home / "project"
         cls.agent = cls.home / ".pi/agent"
         cls.cache = cls.home / ".cache/npm-agent"
-        # Like production: a writable `~/.cargo` with a protected `bin`, and
-        # the agents' own tool directory.
+        # Like production: writable Cargo caches and lock file beside a `bin`
+        # that is never granted, and the agents' own tool directory.
         cls.cargo = cls.home / ".cargo"
         cls.cargo_bin = cls.cargo / "bin"
         cls.local_bin = cls.home / ".local/bin"
@@ -77,13 +77,14 @@ class SafehouseTests(unittest.TestCase):
             # environment wraps an interpreter whose dylibs live in other
             # store paths, so granting only its bin parent is insufficient.
             "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
-            "writable": [str(cls.agent), str(cls.cache), str(cls.cargo), str(cls.tools)],
+            "writable": [str(cls.agent), str(cls.cache), str(cls.cargo / "registry"), str(cls.tools)],
+            "writableFiles": [str(cls.cargo / ".package-cache")],
             "pathAppend": [str(cls.tools / "bin")],
             "nixDaemonSocket": cls.daemon_socket,
             "hostSockets": [cls.host_socket],
             "socketDirs": [str(cls.plugin_dir)],
             "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
-            "protected": [str(cls.cargo_bin), str(cls.local_bin), str(cls.policy)],
+            "protected": [str(cls.policy)],
             "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
         }))
 
@@ -182,13 +183,14 @@ class SafehouseTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_path_install_directories_are_read_only_but_agent_tools_are_writable(self):
+    def test_path_install_directories_are_not_granted_but_agent_tools_are_writable(self):
         # A planted binary in a directory on the user's PATH would run outside
         # the sandbox, so only the agents' own directory takes installs.
         (self.cargo_bin / "existing").write_text("synthetic")
         result = self.run_probe(
             "from pathlib import Path; import os\n"
             f"Path({str(self.cargo / 'registry')!r}).mkdir(exist_ok=True)\n"
+            f"Path({str(self.cargo / '.package-cache')!r}).write_text('')\n"
             f"Path({str(self.tools / 'bin' / 'tool')!r}).write_text('ok')\n"
             f"assert Path({str(self.cargo_bin / 'existing')!r}).read_text() == 'synthetic'\n"
             f"for name in {[str(self.cargo_bin / 'git'), str(self.cargo_bin / 'existing'), str(self.local_bin / 'git')]!r}:\n"

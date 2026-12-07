@@ -15,7 +15,10 @@ let
     ".DS_Store"
   ];
 
-  link = rel: config.lib.file.mkOutOfStoreSymlink "${repoRoot}/dotfiles/${rel}";
+  # Every out-of-store link points in here, so agent sandboxes keep it read-only.
+  root = "${repoRoot}/dotfiles";
+
+  link = rel: config.lib.file.mkOutOfStoreSymlink "${root}/${rel}";
 
   # Per-file links so ~/.config/<app> stays a real directory that programs
   # can write into at runtime.
@@ -45,5 +48,5 @@ let
     walk rel (dotfilesSrc + "/${rel}");
 in
 {
-  inherit link linkTree;
+  inherit root link linkTree;
 }

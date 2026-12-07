@@ -13,7 +13,8 @@ changes manually and start fresh sessions. In Copilot, run
 ### Files
 
 - The workspace, scratch space, your normal caches (`~/.cache`,
-  `~/Library/Caches`, `~/golang`, `~/.cargo`, `~/.npm`, the pnpm store) and
+  `~/Library/Caches`, `~/golang/pkg`, `~/.cargo/registry`, `~/.cargo/git`,
+  Cargo's lock files, `~/.npm`, the pnpm store) and
   the agents' tool directory `~/.local/share/agent-tools`
   ([routine commands](#routine-shell-commands)) are writable, so tools use
   their default cache locations. Agent Hub's
@@ -28,9 +29,13 @@ changes manually and start fresh sessions. In Copilot, run
   are read-only: `~/.local/bin`, `~/.cargo/bin`, `~/golang/bin` and the mise
   data directory (`~/.local/share/mise`, including its shims). Host-run
   commands such as `git fetch`, `gh` and `rex-read` resolve through PATH, so
-  a planted binary there would escape the sandbox. Copilot's grants for
-  `~/.cargo` and `~/golang` exclude their `bin` directories; its precedence
-  for that overlap is not verified.
+  a planted binary there would escape the sandbox. No grant covers them:
+  Cargo and Go get only the cache subdirectories above.
+- Dotfiles that Home Manager links live from this checkout (`dotfiles/`) are
+  read-only too, because skhd, yabai, sketchybar, kitty, tmux, nvim and mise
+  run them on their next start. Edit dotfiles in a worktree. A merge or commit
+  in the main checkout that writes them needs an approved run outside the
+  sandbox, or you.
 - T3 Codex writes only the workspace and temporary directories: T3's
   per-turn sandbox drops the profile's other writes
   ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes,

@@ -102,7 +102,8 @@ in
   caches = {
     # The user's normal caches and the agents' own tool install directory.
     # Install and shim directories that sit on the user's PATH ahead of the
-    # Nix profile stay out: Claude runs `git fetch`, `gh`, `fj` and `rex-read`
+    # Nix profile stay out, so Cargo and Go get only their cache subdirectories
+    # and `~/.cargo/bin` and `~/golang/bin` stay read-only: Claude runs `git fetch`, `gh`, `fj` and `rex-read`
     # outside its sandbox by name, so a binary an agent planted there would be
     # an unprompted sandbox escape, and so would any command the user runs
     # later. `sandboxEnv` points installs at `agentTools` instead; mise installs
@@ -110,20 +111,22 @@ in
     writePaths = [
       config.xdg.cacheHome
       "${home}/Library/Caches"
-      # GOPATH (module cache), Cargo's registry and Git checkouts, and the npm
-      # and pnpm stores. Their `bin` directories are read-only below.
-      "${home}/golang"
-      "${home}/.cargo"
+      # Go's module cache, Cargo's registry and Git checkouts, and the npm and
+      # pnpm stores.
+      "${home}/golang/pkg"
+      "${home}/.cargo/registry"
+      "${home}/.cargo/git"
       "${home}/.npm"
       "${home}/Library/pnpm"
       agentTools
     ];
-    # Directories on the user's PATH: readable, never writable. Clients that
-    # grant a parent of these (`~/.cargo`, `~/golang`) deny writes to them.
-    readOnlyPaths = [
-      "${home}/.local/bin"
-      "${home}/.cargo/bin"
-      "${home}/golang/bin"
+    # Cargo's cache locks and last-use database sit beside its `bin`, so they
+    # are granted one file at a time.
+    writeFiles = map (name: "${home}/.cargo/${name}") [
+      ".package-cache"
+      ".package-cache-mutate"
+      ".global-cache"
+      ".global-cache-journal"
     ];
     # The agents' install root and the `bin` directory the installs link into.
     inherit agentTools;
@@ -163,6 +166,7 @@ in
     UV_PYTHON_INSTALL_DIR = "${agentTools}/uv-python";
     PIPX_HOME = "${agentTools}/pipx";
     PIPX_BIN_DIR = "${agentTools}/bin";
+    PIPX_MAN_DIR = "${agentTools}/share/man";
     # `npm -g` would otherwise write into the mise-managed Node install.
     NPM_CONFIG_PREFIX = agentTools;
     # The mise data directory is read-only, so `mise install` needs the user.

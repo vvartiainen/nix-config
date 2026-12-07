@@ -285,23 +285,18 @@ class AgentPermissionTests(unittest.TestCase):
         allow_write = claude["sandbox"]["filesystem"]["allowWrite"]
         self.assertEqual(allow_write[-len(self.fixture["paths"]["tmp"]):], self.fixture["paths"]["tmp"])
         tools = "/Users/agent/.local/share/agent-tools"
-        for path in ("/Users/agent/.cache", "/Users/agent/Library/Caches", "/Users/agent/golang",
-                     "/Users/agent/.cargo", "/Users/agent/.npm", tools):
+        for path in ("/Users/agent/.cache", "/Users/agent/Library/Caches", "/Users/agent/golang/pkg",
+                     "/Users/agent/.cargo/registry", "/Users/agent/.cargo/git",
+                     "/Users/agent/.cargo/.package-cache", "/Users/agent/.npm", tools):
             self.assertIn(path, allow_write)
             self.assertIn(path, claude["sandbox"]["filesystem"]["allowRead"])
-        # Directories on the user's PATH stay read-only: host-run commands
-        # resolve through them, so an agent write there would escape.
-        install_dirs = ["/Users/agent/.local/bin", "/Users/agent/.cargo/bin", "/Users/agent/golang/bin"]
-        for path in install_dirs + ["/Users/agent/.local/share/mise", "/Users/agent/.local/state/mise"]:
-            self.assertNotIn(path, allow_write)
-        for path in install_dirs:
-            self.assertIn(path, claude["sandbox"]["filesystem"]["denyWrite"])
         # Installs go to the agents' directory instead.
         for variable, value in {
             "CARGO_INSTALL_ROOT": tools,
             "GOBIN": f"{tools}/bin",
             "UV_TOOL_BIN_DIR": f"{tools}/bin",
             "PIPX_BIN_DIR": f"{tools}/bin",
+            "PIPX_MAN_DIR": f"{tools}/share/man",
             "NPM_CONFIG_PREFIX": tools,
             "MISE_STATE_DIR": f"{tools}/mise-state",
         }.items():
@@ -359,6 +354,57 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertRegex(commands[0], pattern)
         self.assertIn("/bin/agentctl prime --format claude-hook",
                       self.fixture["hooks"]["commandMarkers"])
+
+    def test_agents_cannot_write_user_tool_dirs_or_live_linked_dotfiles(self):
+        # Host-run commands resolve through the user's install directories, and
+        # Home Manager links dotfiles live from the checkout, so a write to
+        # either runs outside the sandbox later. Grant only cache
+        # subdirectories and Cargo's lock files, never a parent.
+        home = "/Users/agent"
+        dotfiles = f"{home}/prog/nix-config/dotfiles"
+        caches = [f"{home}/golang/pkg", f"{home}/.cargo/registry", f"{home}/.cargo/git"]
+        files = [f"{home}/.cargo/{name}" for name in (
+            ".package-cache", ".package-cache-mutate", ".global-cache", ".global-cache-journal")]
+        protected = [f"{home}/.local/bin", f"{home}/.cargo/bin", f"{home}/golang/bin",
+                     f"{home}/.local/share/mise", f"{home}/.local/state/mise"]
+        claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["userPolicy"]["filesystem"]
+        codex = json.loads(Path(re.search(
+            r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)).read_text())["permissions"]
+        grants = {
+            "claude": claude["allowWrite"],
+            "copilot": copilot["readwritePaths"],
+            **{
+                f"codex {profile}": [
+                    path for path, access in codex[profile]["filesystem"].items() if access == "write"
+                ]
+                for profile in ("workspace-only", "t3-workspace")
+            },
+        }
+        for name, launcher in (("pi", None), ("pi-rex", self.fixture["piRexLauncher"])):
+            spec = self.pi_spec(launcher)
+            grants[name] = spec["writable"] + spec["writableFiles"]
+            self.assertEqual(spec["writableFiles"], files)
+            self.assertIn(dotfiles, spec["protected"])
+        for client, writes in grants.items():
+            with self.subTest(client=client):
+                self.assertLessEqual(set(caches + files), set(writes))
+                # Neither a protected directory, anything inside it nor a parent.
+                overlaps = [
+                    (write, path)
+                    for write in writes
+                    for path in protected
+                    if write.startswith("/")
+                    and (f"{write}/".startswith(f"{path}/") or f"{path}/".startswith(f"{write}/"))
+                ]
+                self.assertEqual(overlaps, [])
+        # The checkout is writable as part of the projects, with the dotfiles
+        # denied inside it.
+        self.assertIn(dotfiles, claude["denyWrite"])
+        self.assertIn(dotfiles, copilot["readonlyPaths"])
+        self.assertIn(f"write({dotfiles}/**)", self.fixture["launch"])
+        for profile in ("workspace-only", "t3-workspace"):
+            self.assertEqual(codex[profile]["filesystem"][dotfiles], "read")
 
     def test_t3_private_settings_and_credentials_stay_denied(self):
         paths = self.fixture["paths"]

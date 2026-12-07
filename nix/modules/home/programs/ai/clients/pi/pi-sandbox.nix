@@ -7,6 +7,7 @@
 }:
 let
   policy = import ../../shared/permissions.nix { inherit lib config; };
+  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
   forge = import ../../shared/forge.nix { inherit config lib pkgs; };
   agentSkills = import ../../shared/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
@@ -157,6 +158,11 @@ let
           policy.paths.readonly
           ++ policy.paths.runtime
           ++ policy.paths.hostShared
+          # Toolchains Pi runs but, apart from their caches, does not write.
+          ++ map (path: "${config.home.homeDirectory}/${path}") [
+            ".cargo"
+            "golang"
+          ]
           # The agent-only forge home: its `fj` wrapper shadows the profile one,
           # and this grant lets `fj` and git read the restricted token there
           # instead of relying on the keychain or SSH authentication.
@@ -181,10 +187,11 @@ let
           ++ [ agentDir ]
           ++ projectRoots
           ++ policy.paths.worktreeRoots;
+        writableFiles = policy.caches.writeFiles;
         inherit denied;
-        # Install directories on the user's PATH: host-run commands resolve
-        # through them, so a write there escapes the sandbox.
-        protected = policy.caches.readOnlyPaths ++ [
+        protected = [
+          # Linked live into the home directory; see link-dotfiles.nix.
+          dotfiles
           permissionFile
           "${agentDir}/settings.json"
           "${agentDir}/models.json"

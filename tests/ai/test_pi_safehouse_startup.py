@@ -413,6 +413,17 @@ class StartupTests(unittest.TestCase):
         env = self.launch(pathAppend=[str(tools)], env={"PATH": str(host_bin)})["env"]
         self.assertEqual(env["PATH"], f"{host_bin}:{tools}")
 
+    def test_single_file_grants_need_no_existing_file(self):
+        # Cargo's lock files sit beside its read-only `bin`, and Safehouse's
+        # own grants require existing paths.
+        lock = str(self.root / "cargo/.package-cache")
+        launched = self.launch(writableFiles=[lock])
+        profile = launched["profile"]
+        self.assertIn(f'(allow file-write* (literal "{lock}"))', profile)
+        self.assertIn(f'(require-not (literal "{lock}"))', profile)
+        self.assertNotIn(lock, granted(launched["command"]))
+        self.assertFalse(Path(lock).exists())
+
 
 # Escaping is portable, so it runs on every platform.
 class RegexPathTests(unittest.TestCase):

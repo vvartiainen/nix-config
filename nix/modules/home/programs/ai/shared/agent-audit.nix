@@ -14,6 +14,7 @@ let
     builtins.toJSON {
       codeRoots = [ (builtins.dirOf repoRoot) ] ++ policy.paths.worktreeRoots;
       installDirs = [
+        { path = policy.caches.agentBin; }
         { path = "${home}/.local/bin"; }
         { path = "${home}/golang/bin"; }
         { path = "${home}/.cargo/bin"; }
