@@ -1,6 +1,7 @@
 """Check launch-path validation without credentials or a nested OS sandbox."""
 
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -303,29 +304,40 @@ class StartupTests(unittest.TestCase):
         # An absent socket directory list grants nothing.
         self.assertEqual(launcher.socket_dir_grants([]), [])
 
-    def test_socket_grants_cover_the_resolved_path_of_a_symlink(self):
-        # Seatbelt checks the resolved path, so a socket under /tmp is only
-        # reachable through a grant that also names /private/tmp.
+    def test_socket_grants_fail_closed_on_symlinks(self):
+        # Seatbelt checks the resolved path, and the plugin socket directory is
+        # agent-writable, so a link must never be followed into a grant.
         with tempfile.TemporaryDirectory() as raw:
             real = Path(raw).resolve()
-            link = real.parent / (real.name + "-link")
-            link.symlink_to(real)
-            try:
-                socket_path = str(link / "server.sock")
-                resolved = str(real / "server.sock")
-                profile = "\n".join(launcher.socket_grants([socket_path]))
-                for spelling in (socket_path, resolved):
-                    with self.subTest(spelling=spelling):
-                        self.assertIn(
-                            f"(remote unix-socket (path-literal {launcher.sb_string(spelling)}))",
-                            profile,
-                        )
-                dirs = "\n".join(launcher.socket_dir_grants([str(link)]))
-                self.assertIn(launcher.regex_path(str(real)), dirs)
-            finally:
-                link.unlink()
-        # Relative and empty paths are never resolved into the working directory.
-        self.assertEqual(launcher.path_spellings(["", "relative.sock"]), ["", "relative.sock"])
+            outside = real / "host-sockets"
+            outside.mkdir()
+            link = real / "link"
+            link.symlink_to(outside)
+            socket_path = str(link / "server.sock")
+            for call, value in (
+                (launcher.socket_grants, socket_path),
+                (launcher.socket_dir_grants, str(link)),
+            ):
+                with self.subTest(call=call.__name__), \
+                        patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err:
+                    self.assertEqual(call([value]), [])
+                    self.assertIn(value, err.getvalue())
+            # The deny's exemptions skip the same path, so nothing stays reachable.
+            profile = self.launch(nixDaemonSocket=socket_path, socketDirs=[str(link)])["profile"]
+            self.assertNotIn(str(outside), profile)
+            self.assertNotIn(socket_path, profile)
+            # A canonical path is granted as given.
+            with patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err:
+                grants = "\n".join(launcher.socket_grants([str(outside / "ok.sock")]))
+            self.assertIn(launcher.sb_string(outside / "ok.sock"), grants)
+            self.assertEqual(err.getvalue(), "")
+        # Empty and relative paths are rejected, never resolved against the cwd.
+        for value in ("", "relative.sock"):
+            with self.subTest(value=value), \
+                    patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err:
+                self.assertEqual(launcher.socket_grants([value]), [])
+                self.assertEqual(launcher.socket_dir_grants([value]), [])
+                self.assertIn("not an absolute path", err.getvalue())
 
     def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
         # An inherited TMPDIR of /, the empty string, a relative path, or one

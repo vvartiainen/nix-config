@@ -67,7 +67,9 @@ what agents changed, run [`agent-audit`](sessions.md#audit).
 - In Claude, Pi and default terminal Codex sessions, the Nix daemon and
   `~/.cache/agents/tofu` are the socket grants. The latter lets OpenTofu
   contact providers in sandboxed commands such as `tofu validate`, and lets
-  those providers bind their own sockets in that directory.
+  those providers bind their own sockets in that directory. Pi grants only
+  these canonical paths: a socket path or directory that is a symlink gets
+  no grant, and the launcher warns on stderr.
 
 ### Routine shell commands
 
@@ -76,10 +78,12 @@ project virtual environment for `pip install`. `cargo install`, `go install`,
 `uv tool install`, `pipx install` and `npm install -g` write
 `~/.local/share/agent-tools` instead of your install directories: every
 client's environment sets `CARGO_INSTALL_ROOT`, `GOBIN`, `UV_TOOL_DIR`,
-`UV_TOOL_BIN_DIR`, `UV_PYTHON_BIN_DIR`, `PIPX_HOME`, `PIPX_BIN_DIR` and
-`NPM_CONFIG_PREFIX` there. Pi and Copilot add its `bin` directory to the end
-of PATH. Claude and Codex cannot extend PATH (Claude's shell snapshot
-restores yours), so run installed tools by full path or with
+`UV_TOOL_BIN_DIR`, `UV_PYTHON_BIN_DIR`, `UV_PYTHON_INSTALL_DIR`, `PIPX_HOME`, `PIPX_BIN_DIR` and
+`NPM_CONFIG_PREFIX` there, and `UV_PYTHON_INSTALL_DIR` puts uv's managed
+Pythons there too (`~/.local/share/uv` is read-only). Pi adds its `bin`
+directory to the end of PATH. Claude and Codex cannot extend PATH (Claude's
+shell snapshot restores yours), and Copilot's PATH would also reach its
+host-run commands, so run installed tools by full path or with
 `PATH="$HOME/.local/share/agent-tools/bin:$PATH"`. Install a tool you want
 yourself outside the sandbox. `mise install` and `mise use` write the
 read-only mise data directory, so they ask in Claude and Codex and fail in
@@ -106,7 +110,8 @@ or open a PR. `git push` asks in every client.
 - Claude and Codex run fetches, pulls and `git ls-remote` on the host with
   the user's SSH agent, without a prompt. Only a standalone command matches:
   a chained fetch or `git -C <path> fetch` stays in the sandbox, where SSH
-  authentication fails. In Claude, approved pushes also run on the host.
+  authentication fails. Claude does run a compound command on the host when
+  every segment matches an excluded command, such as `git fetch && git pull`. In Claude, approved pushes also run on the host.
   Pi and Copilot fetch, pull and push inside their sandboxes, Pi over
   HTTPS: its Git config sends forge remotes through the agent token and
   GitHub remotes to public HTTPS.

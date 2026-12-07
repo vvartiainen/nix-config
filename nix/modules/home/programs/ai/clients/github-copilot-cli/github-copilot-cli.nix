@@ -197,13 +197,14 @@ let
       insteadOf = ssh://git@github.com/
   '';
 
-  # The agents' tool bin directory goes last on PATH, so it cannot shadow a
-  # command the user or the profile provides.
+  # PATH stays untouched: the env reaches the whole Copilot process, including
+  # commands it runs on the host outside its sandbox, where a binary planted in
+  # the agents' bin directory could be found by name. Tools there run by full
+  # path.
   cacheEnv = lib.concatStringsSep " " (
     lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}") (
       sandboxEnv // { GIT_CONFIG_GLOBAL = "${gitConfig}"; }
     )
-    ++ [ ''PATH="$PATH":${lib.escapeShellArg caches.agentBin}'' ]
   );
 in
 {

@@ -34,9 +34,10 @@ class SafehouseTests(unittest.TestCase):
         cls.tools = cls.home / ".local/share/agent-tools"
         # macOS limits UNIX socket paths to about 100 bytes, so the synthetic
         # daemon and plugin sockets stay outside the long test root.
-        cls.daemon_socket = f"/tmp/pi-nix-daemon-{os.getpid()}.sock"
-        cls.host_socket = f"/tmp/pi-rex-{os.getpid()}.sock"
-        cls.plugin_scratch = tempfile.TemporaryDirectory(prefix="pi-plugins-", dir="/tmp")
+        # Grants name canonical paths only, so use /private/tmp, which /tmp links to.
+        cls.daemon_socket = f"/private/tmp/pi-nix-daemon-{os.getpid()}.sock"
+        cls.host_socket = f"/private/tmp/pi-rex-{os.getpid()}.sock"
+        cls.plugin_scratch = tempfile.TemporaryDirectory(prefix="pi-plugins-", dir="/private/tmp")
         cls.plugin_dir = Path(cls.plugin_scratch.name).resolve()
         cls.config_env = {
             "XDG_CONFIG_HOME": str(cls.home / ".config"),

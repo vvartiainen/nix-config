@@ -88,9 +88,11 @@ so one sandboxed write of a fake `git` into any of those directories would
 be an unprompted sandbox escape, with no malicious intent needed beyond an
 injected instruction. Those directories are read-only to agents, and installs
 go to `~/.local/share/agent-tools` through each tool's environment variable.
-That directory is last on PATH where the client can set it (Pi, Copilot), so
-a planted name cannot shadow a profile command. Elsewhere agents run
-installed tools by full path. Making the mise data directory read-only breaks
+That directory is last on PATH only in Pi, whose whole process is sandboxed.
+Copilot's environment also reaches its host-run commands, so it, Claude and
+Codex run installed tools by full path. uv's managed Pythons move there too
+(`UV_PYTHON_INSTALL_DIR`): `~/.local/share/uv` holds interpreters and tools
+linked from the user's PATH, so it is read-only. Making the mise data directory read-only breaks
 `mise exec` and shims through their state writes, so `MISE_STATE_DIR` moves
 that state into the agents' directory; `mise install` then needs the user.
 
@@ -146,7 +148,11 @@ Use narrower store searches and serialize commands that contend for SQLite.
 Routine Nix builds use existing daemon access, so the clients that sandbox the
 whole process grant the daemon socket: Claude, Codex and Pi. Pi grants that
 socket beside the OpenTofu plugin socket directory,
-and every other host UNIX socket stays closed; `pi-rex` adds the Rex server
+and every other host UNIX socket stays closed. Pi grants those paths literally
+and only when canonical. Seatbelt matches the resolved path, and the plugin
+directory is agent-writable, so following a symlink would let an agent point
+the next launch's grant at any host socket directory. A symlinked, relative or
+empty path gets no grant and a stderr warning, so it fails closed; `pi-rex` adds the Rex server
 socket for sessions that work with Rex. The macOS configuration
 disables Nix's build sandbox because system builds exceed its profile size
 limit. The command policy reviews `nix copy`, `nix store`, `nix profile` and

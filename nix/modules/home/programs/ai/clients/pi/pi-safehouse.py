@@ -52,28 +52,37 @@ def worktree_git_dirs(workdir):
     return list(dict.fromkeys((common, current)))
 
 
-def path_spellings(paths):
-    """Each path as given and with symlinks resolved, without duplicates.
+def canonical_paths(paths, *, warn=True):
+    """The absolute paths that already name their own resolved location.
 
     Seatbelt matches a UNIX socket connection against the resolved path, so a
-    grant that only names a symlinked spelling such as /tmp (/private/tmp on
-    macOS) never applies. Only absolute paths are resolved: an empty or
-    relative one would otherwise turn into the working directory.
+    grant for a symlinked spelling never applies. Resolving it here instead
+    would let whoever controls the link choose what the sandbox may reach: the
+    plugin socket directory is agent-writable, and an agent could replace it
+    with a link to a host socket directory before the next launch. Grant only
+    paths that are canonical as configured, skip the rest and say so.
     """
-    return list(dict.fromkeys(
-        spelling
-        for path in paths
-        for spelling in (
-            (str(path), str(Path(path).resolve())) if Path(path).is_absolute() else (str(path),)
-        )
-    ))
+    kept = []
+    for path in dict.fromkeys(str(path) for path in paths):
+        if not os.path.isabs(path):
+            reason = "is not an absolute path"
+        elif os.path.realpath(path) != path:
+            reason = f"is not canonical (resolves to {os.path.realpath(path)})"
+        else:
+            kept.append(path)
+            continue
+        if warn:
+            print(f"pi-safehouse: not granting socket path {path!r}: it {reason}", file=sys.stderr)
+    return kept
 
 
 def socket_grants(paths):
     """Grants for host sockets the caller hands to the sandbox explicitly."""
     if not paths:
         return []
-    paths = path_spellings(paths)
+    paths = canonical_paths(paths)
+    if not paths:
+        return []
     ancestors = sorted(
         {str(parent) for path in paths for parent in Path(path).parents if str(parent) != "/"}
     )
@@ -129,7 +138,7 @@ def socket_dir_grants(dirs):
     if not dirs:
         return []
     grants = []
-    for directory in path_spellings(dirs):
+    for directory in canonical_paths(dirs):
         # A quote would end the raw policy string; skip rather than widen.
         if not str(directory) or '"' in str(directory) or "\n" in str(directory):
             continue
@@ -220,7 +229,7 @@ def make_profile(spec, workdir, tmpdir):
         "(deny network-outbound (require-all (remote unix-socket) "
         '(require-not (literal "/private/var/run/mDNSResponder"))'
         + "".join(
-            f" (require-not (literal {sb_string(path)}))" for path in path_spellings(sockets)
+            f" (require-not (literal {sb_string(path)}))" for path in canonical_paths(sockets, warn=False)
         )
         + "))",
         # Agent plugin sockets live in a directory the sandbox already owns, so

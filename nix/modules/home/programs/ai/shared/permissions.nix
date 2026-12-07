@@ -116,8 +116,6 @@ in
       "${home}/.cargo"
       "${home}/.npm"
       "${home}/Library/pnpm"
-      # uv's managed Python builds; tool links go to agentTools.
-      "${config.xdg.dataHome}/uv"
       agentTools
     ];
     # Directories on the user's PATH: readable, never writable. Clients that
@@ -160,6 +158,9 @@ in
     UV_TOOL_DIR = "${agentTools}/uv-tools";
     UV_TOOL_BIN_DIR = "${agentTools}/bin";
     UV_PYTHON_BIN_DIR = "${agentTools}/bin";
+    # Not `~/.local/share/uv`: Pythons and tools the user installed there are
+    # linked from the user's PATH.
+    UV_PYTHON_INSTALL_DIR = "${agentTools}/uv-python";
     PIPX_HOME = "${agentTools}/pipx";
     PIPX_BIN_DIR = "${agentTools}/bin";
     # `npm -g` would otherwise write into the mise-managed Node install.
