@@ -1,5 +1,6 @@
 {
   inputs,
+  agentHub,
   lib,
   pkgs,
   ...
@@ -8,10 +9,11 @@ let
   # Install the store copy rather than whatever PATH finds: agents can write
   # their own tool directories such as ~/.cargo/bin, and the Agent Hub TUI
   # only runs user steps from an immutable /nix/store executable.
-  agentHub = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
-{
-  home.packages = [ agentHub ];
+# Off unless the host data sets `agentHub = true`; see docs/design/host-data.md.
+lib.mkIf agentHub {
+  home.packages = [ agentctl ];
 
   # Codex and Pi share .agents/skills; Claude uses its own directory. The
   # skill comes from the same flake input as the binary, so it always
@@ -33,7 +35,7 @@ in
         hooks = [
           {
             type = "command";
-            command = "${agentHub}/bin/agentctl prime --format claude-hook";
+            command = "${agentctl}/bin/agentctl prime --format claude-hook";
             timeout = 10;
           }
         ];

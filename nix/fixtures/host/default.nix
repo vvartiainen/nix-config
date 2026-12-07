@@ -5,6 +5,8 @@
   # Used for generated dotfile links; this path does not need to exist.
   repoRoot = "/Users/agent/prog/nix-config";
   nestedVirtualization = false;
+  # On so the tests cover the Agent Hub install.
+  agentHub = true;
   # Model and effort table for the generated agent instructions. Fixture
   # values on purpose: the real rows belong to the private host data, and
   # docs/agents/config.md shows their shape.

@@ -36,6 +36,8 @@ init-host host=host:
       hostName = "$hostName";
       repoRoot = "$repoRoot";
       nestedVirtualization = $nested;
+      # Needs the checkout the agent-hub flake input points at.
+      agentHub = false;
       # Private modules that stay out of the repo.
       darwinModules = [ ];
       homeModules = [ ];

@@ -16,6 +16,9 @@ work-specific configuration.
   hostName = "YOUR-HOSTNAME"; # also the darwinConfigurations name
   repoRoot = "/Users/your-user/prog/nix-config";
   nestedVirtualization = true; # M3+ and macOS 15+; false on older Macs
+  # Install Agent Hub (agentctl, its skill and SessionStart hook). Needs the
+  # local checkout that the agent-hub input in flake.nix points at.
+  agentHub = false;
   # Model and effort table for the global agent instructions, as plain
   # Markdown that replaces the `agent-models` marker. The
   # [model and effort policy](../agents/config.md#model-and-effort-policy)

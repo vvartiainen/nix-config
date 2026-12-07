@@ -4,6 +4,7 @@
   hostName,
   repoRoot,
   agentModelsMarkdown,
+  agentHub,
   inputs,
   ...
 }:
@@ -50,7 +51,12 @@
     useUserPackages = true;
     backupFileExtension = "backup-before-nix";
     extraSpecialArgs = {
-      inherit repoRoot inputs agentModelsMarkdown;
+      inherit
+        repoRoot
+        inputs
+        agentModelsMarkdown
+        agentHub
+        ;
     };
     users.${userName} = {
       imports = [

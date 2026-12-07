@@ -103,6 +103,11 @@
       # message pointing at docs/agents/config.md.
       agentModelsMarkdown = host.agentModelsMarkdown or null;
 
+      # Agent Hub installs only where the host opts in: its input is a local
+      # checkout that other Macs lack, and Nix fetches an input only when a
+      # module uses it.
+      agentHub = host.agentHub or false;
+
       # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
         inherit (host) nestedVirtualization;
@@ -176,6 +181,7 @@
             hostName
             repoRoot
             agentModelsMarkdown
+            agentHub
             ;
         };
       };
