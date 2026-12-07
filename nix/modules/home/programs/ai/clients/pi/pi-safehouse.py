@@ -124,31 +124,14 @@ def socket_dir_grants(dirs):
     return grants
 
 
-def ssh_agent_sockets(value):
-    """Agent sockets the host offers, in raw and resolved spellings.
-
-    Safehouse's `ssh` integration grants its own agent paths and denies `~/.ssh`
-    key material, but a host app can hand over any socket through SSH_AUTH_SOCK
-    (1Password, launchd). Grant exactly that path and no other host socket.
-    """
-    if not value:
-        return []
-    paths = []
-    for path in (str(Path(value).resolve()), value):
-        if path and path not in paths and Path(path).exists():
-            paths.append(path)
-    return paths
-
-
-def make_profile(spec, workdir, tmpdir, ssh_sockets=()):
+def make_profile(spec, workdir, tmpdir):
     nix_socket = spec.get("nixDaemonSocket")
-    # Host sockets an approved adapter delegates: the SSH agent the host
-    # exports, the Nix daemon that runs builds outside the sandbox, and the
-    # Rex server socket, which the permission rules keep behind a prompt for
-    # every command except the reviewed wrappers. A socket belongs to a
+    # Host sockets an approved adapter delegates: the Nix daemon that runs
+    # builds outside the sandbox, and the Rex server socket, which the
+    # permission rules keep behind a prompt for every command except the
+    # reviewed wrappers. A socket belongs to a
     # running app, so an absent one is skipped rather than widened.
     sockets = [
-        *ssh_sockets,
         *([nix_socket] if nix_socket else []),
         *[path for path in spec.get("hostSockets") or [] if Path(path).exists()],
     ]
@@ -207,12 +190,11 @@ def make_profile(spec, workdir, tmpdir, ssh_sockets=()):
         r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
         + "".join(f" (require-not {subpath(path)})" for path in scratch)
         + "))",
-        # Only sockets the host explicitly delegates are reachable, and the
-        # agent signs with a key the sandbox never reads: just its socket and
-        # the directories leading to it are granted. Safehouse's ssh
-        # integration supplies the rest of the connection files. The Nix
-        # daemon runs builds outside the sandbox, so `nix build`, `nix develop`
-        # and `nix flake check` work as they do for Claude and Codex.
+        # Only sockets the host explicitly delegates are reachable. No SSH
+        # agent is among them: Pi authenticates to the forge with an HTTPS
+        # token and holds no SSH key. The Nix daemon runs builds outside
+        # the sandbox, so `nix build`, `nix develop` and `nix flake check`
+        # work as they do for Claude and Codex.
         *socket_grants(sockets),
         # Do not grant access to other host daemons, including other user
         # terminals, through UNIX sockets. DNS uses Safehouse's separate
@@ -276,11 +258,10 @@ def main():
     # rather than optional read paths. Ensure first launch can write to them.
     for path in spec["writable"]:
         Path(path).mkdir(parents=True, exist_ok=True)
-    # Pick the final environment before granting its agent socket. GUI hosts
-    # can inherit launchd's socket while workstation SSH uses another agent.
+    # Never hand the host's SSH agent (1Password, launchd) to the sandbox.
     env = {
         key: value for key, value in os.environ.items()
-        if not key.startswith("SAFEHOUSE_") and key not in ("BASH_ENV", "ENV")
+        if not key.startswith("SAFEHOUSE_") and key not in ("BASH_ENV", "ENV", "SSH_AUTH_SOCK")
     }
     env.update(spec["env"])
     with tempfile.TemporaryDirectory(prefix="pi-safehouse-", dir="/private/tmp") as scratch:
@@ -290,10 +271,7 @@ def main():
 def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     overlay = Path(scratch) / "policy.sb"
     overlay.write_text(
-        make_profile(
-            spec, workdir, tmpdir,
-            ssh_agent_sockets(env.get("SSH_AUTH_SOCK", "")),
-        )
+        make_profile(spec, workdir, tmpdir)
     )
     # Safehouse sanitizes the inherited environment; pass only the selected
     # API key, our cache variables and T3's session variables. T3 Code drives
@@ -318,7 +296,6 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     passed = [
         "DEEPSEEK_API_KEY",
         "PI_CODING_AGENT_DIR",
-        "SSH_AUTH_SOCK",
         *spec["env"],
         *t3_env,
         # The launcher places the Rex activity pane outside the sandbox and
@@ -332,10 +309,8 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
         # pbcopy/pbpaste and Pi's own copy/paste need the pasteboard mach
         # service, which Safehouse keeps behind this integration.
         "--enable=clipboard",
-        # SSH metadata and agent paths. The private keys stay unreadable,
-        # and the connection files let git and ssh reach a host the agent
-        # authenticates for.
-        "--enable=ssh",
+        # No `ssh` integration: Pi has no SSH agent or key, and the shared
+        # `~/.ssh` deny stays in force.
         f"--append-profile={overlay}",
         "--add-dirs=" + ":".join(spec["writable"]),
         *(["--add-dirs-ro=" + ":".join(readable)] if readable else []),

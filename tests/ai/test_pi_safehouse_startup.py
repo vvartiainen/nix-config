@@ -72,19 +72,17 @@ class StartupTests(unittest.TestCase):
 
     def test_generated_policy_expressions_are_balanced(self):
         spec = {"agentDir": "/tmp/agent", "writable": [], "denied": [], "protected": []}
-        for sockets in ((), ('/tmp/SSH agent (fixture)/agent.sock',)):
-            with self.subTest(sockets=sockets):
-                profile = launcher.make_profile(spec, "/tmp/project", "/tmp", sockets)
-                # Ignore quoted strings (including regexes): paths may
-                # contain parentheses and escaped quotes.
-                depth = 0
-                for token in re.findall(r'"(?:\\.|[^"\\])*"|[()]', profile):
-                    if token == "(":
-                        depth += 1
-                    elif token == ")":
-                        depth -= 1
-                        self.assertGreaterEqual(depth, 0, profile)
-                self.assertEqual(depth, 0, profile)
+        profile = launcher.make_profile(spec, "/tmp/project", "/tmp")
+        # Ignore quoted strings (including regexes): paths may
+        # contain parentheses and escaped quotes.
+        depth = 0
+        for token in re.findall(r'"(?:\\.|[^"\\])*"|[()]', profile):
+            if token == "(":
+                depth += 1
+            elif token == ")":
+                depth -= 1
+                self.assertGreaterEqual(depth, 0, profile)
+        self.assertEqual(depth, 0, profile)
 
     def test_optional_paths_and_first_launch_directories(self):
         existing = self.root / "existing"
@@ -255,7 +253,7 @@ class StartupTests(unittest.TestCase):
 
     def test_nix_daemon_socket_is_reachable_without_opening_other_daemons(self):
         # Nix builds run in the daemon outside the sandbox, so the daemon socket
-        # is the one extra host socket besides the SSH agent. OpenTofu plugin
+        # is the one extra host socket. OpenTofu plugin
         # sockets stay inside an agent-owned directory, which needs an allow
         # after the blanket deny to take effect.
         socket_path = "/nix/var/nix/daemon-socket/socket"
@@ -332,9 +330,10 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn(f'(require-not (subpath "{work}"))', rule)
         self.assertIn('(require-not (regex #"/\\.env\\.example$"))', rule)
 
-    def test_only_the_ssh_agent_socket_is_reachable_among_host_sockets(self):
-        # The agent signs with a key the sandbox never reads, so only the socket
-        # the host exports is reachable; the socket deny still covers the rest.
+    def test_ssh_agent_is_never_granted_or_passed(self):
+        # Pi holds no SSH key: an inherited agent socket gets no grant, is not
+        # passed through, and the ssh integration stays off so `~/.ssh` stays
+        # denied.
         socket_path = self.root / "agent" / "Listeners"
         socket_path.parent.mkdir()
         socket_path.write_text("")
@@ -342,16 +341,10 @@ class StartupTests(unittest.TestCase):
             nixDaemonSocket="/nix/var/nix/daemon-socket/socket",
             env={"SSH_AUTH_SOCK": str(socket_path)},
         )
-        profile = launched["profile"]
-        self.assertIn(f'(allow file-read* (literal "{socket_path}"))', profile)
-        self.assertIn(
-            f'(allow network-outbound (remote unix-socket (path-literal "{socket_path}")))',
-            profile,
-        )
-        self.assertIn(f'(require-not (literal "{socket_path}"))', profile)
-        # Traversal to the socket is granted, without reading its directory.
-        self.assertIn(f'(literal "{socket_path.parent}")', profile)
-        self.assertIn("SSH_AUTH_SOCK", option(launched["command"], "env-pass").split(","))
+        self.assertNotIn(str(socket_path), launched["profile"])
+        self.assertNotIn("SSH_AUTH_SOCK", option(launched["command"], "env-pass").split(","))
+        self.assertNotIn("SSH_AUTH_SOCK", launched["env"])
+        self.assertNotIn("--enable=ssh", launched["command"])
 
     def test_activity_session_id_reaches_the_sandboxed_process(self):
         # The launcher places the Rex activity pane outside the sandbox, so the

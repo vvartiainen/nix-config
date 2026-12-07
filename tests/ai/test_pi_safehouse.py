@@ -74,7 +74,7 @@ class SafehouseTests(unittest.TestCase):
             "nixDaemonSocket": cls.daemon_socket,
             "hostSockets": [cls.host_socket],
             "socketDirs": [str(cls.plugin_dir)],
-            "denied": [str(cls.home / ".aws")],
+            "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
             "protected": [str(cls.policy)],
             "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
         }))
@@ -174,17 +174,8 @@ class SafehouseTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_system_ssh_configuration_and_nix_includes_are_readable(self):
-        # -G parses configuration without connecting. An explicit system
-        # config avoids reading the real user's ~/.ssh/config; the system's
-        # includes still exercise nix-darwin's /etc/static symlink traversal.
+    def test_ssh_key_material_is_unreadable(self):
         result = self.run_probe(
-            "import subprocess\n"
-            "result = subprocess.run(['/usr/bin/ssh', '-G', '-F', "
-            "'/etc/ssh/ssh_config', 'fixture.invalid'], capture_output=True, text=True)\n"
-            "assert result.returncode == 0, result.stderr\n"
-            "assert 'hostname fixture.invalid' in result.stdout\n"
-            # The metadata traversal grant must not expose private-key paths.
             f"from pathlib import Path\nkey = Path({str(self.home / '.ssh/id_ed25519')!r})\n"
             "try: key.read_text()\n"
             "except PermissionError: pass\n"
@@ -364,62 +355,21 @@ class SafehouseTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_injected_ssh_socket_connects_but_other_host_socket_is_blocked(self):
+    def test_inherited_ssh_agent_is_unset_and_unreachable(self):
         with tempfile.TemporaryDirectory(prefix="pi-ssh-", dir="/tmp") as scratch, \
-                socket.socket(socket.AF_UNIX) as agent, \
-                socket.socket(socket.AF_UNIX) as other:
-            root = Path(scratch)
-            agent_path = str(root / "agent.sock")
-            other_path = str(root / "other.sock")
+                socket.socket(socket.AF_UNIX) as agent:
+            agent_path = str(Path(scratch) / "agent.sock")
             agent.bind(agent_path)
             agent.listen(1)
-            other.bind(other_path)
-            other.listen(1)
             result = self.run_probe(
                 "import os, socket\n"
-                f"assert os.environ['SSH_AUTH_SOCK'] == {agent_path!r}\n"
+                "assert 'SSH_AUTH_SOCK' not in os.environ\n"
                 "with socket.socket(socket.AF_UNIX) as client:\n"
-                " client.settimeout(2)\n"
-                " client.connect(os.environ['SSH_AUTH_SOCK'])\n"
-                "with socket.socket(socket.AF_UNIX) as client:\n"
-                " client.settimeout(2)\n"
-                f" try: client.connect({other_path!r})\n"
+                f" try: client.connect({agent_path!r})\n"
                 " except PermissionError: pass\n"
-                " else: raise AssertionError('unrelated host socket was reachable')\n",
+                " else: raise AssertionError('SSH agent was reachable')\n",
                 ssh_socket=agent_path,
             )
-            self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_configured_ssh_agent_overrides_host_app_socket(self):
-        with tempfile.TemporaryDirectory(prefix="pi-agent-", dir="/tmp") as scratch, \
-                socket.socket(socket.AF_UNIX) as configured, \
-                socket.socket(socket.AF_UNIX) as inherited:
-            root = Path(scratch)
-            configured_path = str(root / "configured.sock")
-            inherited_path = str(root / "inherited.sock")
-            configured.bind(configured_path)
-            configured.listen(1)
-            inherited.bind(inherited_path)
-            inherited.listen(1)
-            original = self.spec.read_text()
-            spec = json.loads(original)
-            spec["env"]["SSH_AUTH_SOCK"] = configured_path
-            self.spec.write_text(json.dumps(spec))
-            try:
-                result = self.run_probe(
-                    "import os, socket\n"
-                    f"assert os.environ['SSH_AUTH_SOCK'] == {configured_path!r}\n"
-                    "with socket.socket(socket.AF_UNIX) as client:\n"
-                    " client.settimeout(2)\n"
-                    " client.connect(os.environ['SSH_AUTH_SOCK'])\n"
-                    "with socket.socket(socket.AF_UNIX) as client:\n"
-                    f" try: client.connect({inherited_path!r})\n"
-                    " except PermissionError: pass\n"
-                    " else: raise AssertionError('unselected agent was reachable')\n",
-                    ssh_socket=inherited_path,
-                )
-            finally:
-                self.spec.write_text(original)
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_dev_server_on_loopback_is_reachable(self):

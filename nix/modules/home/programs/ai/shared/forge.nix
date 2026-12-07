@@ -47,7 +47,8 @@ in
   };
 
   # Git configuration for sandboxed agents: keep the user's config, then send
-  # the forge's SSH remotes over HTTPS with the restricted token. The empty
+  # the forge's SSH remotes over HTTPS with the restricted token, and GitHub's
+  # over HTTPS for public fetches, as sandboxes hold no SSH key. The empty
   # helper resets the keychain helper, which cannot work inside a sandbox.
   gitConfig = pkgs.writeText "agent-forge.gitconfig" ''
     [include]
@@ -57,5 +58,8 @@ in
       helper = ${lib.getExe credentialHelper}
     [url "https://${host}/"]
       insteadOf = ssh://git@${host}:${toString sshPort}/
+    [url "https://github.com/"]
+      insteadOf = git@github.com:
+      insteadOf = ssh://git@github.com/
   '';
 }

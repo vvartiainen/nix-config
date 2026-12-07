@@ -10,18 +10,14 @@ let
   forge = import ../../shared/forge.nix { inherit config lib pkgs; };
   agentSkills = import ../../shared/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
-  sshDir = "${config.home.homeDirectory}/.ssh";
   # The projects next to this checkout. A checkout placed directly under
   # $HOME or / would turn the write grant into the whole directory.
   projects = builtins.dirOf repoRoot;
   projectRoots = lib.optional (
     lib.hasPrefix "/" projects && projects != "/" && projects != config.home.homeDirectory
   ) projects;
-  # Safehouse's ssh integration denies the whole `~/.ssh` subtree and then
-  # allows the connection files, so the shared directory deny would undo it.
-  # Drop it here and deny key material on the permission layer instead. Pi
-  # alone uses the agent forge token, through the keystore grant below.
-  denied = builtins.filter (path: path != sshDir && path != forge.agentHome) policy.paths.denied;
+  # Pi alone uses the agent forge token, through the keystore grant below.
+  denied = builtins.filter (path: path != forge.agentHome) policy.paths.denied;
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);
@@ -195,24 +191,15 @@ let
         ];
         # Nixpkgs' OpenSSL, which Node uses, has no roots when SSL_CERT_FILE is
         # unreadable. Safehouse can't follow /etc/ssl/certs through /etc/static.
-        env =
-          policy.sandboxEnv
-          // {
-            SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-            # Forge SSH remotes switch to HTTPS with the restricted token, and the
-            # keychain credential helper is dropped.
-            GIT_CONFIG_GLOBAL = "${forge.gitConfig}";
-            # `fj` has no configurable default host, so repository arguments can
-            # leave it out.
-            FJ_FALLBACK_HOST = "https://${forge.host}";
-          }
-          # A GUI host may supply launchd's agent even when workstation SSH
-          # selects 1Password. Use the declared agent for both policy and tools.
-          // lib.optionalAttrs (config.home.sessionVariables ? SSH_AUTH_SOCK) {
-            SSH_AUTH_SOCK =
-              lib.replaceStrings [ "$HOME" "\${HOME}" ] [ config.home.homeDirectory config.home.homeDirectory ]
-                config.home.sessionVariables.SSH_AUTH_SOCK;
-          };
+        env = policy.sandboxEnv // {
+          SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+          # Forge SSH remotes switch to HTTPS with the restricted token, and the
+          # keychain credential helper is dropped. Pi gets no SSH agent or key.
+          GIT_CONFIG_GLOBAL = "${forge.gitConfig}";
+          # `fj` has no configurable default host, so repository arguments can
+          # leave it out.
+          FJ_FALLBACK_HOST = "https://${forge.host}";
+        };
       }
     );
 in
