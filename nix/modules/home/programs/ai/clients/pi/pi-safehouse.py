@@ -52,10 +52,28 @@ def worktree_git_dirs(workdir):
     return list(dict.fromkeys((common, current)))
 
 
+def path_spellings(paths):
+    """Each path as given and with symlinks resolved, without duplicates.
+
+    Seatbelt matches a UNIX socket connection against the resolved path, so a
+    grant that only names a symlinked spelling such as /tmp (/private/tmp on
+    macOS) never applies. Only absolute paths are resolved: an empty or
+    relative one would otherwise turn into the working directory.
+    """
+    return list(dict.fromkeys(
+        spelling
+        for path in paths
+        for spelling in (
+            (str(path), str(Path(path).resolve())) if Path(path).is_absolute() else (str(path),)
+        )
+    ))
+
+
 def socket_grants(paths):
     """Grants for host sockets the caller hands to the sandbox explicitly."""
     if not paths:
         return []
+    paths = path_spellings(paths)
     ancestors = sorted(
         {str(parent) for path in paths for parent in Path(path).parents if str(parent) != "/"}
     )
@@ -111,7 +129,7 @@ def socket_dir_grants(dirs):
     if not dirs:
         return []
     grants = []
-    for directory in dirs:
+    for directory in path_spellings(dirs):
         # A quote would end the raw policy string; skip rather than widen.
         if not str(directory) or '"' in str(directory) or "\n" in str(directory):
             continue
@@ -201,7 +219,9 @@ def make_profile(spec, workdir, tmpdir):
         # resolver grant.
         "(deny network-outbound (require-all (remote unix-socket) "
         '(require-not (literal "/private/var/run/mDNSResponder"))'
-        + "".join(f" (require-not (literal {sb_string(path)}))" for path in sockets)
+        + "".join(
+            f" (require-not (literal {sb_string(path)}))" for path in path_spellings(sockets)
+        )
         + "))",
         # Agent plugin sockets live in a directory the sandbox already owns, so
         # these allows after the blanket deny cover connect, bind and accept.

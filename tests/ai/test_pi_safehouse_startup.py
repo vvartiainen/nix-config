@@ -303,6 +303,30 @@ class StartupTests(unittest.TestCase):
         # An absent socket directory list grants nothing.
         self.assertEqual(launcher.socket_dir_grants([]), [])
 
+    def test_socket_grants_cover_the_resolved_path_of_a_symlink(self):
+        # Seatbelt checks the resolved path, so a socket under /tmp is only
+        # reachable through a grant that also names /private/tmp.
+        with tempfile.TemporaryDirectory() as raw:
+            real = Path(raw).resolve()
+            link = real.parent / (real.name + "-link")
+            link.symlink_to(real)
+            try:
+                socket_path = str(link / "server.sock")
+                resolved = str(real / "server.sock")
+                profile = "\n".join(launcher.socket_grants([socket_path]))
+                for spelling in (socket_path, resolved):
+                    with self.subTest(spelling=spelling):
+                        self.assertIn(
+                            f"(remote unix-socket (path-literal {launcher.sb_string(spelling)}))",
+                            profile,
+                        )
+                dirs = "\n".join(launcher.socket_dir_grants([str(link)]))
+                self.assertIn(launcher.regex_path(str(real)), dirs)
+            finally:
+                link.unlink()
+        # Relative and empty paths are never resolved into the working directory.
+        self.assertEqual(launcher.path_spellings(["", "relative.sock"]), ["", "relative.sock"])
+
     def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
         # An inherited TMPDIR of /, the empty string, a relative path, or one
         # that overlaps the workspace must not turn scratch into a wider grant
