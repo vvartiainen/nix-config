@@ -74,11 +74,25 @@ govern what subprocesses can reach beyond the `git push` review.
 
 ## Caches and network
 
-Sandboxed tools write the user's normal caches and tool install directories,
-so they need no per-tool cache settings and share downloads with the shell.
-A poisoned cache or install could run code in a later unsandboxed command,
-but only an agent that already acts maliciously would plant one. Only the
-OpenTofu plugin directory under `~/.cache/agents` gets a socket grant.
+Sandboxed tools write the user's normal caches, so they need no per-tool
+cache settings and share downloads with the shell. A poisoned cache could run
+code in a later unsandboxed command, but only an agent that already acts
+maliciously would plant one. Only the OpenTofu plugin directory under
+`~/.cache/agents` gets a socket grant.
+
+Install directories are different because they sit on the user's PATH ahead
+of the Nix profile (mise shims and installs, `~/.cargo/bin`, `~/golang/bin`,
+`~/.local/bin`). Claude and Codex run `git fetch`, `gh`, `fj`, `rex-read` and
+`rex-view` outside the sandbox without a prompt, resolving them through PATH,
+so one sandboxed write of a fake `git` into any of those directories would
+be an unprompted sandbox escape, with no malicious intent needed beyond an
+injected instruction. Those directories are read-only to agents, and installs
+go to `~/.local/share/agent-tools` through each tool's environment variable.
+That directory is last on PATH where the client can set it (Pi, Copilot), so
+a planted name cannot shadow a profile command. Elsewhere agents run
+installed tools by full path. Making the mise data directory read-only breaks
+`mise exec` and shims through their state writes, so `MISE_STATE_DIR` moves
+that state into the agents' directory; `mise install` then needs the user.
 
 Agent Hub's database under `~/.local/share/agent-hub` is granted as state, not
 as a cache: `agentctl` records steps and questions the agent reads back in a

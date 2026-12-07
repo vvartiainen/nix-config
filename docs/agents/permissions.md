@@ -14,15 +14,23 @@ changes manually and start fresh sessions. In Copilot, run
 
 - The workspace, scratch space, your normal caches (`~/.cache`,
   `~/Library/Caches`, `~/golang`, `~/.cargo`, `~/.npm`, the pnpm store) and
-  user tool install directories ([routine commands](#routine-shell-commands))
-  are writable, so tools use their default cache locations. Agent Hub's
+  the agents' tool directory `~/.local/share/agent-tools`
+  ([routine commands](#routine-shell-commands)) are writable, so tools use
+  their default cache locations. Agent Hub's
   `~/.local/share/agent-hub` is writable as state, so `agentctl` records
   steps and questions in its database. `agentctl` itself comes from Nix and
-  runs from `/nix/store`: the step runner only launches an immutable
-  executable, and agents can write tool directories such as `~/.cargo/bin`.
+  runs from `/nix/store`, so the step runner only launches an immutable
+  executable.
   Its `agent-hub` skill is likewise installed from the same flake input, at
   `~/.agents/skills/agent-hub` for Codex and Pi and `~/.claude/skills/agent-hub`
   for Claude, so the user-step guidance matches that binary.
+- Your install directories, which sit on your PATH ahead of the Nix profile,
+  are read-only: `~/.local/bin`, `~/.cargo/bin`, `~/golang/bin` and the mise
+  data directory (`~/.local/share/mise`, including its shims). Host-run
+  commands such as `git fetch`, `gh` and `rex-read` resolve through PATH, so
+  a planted binary there would escape the sandbox. Copilot's grants for
+  `~/.cargo` and `~/golang` exclude their `bin` directories; its precedence
+  for that overlap is not verified.
 - T3 Codex writes only the workspace and temporary directories: T3's
   per-turn sandbox drops the profile's other writes
   ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes,
@@ -64,9 +72,20 @@ what agents changed, run [`agent-audit`](sessions.md#audit).
 ### Routine shell commands
 
 Package installs and temporary tool runners run in the sandbox. Use a
-project virtual environment for `pip install`. `go install`,
-`uv tool install`, `pipx install` and `mise install` can write their normal
-install directories, including `~/.local/bin`. Homebrew, commands that
+project virtual environment for `pip install`. `cargo install`, `go install`,
+`uv tool install`, `pipx install` and `npm install -g` write
+`~/.local/share/agent-tools` instead of your install directories: every
+client's environment sets `CARGO_INSTALL_ROOT`, `GOBIN`, `UV_TOOL_DIR`,
+`UV_TOOL_BIN_DIR`, `UV_PYTHON_BIN_DIR`, `PIPX_HOME`, `PIPX_BIN_DIR` and
+`NPM_CONFIG_PREFIX` there. Pi and Copilot add its `bin` directory to the end
+of PATH. Claude and Codex cannot extend PATH (Claude's shell snapshot
+restores yours), so run installed tools by full path or with
+`PATH="$HOME/.local/share/agent-tools/bin:$PATH"`. Install a tool you want
+yourself outside the sandbox. `mise install` and `mise use` write the
+read-only mise data directory, so they ask in Claude and Codex and fail in
+Pi and Copilot. Shims and `mise exec` keep working: `MISE_STATE_DIR` points
+mise's state at the agents' directory. Configs you trusted are untrusted for
+agents until `mise trust` (which asks). Homebrew, commands that
 change host shell setup and publishing commands such as `npm publish` still
 ask.
 
@@ -306,7 +325,7 @@ manually or in Claude/Codex, never through `pi-unsandboxed`. Start `pi-rex`
 instead when the session works with Rex.
 
 - **Files**: writes only to the project, the projects directory and worktree
-  roots, scratch, Pi state, normal caches, user tool install directories and
+  roots, scratch, Pi state, normal caches, the agents' tool directory and
   Agent Hub's `~/.local/share/agent-hub`.
   `.env` and key files stay denied, except in scratch space, where test
   fixtures may create them. `.pi` directories other than Pi's own state stay

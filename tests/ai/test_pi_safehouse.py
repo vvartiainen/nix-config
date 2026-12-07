@@ -26,6 +26,12 @@ class SafehouseTests(unittest.TestCase):
         cls.work = cls.home / "project"
         cls.agent = cls.home / ".pi/agent"
         cls.cache = cls.home / ".cache/npm-agent"
+        # Like production: a writable `~/.cargo` with a protected `bin`, and
+        # the agents' own tool directory.
+        cls.cargo = cls.home / ".cargo"
+        cls.cargo_bin = cls.cargo / "bin"
+        cls.local_bin = cls.home / ".local/bin"
+        cls.tools = cls.home / ".local/share/agent-tools"
         # macOS limits UNIX socket paths to about 100 bytes, so the synthetic
         # daemon and plugin sockets stay outside the long test root.
         cls.daemon_socket = f"/tmp/pi-nix-daemon-{os.getpid()}.sock"
@@ -47,7 +53,7 @@ class SafehouseTests(unittest.TestCase):
         }
         cls.env.pop("SSH_AUTH_SOCK", None)
         cls.env.update(cls.config_env, HOME=str(cls.home))
-        for path in [cls.work, cls.agent, cls.cache, cls.home / ".aws", cls.home / ".npm", cls.home / ".ssh"]:
+        for path in [cls.work, cls.agent, cls.cache, cls.cargo_bin, cls.local_bin, cls.tools / "bin", cls.home / ".aws", cls.home / ".npm", cls.home / ".ssh"]:
             path.mkdir(parents=True)
         cls.policy = cls.agent / "extensions/pi-permission-system/config.json"
         cls.logs = cls.agent / "extensions/pi-permission-system/logs"
@@ -70,12 +76,13 @@ class SafehouseTests(unittest.TestCase):
             # environment wraps an interpreter whose dylibs live in other
             # store paths, so granting only its bin parent is insufficient.
             "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
-            "writable": [str(cls.agent), str(cls.cache)],
+            "writable": [str(cls.agent), str(cls.cache), str(cls.cargo), str(cls.tools)],
+            "pathAppend": [str(cls.tools / "bin")],
             "nixDaemonSocket": cls.daemon_socket,
             "hostSockets": [cls.host_socket],
             "socketDirs": [str(cls.plugin_dir)],
             "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
-            "protected": [str(cls.policy)],
+            "protected": [str(cls.cargo_bin), str(cls.local_bin), str(cls.policy)],
             "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
         }))
 
@@ -171,6 +178,24 @@ class SafehouseTests(unittest.TestCase):
             # The launcher replaces T3's per-call bridge prompts with the rules.
             "assert os.environ['T3_PI_RUNTIME_MODE'] == 'full-access'\n"
             "assert Path('.env.example').read_text() == 'SYNTHETIC='"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_path_install_directories_are_read_only_but_agent_tools_are_writable(self):
+        # A planted binary in a directory on the user's PATH would run outside
+        # the sandbox, so only the agents' own directory takes installs.
+        (self.cargo_bin / "existing").write_text("synthetic")
+        result = self.run_probe(
+            "from pathlib import Path; import os\n"
+            f"Path({str(self.cargo / 'registry')!r}).mkdir(exist_ok=True)\n"
+            f"Path({str(self.tools / 'bin' / 'tool')!r}).write_text('ok')\n"
+            f"assert Path({str(self.cargo_bin / 'existing')!r}).read_text() == 'synthetic'\n"
+            f"for name in {[str(self.cargo_bin / 'git'), str(self.cargo_bin / 'existing'), str(self.local_bin / 'git')]!r}:\n"
+            " try: Path(name).write_text('must fail')\n"
+            " except PermissionError: pass\n"
+            " else: raise AssertionError(name)\n"
+            # Safehouse adds its own entries after ours.
+            f"assert {str(self.tools / 'bin')!r} in os.environ['PATH'].split(':')"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 

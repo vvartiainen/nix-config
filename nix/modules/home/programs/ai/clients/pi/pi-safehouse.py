@@ -301,7 +301,7 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     # A host app may put sandbox-only commands first, e.g. a wrapper that
     # points an app-managed CLI at the sandbox's own credential store.
     env["PATH"] = resolved_path(
-        ":".join([*spec.get("pathPrepend", []), env.get("PATH", "")])
+        ":".join([*spec.get("pathPrepend", []), env.get("PATH", ""), *spec.get("pathAppend", [])])
     )
     env["PI_CODING_AGENT_DIR"] = spec["agentDir"]
     # Outside Full access, T3's injected bridge asks before every tool call,

@@ -391,6 +391,16 @@ class StartupTests(unittest.TestCase):
         env = self.launch(pathPrepend=[str(wrapper)], env={"PATH": f"{host_bin}:{wrapper}"})["env"]
         self.assertEqual(env["PATH"], f"{wrapper}:{host_bin}")
 
+    def test_agent_tool_directory_goes_last_on_path(self):
+        # Agent-installed tools must never shadow a command from the user's
+        # PATH or the profile.
+        tools = self.root / "agent-tools" / "bin"
+        tools.mkdir(parents=True)
+        host_bin = self.root / "host-bin"
+        host_bin.mkdir()
+        env = self.launch(pathAppend=[str(tools)], env={"PATH": str(host_bin)})["env"]
+        self.assertEqual(env["PATH"], f"{host_bin}:{tools}")
+
 
 # Escaping is portable, so it runs on every platform.
 class RegexPathTests(unittest.TestCase):

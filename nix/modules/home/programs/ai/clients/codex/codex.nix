@@ -85,6 +85,7 @@ let
         // lib.genAttrs paths.knownHosts (_: "read")
         // lib.genAttrs caches.writePaths (_: "write")
         // lib.genAttrs state.writePaths (_: "write")
+        // lib.genAttrs caches.readOnlyPaths (_: "read")
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
@@ -132,6 +133,7 @@ let
         }
         // lib.genAttrs caches.writePaths (_: "write")
         // lib.genAttrs state.writePaths (_: "write")
+        // lib.genAttrs caches.readOnlyPaths (_: "read")
         // lib.genAttrs paths.denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets

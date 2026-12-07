@@ -44,6 +44,11 @@ let
       ++ [ "write(.env)" ]
       # Globs work in write().
       ++ map (path: "write(**/${path})") paths.gitProtected
+      # PATH install directories; the sandbox keeps them read-only too.
+      ++ lib.concatMap (path: [
+        "write(${path})"
+        "write(${path}/**)"
+      ]) caches.readOnlyPaths
       ++ lib.concatMap (path: [
         "read(${path})"
         "read(${path}/**)"
@@ -83,13 +88,17 @@ let
         # Copilot resolves symlinks and fails to start a sandbox on a dangling
         # one. ~/.nix-profile dangles when packages live in the per-user
         # profile; its target under XDG state is granted on its own.
-        readonlyPaths =
+        readonlyPaths = lib.unique (
           lib.subtractLists [ "${config.home.homeDirectory}/.nix-profile" ] (
             paths.readonly ++ paths.runtime ++ paths.readable
           )
           ++ [
             "${config.programs.github-copilot-cli.configDir}/hooks"
-          ];
+          ]
+          # Inside the writable `~/.cargo` and `~/golang`: the user's PATH
+          # install directories, which host-run commands resolve through.
+          ++ caches.readOnlyPaths
+        );
         # Connecting to a socket needs write. Nix builds run unprivileged
         # through the daemon, outside the agent sandbox.
         readwritePaths = [ paths.nixDaemonSocket ]
@@ -188,10 +197,13 @@ let
       insteadOf = ssh://git@github.com/
   '';
 
+  # The agents' tool bin directory goes last on PATH, so it cannot shadow a
+  # command the user or the profile provides.
   cacheEnv = lib.concatStringsSep " " (
     lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}") (
       sandboxEnv // { GIT_CONFIG_GLOBAL = "${gitConfig}"; }
     )
+    ++ [ ''PATH="$PATH":${lib.escapeShellArg caches.agentBin}'' ]
   );
 in
 {

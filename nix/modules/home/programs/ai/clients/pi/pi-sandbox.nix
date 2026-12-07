@@ -168,6 +168,8 @@ let
           ];
         # Sandbox-only commands, ahead of the profile on PATH.
         pathPrepend = [ "${forge.fj}/bin" ];
+        # The agents' tool installs, last so they cannot shadow a profile command.
+        pathAppend = [ policy.caches.agentBin ];
         # Like Claude and Codex, write the projects and worktrees, so work in
         # another repository's worktree reaches its Git metadata. Credential,
         # key and `.env` denies still apply inside, and the launcher protects
@@ -180,7 +182,9 @@ let
           ++ projectRoots
           ++ policy.paths.worktreeRoots;
         inherit denied;
-        protected = [
+        # Install directories on the user's PATH: host-run commands resolve
+        # through them, so a write there escapes the sandbox.
+        protected = policy.caches.readOnlyPaths ++ [
           permissionFile
           "${agentDir}/settings.json"
           "${agentDir}/models.json"

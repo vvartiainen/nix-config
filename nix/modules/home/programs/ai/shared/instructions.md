@@ -182,6 +182,9 @@ have short lines, proper line breaks etc.
 - Run authorized forge views and configured-remote fetches as standalone
   commands when the policy matches whole commands. Pass forge bodies through
   files when supported.
+- Tools you install (`cargo install`, `go install`, `uv tool install`,
+  `npm install -g`) go to `~/.local/share/agent-tools/bin`. Run them by full
+  path, or prefix `PATH="$HOME/.local/share/agent-tools/bin:$PATH"`.
 - Run `git fetch`, `git pull` and `git ls-remote` on their own from the
   repository's directory, not chained or with `git -C`: only then do they
   reach the host's SSH agent. If a fetch still fails, fix that or tell me

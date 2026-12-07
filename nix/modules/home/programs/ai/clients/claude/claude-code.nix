@@ -290,9 +290,14 @@ let
         # Git config can run commands outside the sandbox. A leading `**/`
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
-        denyWrite = lib.concatMap (root: map (path: "${root}/${path}") paths.gitProtected) (
-          [ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots)
-        );
+        # The user's install directories sit on PATH ahead of the Nix profile
+        # and host-run commands resolve through it, so they stay read-only
+        # inside the writable `~/.cargo` and `~/golang`.
+        denyWrite =
+          lib.concatMap (root: map (path: "${root}/${path}") paths.gitProtected) (
+            [ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots)
+          )
+          ++ caches.readOnlyPaths;
         # Like Codex, deny the home directory apart from the projects
         # directory, caches and tool paths. Claude applies nested and
         # credential denies after these grants, so the Read denies above

@@ -3,6 +3,7 @@ let
   home = config.home.homeDirectory;
   cacheRoot = "${config.xdg.cacheHome}/agents";
   pluginSocketDir = "${cacheRoot}/tofu";
+  agentTools = "${config.xdg.dataHome}/agent-tools";
 in
 {
   # Each client renders these rules in its own permission format.
@@ -99,26 +100,36 @@ in
   };
 
   caches = {
-    # The user's normal caches and tool install directories, so sandboxed
-    # tools use their defaults. A poisoned cache could reach a later
-    # unsandboxed run; that needs an agent that already acts maliciously.
+    # The user's normal caches and the agents' own tool install directory.
+    # Install and shim directories that sit on the user's PATH ahead of the
+    # Nix profile stay out: Claude runs `git fetch`, `gh`, `fj` and `rex-read`
+    # outside its sandbox by name, so a binary an agent planted there would be
+    # an unprompted sandbox escape, and so would any command the user runs
+    # later. `sandboxEnv` points installs at `agentTools` instead; mise installs
+    # need the user.
     writePaths = [
       config.xdg.cacheHome
       "${home}/Library/Caches"
-      # GOPATH (module cache and go install), Cargo's registry and installs,
-      # and the npm and pnpm stores.
+      # GOPATH (module cache), Cargo's registry and Git checkouts, and the npm
+      # and pnpm stores. Their `bin` directories are read-only below.
       "${home}/golang"
       "${home}/.cargo"
       "${home}/.npm"
       "${home}/Library/pnpm"
-
-      # Paths used by uv tool install, mise install and pipx.
-      "${home}/.local/bin"
+      # uv's managed Python builds; tool links go to agentTools.
       "${config.xdg.dataHome}/uv"
-      "${config.xdg.dataHome}/mise"
-      "${config.xdg.stateHome}/mise"
-      "${home}/Library/Application Support/pipx"
+      agentTools
     ];
+    # Directories on the user's PATH: readable, never writable. Clients that
+    # grant a parent of these (`~/.cargo`, `~/golang`) deny writes to them.
+    readOnlyPaths = [
+      "${home}/.local/bin"
+      "${home}/.cargo/bin"
+      "${home}/golang/bin"
+    ];
+    # The agents' install root and the `bin` directory the installs link into.
+    inherit agentTools;
+    agentBin = "${agentTools}/bin";
     # OpenTofu and Terraform plugin sockets use a dedicated cache directory.
     socketDirs = [ pluginSocketDir ];
   };
@@ -141,5 +152,21 @@ in
     GIT_CONFIG_COUNT = "1";
     GIT_CONFIG_KEY_0 = "branch.autoSetupMerge";
     GIT_CONFIG_VALUE_0 = "false";
+
+    # Tool installs go to the agents' own directory, not the user's PATH.
+    # Agents that cannot extend PATH run these tools by full path.
+    CARGO_INSTALL_ROOT = agentTools;
+    GOBIN = "${agentTools}/bin";
+    UV_TOOL_DIR = "${agentTools}/uv-tools";
+    UV_TOOL_BIN_DIR = "${agentTools}/bin";
+    UV_PYTHON_BIN_DIR = "${agentTools}/bin";
+    PIPX_HOME = "${agentTools}/pipx";
+    PIPX_BIN_DIR = "${agentTools}/bin";
+    # `npm -g` would otherwise write into the mise-managed Node install.
+    NPM_CONFIG_PREFIX = agentTools;
+    # The mise data directory is read-only, so `mise install` needs the user.
+    # Shims and `mise exec` still write state (tracked and trusted configs) on
+    # every run and fail with EPERM without a writable state directory.
+    MISE_STATE_DIR = "${agentTools}/mise-state";
   };
 }

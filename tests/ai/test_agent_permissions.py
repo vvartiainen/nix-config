@@ -284,10 +284,28 @@ class AgentPermissionTests(unittest.TestCase):
             self.assertNotIn(variable, claude["env"])
         allow_write = claude["sandbox"]["filesystem"]["allowWrite"]
         self.assertEqual(allow_write[-len(self.fixture["paths"]["tmp"]):], self.fixture["paths"]["tmp"])
+        tools = "/Users/agent/.local/share/agent-tools"
         for path in ("/Users/agent/.cache", "/Users/agent/Library/Caches", "/Users/agent/golang",
-                     "/Users/agent/.cargo", "/Users/agent/.npm", "/Users/agent/.local/bin"):
+                     "/Users/agent/.cargo", "/Users/agent/.npm", tools):
             self.assertIn(path, allow_write)
             self.assertIn(path, claude["sandbox"]["filesystem"]["allowRead"])
+        # Directories on the user's PATH stay read-only: host-run commands
+        # resolve through them, so an agent write there would escape.
+        install_dirs = ["/Users/agent/.local/bin", "/Users/agent/.cargo/bin", "/Users/agent/golang/bin"]
+        for path in install_dirs + ["/Users/agent/.local/share/mise", "/Users/agent/.local/state/mise"]:
+            self.assertNotIn(path, allow_write)
+        for path in install_dirs:
+            self.assertIn(path, claude["sandbox"]["filesystem"]["denyWrite"])
+        # Installs go to the agents' directory instead.
+        for variable, value in {
+            "CARGO_INSTALL_ROOT": tools,
+            "GOBIN": f"{tools}/bin",
+            "UV_TOOL_BIN_DIR": f"{tools}/bin",
+            "PIPX_BIN_DIR": f"{tools}/bin",
+            "NPM_CONFIG_PREFIX": tools,
+            "MISE_STATE_DIR": f"{tools}/mise-state",
+        }.items():
+            self.assertEqual(claude["env"][variable], value)
         # Ordinary internet access, like Codex and Pi.
         self.assertEqual(claude["sandbox"]["network"]["allowedDomains"], ["*"])
         self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")])
