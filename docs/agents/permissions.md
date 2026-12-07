@@ -88,10 +88,13 @@ or open a PR. `git push` asks in every client.
   the user's SSH agent, without a prompt. Only a standalone command matches:
   a chained fetch or `git -C <path> fetch` stays in the sandbox, where SSH
   authentication fails. In Claude, approved pushes also run on the host.
-  Pi and Copilot fetch, pull and push inside their sandboxes.
-- `ssh`, `scp` and `rsync` ask in every client. Claude runs an approved call
-  on the host; Codex needs the escalation requested with the call, since its
-  sandbox has no SSH agent.
+  Pi and Copilot fetch, pull and push inside their sandboxes, Pi over
+  HTTPS: its Git config sends forge remotes through the agent token and
+  GitHub remotes to public HTTPS.
+- `ssh`, `scp` and `rsync` ask in Claude and Codex. Claude runs an
+  approved call on the host; Codex needs the escalation requested with the
+  call, since its sandbox has no SSH agent. Pi has no SSH agent or key, so
+  leave SSH work to Claude or Codex.
 - Copilot's sandbox only proxies HTTP(S), so its sessions send GitHub SSH
   remotes over HTTPS. Copilot's proxy adds the GitHub token, which commands
   never see. `git remote get-url` shows the HTTPS URL there.
@@ -108,7 +111,16 @@ or open a PR. `git push` asks in every client.
   GraphQL and every other `gh api` call ask, and in Codex and Copilot every
   `gh api` call asks.
 - Terminal Codex allows writes to Git config and hooks in writable
-  repositories. Claude, Copilot and Pi protect Git config.
+  repositories. Claude, Copilot and Pi protect Git config, so under the
+  projects directory and worktree roots `git init`, `git clone`,
+  `git remote add` and `git config` fail in the sandbox, and a failed
+  `git init` leaves a partial `.git`. Clones in scratch space still work. In Claude, run them once with
+  an approved retry outside the sandbox; in Pi, ask the user.
+- Claude also protects `.claude/settings.json`, `.claude/settings.local.json`,
+  `.claude/hooks` and `.claude/skills` in its session repositories. A
+  checkout, merge or rebase that writes them stops partway and leaves the
+  checkout dirty. Run it with an approved retry outside the sandbox, or hand
+  it to the user, instead of retrying in the sandbox.
 - Follow the repository's branch-base rule with
   `git switch --no-track -c <branch> <base>`. In nix-config, use local `main`
   ([changes and reviews](../../AGENTS.md#changes-and-reviews)).
@@ -302,17 +314,15 @@ instead when the session works with Rex.
   the permission extension only keeps model tools from Pi's own login.
 - **Forge**: Git and `fj` use the [agent token](#secrets) over HTTPS.
   Fetches, pulls, pushes and local commits run inside Safehouse.
-- **SSH**: the SSH agent socket is reachable. See
-  [SSH host verification](#ssh-host-verification) for adding trusted hosts.
-  `ssh`, `scp` and `rsync` ask, but the socket is open to every command in
-  the session, so a script that uses it directly runs without a prompt. The
-  ask rule guards against mistakes, not injected instructions. A Pi
-  subagent's prompts go to its T3 parent agent, which decides them.
+- **SSH**: none. Pi is the cheapest model and has no escalation path, so
+  the launcher keeps the SSH agent socket, `SSH_AUTH_SOCK` and `~/.ssh`
+  out of Safehouse; SSH work goes to Claude or Codex. A Pi subagent's
+  prompts go to its T3 parent agent, which decides them.
 - **Nix**: evaluation, builds and flake checks reach the daemon socket, which
   runs them outside the sandbox. The store stays read-only to Pi, and
   `nix copy`, `nix profile` and `nix store` still ask.
 - **Network**: internet, local ports and LAN hosts without an allowlist. Host
-  UNIX sockets are blocked except DNS, the SSH agent, the Nix daemon and
+  UNIX sockets are blocked except DNS, the Nix daemon and
   `~/.cache/agents/tofu`. The `pi-rex` launcher adds the local Rex server
   socket.
 - **Commands**: `/permission-system show` lists the rules. Commands and

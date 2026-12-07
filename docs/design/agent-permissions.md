@@ -96,6 +96,14 @@ own authentication becomes reachable from the sandbox, which matters only for
 an agent that already follows injected instructions. Host control stays on
 UNIX sockets, which remain closed.
 
+Loopback TCP has no per-port grant, so a sandbox can't open some local
+services and not others. Bind dev servers to `127.0.0.1` so the LAN can't
+reach them, and give a new control service a UNIX socket or a required
+token. SSH port forwards count as local services: T3 Code tunnels linked
+environments through a loopback port, which stays safe because T3's server
+requires a session credential on every route and the agents can't read
+T3's stored secrets.
+
 Scratch space (the session temporary directory and `/tmp`) is exempt from the
 environment-file deny, because test suites create `.env` fixtures there. The
 deny still covers the workspace and home, where a real secret could live, so
@@ -115,7 +123,7 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 | Git hooks | Allow writes because protection blocked routine hook setup |
 | Agent Hub database | Grant writes: it holds the agent's to-do and question tracker, so a step the user performs is recorded and read back instead of typed into their terminal |
 | Process inspection | PID-specific queries only: arguments can reveal tokens |
-| SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access. Claude and Codex keep the agent socket closed and run approved `ssh`, `scp`, `rsync` and Git remote commands on the host, so each use is a reviewed command. Pi cannot escalate, so its sandbox reaches the socket and only its ask rules prompt; that guards against mistakes, not injected instructions |
+| SSH agent and keys | Keep current boundaries: a signing failure is not a reason for more access. Claude and Codex keep the agent socket closed and run approved `ssh`, `scp`, `rsync` and Git remote commands on the host, so each use is a reviewed command. Pi cannot escalate and is the cheapest model, so it gets no SSH agent: its forge Git uses the restricted HTTPS token |
 | SSH host verification | Grant read-only access to the system file of public host keys |
 | T3 settings files | Keep denied: they can hold literal provider environment values |
 | Rex socket | Keep closed by default in every client, Claude and Codex included: it accepts terminal input as well as reads. Claude and Codex escalate instead, and their `rex-read` wrapper validates read-only commands while `rex-view` opens log views; both run unprompted outside the sandbox and never type into a terminal. Pi cannot escalate, so its `pi-rex` launcher grants the socket to the whole session |
@@ -123,7 +131,7 @@ starting a fresh session. T3 Codex cannot use the terminal profile, whose
 Use narrower store searches and serialize commands that contend for SQLite.
 Routine Nix builds use existing daemon access, so the clients that sandbox the
 whole process grant the daemon socket: Claude, Codex and Pi. Pi grants that
-socket beside the SSH agent socket and the OpenTofu plugin socket directory,
+socket beside the OpenTofu plugin socket directory,
 and every other host UNIX socket stays closed; `pi-rex` adds the Rex server
 socket for sessions that work with Rex. The macOS configuration
 disables Nix's build sandbox because system builds exceed its profile size
