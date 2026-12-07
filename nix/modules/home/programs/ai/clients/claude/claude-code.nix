@@ -32,6 +32,7 @@ let
   argv = map (lib.splitString " ");
   # The directory that holds this checkout and its sibling repositories.
   projects = builtins.dirOf repoRoot;
+  secretPatterns = paths.secretsUnder ([ projects ] ++ paths.secretRoots);
 
   # Forge CLIs, which always run outside the sandbox; see
   # sandbox.excludedCommands.
@@ -108,7 +109,10 @@ let
         "Edit(/${dotfiles}/**)"
       ]
       ++ map (path: "Read(~/${path})") paths.homeSecrets
-      ++ map (pattern: "Read(${pattern})") paths.secretFiles;
+      ++ map (pattern: "Read(${pattern})") paths.secretFiles
+      # The relative patterns above only match under the working directory.
+      # `//` starts an absolute path.
+      ++ map (pattern: "Read(/${pattern})") secretPatterns;
   };
 
   statusLine = pkgs.writeShellApplication {
@@ -313,7 +317,7 @@ let
         # directory, caches and tool paths. Claude applies nested and
         # credential denies after these grants, so the Read denies above
         # still win inside them.
-        denyRead = [ config.home.homeDirectory ];
+        denyRead = [ config.home.homeDirectory ] ++ secretPatterns;
         allowRead = [
           # User settings can't name each project.
           projects

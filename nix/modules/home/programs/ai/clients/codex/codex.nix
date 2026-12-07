@@ -114,9 +114,7 @@ let
           ${forge.keystoreDir} = "read";
         }
         // lib.genAttrs denied (_: "deny")
-        // lib.genAttrs (lib.concatMap (
-          dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
-        ) codeRoots) (_: "deny");
+        // lib.genAttrs (paths.secretsUnder (codeRoots ++ paths.secretRoots)) (_: "deny");
       };
       host-sockets = {
         extends = permissionSettings.default_permissions;
@@ -152,9 +150,7 @@ let
           ${dotfiles} = "read";
         }
         // lib.genAttrs denied (_: "deny")
-        // lib.genAttrs (lib.concatMap (
-          dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
-        ) codeRoots) (_: "deny");
+        // lib.genAttrs (paths.secretsUnder (codeRoots ++ paths.secretRoots)) (_: "deny");
       };
     };
   };

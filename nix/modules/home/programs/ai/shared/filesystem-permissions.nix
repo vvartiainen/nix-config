@@ -60,6 +60,19 @@ rec {
     ".local/state/nix-config/agent-config-backup/**"
     ".local/state/opencode/**"
 
+    # App caches under the granted ~/Library/Caches that hold clipboard
+    # history, browser data or account tokens. Developer tool caches there
+    # stay writable.
+    "Library/Caches/com.raycast.macos.pasteboard/**"
+    "Library/Caches/zen/**"
+    "Library/Caches/BraveSoftware/**"
+    "Library/Caches/com.brave.Browser/**"
+    "Library/Caches/Mozilla/**"
+    "Library/Caches/com.genelec.GLM5/**"
+    "Library/Caches/com.tinyspeck.slackmacgap/**"
+    "Library/Caches/com.hnc.Discord/**"
+    "Library/Caches/docker-secrets-engine/**"
+
     # Credential stores and tool login files.
     ".amplify/**"
     ".android/**"
@@ -69,6 +82,9 @@ rec {
     ".config/age/**"
     ".config/gcloud/**"
     ".config/git/credentials"
+    # The client certificate key reaches the Incus API directly, which would
+    # bypass the incus command rules.
+    ".config/incus/client.key"
     ".config/sops/**"
     ".docker/**"
     ".emulator_console_auth_token"
@@ -98,6 +114,19 @@ rec {
     "**/.env.*"
   ]
   ++ secretFiles;
+
+  # workspaceSecrets under each root. A leading `**/` only matches under the
+  # session's working directory, so other repositories and directories need
+  # absolute patterns.
+  secretsUnder =
+    roots:
+    lib.concatMap (root: map (pattern: "${root}/${pattern}") workspaceSecrets) (lib.unique roots);
+
+  # Roots every client denies secret files under, besides its own projects
+  # directory: user configuration, worktrees and scratch space. Tool and
+  # cache directories stay out, since they ship legitimate `.pem` files such
+  # as CA bundles and test fixtures.
+  secretRoots = [ config.xdg.configHome ] ++ worktreeRoots ++ tmp;
 
   # homeSecrets as plain paths, for sandboxes that don't take globs.
   denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;
