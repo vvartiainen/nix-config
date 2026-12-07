@@ -129,22 +129,22 @@ or open a PR. `git push` asks in every client.
 
 - Fetch with `git fetch origin` or `git fetch --prune origin`. Use
   `git pull --ff-only` to update from a configured upstream.
-- Claude and Codex run fetches, pulls and `git ls-remote` on the host with
-  the SSH agent, without a prompt. Once the
-  [agent SSH key](../runbooks/agent-ssh-key.md) is set up, they offer only
-  that key to the forge and authenticate as the `agent` bot, which can't push
-  `main`. Only a standalone command matches: a chained fetch or
+- Claude runs fetches, pulls and `git ls-remote` on the host with the SSH
+  agent, without a prompt. Once the
+  [agent SSH key](../runbooks/agent-ssh-key.md) is set up, it offers only
+  that key to the forge and authenticates as the `agent` bot, which can't
+  push `main`. Only a standalone command matches: a chained fetch or
   `git -C <path> fetch` stays in the sandbox, where SSH authentication fails.
   Claude does run a compound command on the host when every segment matches
-  an excluded command, such as `git fetch && git pull`. In Claude, approved
-  pushes also run on the host.
-- Pi and Copilot fetch, pull and push inside their sandboxes. Pi uses HTTPS:
-  its Git config sends forge remotes through the agent token and GitHub
-  remotes to public HTTPS.
-- `ssh`, `scp` and `rsync` ask in Claude and Codex. Claude runs an
-  approved call on the host; Codex needs the escalation requested with the
-  call, since its sandbox has no SSH agent. Pi has no SSH agent or key, so
-  leave SSH work to Claude or Codex.
+  an excluded command, such as `git fetch && git pull`. Approved pushes also
+  run on the host.
+- Codex, Pi and Copilot fetch, pull and push inside their sandboxes. Codex
+  and Pi use HTTPS: their Git config sends forge remotes through the
+  [agent token](#secrets) and GitHub remotes to public HTTPS. Codex keeps a
+  profile's deny entries even for approved escalations, so its commands never
+  reach the SSH agent.
+- `ssh`, `scp` and `rsync` ask in Claude, which runs an approved call on the
+  host. Codex and Pi have no SSH agent or key, so leave SSH work to Claude.
 - Copilot's sandbox only proxies HTTP(S), so its sessions send GitHub SSH
   remotes over HTTPS. Copilot's proxy adds the GitHub token, which commands
   never see. `git remote get-url` shows the HTTPS URL there.
@@ -366,7 +366,7 @@ instead when the session works with Rex.
   Fetches, pulls, pushes and local commits run inside Safehouse.
 - **SSH**: none. Pi is the cheapest model and has no escalation path, so
   the launcher keeps the SSH agent socket, `SSH_AUTH_SOCK` and `~/.ssh`
-  out of Safehouse; SSH work goes to Claude or Codex. A Pi subagent's
+  out of Safehouse; SSH work goes to Claude. A Pi subagent's
   prompts go to its T3 parent agent, which decides them.
 - **Nix**: evaluation, builds and flake checks reach the daemon socket, which
   runs them outside the sandbox. The store stays read-only to Pi, and

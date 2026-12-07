@@ -1,11 +1,11 @@
 # Set up the agents' SSH key
 
-Claude and Codex run `git fetch`, `pull`, `ls-remote` and approved `ssh`,
-`scp`, `rsync` and `git push` on the host. With this key set up, they reach
-the forge as the Forgejo `agent` bot instead of as you. The bot has **Write**
-on the homelab repositories, and branch protection keeps it from pushing to
-or merging into `main`. Pi uses its HTTPS token, not this key; see
-[agent forge token](forge-token.md).
+Claude runs `git fetch`, `pull`, `ls-remote` and approved `ssh`, `scp`,
+`rsync` and `git push` on the host. With this key set up, it reaches the
+forge as the Forgejo `agent` bot instead of as you. The bot has **Write** on
+the homelab repositories, and branch protection keeps it from pushing to or
+merging into `main`. Codex and Pi use the bot's HTTPS token, not this key;
+see [agent forge token](forge-token.md).
 
 [agent-ssh.nix](../../nix/modules/home/programs/ai/shared/agent-ssh.nix)
 writes `~/.ssh/agent-identity.conf`. Every agent session sets

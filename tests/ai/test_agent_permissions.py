@@ -474,6 +474,20 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn(keystore, spec["readable"])
         self.assertFalse(any("agent-forge" in path for path in spec["denied"]))
         self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
+        # Codex escalations stay sandboxed, so it uses the same token and Git
+        # config instead of the SSH agent.
+        codex = json.loads(Path(re.search(
+            r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)).read_text())
+        for profile in ("workspace-only", "t3-workspace"):
+            with self.subTest(profile=profile):
+                filesystem = codex["permissions"][profile]["filesystem"]
+                self.assertNotIn("/Users/agent/.local/share/agent-forge", filesystem)
+                self.assertIn("/Users/agent/.ssh", filesystem)
+        self.assertEqual(
+            codex["permissions"]["workspace-only"]["filesystem"][keystore], "read")
+        git_config = codex["shell_environment_policy"]["set"]["GIT_CONFIG_GLOBAL"]
+        self.assertEqual(git_config, spec["env"]["GIT_CONFIG_GLOBAL"])
+        self.assertIn('insteadOf = ssh://git@git.lab.vartiainen.io:2222/', Path(git_config).read_text())
 
     def test_system_known_hosts_are_readable_where_reads_are_denied(self):
         # Host verification uses the public system file the private darwin

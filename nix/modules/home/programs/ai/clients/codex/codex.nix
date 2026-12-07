@@ -10,6 +10,11 @@ let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   permissions = import ../../shared/permissions.nix { inherit lib config; };
   dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
+  forge = import ../../shared/forge.nix { inherit config lib pkgs; };
+  # Codex keeps a profile's deny entries even for approved escalations and
+  # allow rules, so nothing reaches the host's SSH agent. Like Pi, forge Git
+  # goes over HTTPS with the agents' restricted token instead.
+  denied = builtins.filter (path: path != forge.agentHome) paths.denied;
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   inherit (permissions)
     commands
@@ -105,8 +110,10 @@ let
         // {
           # Linked live into the home directory; see link-dotfiles.nix.
           ${dotfiles} = "read";
+          # The agents' forge token, which the Git credential helper reads.
+          ${forge.keystoreDir} = "read";
         }
-        // lib.genAttrs paths.denied (_: "deny")
+        // lib.genAttrs denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
         ) codeRoots) (_: "deny");
@@ -144,7 +151,7 @@ let
           # Linked live into the home directory; see link-dotfiles.nix.
           ${dotfiles} = "read";
         }
-        // lib.genAttrs paths.denied (_: "deny")
+        // lib.genAttrs denied (_: "deny")
         // lib.genAttrs (lib.concatMap (
           dir: map (pattern: "${dir}/${pattern}") paths.workspaceSecrets
         ) codeRoots) (_: "deny");
@@ -152,8 +159,8 @@ let
     };
   };
 
-  # Fetches, pulls and remote ref listings leave the sandbox to use the host's
-  # SSH agent.
+  # Fetches, pulls and remote ref listings skip the prompt when Codex asks to
+  # escalate them; they still run in the sandbox over HTTPS.
   remoteReads = [
     [
       "git"
@@ -170,9 +177,9 @@ let
   ];
 
   # Leave routine commands to the sandbox and on-request approval policy.
-  # Explicit prompt rules also prompt inside the sandbox, while allow rules
-  # can authorize leaving it. Only forge reads, remote Git reads and the
-  # reviewed rex-read and rex-view wrappers get that allowance.
+  # Prompt rules ask even inside the sandbox; allow rules only skip the
+  # prompt. The profiles' deny entries keep every command sandboxed, approved
+  # escalations included, so host-only commands such as ssh fail in Codex.
   # Codex cannot express exact-only rules.
   commandRules = pkgs.writeText "codex-nix-config.rules" (
     lib.concatMapStringsSep "\n" (toCodexRule "prompt") (
@@ -201,6 +208,8 @@ let
       # certificate verification and add the same Nix roots used by Go.
       NODE_USE_SYSTEM_CA = "0";
       NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+      # Forge SSH remotes switch to HTTPS with the agents' token, as in Pi.
+      GIT_CONFIG_GLOBAL = "${forge.gitConfig}";
     };
     features = {
       # Keep @ focused on files; plugins and skills remain available through $.

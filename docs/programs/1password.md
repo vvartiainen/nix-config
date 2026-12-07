@@ -61,7 +61,7 @@ prompt. The repository test runner and `agent-git` also use
 `git` or `op-ssh-sign` means signing, `ssh` or `nix` means an SSH connection
 such as a `git+ssh` flake input.
 
-Claude and Codex authenticate to the forge with the agents' own key from an
+Claude authenticates to the forge with the agents' own key from an
 agents-only vault. List that vault last in `sshAgent.keys`; see the
 [agent SSH key runbook](../runbooks/agent-ssh-key.md).
 

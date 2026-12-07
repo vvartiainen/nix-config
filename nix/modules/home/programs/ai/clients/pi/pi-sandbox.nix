@@ -17,7 +17,7 @@ let
   projectRoots = lib.optional (
     lib.hasPrefix "/" projects && projects != "/" && projects != config.home.homeDirectory
   ) projects;
-  # Pi alone uses the agent forge token, through the keystore grant below.
+  # Pi and Codex use the agent forge token, through the keystore grant below.
   denied = builtins.filter (path: path != forge.agentHome) policy.paths.denied;
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
