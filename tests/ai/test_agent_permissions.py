@@ -330,6 +330,18 @@ class AgentPermissionTests(unittest.TestCase):
         # Home Manager creates it private, before a session can write it.
         self.assertIn(f"mkdir -p -m 0700 {data_dir}", self.fixture["agentCachesActivation"])
 
+    def test_claude_session_start_primes_agent_hub(self):
+        # The managed SessionStart hook primes every session start, resume and
+        # compaction. It runs the store copy, which agents cannot edit and the
+        # step runner accepts; a stable marker replaces stale managed copies.
+        groups = self.fixture["hooks"]["claude"]["SessionStart"]
+        commands = [hook["command"] for group in groups for hook in group["hooks"]]
+        self.assertEqual(len(commands), 1)
+        pattern = r"^/nix/store/[a-z0-9]+-agent-hub-[^/]+/bin/agentctl prime --format claude-hook$"
+        self.assertRegex(commands[0], pattern)
+        self.assertIn("/bin/agentctl prime --format claude-hook",
+                      self.fixture["hooks"]["commandMarkers"])
+
     def test_t3_private_settings_and_credentials_stay_denied(self):
         paths = self.fixture["paths"]
         for name in ("settings.json", "client-settings.json", "secrets", "statev2.sqlite",

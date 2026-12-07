@@ -17,7 +17,9 @@ changes manually and start fresh sessions. In Copilot, run
   user tool install directories ([routine commands](#routine-shell-commands))
   are writable, so tools use their default cache locations. Agent Hub's
   `~/.local/share/agent-hub` is writable as state, so `agentctl` records
-  steps and questions in its database.
+  steps and questions in its database. `agentctl` itself comes from Nix and
+  runs from `/nix/store`: the step runner only launches an immutable
+  executable, and agents can write tool directories such as `~/.cargo/bin`.
 - T3 Codex writes only the workspace and temporary directories: T3's
   per-turn sandbox drops the profile's other writes
   ([T3 Code permission modes](#t3-code-permission-modes)). Cache writes,

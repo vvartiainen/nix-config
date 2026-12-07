@@ -26,6 +26,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Agent Hub's agentctl comes from Nix so that agents run the store copy,
+    # which they cannot modify and which its user-step runner accepts. The
+    # repository has no remote yet: switch the ref to main once the branch is
+    # merged, and the URL to the forge once the repository has one.
+    agent-hub = {
+      url = "git+file:///Users/villevartiainen/prog/agent-hub?ref=t3/rex-skill-agent-hub-feasibility";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Track the preview channel; Nix locks the immutable release URL that it
     # redirects to, so `nix flake update rex` moves to the newest preview.
     # The CLI and the GUI build in nix/modules/darwin/programs/rex.nix share an
