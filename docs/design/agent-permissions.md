@@ -38,7 +38,7 @@ change store or profile state separately. The macOS system configuration
 disables Nix's build sandbox because the generated profile exceeds macOS limits.
 
 A Rex, Kitty, or Incus socket can affect work outside the agent's checkout.
-Keep those sockets closed by default, use the read-only Rex wrapper for
-inspection, and grant a socket only for sessions that need it. Keep SSH keys and
+Keep those sockets closed by default and grant a socket only for sessions
+that need it. Keep SSH keys and
 personal credentials in managed storage, and use the restricted Forgejo token
 for sandboxed Git.

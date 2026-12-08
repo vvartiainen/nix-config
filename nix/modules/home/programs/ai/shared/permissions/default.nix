@@ -71,7 +71,7 @@ in
     # The user's normal caches and the agents' own tool install directory.
     # Install and shim directories on the user's PATH ahead of the Nix profile
     # stay out, so Cargo and Go get only their cache subdirectories. Claude
-    # runs `git fetch`, `gh`, `fj` and `rex-read` outside its sandbox by name,
+    # runs `git fetch`, `gh` and `fj` outside its sandbox by name,
     # so a binary planted in `~/.cargo/bin` or `~/golang/bin` would escape the
     # sandbox unprompted, and the user's own commands would run it later.
     # `sandboxEnv` points installs at `agentTools` instead; mise installs need

@@ -183,7 +183,7 @@ let
     )
     + "\n"
     + lib.concatMapStringsSep "\n" (toCodexRule "allow") (
-      commands.hostReads ++ remoteReads ++ map (exe: [ exe ]) commands.rexWrappers
+      commands.hostReads ++ remoteReads
     )
     + "\n"
     + lib.concatMapStringsSep "\n" (toCodexRule "forbidden") commands.denied

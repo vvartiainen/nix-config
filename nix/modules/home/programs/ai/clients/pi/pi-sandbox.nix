@@ -122,7 +122,6 @@ let
       // lib.genAttrs (lib.concatMap (
         cmd: map (flag: "${commandString cmd} * ${flag}") policy.commands.apiMethodFlags
       ) policy.commands.apiReads) (_: "ask")
-      // rules "allow" (map (exe: [ exe ]) (lib.concatMap spellings policy.commands.rexWrappers))
       // rules "allow" policy.commands.hostInspection
       // lib.genAttrs (map commandString policy.commands.hostExact) (_: "allow")
       // rules "deny" policy.commands.denied

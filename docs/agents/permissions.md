@@ -138,22 +138,10 @@ an appropriate client for host operations. Load trusted extensions only.
 ## Terminal and VM control
 
 Rex, Kitty, and Incus sockets can affect host sessions, so the default profiles
-keep them closed. Claude can run `rex-read` and `rex-view` as standalone commands.
+keep them closed. Use Agent Hub for agent monitoring and log views.
 For Rex or Kitty in terminal Codex, start `codex -p host-sockets`.
 For Rex in Pi, start `pi-rex` while the Rex app is running. These launchers
 grant their sockets for the session.
-
-`rex-read` accepts read-only queries against the local server. Its output
-can include terminal scrollback. `rex-view` follows logs in `agent-*`
-sessions. Use files and output directories directly inside the spool at
-`/private/tmp/agent-rex-view-$UID`.
-
-| Command | Effect |
-| --- | --- |
-| `rex-view open SESSION LABEL FILE` | Open a pane following a log file |
-| `rex-view follow SESSION LABEL FILE` | Add a pane for another log |
-| `rex-view save SESSION OUT_DIR` | Save each pane's output |
-| `rex-view close SESSION [LABEL]` | Close a pane or session |
 
 For Kitty remote control with the socket-enabled profile, select the intended
 `rc-<pid>` socket under `~/.local/state/kitty` and pass it with

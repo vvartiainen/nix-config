@@ -95,8 +95,6 @@ try {
     ["rex --help", "allow"],
     ["rex ls --json", "allow"],
     ["rex capture --trim", "ask"],
-    ["rex-read capture --trim", "allow"],
-    ["rex-view open agent-x pane /private/tmp/agent-rex-view-501/log.txt", "allow"],
     ["/etc/profiles/per-user/agent/bin/rex run -- id", "ask"],
     ["'/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex' run -- id", "ask"],
     ["/Applications/Rex.app/Contents/Helpers/Rex\\ Server.rex/Contents/MacOS/rex run -- id", "ask"],

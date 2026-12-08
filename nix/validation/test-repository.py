@@ -25,7 +25,6 @@ FAST = {
         "test_pi_safehouse_startup.py",
         "test_pi_worktrees.py",
     ],
-    "rex": ["test_rex_read.py", "test_rex_view.py"],
 }
 
 

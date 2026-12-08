@@ -77,8 +77,6 @@ let
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
       ++ map (cmd: "Bash(${commandString cmd}:*)") remoteReads
-      # The wrappers refuse commands that drive terminals; plain Rex asks below.
-      ++ map (exe: "Bash(${exe}:*)") commands.rexWrappers
       ++ [ "Read(//nix/store/**)" ];
     # Ask wins over allow, so a `gh api` ask would also catch the GET reads.
     # Other `gh api` calls still ask: `gh` is excluded from the sandbox, and
@@ -277,14 +275,13 @@ let
       #   allow rules run them without a prompt, deny rules still apply and
       #   everything else asks.
       # - Rex talks to the host terminal server, whose socket stays closed
-      #   because it also accepts terminal input. The ask rules above still
-      #   require approval; only rex-read and rex-view skip it.
+      #   because it also accepts terminal input. Rex commands ask for approval.
       # - SSH remotes and SSH clients need the host's SSH agent.
       # Terraform and Go stay sandboxed. Upstream Go binaries, such as the one
       # behind Terraform's provider downloads, fail TLS there and need an
       # approved retry.
       excludedCommands =
-        map (exe: "${exe} *") (unsandboxedPrograms ++ commands.rexExecutables ++ commands.rexWrappers)
+        map (exe: "${exe} *") (unsandboxedPrograms ++ commands.rexExecutables)
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"

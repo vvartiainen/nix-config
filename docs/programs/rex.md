@@ -24,10 +24,9 @@ agent in 1Password before connecting.
 
 ## Agents
 
-Agents use `rex-read` for supported queries and `rex-view` for log views.
-Reserve the `agent-*` session prefix for those views. See
+Use Agent Hub for agent monitoring and log views. See
 [agent permissions](../agents/permissions.md#terminal-and-vm-control) for
-client-specific socket access.
+direct terminal access.
 
 ## Update
 

@@ -286,9 +286,7 @@ class SafehouseTests(unittest.TestCase):
                     Path(path).unlink(missing_ok=True)
 
     def test_delegated_host_socket_connects_but_other_host_sockets_do_not(self):
-        # The Rex server socket is delegated, so `rex-read` and `rex-view` reach
-        # the local server; the permission rules keep other Rex commands behind
-        # a prompt. Only the delegated path becomes reachable.
+        # A session can reach only the host socket explicitly granted to it.
         other_path = self.host_socket + ".other"
         for path in (self.host_socket, other_path):
             Path(path).unlink(missing_ok=True)

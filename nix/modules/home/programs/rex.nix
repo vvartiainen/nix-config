@@ -25,34 +25,12 @@ let
     ${lib.getExe config.programs.rex.package} --autostart=false completion zsh \
       > "$out/share/zsh/site-functions/_rex"
   '';
-
-  # Read-only Rex commands that agent policies run without a prompt.
-  rexRead = pkgs.writeShellApplication {
-    name = "rex-read";
-    runtimeInputs = [ config.programs.rex.package ];
-    text = builtins.readFile ./rex/rex-read.sh;
-  };
-
-  # Log-following Rex views that agent policies open without a prompt. Panes
-  # run the follower directly, without a shell.
-  rexView = pkgs.writeShellApplication {
-    name = "rex-view";
-    text = ''
-      exec ${lib.getExe pkgs.python3} -I ${./rex/rex-view.py} \
-        ${lib.getExe config.programs.rex.package} ${lib.getExe pkgs.python3} \
-        ${./rex/rex-view-follow.py} "$@"
-    '';
-  };
 in
 {
   imports = [ inputs.rex.homeManagerModules.default ];
 
   home = {
-    packages = [
-      zshCompletion
-      rexRead
-      rexView
-    ];
+    packages = [ zshCompletion ];
 
     # Codex and Pi share .agents/skills; Claude uses its own directory.
     file = lib.genAttrs [ ".agents/skills/rex" ".claude/skills/rex" ] (_: {

@@ -95,8 +95,8 @@ class BehaviorRunnerTests(unittest.TestCase):
     def test_skips_are_summarized_without_failing(self):
         skips = (
             "test_a (ai.test_x.Class.test_a) ... skipped 'macOS: Seatbelt profile'\n"
-            "test_b (ai.test_x.Class.test_b) ... skipped 'macOS: Rex app spool'\n"
-            "test_c (darwin.test_y.Class.test_c) ... skipped 'macOS: Rex app spool'\n"
+            "test_b (ai.test_x.Class.test_b) ... skipped 'macOS: native service'\n"
+            "test_c (darwin.test_y.Class.test_c) ... skipped 'macOS: native service'\n"
             "test_d (darwin.test_y.Class.test_d) ... ok\n"
             # repr() switches quotes for a reason holding a single quote.
             "test_e (ai.test_x.Class.test_e) [case] ... skipped \"macOS: the app's \\\\ spool\"\n"
@@ -104,7 +104,7 @@ class BehaviorRunnerTests(unittest.TestCase):
 
         def run(command, **kwargs):
             # Only one suite skips tests; the others pass without output.
-            output = skips if "test_rex_view.py" in command else ""
+            output = skips if "test_agent_audit.py" in command else ""
             return subprocess.CompletedProcess(command, 0, stdout=output)
 
         with_skips = io.StringIO()
@@ -117,8 +117,8 @@ class BehaviorRunnerTests(unittest.TestCase):
         lines = with_skips.getvalue().splitlines()
         summary = lines[lines.index(f"Skipped 4 tests on {runner.sys.platform}:") + 1 :]
         self.assertEqual(summary, [
-            "  2x macOS: Rex app spool",
             "  1x macOS: Seatbelt profile",
+            "  2x macOS: native service",
             "  1x macOS: the app's \\ spool",
         ])
 
