@@ -12,9 +12,10 @@ let
   # Allow-list, not `!` exclusions, kept explicit per plugin: a new
   # marketplace skill stays out of Pi until it is reviewed here.
   #
-  # The two orchestration-facing skills tell the session to delegate all code
-  # and start subagents. That holds at the top level, but a Pi child session
-  # must do the work itself, as the global instructions say.
+  # The coordinating skills (orchestrated-development, integration, ...) tell
+  # the session to delegate. A Pi child session is a worker instead: it
+  # follows dev-workflow/worker.md under `root`, as the global instructions
+  # say, and does its assigned part itself.
   #
   # Host control needs more than these paths:
   # - rex-command-log, rex-workspace: reach the Rex socket only through
@@ -23,6 +24,7 @@ let
   #   an app-hosted (unsandboxed) Pi session.
   included = {
     dev-workflow = [
+      "architect"
       "cleanup-merged"
       "dependency-updates"
       "documentation-trim"
@@ -30,17 +32,19 @@ let
       "git-workflow"
       "init-agent-repo"
       "integration"
+      "investigate-code"
       "issue-triage"
       "orchestrated-development"
-      "plan-feature"
-      "plan-tasks"
+      "prototype"
       "refactor"
       "resume-work"
       "review-agent-configs"
+      "review-code"
       "structure-refactor"
       "test-refactor"
       "ui-refactor"
       "user-journey-simplification"
+      "verify-behavior"
     ];
     workstation = [
       "mac-disk-cleanup"

@@ -9,6 +9,7 @@
 let
   jsonFormat = pkgs.formats.json { };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
+  agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   # Keep Homebrew's release, but make config discovery independent of the
   # launching app's environment. Preserve explicit per-provider overrides.
   claudeLauncher = pkgs.writeShellScriptBin "claude" ''
@@ -326,6 +327,11 @@ let
           "${config.programs.claude-code.configDir}/session-env"
           # Go's `go env -w` settings and telemetry mode (os.UserConfigDir).
           "${config.home.homeDirectory}/Library/Application Support/go"
+          # The ville-skills checkout, at the same unversioned path Pi reads,
+          # so an orchestrator can hand any worker dev-workflow files that
+          # resolve. Read-only: no write grant covers it. It holds the same
+          # public files as the plugin cache that `paths.readable` grants.
+          agentSkills.root
         ]
         ++ paths.readable
         ++ caches.writePaths

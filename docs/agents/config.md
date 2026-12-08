@@ -32,9 +32,18 @@ install. Activation refreshes the registered Git-backed `ville-skills`
 marketplace in both clients. Run `just update-agent-plugins` to refresh it
 manually, then start fresh sessions.
 
-Pi uses the Claude Code marketplace checkout. Add its skills in
+Pi uses the Claude Code marketplace checkout,
+`~/.claude/plugins/marketplaces/ville-skills/plugins`. Add its skills in
 [`pi-skills.nix`](../../nix/modules/home/programs/ai/shared/skills/pi-skills.nix).
-Invoke a skill as `$skill-name` in Codex or `/skill-name` in Claude Code.
+The list is an allow-list, so a new marketplace skill reaches Pi only after
+review there. Invoke a skill as `$skill-name` in Codex or `/skill-name` in
+Claude Code.
+
+Claude, Codex, and Pi can all read that checkout, so it is the stable path
+for dev-workflow files an orchestrator hands to a worker in another client.
+The global instructions tell a delegated session to read
+`dev-workflow/worker.md` there first and give a short fallback for machines
+without the marketplace.
 
 Put project MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.

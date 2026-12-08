@@ -17,6 +17,22 @@
 
 ## Execution
 
+### Session role
+
+A session started by another agent (a delegated task, subagent or child
+thread) is a worker. Workers read
+`~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/worker.md`
+first and follow it. The Orchestration and Delegation sections and the
+Git delivery rules for the top-level session don't apply to workers. If that
+file is unreadable and the assignment doesn't include it:
+
+- Own only the assigned objective and stay inside its boundary.
+- Start no subagents, delegates or threads.
+- Commit, push, open PRs or ask the user questions only when the assignment
+  allows it.
+- Verify with concrete evidence: commands, results and file references.
+- Report the outcome, changes, evidence and open items.
+
 ### Model and effort policy
 
 <!-- The model and effort table comes from the host's `agentModelsMarkdown`;
@@ -77,9 +93,11 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - Never add attribution or trailers to Git commit messages or pull request descriptions.
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
-- Finish Git work with a local commit and report the branch and commit ID.
-- Push branches you created and open pull requests
-  from them without asking.
+- Finish Git work with a local commit and report the branch and commit ID,
+  unless you are a worker whose assignment doesn't allow commits.
+- In the top-level session, push branches you created and open pull
+  requests from them without asking. Workers commit, push or open pull
+  requests only when the assignment says so.
 - Ask before pushing any other branch than the one you are working on
 - Before opening a pull request, read the repository's pull request
   template, such as those under `.forgejo/` or `.github/`, and follow it.
