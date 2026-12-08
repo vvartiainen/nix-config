@@ -343,18 +343,18 @@ class StartupTests(unittest.TestCase):
         # Invalid or overlapping paths must produce the fixed scratch grants.
         work = self.root / "work"
         work.mkdir()
-        expected = self.launch(cwd=work, env={"TMPDIR": "/private/tmp"})["profile"]
-        env_rule = next(line for line in expected.splitlines() if "/\\.env(" in line)
-        for path in ("/tmp", "/private/tmp"):
-            self.assertIn(f'(require-not (subpath "{path}"))', env_rule)
-        self.assertNotIn(f'(require-not (subpath "{work}"))', env_rule)
-
+        scratch = ["/tmp", "/private/tmp"]
+        writable = [str(work), *scratch, "/dev", str(self.agent), str(self.cache)]
+        exception = r'\(require-not \(subpath "([^"]+)"\)\)'
         for value in (
             "", "/", "..", "../scratch", "relative/scratch", str(self.root), str(work / "scratch"),
         ):
             with self.subTest(tmpdir=value):
                 profile = self.launch(cwd=work, env={"TMPDIR": value})["profile"]
-                self.assertEqual(profile, expected)
+                self.assertCountEqual(re.findall(r"^  " + exception, profile, re.MULTILINE), writable)
+                for pattern in (r"/\.env(", r"\.(pem|key)"):
+                    rule = next(line for line in profile.splitlines() if pattern in line)
+                    self.assertCountEqual(re.findall(exception, rule), scratch)
 
     def test_environment_files_are_denied_everywhere_but_scratch_space(self):
         # Test fixtures write `.env` in their own scratch directories. Workspace
