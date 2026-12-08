@@ -155,8 +155,8 @@ def make_profile(spec, workdir, tmpdir):
     nix_socket = spec.get("nixDaemonSocket")
     # Host sockets an approved adapter delegates: the Nix daemon that runs
     # builds outside the sandbox, and the Rex server socket, which the
-    # permission rules keep behind a prompt for every command except the
-    # reviewed wrappers. A socket belongs to a running app, so an absent one is
+    # permission rules keep behind a prompt apart from approved read-only
+    # commands. A socket belongs to a running app, so an absent one is
     # skipped rather than widened.
     sockets = [
         *([nix_socket] if nix_socket else []),
@@ -248,7 +248,8 @@ def main():
     spec = json.loads(Path(spec_path).read_text())
     cwd = Path.cwd().resolve()
     workdir = str(cwd)
-    tmpdir = str(Path(os.environ.get("TMPDIR") or "/tmp").resolve())
+    inherited_tmpdir = Path(os.environ.get("TMPDIR", "/tmp"))
+    tmpdir = str(inherited_tmpdir.resolve()) if inherited_tmpdir.is_absolute() else "/private/tmp"
     if tmpdir == "/":
         # A grant on / would cover the whole disk; fall back to the scratch roots.
         tmpdir = "/private/tmp"

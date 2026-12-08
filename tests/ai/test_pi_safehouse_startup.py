@@ -340,17 +340,21 @@ class StartupTests(unittest.TestCase):
                 self.assertIn("not an absolute path", err.getvalue())
 
     def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
-        # An inherited TMPDIR of /, the empty string, a relative path, or one
-        # that overlaps the workspace must not turn scratch into a wider grant
-        # or exempt the workspace from the `.env` deny.
-        for value in ("", "/", "..", "relative/scratch", str(self.root.parent)):
+        # Invalid or overlapping paths must produce the fixed scratch grants.
+        work = self.root / "work"
+        work.mkdir()
+        expected = self.launch(cwd=work, env={"TMPDIR": "/private/tmp"})["profile"]
+        env_rule = next(line for line in expected.splitlines() if "/\\.env(" in line)
+        for path in ("/tmp", "/private/tmp"):
+            self.assertIn(f'(require-not (subpath "{path}"))', env_rule)
+        self.assertNotIn(f'(require-not (subpath "{work}"))', env_rule)
+
+        for value in (
+            "", "/", "..", "../scratch", "relative/scratch", str(self.root), str(work / "scratch"),
+        ):
             with self.subTest(tmpdir=value):
-                profile = self.launch(env={"TMPDIR": value})["profile"]
-                self.assertNotIn('(require-not (subpath "/"))', profile)
-                env_rule = next(line for line in profile.splitlines() if "/\\.env(" in line)
-                for path in (self.root, self.root.parent):
-                    self.assertNotIn(f'(require-not (subpath "{path}"))', env_rule)
-                self.assertIn('(require-not (subpath "/tmp"))', env_rule)
+                profile = self.launch(cwd=work, env={"TMPDIR": value})["profile"]
+                self.assertEqual(profile, expected)
 
     def test_environment_files_are_denied_everywhere_but_scratch_space(self):
         # Test fixtures write `.env` in their own scratch directories. Workspace
