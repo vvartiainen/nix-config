@@ -43,11 +43,15 @@ Claude, Codex, and Pi can all read that checkout, so it is the stable path
 for dev-workflow files an orchestrator hands to a worker in another client.
 The global instructions treat every session as the orchestrator unless its
 assignment marks it a worker, with a `Role: worker` line or a harness
-sub-agent prefix. Workers read `dev-workflow/worker.md` there first, with a
-short fallback for machines without the marketplace. Orchestrators use the
+sub-agent prefix. Workers follow short inline rules and read
+`dev-workflow/worker.md` there first when they can. Orchestrators use the
 `orchestrated-development` skill for substantial delivery. Short versions of
 the dev-workflow engineering principles are inline, so they apply without
 reading the linked files.
+
+A Claude PreToolUse hook,
+[pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
+denies pipelines such as `pytest | tail` that hide a check's exit status.
 
 Put project MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.

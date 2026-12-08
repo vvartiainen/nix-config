@@ -184,6 +184,12 @@ let
     printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"Web search and page reads are pre-approved."}}'
   '';
 
+  # Deny `pytest | tail` and similar pipelines unless they keep the check's
+  # exit status; see the script for the rule.
+  pipelineStatus = pkgs.writeShellScript "nix-config-pipeline-status-claude" ''
+    exec ${pkgs.python3}/bin/python3 -I ${../../hooks/pipeline-status.py}
+  '';
+
   settings = {
     "$schema" = "https://json.schemastore.org/claude-code-settings.json";
     model = "opus";
@@ -357,6 +363,7 @@ in
   agentHooks = {
     commandMarkers = [
       "nix-config-web-approve-claude"
+      "nix-config-pipeline-status-claude"
       # Retired; kept so installs remove the old handlers.
       "nix-config-shell-review-claude"
       "nix-config-fetch-review-claude"
@@ -368,6 +375,16 @@ in
           {
             type = "command";
             command = "${webApprove}";
+          }
+        ];
+      }
+      {
+        matcher = "Bash";
+        hooks = [
+          {
+            type = "command";
+            command = "${pipelineStatus}";
+            timeout = 5;
           }
         ];
       }

@@ -35,13 +35,14 @@ top-level Git delivery. For substantial delivery, it uses dev-workflow's
 `orchestrated-development` skill when available, and otherwise these
 instructions.
 
-Workers read dev-workflow's `worker.md` first and follow it. If that file is
-unreadable and the assignment doesn't include it:
+Workers follow these rules, and read dev-workflow's `worker.md` first when
+it is readable or included in the assignment:
 
-- Own only the assigned objective and stay inside its boundary.
-- Start no subagents, delegates or threads.
-- Commit, push, open PRs or ask the user questions only when the assignment
-  allows it.
+- Own only the assigned objective and stay inside its boundary. Escalate
+  consequential decisions outside your authority with a recommendation, and
+  finish the work they don't affect.
+- Delegate, commit, push, open PRs or ask the user questions only when the
+  assignment allows it.
 - Run focused checks with concrete evidence: commands, results and file
   references.
 - Fix failures your changes cause. Report unrelated or pre-existing failures
@@ -80,7 +81,7 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - Give delegated implementation and testing clear ownership. Send larger confirmed fixes back to the implementers.
 - Start each worker assignment with `Role: worker (<role>)`, such as
   `Role: worker (implementer)`, and give a clear objective, ownership
-  boundary, context and expected evidence.
+  boundary, decision authority, context and expected evidence.
 - Keep tightly coupled work sequential and scale concurrency to the task and your capacity to integrate results.
 - Avoid duplicate exploration, excessive context transfer, repeated reviews and busywork
 
@@ -88,7 +89,8 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 
 - Review small, low-risk diffs directly unless the active instructions call
   for independent review.
-- Use Routine independent review when required for that scope.
+- Use at least Routine independent review for small changes to public
+  behavior or external-input handling.
 - Use Milestone review for coherent features, significant refactors and integrations.
 - Use Critical review for security, authorization, credentials, data integrity,
   concurrency, migrations and infrastructure isolation.
@@ -105,6 +107,8 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 ### Verification
 
 - Run focused checks while iterating on small changes.
+- Judge a check by its exit status, not by filtered output. When piping it,
+  use `set -o pipefail`.
 - For significant changes, run relevant integration and end-to-end checks
 - As the orchestrator, exercise the final integrated application or CLI with
   isolated test data and report any checks that remain unverified.

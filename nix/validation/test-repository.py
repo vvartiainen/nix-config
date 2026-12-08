@@ -22,6 +22,7 @@ FAST = {
         "test_agent_hooks.py",
         "test_codex_worktree.py",
         "test_git_credential_forgejo.py",
+        "test_pipeline_status.py",
         "test_pi_safehouse_startup.py",
         "test_pi_worktrees.py",
     ],
