@@ -29,7 +29,8 @@ Agents follow [AGENTS.md](AGENTS.md).
 - `nix/hosts/`: host identity and composition roots
 - `nix/validation/`: repository checks, agent config validation, schemas, and validation hooks
 - `nix/modules/home/`: Home Manager and CLI program modules; AI tools group clients, agent tools, hooks, and shared tooling
-- `nix/modules/darwin/`: macOS system and program modules, explicitly imported by hosts
+- `nix/modules/darwin/`: nix-darwin system and program modules, explicitly imported by hosts
+- `nix/modules/home/programs/darwin/`: macOS-only Home Manager program modules
 - `dotfiles/`: app configs, generally linked live with `mkOutOfStoreSymlink`
 - [`patches/`](patches/README.md) contains local upstream patches and when to remove them.
 - `tests/`: behavior checks grouped by program or subsystem

@@ -1,6 +1,6 @@
 # 1Password
 
-`nix/modules/darwin/programs/onepassword.nix` points `SSH_AUTH_SOCK` at the
+`nix/modules/home/programs/darwin/onepassword.nix` points `SSH_AUTH_SOCK` at the
 1Password SSH agent, signs Git commits and tags through `op-ssh-sign` and
 writes the agent's `agent.toml`. `op` comes from Homebrew; the app is
 installed by hand.

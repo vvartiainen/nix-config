@@ -61,7 +61,7 @@
     users.${userName} = {
       imports = [
         ../../modules/home
-        ../../modules/darwin/programs
+        ../../modules/home/programs/darwin
       ];
       home = {
         username = userName;

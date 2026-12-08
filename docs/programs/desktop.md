@@ -42,7 +42,7 @@ then use `reloadsketchybar` after editing the linked files.
 
 JankyBorders outlines the focused window in bsp layout only. After changing
 layout outside the bindings, run `~/.config/yabai/borders-layout.sh`. Colours
-and width are in `nix/modules/darwin/programs/jankyborders.nix`. Restart it:
+and width are in `nix/modules/home/programs/darwin/jankyborders.nix`. Restart it:
 
 ```sh
 launchctl kickstart -k gui/$(id -u)/org.nix-community.home.jankyborders

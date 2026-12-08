@@ -5,6 +5,9 @@
 `nix/hosts/mbp/` imports the Darwin modules used by this setup and sets host
 facts from [host data](host-data.md). Program configuration
 lives under `nix/modules/home/programs/` or `nix/modules/darwin/programs/`.
+The MacBook host opts into `nix/modules/home/programs/darwin/` for macOS-only
+Home Manager configuration. Existing imports from `nix/modules/darwin/programs/`
+still resolve for modules moved to Home Manager.
 Homebrew packages and casks live in
 [homebrew.nix](../../nix/modules/darwin/homebrew.nix) or the program module.
 AI tools are grouped under `nix/modules/home/programs/ai/` into clients,
