@@ -17,8 +17,8 @@ Both builders recreate their disks when missing: linux-builder on its next
 start (`just builder-start`), rosetta-builder on the next Linux build,
 with new SSH keys. Keep `/var/lib/linux-builder/keys`. The first builds
 afterwards are slower. The disks grow back to the `diskSize` set in
-[linux-builder.nix](../../nix/modules/darwin/linux-builder.nix) and
-[rosetta-builder.nix](../../nix/modules/darwin/rosetta-builder.nix).
+[linux-builder.nix](../../nix/modules/darwin/builders/linux-builder.nix) and
+[rosetta-builder.nix](../../nix/modules/darwin/builders/rosetta-builder.nix).
 
 ```sh
 sudo launchctl bootout system/org.nixos.linux-builder

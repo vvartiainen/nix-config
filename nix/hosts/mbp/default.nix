@@ -15,8 +15,8 @@
     ../../modules/darwin/default-apps.nix
     ../../modules/darwin/apple-intelligence.nix
     ../../modules/darwin/homebrew.nix
-    ../../modules/darwin/linux-builder.nix
-    ../../modules/darwin/rosetta-builder.nix
+    ../../modules/darwin/builders/linux-builder.nix
+    ../../modules/darwin/builders/rosetta-builder.nix
     ../../modules/darwin/signed-binaries.nix
     ../../modules/darwin/programs/amphetamine.nix
     ../../modules/darwin/programs/codexbar.nix
