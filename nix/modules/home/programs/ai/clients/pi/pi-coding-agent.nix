@@ -40,9 +40,6 @@ in
       skills = agentSkills.paths;
 
       packages = [
-        # The workstation plugin's Pi package: Rex activity reporting, which
-        # the launcher around the sandbox places the pane for.
-        "${agentSkills.root}/workstation/pi"
         "npm:@gotgenes/pi-permission-system@42.0.0"
         "npm:pi-web-access@0.40.0"
         # Subscription 5h/weekly limits in the footer and /usage, like the

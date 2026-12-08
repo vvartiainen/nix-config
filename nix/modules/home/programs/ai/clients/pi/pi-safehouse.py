@@ -332,9 +332,6 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
         "PI_CODING_AGENT_DIR",
         *spec["env"],
         *t3_env,
-        # The launcher places the Rex activity pane outside the sandbox and
-        # hands in its session id for the extension to report under.
-        *(["REX_ACTIVITY_SID"] if "REX_ACTIVITY_SID" in env else []),
     ]
     command = [
         safehouse,
