@@ -28,7 +28,18 @@ let
     '';
 in
 {
-  inherit (policy) commands paths agentSessionMarker;
+  inherit (policy) commands agentSessionMarker;
+  # Export the path data the tests use. The policy also defines path builders.
+  paths = {
+    inherit (policy.paths)
+      denied
+      knownHosts
+      nixDaemonSocket
+      readable
+      rexSocket
+      tmp
+      ;
+  };
   socketDirs = policy.caches.socketDirs;
   # Agent-owned state, such as Agent Hub's tracker database.
   stateWritePaths = policy.state.writePaths;

@@ -37,9 +37,6 @@ Git history. Run it from the dev shell if tools are missing. See
 [repository instructions](../AGENTS.md#validation-commands-no-apply) for the
 checks to run before submitting changes.
 
-The packaged runner for `just test` and `just test-integration` currently
-fails to serialize the permission fixture. `just test-fast` runs independently.
-
 The macOS runtime tests need Safehouse, a disposable directory outside
 `/tmp`, and an installed plugin directory containing LazyVim, mason.nvim, and
 conform.nvim. Run them with synthetic data from a regular terminal.
