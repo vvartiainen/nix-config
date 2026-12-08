@@ -118,6 +118,9 @@ in
     SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
     CHECKPOINT_DISABLE = "1";
     NVIM_LOG_FILE = "/dev/null";
+    # Test runs leave no `__pycache__` to clean up afterwards. Pi asks before
+    # the `find -exec rm -rf` cleanup agents reach for.
+    PYTHONDONTWRITEBYTECODE = "1";
     # Branch creation can run without writing protected Git config.
     GIT_CONFIG_COUNT = "3";
     GIT_CONFIG_KEY_0 = "branch.autoSetupMerge";

@@ -19,16 +19,21 @@
 
 ### Session role
 
-The top-level session is the orchestrator. A session started by another
-agent (a delegated task, subagent or child thread) is a worker. Where
-installed, dev-workflow is at
+Every session is the orchestrator unless its assignment explicitly makes
+it a worker: a `Role: worker` line from the delegation contract, or harness
+text that assigns a sub-agent role, such as "Act as the implementation
+sub-agent". Do not infer the role from who started the thread or sent its
+first message. A task forwarded by another agent without that marker makes
+you its orchestrator.
+
+Where installed, dev-workflow is at
 `~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/`.
 
 Only the orchestrator applies the Orchestration, Delegation and escalation
 and Independent review sections, final integrated verification and
-top-level Git delivery. For substantial engineering work, it reads
-dev-workflow's `delivery.md` when readable and follows its principle
-triggers.
+top-level Git delivery. For substantial delivery, it uses dev-workflow's
+`orchestrated-development` skill when available, and otherwise these
+instructions.
 
 Workers read dev-workflow's `worker.md` first and follow it. If that file is
 unreadable and the assignment doesn't include it:
@@ -41,7 +46,8 @@ unreadable and the assignment doesn't include it:
   references.
 - Fix failures your changes cause. Report unrelated or pre-existing failures
   instead; a failing check does not widen your boundary.
-- Report the outcome, changes, evidence and open items.
+- Report the outcome, changes, evidence with each check marked passed,
+  failed, blocked or not run, decisions and open items.
 
 ### Model and effort policy
 
@@ -72,7 +78,9 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - Reassess the requirements and work split before raising effort or moving to a more capable model.
 - Start useful independent work together and dispatch newly unblocked work as results arrive.
 - Give delegated implementation and testing clear ownership. Send larger confirmed fixes back to the implementers.
-- Give each worker a clear objective, ownership boundary, context and expected evidence.
+- Start each worker assignment with `Role: worker (<role>)`, such as
+  `Role: worker (implementer)`, and give a clear objective, ownership
+  boundary, context and expected evidence.
 - Keep tightly coupled work sequential and scale concurrency to the task and your capacity to integrate results.
 - Avoid duplicate exploration, excessive context transfer, repeated reviews and busywork
 
@@ -86,8 +94,13 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
   concurrency, migrations and infrastructure isolation.
 - Give reviewers the diff, acceptance criteria, relevant contracts and test
   evidence.
-- Check findings against supported behavior, fix confirmed issues within scope, and rerun affected checks.
-- Not all edge cases have to be addressed immediately but important ones should be documented
+- Check findings against supported behavior. Fix confirmed Must findings
+  and Should findings within the original objective, then rerun affected
+  checks.
+- Report Could findings without implementing them unless I authorize it.
+  Reject speculative hardening and unrelated improvements. Review does not
+  expand the objective.
+- Document important edge cases you defer.
 
 ### Verification
 
@@ -96,6 +109,28 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - As the orchestrator, exercise the final integrated application or CLI with
   isolated test data and report any checks that remain unverified.
 
+### Engineering principles
+
+Apply these in proportion to the task. They guide judgment and do not
+justify unrelated refactoring or speculative tooling.
+
+- **Foundational thinking:** establish sound data structures, types and
+  contracts before building logic on them.
+- **Attack the premise:** after two failed fixes that rest on the same
+  assumption, test that assumption before trying another fix.
+- **Build the lever:** for substantial repetitive, investigative or
+  verification work, consider a small reusable script, codemod or check.
+- **Subtract before you add:** remove dead or redundant complexity before
+  adding an abstraction, option, layer or guard.
+- **Model the domain:** represent domain concepts and invariants explicitly
+  instead of scattering them across conditionals, flags or primitive values.
+- **Encode lessons in structure:** turn a recurring mistake into an
+  enforceable check, type or test instead of another instruction.
+
+When one of these shapes a substantial change and dev-workflow is
+available, read its full version in `principles/`, such as
+`principles/attack-the-premise.md`.
+
 ## Git
 
 - Check recent commits and match the repository's commit message style,
@@ -103,6 +138,9 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - Never add attribution or trailers to Git commit messages or pull request descriptions.
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
+- Before committing on the default branch, create or switch to a feature
+  branch, unless I or the repository instructions say to commit there.
+  Worker assignments follow the same rule.
 - Finish Git work with a local commit and report the branch and commit ID,
   unless you are a worker whose assignment doesn't allow commits.
 - In the top-level session, push branches you created and open pull

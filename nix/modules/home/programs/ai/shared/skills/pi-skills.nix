@@ -13,9 +13,10 @@ let
   # marketplace skill stays out of Pi until it is reviewed here.
   #
   # The coordinating skills (orchestrated-development, integration, ...) tell
-  # the session to delegate. A Pi child session is a worker instead: it
-  # follows dev-workflow/worker.md under `root`, as the global instructions
-  # say, and does its assigned part itself.
+  # the session to delegate. A Pi session whose assignment marks it as a
+  # worker (`Role: worker` or a harness sub-agent instruction) follows
+  # dev-workflow/worker.md under `root`, as the global instructions say, and
+  # does its assigned part itself. Without a marker it is an orchestrator.
   #
   # Host control needs more than these paths:
   # - rex-command-log, rex-workspace: reach the Rex socket only through
