@@ -24,9 +24,8 @@ FAST = {
         "test_git_credential_forgejo.py",
         "test_pi_safehouse_startup.py",
         "test_pi_worktrees.py",
-        "test_rex_read.py",
-        "test_rex_view.py",
     ],
+    "rex": ["test_rex_read.py", "test_rex_view.py"],
 }
 
 
@@ -88,8 +87,8 @@ def main():
             for pattern in patterns:
                 suite(directory, pattern)
         # Synthetic System Events objects; never sends Apple Events.
-        commands.append(["node", "tests/desktop/test_mission_control_space.mjs"])
-        commands.append(["node", "tests/desktop/test_zen_tab_shortcuts.mjs"])
+        commands.append(["node", "tests/yabai/test_mission_control_space.mjs"])
+        commands.append(["node", "tests/zen/test_zen_tab_shortcuts.mjs"])
         if args.full:
             for pattern in ("test_agent_config_validation.py", "test_cleanup_agent_config.py",
                             "test_agent_permissions.py", "test_agent_skills.py"):
