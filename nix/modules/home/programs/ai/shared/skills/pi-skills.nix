@@ -18,11 +18,9 @@ let
   # dev-workflow/worker.md under `root`, as the global instructions say, and
   # does its assigned part itself. Without a marker it is an orchestrator.
   #
-  # Host control needs more than these paths:
-  # - rex-command-log, rex-workspace: reach the Rex socket only through
-  #   `pi-rex` or an app-hosted session; plain `pi` asks for it.
-  # - mac-disk-cleanup: needs commands outside Safehouse, so it works only in
-  #   an app-hosted (unsandboxed) Pi session.
+  # Host control needs more than these paths: mac-disk-cleanup needs commands
+  # outside Safehouse, so it works only in an app-hosted (unsandboxed) Pi
+  # session.
   included = {
     dev-workflow = [
       "architect"
@@ -49,8 +47,6 @@ let
     ];
     workstation = [
       "mac-disk-cleanup"
-      "rex-command-log"
-      "rex-workspace"
     ];
   };
 in
