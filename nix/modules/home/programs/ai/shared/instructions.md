@@ -19,18 +19,28 @@
 
 ### Session role
 
-A session started by another agent (a delegated task, subagent or child
-thread) is a worker. Workers read
-`~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/worker.md`
-first and follow it. The Orchestration and Delegation sections and the
-Git delivery rules for the top-level session don't apply to workers. If that
-file is unreadable and the assignment doesn't include it:
+The top-level session is the orchestrator. A session started by another
+agent (a delegated task, subagent or child thread) is a worker. Where
+installed, dev-workflow is at
+`~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/`.
+
+Only the orchestrator applies the Orchestration, Delegation and escalation
+and Independent review sections, final integrated verification and
+top-level Git delivery. For substantial engineering work, it reads
+dev-workflow's `delivery.md` when readable and follows its principle
+triggers.
+
+Workers read dev-workflow's `worker.md` first and follow it. If that file is
+unreadable and the assignment doesn't include it:
 
 - Own only the assigned objective and stay inside its boundary.
 - Start no subagents, delegates or threads.
 - Commit, push, open PRs or ask the user questions only when the assignment
   allows it.
-- Verify with concrete evidence: commands, results and file references.
+- Run focused checks with concrete evidence: commands, results and file
+  references.
+- Fix failures your changes cause. Report unrelated or pre-existing failures
+  instead; a failing check does not widen your boundary.
 - Report the outcome, changes, evidence and open items.
 
 ### Model and effort policy
@@ -83,8 +93,8 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 
 - Run focused checks while iterating on small changes.
 - For significant changes, run relevant integration and end-to-end checks
-- Exercise the final integrated application or CLI with isolated test data and report
-  any checks that remain unverified.
+- As the orchestrator, exercise the final integrated application or CLI with
+  isolated test data and report any checks that remain unverified.
 
 ## Git
 
@@ -96,8 +106,7 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - Finish Git work with a local commit and report the branch and commit ID,
   unless you are a worker whose assignment doesn't allow commits.
 - In the top-level session, push branches you created and open pull
-  requests from them without asking. Workers commit, push or open pull
-  requests only when the assignment says so.
+  requests from them without asking.
 - Ask before pushing any other branch than the one you are working on
 - Before opening a pull request, read the repository's pull request
   template, such as those under `.forgejo/` or `.github/`, and follow it.
@@ -116,7 +125,7 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - Do only what was asked
 - Mention unrelated problems you notice instead of fixing them
   - Failed tests or other checks are exception to this rule; tell me about them
-  and fix them proactively
+  and fix them proactively. Workers follow the Session role rule instead.
 - Fix root causes. Don't hide errors with catch-all handlers, silent
   fallbacks, or by weakening, skipping, or deleting tests.
 - Before writing new code, look for an existing helper or pattern and follow the surrounding style.

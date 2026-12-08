@@ -42,8 +42,9 @@ Claude Code.
 Claude, Codex, and Pi can all read that checkout, so it is the stable path
 for dev-workflow files an orchestrator hands to a worker in another client.
 The global instructions tell a delegated session to read
-`dev-workflow/worker.md` there first and give a short fallback for machines
-without the marketplace.
+`dev-workflow/worker.md` there first, and the top-level session to read
+`dev-workflow/delivery.md` for substantial engineering work. They give a
+short worker fallback for machines without the marketplace.
 
 Put project MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
