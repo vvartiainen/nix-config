@@ -15,15 +15,13 @@ reloadskhd       # restart skhd
 reloadsketchybar # after editing linked SketchyBar files
 ```
 
-JankyBorders restarts during activation. Quit Zen before applying its
-preferences. Do not use upstream skhd service-install commands.
+JankyBorders restarts during activation. The configuration manages the skhd
+service.
 
 ## Create Spaces
 
-The create-Space shortcut runs `~/.config/yabai/create-space.sh`, which falls
-back to Mission Control's add button when `yabai -m space --create` fails, so
-SIP can stay enabled. Errors go to skhd's log; check your Spaces before
-retrying after a timeout. Diagnose without adding a Space:
+The create-Space shortcut can use Mission Control with SIP enabled. Check
+your Spaces before retrying after a timeout. Diagnose without adding a Space:
 
 ```sh
 ~/.config/yabai/create-space.sh --diagnose
@@ -31,12 +29,6 @@ retrying after a timeout. Diagnose without adding a Space:
 
 SketchyBar shows Spaces 1–10. Remove Spaces in Mission Control when
 `yabai -m space --destroy` cannot.
-
-SketchyBar's bar and widgets use SbarLua. Spaces and the focused-app item
-share the app font's Lua icon map, with T3 Code (Beta) mapped to the T3 Code
-icon. The keyboard mode widget reads the active mode from skhd's helper.
-Apply the Nix configuration to install the Lua runtime and widget files,
-then use `reloadsketchybar` after editing the linked files.
 
 ## Window borders
 
@@ -66,9 +58,3 @@ Use **Reload Script Directories** if a command is missing. Restart Vicinae:
 ```sh
 launchctl kickstart -k gui/$(id -u)/org.nix-community.home.vicinae
 ```
-
-## yabai sudoers rule
-
-Activation rewrites `/etc/sudoers.d/yabai` when the yabai binary changes.
-If endpoint security kills activation (exit 137) there, install the rule for
-the new hash manually.

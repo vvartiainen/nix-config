@@ -15,13 +15,6 @@ sudo xcodebuild -license accept
 softwareupdate --install-rosetta --agree-to-license
 ```
 
-Verify the Xcode path and compiler.
-
-```sh
-xcode-select --print-path # expected: /Applications/Xcode.app/Contents/Developer
-xcrun --find clang
-```
-
 ## Installation
 
 1. Install Nix with flakes support:
@@ -36,13 +29,13 @@ xcrun --find clang
    nix --version
    ```
 
-   If your installer left flakes disabled, add `experimental-features =
-   nix-command flakes` to the system Nix configuration before bootstrapping.
-   The bootstrap recipe runs Nix with `sudo`.
+   Enable `nix-command flakes` in the system Nix configuration before
+   bootstrapping if needed.
 
 3. Clone this repository and `cd` into it.
 
-4. Generate and review the [host data](../design/host-data.md).
+4. Generate the [host file](../design/host-data.md), then add the
+   [model and effort table](../agents/config.md#model-and-effort-policy).
 
    ```sh
    just init-host <HOSTNAME>
@@ -74,16 +67,10 @@ xcrun --find clang
 - Sign in to Codex and Claude Code so [CodexBar](../agents/sessions.md#quotas)
   can read quotas.
 - Install the [Apple Intelligence profile](#apple-intelligence-profile).
-- In each Slack workspace, select dark mode and import this theme under
-  Appearance → Custom theme:
-
-  ```text
-  #1E1E2E,#F8F8FA,#CBA6F7,#1E1E2E,#11111B,#CDD6F4,#CBA6F7,#EBA0AC,#1E1E2E,#CDD6F4
-  ```
 
 ## Apple Intelligence profile
 
 Open `/etc/apple-intelligence.mobileconfig` and approve it under System
-Settings → General → Device Management. Reinstall it after profile changes and
-verify it after major macOS updates. It blocks new model downloads only.
-Remove the installed profile before dropping its module.
+Settings → General → Device Management. It disables Apple Intelligence and
+Siri features and blocks new model downloads. Reinstall after profile changes
+and remove the installed profile if you drop its module.

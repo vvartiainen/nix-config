@@ -1,21 +1,9 @@
 # T3 Code settings
 
-Everyday use is in [agent configuration](../agents/config.md#t3-code-settings).
+[Agent configuration](../agents/config.md#t3-code-settings) covers everyday use.
 
-## Declared values, app-owned state
+Edit [the Nix module](../../nix/modules/home/programs/ai/clients/t3-code/t3-code.nix)
+for environment-wide defaults. Use T3 for per-project settings. Activation
+merges declared settings and shortcuts into the files the app also writes.
 
-T3 Code rewrites its settings files while running, so activation merges the
-declared values from
-[`t3-code.nix`](../../nix/modules/home/programs/ai/clients/t3-code/t3-code.nix) into
-them. Activation writes declared settings, drops settings whose declarations
-were removed and preserves app-owned values. It updates shortcuts by command
-and keeps shortcuts for other commands.
-
-Per-project settings stay app-owned, because T3 keys them by ids from its own
-database. Declare environment-wide defaults instead; a per-project override
-still wins.
-
-## Pull request merge method
-
-`pullRequestMergeMethod = "rebase"` matches the rebase-only Forgejo
-repositories. To merge from your terminal, use `fj pr merge -M rebase`.
+From a terminal, use `fj pr merge -M rebase` for the rebase-only Forgejo setup.

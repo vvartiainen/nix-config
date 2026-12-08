@@ -2,7 +2,7 @@
 
 The Rosetta builder handles everyday Linux builds and starts on demand. The
 VZ linux-builder handles KVM tests when nested virtualization is enabled.
-It stays off at boot because an idle VM can spin the CPU after sleep/wake:
+Start it for those tests and stop it when finished.
 
 ```sh
 just builder-start
@@ -46,9 +46,7 @@ If the socket path changes, update the existing context with `docker context upd
 docker context create podman --docker "host=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
 ```
 
-After switching from the old Podman shim, start a fresh terminal session. In an
-existing shell, `unset DOCKER_HOST` clears the old override and `rehash` refreshes
-Zsh's command cache. If Wrangler needs an explicit target, run
+If Wrangler needs an explicit target, run
 `DOCKER_CONTEXT=colima pnpm exec wrangler dev` from the project directory.
 
 ## Bootstrap the Linux builders

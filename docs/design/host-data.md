@@ -16,13 +16,8 @@ work-specific configuration.
   hostName = "YOUR-HOSTNAME"; # also the darwinConfigurations name
   repoRoot = "/Users/your-user/prog/nix-config";
   nestedVirtualization = true; # M3+ and macOS 15+; false on older Macs
-  # Install Agent Hub (agentctl, its skill and SessionStart hook). Needs the
-  # local checkout that the agent-hub input in flake.nix points at.
+  # Enable only if the checkout named by the agent-hub input is present.
   agentHub = false;
-  # Model and effort table for the global agent instructions, as plain
-  # Markdown that replaces the `agent-models` marker. The
-  # [model and effort policy](../agents/config.md#model-and-effort-policy)
-  # shows more rows.
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |
@@ -30,7 +25,7 @@ work-specific configuration.
   '';
   darwinModules = [ ];
   homeModules = [
-    ./zen-work.nix # optional private module; remove if unused
+    ./zen-work.nix # optional private module
     {
       # SFTP hosts for yazi (`yy sftp://my-server`); auth via SSH_AUTH_SOCK.
       programs.yazi.vfs.sftp.my-server = {
@@ -43,9 +38,8 @@ work-specific configuration.
 }
 ```
 
-`just init-host <HOSTNAME>` generates it from the current user, hostname, chip
-and repository path; `just bootstrap` creates it if it is missing. It writes
-no `agentModelsMarkdown`, so add that block as described in the
+`just init-host <HOSTNAME>` creates the host file. Add
+`agentModelsMarkdown` as described in the
 [model and effort policy](../agents/config.md#model-and-effort-policy) before
 the first switch.
 
@@ -58,9 +52,8 @@ real directory; use the same flag with raw `nix` or `darwin-rebuild`:
 --override-input host "path:$HOME/.config/nix-config-host"
 ```
 
-It implies `--no-write-lock-file`, so the path never enters `flake.lock`. New
-repository files need `git add` before a build sees them. `<HOSTNAME>` in
-recipes is `hostName` and defaults to `hostname` (or `HOST`).
+Stage new repository files before evaluating the Git flake. `<HOSTNAME>`
+in recipes is `hostName` and defaults to `HOST` or the current hostname.
 
 ## Public fixture
 

@@ -24,12 +24,10 @@ agent in 1Password before connecting.
 
 ## Agents
 
-Agents run read-only Rex commands through `rex-read`, which takes the same
-arguments as `rex`, and open log views through `rex-view`. Both run without a
-permission prompt in Claude, Codex and Pi (`pi-rex` in Pi). `rex-view` treats
-sessions labelled
-`agent-*` as its own; don't use that prefix for your own sessions.
-See [agent permissions](../agents/permissions.md#terminal-and-vm-control).
+Agents use `rex-read` for supported queries and `rex-view` for log views.
+Reserve the `agent-*` session prefix for those views. See
+[agent permissions](../agents/permissions.md#terminal-and-vm-control) for
+client-specific socket access.
 
 ## Update
 
@@ -37,5 +35,4 @@ Run `just up rex` to check for a new CLI preview. Use the
 [macOS preview appcast](https://blob.superlogical.com/public/rex-app/preview/appcast.xml)
 to find the latest GUI build and its bundled server version. Update the GUI
 pin in `nix/modules/darwin/programs/rex.nix` and keep the CLI in `flake.lock`
-on the same preview version as the bundled server. Several GUI builds can
-share a single CLI preview.
+on the same preview version as the bundled server.

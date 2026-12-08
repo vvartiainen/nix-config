@@ -13,12 +13,8 @@ echo "use flake" > .envrc
 direnv allow
 ```
 
-Run `direnv allow` again after editing `.envrc`; direnv blocks a changed file
-until then. nix-direnv caches the environment in `.direnv/` and roots it
-against garbage collection; the global git ignore list excludes it.
-
-Bash functions and aliases from a devShell's `shellHook` do not carry over;
-exported variables and `PATH` do.
+Run `direnv allow` again after editing `.envrc`. The current shell gets
+exported variables and PATH from the dev shell.
 
 ## Reload
 

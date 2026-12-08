@@ -63,14 +63,7 @@ agent-audit --since 12h            # also 30m, 2w or an ISO time
 agent-audit --details -o audit.md  # with commands run outside the sandbox
 ```
 
-**Attention** lists what to check first: new entries in install directories
-that no transcript command explains, edits outside the code roots and scratch
-space, Git config keys that run programs, and changed Git hooks. The other
-sections list packages installed or run, Claude commands with the sandbox
-disabled and Codex escalation requests (not routine host forge and fetch runs),
-commits, uncommitted changes and dependency file changes per repository, and
-each session's activity.
-
-The report matches changes to what agents asked to run; it can't tell which
-process made a change. It misses Copilot sessions and changes in directories
-it doesn't scan.
+Start with **Attention** for unexplained tool installs, edits outside the
+code roots, and changes to Git config or hooks. The report correlates changes
+with transcripts. It cannot attribute a change to a specific process and
+does not cover Copilot sessions.

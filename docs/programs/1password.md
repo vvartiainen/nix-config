@@ -27,13 +27,10 @@ homeModules = [
 ];
 ```
 
-`signingKey` sets `gpg.format = ssh`, the 1Password signer and
-`commit.gpgSign`/`tag.gpgSign`, and writes `~/.config/git/allowed_signers`
-for the Git email so `git log --show-signature` verifies locally.
+`signingKey` enables SSH signing and local verification for your Git email.
 
-`sshAgent.keys` is copied to `~/.config/1Password/ssh/agent.toml` on each
-switch as a regular file, since the app also writes it. A changed file is kept
-as `agent.toml.backup-before-nix`. An empty list leaves the file alone.
+Activation writes `~/.config/1Password/ssh/agent.toml` for a nonempty
+`sshAgent.keys` list. A changed file is kept as `agent.toml.backup-before-nix`.
 
 ## Manual steps
 
@@ -54,31 +51,10 @@ git log --show-signature -1
 
 ## Agents
 
-Agent sessions set `commit.gpgSign=false` and `tag.gpgSign=false` through
-`GIT_CONFIG_*`, so agent commits are unsigned and never wait on a Touch ID
-prompt. The repository test runner and `agent-git` also use
-`GIT_CONFIG_GLOBAL=/dev/null`. A 1Password prompt names the requesting app:
-`git` or `op-ssh-sign` means signing, `ssh` or `nix` means an SSH connection
-such as a `git+ssh` flake input.
-
-Claude authenticates to the forge with the agents' own key from an
-agents-only vault. List that vault last in `sshAgent.keys`; see the
-[agent SSH key runbook](../runbooks/agent-ssh-key.md).
+Agent commits are unsigned. Claude can use a dedicated forge identity
+through the [agent SSH key setup](../runbooks/agent-ssh-key.md).
 
 ## SSH client
 
-`SSH_AUTH_SOCK` stays global instead of an `IdentityAgent` in
-`~/.ssh/config`: yazi SFTP and the Pi sandbox read the variable, not the SSH
-config. Remote builds go through the Nix daemon as root with the
-builders' own keys, so they do not use this agent. For a host that should
-skip 1Password, add `IdentityAgent none` to its block in `~/.ssh/config`, or
-`IdentityFile` with the downloaded public key and `IdentitiesOnly yes` to pick
-one key.
-
-## Shell plugins
-
-1Password CLI shell plugins are not configured. `op plugin init` is
-interactive and keeps its state under `~/.config/op`, and `plugins.sh` works
-by aliasing tools such as `gh`. Agent shells start from the user's shell
-profile, where `~/.config/op` is unreadable in the sandbox, so the aliases
-would break `gh` there or prompt outside it.
+Yazi SFTP uses `SSH_AUTH_SOCK`. Nix builders use their own keys. To bypass
+1Password for one host, set `IdentityAgent none` in its SSH config block.
