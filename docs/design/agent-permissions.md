@@ -20,10 +20,10 @@ How the agent clients are restricted and why. Day-to-day behavior is in
 
 ## One policy, one adapter per client
 
-[permissions.nix](../../nix/modules/home/programs/ai/shared/permissions.nix)
+[permissions.nix](../../nix/modules/home/programs/ai/shared/permissions/default.nix)
 assembles the network policy, cache settings,
-[command rules](../../nix/modules/home/programs/ai/shared/command-permissions.nix)
-and [filesystem rules](../../nix/modules/home/programs/ai/shared/filesystem-permissions.nix).
+[command rules](../../nix/modules/home/programs/ai/shared/permissions/command-permissions.nix)
+and [filesystem rules](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix).
 Each client module renders those rules in its native format.
 
 The command rules distinguish routine sandboxed work, specific host reads,

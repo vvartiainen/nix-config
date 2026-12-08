@@ -7,7 +7,7 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  agentSkills = import ../../shared/pi-skills.nix { inherit config; };
+  agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
 in
 {
@@ -36,7 +36,7 @@ in
       };
 
       # ville-skills skills, the same as the other clients (see
-      # shared/pi-skills.nix).
+      # shared/skills/pi-skills.nix).
       skills = agentSkills.paths;
 
       packages = [

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 
-HELPER = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/git-credential-forgejo.sh"
+HELPER = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/forge/git-credential-forgejo.sh"
 
 
 def bash():

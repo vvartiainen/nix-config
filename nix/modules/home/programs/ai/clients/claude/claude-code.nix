@@ -18,7 +18,7 @@ let
     exec /opt/homebrew/bin/claude "$@"
   '';
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../../shared/permissions.nix { inherit lib config; };
+  permissions = import ../../shared/permissions/default.nix { inherit lib config; };
   dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
   inherit (permissions)
     commands

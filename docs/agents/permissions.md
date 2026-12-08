@@ -86,7 +86,7 @@ setup and publishing commands such as `npm publish` still ask.
 `cargo install`, `go install`, `uv tool install`, `pipx install` and
 `npm install -g` write `~/.local/share/agent-tools` instead of your install
 directories. Every client's environment points each tool there
-([permissions.nix](../../nix/modules/home/programs/ai/shared/permissions.nix)),
+([permissions.nix](../../nix/modules/home/programs/ai/shared/permissions/default.nix)),
 including uv's managed Pythons. Pi adds its `bin` directory to the end of
 PATH. In the other clients, run installed tools by full path or with
 `PATH="$HOME/.local/share/agent-tools/bin:$PATH"`
@@ -240,7 +240,7 @@ ssh-keygen -F "[git.example.test]:2222" -f /etc/ssh/ssh_known_hosts
 | Copilot | GitHub SSH remotes use the HTTPS proxy |
 
 The read grants live in
-[filesystem-permissions.nix](../../nix/modules/home/programs/ai/shared/filesystem-permissions.nix).
+[filesystem-permissions.nix](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix).
 
 ## Secrets
 

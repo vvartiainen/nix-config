@@ -5,7 +5,7 @@
   ...
 }:
 let
-  permissions = import ./shared/permissions.nix { inherit lib config; };
+  permissions = import ./shared/permissions/default.nix { inherit lib config; };
   projects = builtins.dirOf repoRoot;
 in
 {
@@ -13,16 +13,16 @@ in
     ./hooks/agent-hooks.nix
     ./clients/claude/claude.nix
     ./clients/claude/claude-code.nix
-    ./shared/agent-audit.nix
+    ./shared/agent-audit/default.nix
     ./shared/agent-hub.nix
     ./shared/agent-ssh.nix
     ./shared/cleanup-agent-config.nix
-    ./shared/agent-skills.nix
+    ./shared/skills/agent-skills.nix
     ../../../../validation/validate-agent-config.nix
     ./clients/codex/codex.nix
     ./clients/github-copilot-cli/github-copilot-cli.nix
     ./shared/mcp.nix
-    ./shared/betterleaks.nix
+    ./shared/betterleaks/default.nix
     ./clients/pi/pi-coding-agent.nix
     ./clients/t3-code/t3-code.nix
     ../../../../validation/repository-check-hooks.nix

@@ -3,7 +3,7 @@ darwin:
 let
   inherit (darwin) pkgs;
   config = darwin.config.home-manager.users.agent;
-  policy = import ../../nix/modules/home/programs/ai/shared/permissions.nix {
+  policy = import ../../nix/modules/home/programs/ai/shared/permissions/default.nix {
     inherit config;
     inherit (darwin.pkgs) lib;
   };

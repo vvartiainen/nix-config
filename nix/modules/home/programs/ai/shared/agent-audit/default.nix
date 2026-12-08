@@ -7,7 +7,7 @@
 }:
 let
   home = config.home.homeDirectory;
-  policy = import ./permissions.nix { inherit lib config; };
+  policy = import ../permissions/default.nix { inherit lib config; };
   # The same writable code roots the agent sandboxes grant, the tool install
   # directories among their writable caches, and each client's transcripts.
   spec = pkgs.writeText "agent-audit.json" (

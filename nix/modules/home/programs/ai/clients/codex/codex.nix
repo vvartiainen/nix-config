@@ -8,9 +8,9 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../../shared/permissions.nix { inherit lib config; };
+  permissions = import ../../shared/permissions/default.nix { inherit lib config; };
   dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
-  forge = import ../../shared/forge.nix { inherit config lib pkgs; };
+  forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
   # Codex keeps a profile's deny entries even for approved escalations and
   # allow rules, so nothing reaches the host's SSH agent. Like Pi, forge Git
   # goes over HTTPS with the agents' restricted token instead.

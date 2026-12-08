@@ -11,8 +11,9 @@ still resolve for modules moved to Home Manager.
 Homebrew packages and casks live in
 [homebrew.nix](../../nix/modules/darwin/homebrew.nix) or the program module.
 AI tools are grouped under `nix/modules/home/programs/ai/` into clients,
-agent tools, hooks and shared tooling. Each client and agent tool has its own
-directory.
+agent tools, hooks and shared tooling. Under `ai/shared/`, the permission
+policy, skill configuration, and tools with runtime files each have their
+own directories.
 
 Scripts and package definitions that belong to one module live in a
 sibling directory named after it, such as `skhd/` next to `skhd.nix`. The

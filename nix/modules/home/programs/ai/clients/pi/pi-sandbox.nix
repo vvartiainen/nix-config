@@ -6,10 +6,10 @@
   ...
 }:
 let
-  policy = import ../../shared/permissions.nix { inherit lib config; };
+  policy = import ../../shared/permissions/default.nix { inherit lib config; };
   dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
-  forge = import ../../shared/forge.nix { inherit config lib pkgs; };
-  agentSkills = import ../../shared/pi-skills.nix { inherit config; };
+  forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
+  agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
   # The projects next to this checkout. A checkout placed directly under
   # $HOME or / would turn the write grant into the whole directory.

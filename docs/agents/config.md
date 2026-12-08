@@ -91,7 +91,7 @@ Start fresh agent sessions to load the updates.
 Pi loads the same `ville-skills` skills as Claude Code and Codex straight
 from Claude Code's read-only marketplace checkout, so it follows the refresh
 above with no extra step.
-[`shared/pi-skills.nix`](../../nix/modules/home/programs/ai/shared/pi-skills.nix)
+[`shared/skills/pi-skills.nix`](../../nix/modules/home/programs/ai/shared/skills/pi-skills.nix)
 lists them per plugin, and a new marketplace skill reaches Pi only after you
 add it there. The Rex skills reach the socket through `pi-rex` or an
 app-hosted session, and `mac-disk-cleanup` needs a session without the

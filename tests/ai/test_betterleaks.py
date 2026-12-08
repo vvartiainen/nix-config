@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "nix/modules/home/programs/ai/shared/betterleaks.sh"
+SCRIPT = ROOT / "nix/modules/home/programs/ai/shared/betterleaks/betterleaks.sh"
 
 # The wrapper runs under a PATH holding only links to the coreutils it uses
 # (mktemp, rm, rmdir), as its runtimeInputs provide, plus touch for the fake

@@ -14,7 +14,7 @@ from unittest import mock
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location(
     "agent_audit",
-    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/agent-audit.py",
+    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/agent-audit/agent-audit.py",
 )
 audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)
