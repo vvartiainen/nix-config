@@ -97,6 +97,8 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 
 - Do only what was asked
 - Mention unrelated problems you notice instead of fixing them
+  - Failed tests or other checks are exception to this rule; tell me about them
+  and fix them proactively
 - Fix root causes. Don't hide errors with catch-all handlers, silent
   fallbacks, or by weakening, skipping, or deleting tests.
 - Before writing new code, look for an existing helper or pattern and follow the surrounding style.
