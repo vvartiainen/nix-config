@@ -2,7 +2,7 @@
 {
   imports = [
     ./agent-transcripts.nix
-    ../agentsview.nix
+    ./agentsview.nix
     ./docker.nix
     ./jankyborders.nix
     ./onepassword.nix

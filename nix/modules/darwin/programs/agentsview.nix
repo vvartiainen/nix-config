@@ -1,3 +1,3 @@
 {
-  imports = [ ../../home/programs/agentsview.nix ];
+  imports = [ ../../home/programs/darwin/agentsview.nix ];
 }
