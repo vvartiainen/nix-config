@@ -1,4 +1,3 @@
-{ ... }:
 {
   imports = [
     ./agent-transcripts.nix
