@@ -26,16 +26,6 @@ in
     ./clients/t3-code/t3-code.nix
   ];
 
-  assertions = [
-    {
-      assertion =
-        lib.hasPrefix "/" permissions.projects
-        && permissions.projects != "/"
-        && permissions.projects != config.home.homeDirectory;
-      message = "repoRoot ${repoRoot}: keep the checkout in a projects directory such as ~/prog, not directly in $HOME or /, since agents may write the directory that holds it.";
-    }
-  ];
-
   home.activation.agentCaches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run mkdir -p ${
       lib.escapeShellArgs (

@@ -316,7 +316,22 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["deny"])
         # Reviewed host commands ask once, then run on the host. Sandboxed,
         # the approved run would fail and ask again for an escape.
-        for command in ("ssh", "sudo", "brew", "op", "open", "osascript", "just switch"):
+        for command in (
+            "ssh",
+            "scp",
+            "rsync",
+            "sudo",
+            "doas",
+            "brew",
+            "op",
+            "open",
+            "osascript",
+            "darwin-rebuild",
+            "just bootstrap",
+            "just rollback",
+            "just rollback-to",
+            "just switch",
+        ):
             self.assertIn(f"{command} *", claude["sandbox"]["excludedCommands"])
             self.assertIn(f"Bash({command}:*)", claude["permissions"]["ask"])
             self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["allow"])

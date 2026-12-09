@@ -16,8 +16,16 @@ let
     value = "1";
   };
   paths = import ./filesystem-permissions.nix { inherit lib config; };
-  # The projects next to this checkout.
-  projects = builtins.dirOf repoRoot;
+  # The projects next to this checkout. Agents may write this directory, so
+  # every client fails to evaluate when it would be $HOME or /.
+  projects =
+    let
+      dir = builtins.dirOf repoRoot;
+    in
+    if lib.hasPrefix "/" dir && dir != "/" && dir != home then
+      dir
+    else
+      throw "repoRoot ${repoRoot}: keep the checkout in a projects directory such as ~/prog, not directly in $HOME or /, since agents may write the directory that holds it.";
 in
 {
   inherit agentSessionMarker projects paths;
