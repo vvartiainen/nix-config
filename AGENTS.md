@@ -35,12 +35,3 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
   it and report the fixture steps that remain. Run host runtime tests
   (`just test-integration`) through the normal approval flow, with synthetic
   test credentials and sockets.
-
-## Changes and reviews
-
-- Use Forgejo for issues and search for existing work before opening an issue.
-- In a linked worktree, branch from local `main`. In the main checkout,
-  commit on the checked-out branch, usually `main`, without switching or
-  creating branches.
-- For multi-remote checkouts, use the
-  [Forgejo repository discovery guidance](docs/agents/permissions.md#forgejo-repository-discovery).
