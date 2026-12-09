@@ -36,6 +36,7 @@ in
       };
 
       skills = agentSkills.paths;
+      inherit (agentSkills) extensions;
 
       packages = [
         "npm:@gotgenes/pi-permission-system@42.0.0"

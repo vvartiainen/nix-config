@@ -49,6 +49,14 @@ sub-agent prefix. Workers follow short inline rules and read
 the dev-workflow engineering principles are inline, so they apply without
 reading the linked files.
 
+The `agent-hub` plugin of the same marketplace registers agents with Agent
+Hub and records their shell commands. Install it in Claude Code and Codex
+like the other plugins; it runs the profile's `agentctl` (so enable
+`agentHub` in the host data). Codex asks you to approve its hooks once and
+again whenever the plugin's files change. Pi has no hooks, so
+`pi-skills.nix` also lists the plugin's extension in Pi's `extensions`
+setting.
+
 A Claude PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
 denies pipelines such as `pytest | tail` that hide a check's exit status.

@@ -47,6 +47,9 @@ in
 {
   # Read grant for Pi's sandbox.
   inherit root;
+  # Pi has no hook commands, so the agent-hub plugin ships an extension that
+  # reports to Agent Hub. Like the skills, it is listed explicitly.
+  extensions = [ "${root}/agent-hub/pi/agent-hub.ts" ];
   paths = builtins.concatLists (
     builtins.attrValues (
       builtins.mapAttrs (plugin: skills: map (skill: "${root}/${plugin}/skills/${skill}") skills) included

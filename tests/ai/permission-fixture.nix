@@ -56,6 +56,7 @@ in
   skillLinks = builtins.filter (name: pkgs.lib.hasInfix "/skills/" name) (
     builtins.attrNames config.home.file
   );
+  piExtensions = config.programs.pi-coding-agent.settings.extensions;
   agentCachesActivation = config.home.activation.agentCaches.data;
   # The agent-only SSH identity.
   agentSshConfig = config.home.file.".ssh/agent-identity.conf".text;

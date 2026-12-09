@@ -424,18 +424,30 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn(data_dir, self.pi_spec()["writable"])
         self.assertIn(f"mkdir -p -m 0700 {data_dir}", self.fixture["agentCachesActivation"])
 
-    def test_claude_session_start_primes_agent_hub(self):
-        # The managed SessionStart hook primes every session start, resume and
-        # compaction. It runs the store copy, which agents cannot edit and the
-        # step runner accepts; a stable marker replaces stale managed copies.
-        groups = self.fixture["hooks"]["claude"]["SessionStart"]
-        commands = [hook["command"] for group in groups for hook in group["hooks"]]
-        self.assertEqual(len(commands), 1)
-        pattern = r"^/nix/store/[a-z0-9]+-agent-hub-[^/]+/bin/agentctl prime --format claude-hook$"
-        self.assertRegex(commands[0], pattern)
-        self.assertIn(
-            "/bin/agentctl prime --format claude-hook", self.fixture["hooks"]["commandMarkers"]
+    def test_agent_hub_hooks_come_from_the_plugin(self):
+        # The agent-hub plugin supplies the Claude and Codex hooks, so the
+        # managed config installs none. The old command markers stay so the
+        # installer still removes the handlers earlier versions wrote.
+        for agent in ("claude", "codex"):
+            self.assertNotIn("agentctl", json.dumps(self.fixture["hooks"][agent]))
+        for marker in (
+            "/bin/agentctl prime --format claude-hook",
+            "/bin/agentctl agent end --claude-hook",
+            "/bin/agentctl agent activity working --claude-hook",
+            "/bin/agentctl agent activity idle --claude-hook",
+        ):
+            self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
+
+    def test_pi_loads_the_agent_hub_extension_from_the_marketplace_checkout(self):
+        # Pi has no hook commands; the plugin's extension reports instead. It
+        # sits under the checkout that Pi's sandbox may read.
+        extensions = self.fixture["piExtensions"]
+        self.assertEqual(len(extensions), 1)
+        self.assertRegex(
+            extensions[0],
+            r"/\.claude/plugins/marketplaces/ville-skills/plugins/agent-hub/pi/agent-hub\.ts$",
         )
+        self.assertTrue(extensions[0].startswith(tuple(self.pi_spec()["readable"])))
 
     def test_agent_sessions_offer_only_the_agent_ssh_key(self):
         # Host-run ssh and Git inherit the session's environment. The marker
