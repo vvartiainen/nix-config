@@ -5,8 +5,7 @@
   ...
 }:
 let
-  permissions = import ./shared/permissions/default.nix { inherit lib config; };
-  projects = builtins.dirOf repoRoot;
+  permissions = import ./shared/permissions/default.nix { inherit lib config repoRoot; };
 in
 {
   imports = [
@@ -30,7 +29,9 @@ in
   assertions = [
     {
       assertion =
-        lib.hasPrefix "/" projects && projects != "/" && projects != config.home.homeDirectory;
+        lib.hasPrefix "/" permissions.projects
+        && permissions.projects != "/"
+        && permissions.projects != config.home.homeDirectory;
       message = "repoRoot ${repoRoot}: keep the checkout in a projects directory such as ~/prog, not directly in $HOME or /, since agents may write the directory that holds it.";
     }
   ];

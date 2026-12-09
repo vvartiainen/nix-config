@@ -2,12 +2,13 @@
   config,
   lib,
   pkgs,
+  repoRoot,
   ...
 }:
 let
   cfg = config.agentSsh;
   forge = import ./forge/default.nix { inherit config lib pkgs; };
-  permissions = import ./permissions/default.nix { inherit lib config; };
+  permissions = import ./permissions/default.nix { inherit lib config repoRoot; };
   marker = permissions.agentSessionMarker;
 
   # With an agent the public half is enough: ssh asks the agent to sign with

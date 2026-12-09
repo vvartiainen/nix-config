@@ -6,6 +6,7 @@ let
   policy = import ../../nix/modules/home/programs/ai/shared/permissions/default.nix {
     inherit config;
     inherit (darwin.pkgs) lib;
+    inherit (import ../../nix/fixtures/host) repoRoot;
   };
   piPolicy =
     config.home.file."/Users/agent/.pi/agent/extensions/pi-permission-system/config.json".text;

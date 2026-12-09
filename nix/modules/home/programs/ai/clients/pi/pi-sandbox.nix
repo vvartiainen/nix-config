@@ -6,17 +6,10 @@
   ...
 }:
 let
-  policy = import ../../shared/permissions/default.nix { inherit lib config; };
-  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
+  policy = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
   forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
   agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
-  # The projects next to this checkout. A checkout placed directly under
-  # $HOME or / would turn the write grant into the whole directory.
-  projects = builtins.dirOf repoRoot;
-  projectRoots = lib.optional (
-    lib.hasPrefix "/" projects && projects != "/" && projects != config.home.homeDirectory
-  ) projects;
   # Pi and Codex use the agent forge token, through the keystore grant below.
   denied = builtins.filter (path: path != forge.agentHome) policy.paths.denied;
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
@@ -149,18 +142,17 @@ let
         # another repository's worktree reaches its Git metadata. Credential,
         # key and `.env` denies still apply inside, and the launcher protects
         # the Git config of each repository it finds there.
-        codeRoots = projectRoots ++ policy.paths.worktreeRoots;
+        inherit (policy) codeRoots;
         writable =
           policy.caches.writePaths
           ++ policy.state.writePaths
           ++ [ agentDir ]
-          ++ projectRoots
-          ++ policy.paths.worktreeRoots;
+          ++ policy.codeRoots;
         writableFiles = policy.caches.writeFiles;
         inherit denied;
         inherit (policy.paths) projectHooks;
         protected = [
-          dotfiles
+          policy.dotfiles
           permissionFile
           "${agentDir}/settings.json"
           "${agentDir}/models.json"

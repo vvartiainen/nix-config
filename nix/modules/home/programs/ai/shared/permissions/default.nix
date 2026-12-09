@@ -1,4 +1,8 @@
-{ lib, config }:
+{
+  lib,
+  config,
+  repoRoot,
+}:
 let
   home = config.home.homeDirectory;
   cacheRoot = "${config.xdg.cacheHome}/agents";
@@ -11,12 +15,19 @@ let
     name = "NIX_CONFIG_AGENT";
     value = "1";
   };
+  paths = import ./filesystem-permissions.nix { inherit lib config; };
+  # The projects next to this checkout.
+  projects = builtins.dirOf repoRoot;
 in
 {
-  inherit agentSessionMarker;
+  inherit agentSessionMarker projects paths;
+
+  # Where the agents may write code: the projects and every worktree root.
+  codeRoots = [ projects ] ++ paths.worktreeRoots;
+  # The live-linked dotfiles, the same root link-dotfiles.nix links from.
+  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
 
   commands = import ./command-permissions.nix { inherit lib config; };
-  paths = import ./filesystem-permissions.nix { inherit lib config; };
 
   caches = {
     # The user's normal caches and the agents' own tool install directory.

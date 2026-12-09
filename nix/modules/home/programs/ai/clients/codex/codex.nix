@@ -8,8 +8,7 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../../shared/permissions/default.nix { inherit lib config; };
-  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
+  permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
   forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
   # Codex keeps a profile's deny entries even for approved escalations and
   # allow rules, so nothing reaches the host's SSH agent. Like Pi, forge Git
@@ -18,6 +17,8 @@ let
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   inherit (permissions)
     commands
+    dotfiles
+    codeRoots
     paths
     caches
     state
@@ -25,11 +26,9 @@ let
     ;
   quote = s: ''"${s}"'';
   kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
-  projects = builtins.dirOf repoRoot;
   # Projects and worktrees, like the other clients, so work in another
   # repository's worktree reaches its Git metadata. Codex still keeps the
   # workspace's own linked Git directory read-only; the zsh wrapper adds it.
-  codeRoots = [ projects ] ++ paths.worktreeRoots;
   toCodexRule =
     decision: cmd:
     ''prefix_rule(pattern = [${lib.concatMapStringsSep ", " quote cmd}], decision = "${decision}")'';

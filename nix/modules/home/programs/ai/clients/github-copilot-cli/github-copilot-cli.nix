@@ -8,11 +8,12 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../../shared/permissions/default.nix { inherit lib config; };
-  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
+  permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   inherit (permissions)
     commands
+    dotfiles
+    codeRoots
     paths
     caches
     state
@@ -22,8 +23,6 @@ let
   allowed = import ./allowed-commands.nix { inherit lib; };
 
   commandString = lib.concatStringsSep " ";
-
-  codeRoots = [ (builtins.dirOf repoRoot) ] ++ paths.worktreeRoots;
 
   # Copilot has no config file setting for tool rules or file tool paths,
   # only the `--allow-tool` / `--deny-tool` / `--add-dir` CLI flags.

@@ -19,10 +19,12 @@ let
     exec /opt/homebrew/bin/claude "$@"
   '';
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../../shared/permissions/default.nix { inherit lib config; };
-  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
+  permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
   inherit (permissions)
     commands
+    dotfiles
+    projects
+    codeRoots
     paths
     caches
     state
@@ -31,7 +33,6 @@ let
 
   commandString = lib.concatStringsSep " ";
   argv = map (lib.splitString " ");
-  projects = builtins.dirOf repoRoot;
   secretPatterns = paths.secretsUnder ([ projects ] ++ paths.secretRoots);
 
   unsandboxedPrograms = [
@@ -120,7 +121,7 @@ let
           "Edit(/${root}/**/${path})"
           "Edit(/${root}/**/${path}/**)"
         ]) (paths.gitProtected ++ paths.projectHooks)
-      ) ([ projects ] ++ paths.worktreeRoots)
+      ) codeRoots
       ++ map (path: "Read(~/${path})") paths.homeSecrets
       ++ map (pattern: "Read(${pattern})") paths.secretFiles
       # The relative patterns above only match under the working directory.
@@ -304,15 +305,14 @@ let
           caches.writePaths
           ++ caches.writeFiles
           ++ state.writePaths
-          ++ [ projects ]
-          ++ paths.worktreeRoots
+          ++ codeRoots
           ++ paths.tmp;
         # Git config can run commands outside the sandbox. A leading `**/`
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
         denyWrite =
           lib.concatMap (root: map (path: "${root}/${path}") (paths.gitProtected ++ paths.projectHooks)) (
-            [ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots)
+            [ "**" ] ++ map (root: "${root}/**") codeRoots
           )
           # Linked live into the home directory, so a write changes what the
           # user's shell and desktop run on next start.
