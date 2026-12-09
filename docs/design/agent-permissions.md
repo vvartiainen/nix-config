@@ -4,6 +4,32 @@ Keep routine edits, tests, and local Git work in the sandbox. Review publishing,
 privileged operations, and host control as specific actions.
 See [agent permissions](../agents/permissions.md) for commands and exceptions.
 
+## What the boundary is for
+
+The client defaults are permissive and nearly free of friction, but they
+leave credentials readable and the host easy to change. The goal is to close
+those gaps while staying close to the defaults' friction. An earlier, stricter
+policy cost more prompts than it was worth, so a new restriction needs a
+concrete risk behind it.
+
+The sandboxes block known credential files and stop an agent from changing
+the host by accident. They are not built to hold an agent that sets out to
+escape, so real secrets belong in 1Password or Keychain, not in readable
+files or the environment.
+
+Accepted gaps, kept because closing them costs more friction or complexity
+than they are worth under this model:
+
+- Claude runs `git fetch`, `git pull`, `gh` and `fj` on the host without a
+  prompt. Git hooks in other repositories are writable, and `gh api` can
+  read a file it is pointed at.
+- Broad read grants such as `~/.config` rely on a deny list. Add a path to
+  `homeSecrets` when a new tool stores a token there.
+- Pi's own credentials are readable by the commands it runs, because the
+  whole client runs inside its sandbox.
+- A template such as `.env.example` is blocked along with the real `.env`
+  files in Claude and Codex, whose rules cannot exempt one name.
+
 ## One policy, one adapter per client
 
 The [shared policy](../../nix/modules/home/programs/ai/shared/permissions/default.nix)
