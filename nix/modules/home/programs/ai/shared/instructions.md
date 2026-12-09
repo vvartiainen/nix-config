@@ -152,6 +152,9 @@ available, read its full version in `principles/`, such as
 - Never add attribution or trailers to Git commit messages or pull request descriptions.
 - Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
   reported problem, or ask if it is blocked.
+- For new work, fetch the base remote and branch from the default branch or
+  the requested base. Keep an assigned worktree branch that already has
+  that base.
 - Before committing on the default branch, create or switch to a feature
   branch, unless I or the repository instructions say to commit there.
   Worker assignments follow the same rule.
