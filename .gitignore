@@ -4,11 +4,14 @@ __pycache__/
 
 # Project-local agent configuration, MCP registrations and generated skills.
 /.agents/
-/.claude/
-/.codex/
+/.claude/*
+/.codex/*
 /.cursor/
 /.opencode/
 /.pi/
 /.mcp.json
 /opencode.json
 /opencode.jsonc
+# Except the repository's agent hooks; see nix/validation/repository-check-hooks.nix.
+!/.claude/settings.json
+!/.codex/hooks.json

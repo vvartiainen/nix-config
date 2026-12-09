@@ -81,6 +81,7 @@ let
             "." = "write";
             ".git" = "write";
           }
+          // lib.genAttrs paths.projectHooks (_: "read")
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
         # Reads.
@@ -138,6 +139,7 @@ let
             "." = "write";
             ".git" = "write";
           }
+          // lib.genAttrs paths.projectHooks (_: "read")
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
         // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")

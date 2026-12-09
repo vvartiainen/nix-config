@@ -2,15 +2,12 @@
 the Git pre-commit hook and the agent hooks."""
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import stat
 import subprocess
 import sys
-import tempfile
 import time
 
 
@@ -281,50 +278,12 @@ def edited_path(root, cwd, payload):
     return "./" + name
 
 
-def hook_state(root, session):
-    directory = Path(tempfile.gettempdir()) / f"nix-config-check-{os.getuid()}"
-    directory.mkdir(mode=0o700, exist_ok=True)
-    info = directory.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise OSError("validation state directory must be private and owned by this user")
-    key = hashlib.sha256(f"{root}\0{session}".encode()).hexdigest()
-    return directory / key
+def hook(event):
+    """Handle an agent hook event for the session's repository.
 
-
-def pass_stamp(state):
-    """The last tree that passed, beside the session state, so a turn that
-    changed nothing skips the checks."""
-    return state.with_name(state.name + ".pass")
-
-
-def fingerprint(root, base):
-    """Key of the checked state: commit, base, index, diff and untracked files."""
-    digest = hashlib.sha256()
-    for part in (
-        git(root, "rev-parse", "HEAD"),
-        (base or "").encode(),
-        git(root, "diff", "--no-renames", "--binary", "HEAD", "--"),
-        git(root, "diff", "--cached", "--no-renames", "--binary", "HEAD", "--"),
-    ):
-        digest.update(len(part).to_bytes(8, "big") + part)
-    for name in os.fsdecode(
-        git(root, "ls-files", "--others", "--exclude-standard", "-z")
-    ).split("\0"):
-        if not name:
-            continue
-        path = root / name
-        try:
-            if path.is_symlink():
-                content = b"link\0" + os.fsencode(os.readlink(path))
-            else:
-                content = b"file\0" + path.read_bytes()
-        except OSError:
-            content = b"missing\0"
-        digest.update(name.encode() + b"\0" + hashlib.sha256(content).digest())
-    return digest.hexdigest()
-
-
-def hook(event, configured_repository):
+    Only this repository's project hook files call this, so the session's
+    working directory selects the repository.
+    """
     payload = json.load(sys.stdin)
     if not isinstance(payload, dict):
         return {}
@@ -336,13 +295,7 @@ def hook(event, configured_repository):
         return {}
     try:
         root = repository(cwd)
-        actual = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-        expected = git(
-            configured_repository, "rev-parse", "--path-format=absolute", "--git-common-dir"
-        )
     except (OSError, subprocess.SubprocessError):
-        return {}
-    if actual != expected:
         return {}
     if event == "edit":
         path = edited_path(root, cwd, payload)
@@ -356,29 +309,9 @@ def hook(event, configured_repository):
                 ),
             }
         return {}
-    session = payload.get("session_id") or payload.get("sessionId")
-    if not isinstance(session, str) or not session:
-        return {}
-    if event == "end":
-        state = hook_state(root, session)
-        state.unlink(missing_ok=True)
-        pass_stamp(state).unlink(missing_ok=True)
-        return {}
-    if event == "prompt":
-        # Remember HEAD so a commit made before Stop cannot hide changed files.
-        hook_state(root, session).write_bytes(git(root, "rev-parse", "HEAD"))
-        return {}
-    base = None
     try:
-        state = hook_state(root, session)
-        stamp = pass_stamp(state)
-        base = state.read_text().strip() if state.exists() else None
-        key = fingerprint(root, base)
-        if stamp.exists() and stamp.read_text() == key:
-            return {}
-        failure = check(root, base=base)
-        if not failure:
-            stamp.write_text(key)
+        # Uncommitted changes only: the Git pre-commit hook checks commits.
+        failure = check(root)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         failure = f"Repository validation unavailable: {error}"
     if failure and payload.get("stop_hook_active"):
@@ -396,7 +329,7 @@ def hook(event, configured_repository):
             "decision": "block",
             "reason": (
                 "Repository checks failed. Fix issues caused by your changes and rerun "
-                f"just lint --base {base or 'HEAD'}. Report pre-existing or unavailable checks without modifying "
+                "just lint. Report pre-existing or unavailable checks without modifying "
                 "unrelated files. Do not apply the system or run builds from this hook.\n"
                 + failure[:12000]
             ),
@@ -412,25 +345,17 @@ def main():
     parser.add_argument(
         "--format", action="store_true", help="also check formatting; never write files"
     )
-    parser.add_argument("--hook", choices=["prompt", "stop", "end", "edit"])
+    parser.add_argument("--hook", choices=["stop", "edit"])
     parser.add_argument("--git", choices=["pre-commit"], help="run as this Git hook")
     parser.add_argument(
         "--tests", action="store_true", help="also run fast behavior tests for code changes"
     )
-    parser.add_argument(
-        "--repository", type=Path, help="restrict hooks to this repository and its worktrees"
-    )
     args = parser.parse_args()
     if args.hook:
-        if args.repository is None:
-            parser.error("--hook requires --repository")
         try:
-            output = hook(args.hook, args.repository)
+            output = hook(args.hook)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             output = {"decision": "block", "reason": f"Repository validation unavailable: {error}"}
-            if args.hook not in {"stop", "edit"}:
-                print(output["reason"], file=sys.stderr)
-                return 1
         print(json.dumps(output))
         return 0
     try:

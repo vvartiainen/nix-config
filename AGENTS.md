@@ -18,8 +18,8 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 - Documentation-only changes: review the diff and run `git diff --check`.
 - Run `just lint` for changed files and `just lint --tests` for code changes.
   Use `just lint --base <revision>` to include committed changes. Formatting
-  checks are opt-in with `--format`. The agent Stop hooks run the fast
-  checks, with fast tests for code changes. See
+  checks are opt-in with `--format`. The agent hooks and the Git pre-commit
+  hook lint and scan for secrets but never run tests. See
   [maintenance](docs/maintenance.md#repository-checks) for larger suites.
 - For directly linked dotfiles and scripts, run targeted syntax or behavior
   checks. For Nix module changes, stage new files and run `just check-fixture`

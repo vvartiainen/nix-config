@@ -39,11 +39,13 @@ in
   config.agentHooks.commandMarkers = [ "/bin/nix-config-terminal-status report " ];
 
   config.home = {
-    file."${config.programs.github-copilot-cli.configDir}/hooks/nix-config.json".source =
-      json.generate "copilot-hooks.json"
+    file."${config.programs.github-copilot-cli.configDir}/hooks/nix-config.json" =
+      lib.mkIf (cfg.copilot != { })
         {
-          version = 1;
-          hooks = cfg.copilot;
+          source = json.generate "copilot-hooks.json" {
+            version = 1;
+            hooks = cfg.copilot;
+          };
         };
 
     # Integrations reconcile their own hooks first; preserve those and all

@@ -51,6 +51,10 @@ let
       ++ [ "write(.env)" ]
       # Globs work in write().
       ++ map (path: "write(**/${path})") paths.gitProtected
+      ++ lib.concatMap (path: [
+        "write(**/${path})"
+        "write(**/${path}/**)"
+      ]) paths.projectHooks
       # Linked live into the home directory; see link-dotfiles.nix. The sandbox
       # keeps them read-only too.
       ++ [
@@ -107,7 +111,9 @@ let
         );
         # Connecting to a socket needs write. Nix builds run unprivileged
         # through the daemon, outside the agent sandbox.
-        readwritePaths = [ paths.nixDaemonSocket ]
+        readwritePaths = [
+          paths.nixDaemonSocket
+        ]
         ++ codeRoots
         # allowDevToolAccess grants a moved cache instead of its default
         # location, but only to its own ecosystem; mise has none.

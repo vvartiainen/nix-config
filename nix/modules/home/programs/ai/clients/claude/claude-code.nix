@@ -104,6 +104,10 @@ let
         "Edit(**/.git/config)"
         "Edit(/${dotfiles}/**)"
       ]
+      ++ lib.concatMap (path: [
+        "Edit(**/${path})"
+        "Edit(**/${path}/**)"
+      ]) paths.projectHooks
       ++ map (path: "Read(~/${path})") paths.homeSecrets
       ++ map (pattern: "Read(${pattern})") paths.secretFiles
       # The relative patterns above only match under the working directory.
@@ -300,7 +304,7 @@ let
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
         denyWrite =
-          lib.concatMap (root: map (path: "${root}/${path}") paths.gitProtected) (
+          lib.concatMap (root: map (path: "${root}/${path}") (paths.gitProtected ++ paths.projectHooks)) (
             [ "**" ] ++ map (root: "${root}/**") ([ projects ] ++ paths.worktreeRoots)
           )
           # Linked live into the home directory, so a write changes what the

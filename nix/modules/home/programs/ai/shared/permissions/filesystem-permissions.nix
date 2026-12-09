@@ -138,6 +138,17 @@ rec {
   # run them. Relative to any repository root.
   gitProtected = [ ".git/config" ];
 
+  # Project hook config: Claude and Codex run these hooks outside the agent
+  # sandbox, so no client may write any client's hook files. Relative to any
+  # repository root.
+  projectHooks = [
+    ".claude/settings.json"
+    ".claude/settings.local.json"
+    ".codex/config.toml"
+    ".codex/hooks.json"
+    ".github/hooks"
+  ];
+
   # Extra home reads for clients that use this grant. Credential denies
   # still apply inside these directories.
   homeReadable = [

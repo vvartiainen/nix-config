@@ -35,11 +35,21 @@ Lint checks local Markdown links and scans the selected files for secrets.
 Run it from the dev shell if tools are missing.
 
 `nix-config-check` (`nix/validation/check-repository.py`) runs every check:
-`just lint`, the Git pre-commit hook and the agent hooks. Switch installs the
-pre-commit hook from the Nix store and points this checkout's
-`core.hooksPath` at it, so agents cannot change what a commit runs. The hook
-lints the staged files and scans the staged changes for secrets. Hooks never
-run the behavior tests, which execute files agents can edit. See
+`just lint`, the Git pre-commit hook and the agent hooks. Switch installs it
+in the user profile and the pre-commit hook in the Nix store, and points this
+checkout's `core.hooksPath` at that hook. The hook lints the staged files and
+scans the staged changes for secrets.
+
+The agent hooks are project config in this repository:
+`.claude/settings.json`, `.codex/hooks.json` and
+`.github/hooks/nix-config.json`. They format and lint edits and check changes
+when a turn ends. Each calls the installed checker, so an edited copy in the
+checkout runs only after a switch. No client may write any project hook file
+in any repository (`projectHooks` in
+[filesystem-permissions.nix](../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix)),
+because Claude and Codex run these hooks outside their sandboxes. Codex asks
+to review each new or changed hook once, in `/hooks`. Hooks never run the
+behavior tests, which execute files agents can edit. See
 [repository instructions](../AGENTS.md#validation-commands-no-apply) for the
 checks to run before submitting changes.
 

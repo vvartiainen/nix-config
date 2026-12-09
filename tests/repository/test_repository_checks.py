@@ -31,10 +31,6 @@ class RepositoryChecksTest(unittest.TestCase):
         self.write("renamed.py", "print('rename')\n")
         self.write(".gitignore", "ignored.py\n")
         self.commit()
-        self.state = self.root.parent / "state"
-        self.state_patch = patch.object(checks, "hook_state", return_value=self.state)
-        self.state_patch.start()
-        self.addCleanup(self.state_patch.stop)
 
     def git(self, *args):
         return subprocess.check_output(
@@ -62,9 +58,9 @@ class RepositoryChecksTest(unittest.TestCase):
         )
 
     def hook(self, event, **payload):
-        data = {"cwd": str(self.root), "session_id": "fixture", **payload}
+        data = {"cwd": str(self.root), **payload}
         with patch.object(checks.sys, "stdin", io.StringIO(json.dumps(data))):
-            return checks.hook(event, self.root)
+            return checks.hook(event)
 
     def test_staged_unstaged_untracked_renamed_and_deleted_files(self):
         self.write("tracked.py", "print('after')\n")
@@ -150,18 +146,6 @@ class RepositoryChecksTest(unittest.TestCase):
             self.assertTrue(any(c[0] == tool for c in formatted))
         self.assertIn(["ruff", "format", "--no-cache", "--check", "./helper.py"], formatted)
 
-    def test_hook_checks_commits_since_prompt_and_cleans_up(self):
-        before = self.git("rev-parse", "HEAD")
-        self.assertEqual(self.hook("prompt"), {})
-        self.write("tracked.py", "print('committed during turn')\n")
-        self.commit()
-        with patch.object(checks, "check", return_value="") as check:
-            self.assertEqual(self.hook("stop"), {})
-            check.assert_called_once_with(self.root, base=before)
-        self.assertEqual(checks.selected_files(self.root, base=before), ["./tracked.py"])
-        self.hook("end")
-        self.assertFalse(self.state.exists())
-
     def test_failure_blocks_once_then_reports_without_looping(self):
         with patch.object(checks, "check", return_value="lint failure") as check:
             self.assertEqual(self.hook("stop")["decision"], "block")
@@ -176,73 +160,13 @@ class RepositoryChecksTest(unittest.TestCase):
 
     def test_git_failure_blocks_once_then_reports_without_looping(self):
         error = subprocess.CalledProcessError(128, "git", stderr=b"broken")
-        with patch.object(checks, "fingerprint", side_effect=error):
+        with patch.object(checks, "check", side_effect=error):
             first = self.hook("stop")
             second = self.hook("stop", stop_hook_active=True)
         self.assertEqual(first["decision"], "block")
         self.assertIn("validation unavailable", first["reason"])
         self.assertNotIn("decision", second)
         self.assertIn("validation unavailable", second["systemMessage"])
-
-    def test_unchanged_tree_skips_stop_checks_until_something_changes(self):
-        self.hook("prompt")
-        with patch.object(checks, "check", return_value="") as check:
-            self.hook("stop")
-            self.hook("stop")
-            self.assertEqual(check.call_count, 1)
-            self.write("new.txt", "one\n")
-            self.hook("stop")
-            self.assertEqual(check.call_count, 2)
-            self.hook("stop")
-            self.write("new.txt", "two\n")  # same names, different contents
-            self.hook("stop")
-            self.assertEqual(check.call_count, 3)
-            self.write("tracked.py", "print('edited')\n")
-            self.hook("stop")
-            self.assertEqual(check.call_count, 4)
-            self.commit()  # new HEAD, same contents
-            self.hook("stop")
-            self.assertEqual(check.call_count, 5)
-            self.hook("stop")
-            before = (self.root / "tracked.py").read_text()
-            self.write("tracked.py", "print('staged') \n")
-            self.git("add", "tracked.py")
-            self.write("tracked.py", before)  # worktree equals HEAD again
-            self.hook("stop")
-            self.assertEqual(check.call_count, 6)
-            self.git("reset", "-q")
-            self.hook("stop")
-            self.hook("stop")
-            self.assertEqual(check.call_count, 7)
-            self.git("branch", "other")  # refs alone do not change the checked files
-            self.hook("stop")
-            self.assertEqual(check.call_count, 7)
-        self.hook("end")
-        self.assertFalse(self.state.with_name(self.state.name + ".pass").exists())
-
-    def test_untracked_symlink_replaced_by_file_with_its_target_is_rechecked(self):
-        link = self.root / "scratch.py"
-        link.symlink_to("missing.py")
-        with patch.object(checks, "check", return_value="") as check:
-            self.hook("stop")
-            link.unlink()
-            link.write_text("missing.py")  # same bytes as the link's target
-            self.hook("stop")
-            self.assertEqual(check.call_count, 2)
-
-    def test_state_directory_error_blocks_once_then_reports(self):
-        with patch.object(checks, "hook_state", side_effect=OSError("not private")):
-            first = self.hook("stop")
-            second = self.hook("stop", stop_hook_active=True)
-        self.assertEqual(first["decision"], "block")
-        self.assertNotIn("decision", second)
-        self.assertIn("not private", second["systemMessage"])
-
-    def test_failed_check_is_not_remembered(self):
-        with patch.object(checks, "check", return_value="lint failure") as check:
-            self.hook("stop")
-            self.hook("stop")
-            self.assertEqual(check.call_count, 2)
 
     def test_subagents_do_not_run_checks(self):
         with patch.object(checks, "check", return_value="lint failure") as check:
@@ -287,8 +211,10 @@ class RepositoryChecksTest(unittest.TestCase):
         other.mkdir()
         subprocess.run(["git", "init", "-q", str(other)], check=True)
         (other / "x.py").write_text("x =1\n")
-        self.assertEqual(self.hook("edit", cwd=str(other),
-                                   tool_input={"file_path": str(other / "x.py")}), {})
+        with patch.object(checks, "run_commands") as run:
+            self.assertEqual(self.hook("edit", tool_input={"file_path": str(other / "x.py")}), {})
+            run.assert_not_called()
+        self.assertEqual((other / "x.py").read_text(), "x =1\n")
 
     @unittest.skipUnless(shutil.which("ruff"), "ruff must be installed")
     def test_edit_hook_formats_then_lints_and_runs_for_subagents(self):
@@ -350,20 +276,16 @@ class RepositoryChecksTest(unittest.TestCase):
         self.assertIn("betterleaks dir", failure)
         self.assertNotIn(token, failure)
 
-    def test_copilot_session_and_unrelated_repository(self):
-        self.assertEqual(self.hook("prompt", session_id=None, sessionId="copilot"), {})
-        self.assertTrue(self.state.exists())
-        other = self.root.parent / "other"
-        other.mkdir()
-        subprocess.run(["git", "init", "-q", str(other)], check=True)
+    def test_directory_outside_git_is_ignored(self):
+        outside = self.root.parent / "outside"
+        outside.mkdir()
         with patch.object(checks, "check") as check:
-            self.assertEqual(self.hook("stop", cwd=str(other)), {})
+            self.assertEqual(self.hook("stop", cwd=str(outside)), {})
             check.assert_not_called()
 
     def test_worktree_uses_same_repository_and_separate_root(self):
         worktree = self.root.parent / "worktree"
         self.git("worktree", "add", "--detach", str(worktree))
-        self.assertEqual(self.hook("prompt", cwd=str(worktree)), {})
         with patch.object(checks, "check", return_value="") as check:
             self.hook("stop", cwd=str(worktree))
             self.assertEqual(check.call_args.args[0], worktree)
@@ -452,12 +374,10 @@ class RepositoryChecksTest(unittest.TestCase):
         self.assertEqual(checks.selected_files(self.root, base=before), ["./docs/tool.sh"])
 
     def test_behavior_failure_blocks_stop_and_has_reproducible_command(self):
-        self.hook("prompt")
-        base = self.state.read_text().strip()
         with patch.object(checks, "check", return_value="behavior test failed"):
             result = self.hook("stop")
         self.assertEqual(result["decision"], "block")
-        self.assertIn(f"just lint --base {base}", result["reason"])
+        self.assertIn("just lint", result["reason"])
 
     def test_check_is_read_only_and_reports_real_shell_syntax_error(self):
         path = self.write("broken.zsh", "if then\n")

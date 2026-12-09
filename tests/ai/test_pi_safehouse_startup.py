@@ -201,6 +201,16 @@ class StartupTests(unittest.TestCase):
         })["env"]
         self.assertEqual(env["PATH"], f"{store_bin}:{plain}")
 
+    def test_project_hook_files_are_read_only_in_every_repository(self):
+        spec = {
+            "agentDir": "/state", "readable": [], "writable": [], "denied": [],
+            "protected": [], "env": {},
+            "projectHooks": [".claude/settings.json", ".github/hooks"],
+        }
+        profile = launcher.make_profile(spec, "/work", "/tmp")
+        self.assertIn(r'(deny file-write* (regex #"/\.claude/settings\.json(/|$)"))', profile)
+        self.assertIn(r'(deny file-write* (regex #"/\.github/hooks(/|$)"))', profile)
+
     def test_host_loopback_stays_open_for_dev_servers(self):
         # Agents start and probe their own dev servers, and T3's injected tools
         # use a loopback port, so the profile adds no localhost deny.

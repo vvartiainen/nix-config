@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -202,6 +203,10 @@ def make_profile(spec, workdir, tmpdir):
         profile.append(f"(deny file-read* file-write* {subpath(path)})")
     for path in spec["protected"]:
         profile.append(f"(deny file-write* {subpath(path)})")
+    # Project hook config in any repository: other clients run these hooks
+    # outside their sandbox.
+    for path in spec.get("projectHooks", []):
+        profile.append(f'(deny file-write* (regex #"/{re.escape(path)}(/|$)"))')
     # These denials also apply when launching in a repository or home directory
     # that would otherwise grant access. Do not let project code rewrite policy
     # or Git config for a later unsandboxed invocation.

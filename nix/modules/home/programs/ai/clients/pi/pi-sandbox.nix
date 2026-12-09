@@ -158,6 +158,7 @@ let
           ++ policy.paths.worktreeRoots;
         writableFiles = policy.caches.writeFiles;
         inherit denied;
+        inherit (policy.paths) projectHooks;
         protected = [
           dotfiles
           permissionFile

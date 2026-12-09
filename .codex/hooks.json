@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/etc/profiles/per-user/$USER/bin/nix-config-check --hook stop",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

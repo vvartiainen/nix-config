@@ -35,6 +35,7 @@ in
       denied
       knownHosts
       nixDaemonSocket
+      projectHooks
       readable
       rexSocket
       tmp

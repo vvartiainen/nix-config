@@ -13,6 +13,9 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   usual caches. Credential files, keys, shell history, private host data, and
   T3 settings and state are protected. Scratch space can hold synthetic
   environment-file fixtures.
+- Project hook config is read-only in every repository: `.claude/settings*.json`,
+  `.codex/config.toml`, `.codex/hooks.json` and `.github/hooks/`. Claude and
+  Codex run those hooks outside their sandboxes.
 - Edit live-linked dotfiles in a worktree. The sandbox protects the main
   checkout's dotfiles because running apps read them directly.
 - Tool install directories on the user's PATH stay read-only. Agent Hub state

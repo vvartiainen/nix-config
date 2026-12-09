@@ -683,18 +683,32 @@ class AgentPermissionTests(unittest.TestCase):
         for marker in ("nix-config-shell-review-claude", "nix-config-fetch-review-claude"):
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
-    def test_repository_stop_hooks_use_only_fast_checker(self):
-        for client, event in (("codex", "Stop"), ("claude", "Stop"), ("copilot", "agentStop")):
-            groups = self.fixture["hooks"][client][event]
-            handlers = [handler for group in groups for handler in group.get("hooks", [group])]
-            checks = [
-                handler
-                for handler in handlers
-                if "/bin/nix-config-check --hook stop " in handler.get("command", "")
-            ]
-            self.assertEqual(len(checks), 1, client)
-            self.assertNotIn("--full", checks[0]["command"])
-            self.assertNotIn("nix build", checks[0]["command"])
+    def test_repository_checks_are_not_global_hooks(self):
+        # The repository's project hook files call nix-config-check; the global
+        # client config keeps only the marker that removes earlier installs.
+        hooks = self.fixture["hooks"]
+        self.assertIn("/bin/nix-config-check --hook ", hooks["commandMarkers"])
+        for client in ("claude", "codex", "copilot"):
+            handlers = [handler for groups in hooks[client].values() for group in groups
+                        for handler in group.get("hooks", [group])]
+            self.assertFalse([h for h in handlers if "nix-config-check" in h.get("command", "")])
+
+    def test_no_client_writes_project_hook_files(self):
+        hooks = self.fixture["paths"]["projectHooks"]
+        self.assertIn(".codex/hooks.json", hooks)
+        claude = self.settings_file("claude", "claude-code-settings")
+        copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        codex = json.loads(Path(settings).read_text())["permissions"]
+        for path in hooks:
+            with self.subTest(path=path):
+                self.assertIn(f"**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
+                self.assertIn(f"/Users/agent/prog/**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
+                self.assertIn(f"Edit(**/{path})", claude["permissions"]["deny"])
+                self.assertIn(f"write(**/{path})", copilot)
+                for profile in ("workspace-only", "t3-workspace"):
+                    self.assertEqual(codex[profile]["filesystem"][":workspace_roots"][path], "read")
+        self.assertEqual(self.pi_spec()["projectHooks"], hooks)
 
 
 if __name__ == "__main__":
