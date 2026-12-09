@@ -58,14 +58,13 @@ another.
 
 ### Git and the forge
 
-- Run Git fetch, pull, and ls-remote as standalone commands. Claude's matching
-  commands use the host SSH agent. Codex and Pi use the dedicated Forgejo token
-  over HTTPS. Copilot uses its GitHub HTTPS proxy.
+- Run Git fetch, pull, ls-remote and push, `gh` and `fj` as standalone
+  commands. Claude runs only an unchained command outside the sandbox, with
+  the host SSH agent and forge credentials. Codex and Pi use the dedicated
+  Forgejo token over HTTPS. Copilot uses its GitHub HTTPS proxy.
 - Use `gh api -X GET <path>` for GitHub API reads. Use `fj` for Forgejo in Pi.
-  Host forge views in Claude and Codex should run as standalone commands.
 - Pushes and merge operations require review. Pi uses its restricted token for
-  supported issue and PR commands. Use the repository's branch-base rule.
-  See [changes and reviews](../../AGENTS.md#changes-and-reviews).
+  supported issue and PR commands.
 - A Git operation that updates protected config, hooks, or client settings
   may require a host terminal or an approved retry. Check the worktree state
   before retrying an operation that stopped partway.

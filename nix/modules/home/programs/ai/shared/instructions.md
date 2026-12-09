@@ -158,7 +158,8 @@ available, read its full version in `principles/`, such as
   before cloning anything over 1 GB. Use a shallow clone in scratch space
   (`git clone --depth 1 --filter=blob:none`) and read it locally rather
   than fetching files one at a time through the API.
-- Run `git fetch`, `git pull` and `git ls-remote` on their own  
+- Run `git fetch`, `git pull`, `git ls-remote`, `git push`, `gh` and `fj`
+  as standalone commands, without `cd`, pipes or chaining
 - If a fetch fails, fix that or tell me before you compare, review or branch against possibly stale refs.
 - For GitHub API reads, use `gh api -X GET <path>`
 
