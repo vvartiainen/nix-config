@@ -1,12 +1,19 @@
 host := env("HOST", `hostname`)
 host_dir := home_directory() / ".config/nix-config-host"
 host_flags := "--override-input host 'path:" + host_dir + "'"
+fixture_flags := "--override-input host 'path:" + justfile_directory() + "/nix/fixtures/host'"
+
+# List recipes by group.
+[private]
+default:
+    @just --list --unsorted
 
 [private]
 require-host:
     @test -e '{{ host_dir }}/default.nix' || { echo "No host data at {{ host_dir }}/default.nix; run \`just init-host\` (see README)." >&2; exit 1; }
 
 # Create the host data file if missing.
+[group('setup')]
 init-host host=host:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -43,95 +50,116 @@ init-host host=host:
     echo "Wrote $file" >&2
 
 # Bootstrap nix-darwin from this flake.
+[group('setup')]
 bootstrap host=host: (init-host host)
     sudo nix run nix-darwin -- switch --flake '.#{{ host }}' {{ host_flags }}
 
 # Trust a remote SSH host key in the private host config (see docs/agents/permissions.md).
+[group('setup')]
 known-host *args:
     python3 nix/scripts/known-host.py --host-dir {{ quote(host_dir) }} {{ args }}
 
 # Fast read-only checks; --all includes unchanged files, --format checks style.
+[group('validate')]
 lint *args:
     python3 nix/validation/check-repository.py {{ args }}
 
 # Fast behavior tests, also run by repository stop hooks after code changes.
+[group('validate')]
 test-fast:
     python3 -B nix/validation/test-repository.py
 
 # Full behavior checks with pinned schemas, dependencies and synthetic policy.
+[group('validate')]
 test:
-    nix run '.#test-repository' --override-input host 'path:{{ justfile_directory() }}/nix/fixtures/host' -- --full
+    nix run '.#test-repository' {{ fixture_flags }} -- --full
 
 # Host runtime tests; see maintenance for the synthetic root/plugin prerequisites.
+[group('validate')]
 test-integration:
-    nix run '.#test-repository' --override-input host 'path:{{ justfile_directory() }}/nix/fixtures/host' -- --integration
+    nix run '.#test-repository' {{ fixture_flags }} -- --integration
 
 # Evaluate public modules using synthetic host data, without building/applying.
+[group('validate')]
 check-fixture:
     statix check .
-    nix eval --raw '.#darwinConfigurations.agent-fixture.system.drvPath' --override-input host 'path:{{ justfile_directory() }}/nix/fixtures/host'
+    nix eval --raw '.#darwinConfigurations.agent-fixture.system.drvPath' {{ fixture_flags }}
 
 # Build the public fixture without applying it or creating a result symlink.
+[group('validate')]
 build-fixture:
-    nix build --no-link '.#darwinConfigurations.agent-fixture.system' --override-input host 'path:{{ justfile_directory() }}/nix/fixtures/host'
+    nix build --no-link '.#darwinConfigurations.agent-fixture.system' {{ fixture_flags }}
 
 # Lint nix files and evaluate the darwin system derivation.
+[group('system')]
 check host=host: require-host
     statix check .
     nix eval --raw '.#darwinConfigurations.{{ host }}.system.drvPath' {{ host_flags }}
     just validate-agent-config
 
 # Build without applying, showing package changes against the active system.
+[group('system')]
 build host=host: require-host
     nh darwin build . --hostname '{{ host }}' --out-link result --diff always {{ host_flags }}
     just validate-agent-config
 
 # Apply the nix-darwin configuration (skip_homebrew=1 skips brew bundle).
+[group('system')]
 switch host=host skip_homebrew="0": require-host
     printf '%s\n' {{ quote(skip_homebrew) }} | sudo tee /tmp/nix-darwin-skip-homebrew >/dev/null
     nh darwin switch . --hostname '{{ host }}' {{ host_flags }}
 
-# Reset global agent tools (also runs automatically during switch).
-cleanup-agent-config *args:
-    cleanup-agent-config {{ args }}
-    just validate-agent-config
-
-# Check global agent settings, using this checkout's validator even before a switch.
-validate-agent-config *args:
-    nix run '.#validate-agent-config' --override-input host 'path:{{ justfile_directory() }}/nix/fixtures/host' -- {{ args }}
-
-# Update ville-skills and its plugins in Claude Code and Codex.
-update-agent-plugins:
-    claude plugin marketplace update ville-skills
-    claude plugin update --scope user dev-workflow@ville-skills
-    claude plugin update --scope user workstation@ville-skills
-    codex plugin marketplace upgrade ville-skills
-
-# Start the linux-builder VM.
-builder-start:
-    sudo launchctl kickstart system/org.nixos.linux-builder
-
-# Stop the linux-builder VM.
-builder-stop:
-    sudo launchctl kill SIGTERM system/org.nixos.linux-builder
-
-# Roll back to the previous nix-darwin generation.
-rollback:
-    sudo darwin-rebuild switch --rollback
-
 # Show nix-darwin generations.
+[group('system')]
 generations:
     sudo darwin-rebuild --list-generations
 
+# Roll back to the previous nix-darwin generation.
+[group('system')]
+rollback:
+    sudo darwin-rebuild switch --rollback
+
 # Roll back to a specific nix-darwin generation.
+[group('system')]
 rollback-to generation:
     sudo darwin-rebuild switch --switch-generation '{{ generation }}'
 
 # Update flake inputs, all of them when none are given.
+[group('maintenance')]
 up *inputs:
     nix flake update {{ inputs }}
 
 # Weekly automatic gc runs as root only and keeps user (Home Manager) generations.
 # Remove system and user generations older than 7 days (keeping at least 3), then collect garbage.
+[group('maintenance')]
 clean:
     nh clean all --keep-since 7d --keep 3
+
+# Start the linux-builder VM.
+[group('maintenance')]
+builder-start:
+    sudo launchctl kickstart system/org.nixos.linux-builder
+
+# Stop the linux-builder VM.
+[group('maintenance')]
+builder-stop:
+    sudo launchctl kill SIGTERM system/org.nixos.linux-builder
+
+# Check global agent settings, using this checkout's validator even before a switch.
+[group('agents')]
+validate-agent-config *args:
+    nix run '.#validate-agent-config' {{ fixture_flags }} -- {{ args }}
+
+# Reset global agent tools (also runs automatically during switch).
+[group('agents')]
+cleanup-agent-config *args:
+    cleanup-agent-config {{ args }}
+    just validate-agent-config
+
+# Update ville-skills and its plugins in Claude Code and Codex.
+[group('agents')]
+update-agent-plugins:
+    claude plugin marketplace update ville-skills
+    claude plugin update --scope user dev-workflow@ville-skills
+    claude plugin update --scope user workstation@ville-skills
+    codex plugin marketplace upgrade ville-skills
