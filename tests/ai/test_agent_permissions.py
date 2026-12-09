@@ -87,14 +87,14 @@ class AgentPermissionTests(unittest.TestCase):
             with self.subTest(argv=argv):
                 result = subprocess.run(
                     ["codex", "execpolicy", "check", "--rules", rules, "--", *argv],
-                    text=True, capture_output=True, check=True,
+                    text=True,
+                    capture_output=True,
+                    check=True,
                 )
                 self.assertEqual(json.loads(result.stdout).get("decision"), expected)
 
     def test_codex_network_settings(self):
-        settings = re.search(
-            r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]
-        ).group(1)
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         self.assertTrue(Path(settings).exists(), "build the fixture system before settings tests")
         config = json.loads(Path(settings).read_text())
         self.assertTrue(config["features"]["network_proxy"])
@@ -118,12 +118,15 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertEqual(host_sockets["extends"], "workspace-only")
         rex_socket = "/Users/agent/Library/Application Support/rex/server.sock"
         self.assertEqual(host_sockets["filesystem"], {rex_socket: "read"})
-        self.assertEqual(host_sockets["network"], {
-            "unix_sockets": {
-                rex_socket: "allow",
-                "/Users/agent/.local/state/kitty": "allow",
+        self.assertEqual(
+            host_sockets["network"],
+            {
+                "unix_sockets": {
+                    rex_socket: "allow",
+                    "/Users/agent/.local/state/kitty": "allow",
+                },
             },
-        })
+        )
 
     def test_codex_t3_profile_extends_workspace_without_root_deny(self):
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
@@ -161,7 +164,11 @@ class AgentPermissionTests(unittest.TestCase):
                 self.assertEqual(filesystem[f"/Users/agent/prog/{pattern}"], "deny")
                 self.assertEqual(filesystem[f"/Users/agent/.codex/worktrees/{pattern}"], "deny")
                 self.assertEqual(filesystem[f"/Users/agent/.t3/worktrees/{pattern}"], "deny")
-        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+        for root in (
+            "/Users/agent/prog",
+            "/Users/agent/.codex/worktrees",
+            "/Users/agent/.t3/worktrees",
+        ):
             self.assertEqual(filesystem[root], "write")
         self.assertEqual(workspace[".git"], "write")
         self.assertFalse([path for path in workspace if path.startswith(".git/")])
@@ -169,7 +176,11 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("codex()", self.fixture["launch"])
 
     def settings_file(self, client, name):
-        path = Path(re.search(rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client]).group(1))
+        path = Path(
+            re.search(
+                rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client]
+            ).group(1)
+        )
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
 
@@ -177,7 +188,9 @@ class AgentPermissionTests(unittest.TestCase):
         """Pi's generated Safehouse spec, whose path its launcher embeds."""
         launcher = Path(launcher or self.fixture["piLauncher"])
         self.assertTrue(launcher.exists(), "build the fixture system before Pi spec tests")
-        path = re.search(r"(/nix/store/[^ ]+-pi(-rex)?-safehouse\.json)", launcher.read_text()).group(1)
+        path = re.search(
+            r"(/nix/store/[^ ]+-pi(-rex)?-safehouse\.json)", launcher.read_text()
+        ).group(1)
         return json.loads(Path(path).read_text())
 
     def test_claude_and_copilot_protect_git_config(self):
@@ -195,13 +208,26 @@ class AgentPermissionTests(unittest.TestCase):
                 "/Users/agent/.codex/worktrees/**/.git/config",
             ],
         )
-        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+        for root in (
+            "/Users/agent/prog",
+            "/Users/agent/.codex/worktrees",
+            "/Users/agent/.t3/worktrees",
+        ):
             self.assertIn(root, claude["allowWrite"])
-        self.assertEqual([rule for rule in copilot if re.search(r"/\.git(/|\))", rule)], ["write(**/.git/config)"])
+        self.assertEqual(
+            [rule for rule in copilot if re.search(r"/\.git(/|\))", rule)],
+            ["write(**/.git/config)"],
+        )
         # Copilot's OS sandbox cannot protect other repositories' Git config;
         # only the file-tool rule above covers it.
-        policy = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["userPolicy"]["filesystem"]
-        for root in ("/Users/agent/prog", "/Users/agent/.codex/worktrees", "/Users/agent/.t3/worktrees"):
+        policy = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"][
+            "userPolicy"
+        ]["filesystem"]
+        for root in (
+            "/Users/agent/prog",
+            "/Users/agent/.codex/worktrees",
+            "/Users/agent/.t3/worktrees",
+        ):
             self.assertIn(root, policy["readwritePaths"])
             self.assertNotIn(root, policy["readonlyPaths"])
 
@@ -220,7 +246,14 @@ class AgentPermissionTests(unittest.TestCase):
         claude = self.settings_file("claude", "claude-code-settings")
         self.assertTrue(claude["sandbox"]["enabled"])
         self.assertIn("fj *", claude["sandbox"]["excludedCommands"])
-        for command in ("pr search", "pr view", "pr status", "issue search", "issue view", "repo view"):
+        for command in (
+            "pr search",
+            "pr view",
+            "pr status",
+            "issue search",
+            "issue view",
+            "repo view",
+        ):
             self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
         # Routine forge writes need no ask rule: an excluded command that no
         # allow rule matches already asks before it runs on the host.
@@ -256,13 +289,21 @@ class AgentPermissionTests(unittest.TestCase):
         for executable in self.fixture["commands"]["rexExecutables"]:
             self.assertIn(f"{executable} *", claude["sandbox"]["excludedCommands"])
             self.assertIn(f"Bash({executable} *)", claude["permissions"]["ask"])
-            self.assertFalse([
-                rule for rule in claude["permissions"]["allow"]
-                if rule.startswith(f"Bash({executable} ") or rule == f"Bash({executable}:*)"
-            ])
+            self.assertFalse(
+                [
+                    rule
+                    for rule in claude["permissions"]["allow"]
+                    if rule.startswith(f"Bash({executable} ") or rule == f"Bash({executable}:*)"
+                ]
+            )
         # The control socket stays closed: it also accepts `rex send`.
-        self.assertFalse([path for path in claude["sandbox"]["network"]["allowUnixSockets"]
-                          if "rex" in path.lower()])
+        self.assertFalse(
+            [
+                path
+                for path in claude["sandbox"]["network"]["allowUnixSockets"]
+                if "rex" in path.lower()
+            ]
+        )
         # Fetches and pulls leave the sandbox unprompted. Pushes ask, then use
         # the host's SSH agent. Local history edits stay sandboxed.
         for command in ("git fetch", "git pull"):
@@ -276,8 +317,10 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
         # Agent commits never wait on a 1Password signing prompt.
-        overrides = {claude["env"][f"GIT_CONFIG_KEY_{i}"]: claude["env"][f"GIT_CONFIG_VALUE_{i}"]
-                     for i in range(int(claude["env"]["GIT_CONFIG_COUNT"]))}
+        overrides = {
+            claude["env"][f"GIT_CONFIG_KEY_{i}"]: claude["env"][f"GIT_CONFIG_VALUE_{i}"]
+            for i in range(int(claude["env"]["GIT_CONFIG_COUNT"]))
+        }
         self.assertEqual(overrides["commit.gpgSign"], "false")
         self.assertEqual(overrides["tag.gpgSign"], "false")
         # PNPM_HOME would otherwise move pnpm's store into the agents' bin.
@@ -285,11 +328,20 @@ class AgentPermissionTests(unittest.TestCase):
         for variable in ("XDG_CACHE_HOME", "npm_config_cache", "GOMODCACHE", "CARGO_HOME"):
             self.assertNotIn(variable, claude["env"])
         allow_write = claude["sandbox"]["filesystem"]["allowWrite"]
-        self.assertEqual(allow_write[-len(self.fixture["paths"]["tmp"]):], self.fixture["paths"]["tmp"])
+        self.assertEqual(
+            allow_write[-len(self.fixture["paths"]["tmp"]) :], self.fixture["paths"]["tmp"]
+        )
         tools = "/Users/agent/.local/share/agent-tools"
-        for path in ("/Users/agent/.cache", "/Users/agent/Library/Caches", "/Users/agent/golang/pkg",
-                     "/Users/agent/.cargo/registry", "/Users/agent/.cargo/git",
-                     "/Users/agent/.cargo/.package-cache", "/Users/agent/.npm", tools):
+        for path in (
+            "/Users/agent/.cache",
+            "/Users/agent/Library/Caches",
+            "/Users/agent/golang/pkg",
+            "/Users/agent/.cargo/registry",
+            "/Users/agent/.cargo/git",
+            "/Users/agent/.cargo/.package-cache",
+            "/Users/agent/.npm",
+            tools,
+        ):
             self.assertIn(path, allow_write)
             self.assertIn(path, claude["sandbox"]["filesystem"]["allowRead"])
         for variable, value in {
@@ -303,7 +355,9 @@ class AgentPermissionTests(unittest.TestCase):
         }.items():
             self.assertEqual(claude["env"][variable], value)
         self.assertEqual(claude["sandbox"]["network"]["allowedDomains"], ["*"])
-        self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")])
+        self.assertFalse(
+            [rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")]
+        )
         # Copilot also has no host list and opens loopback. Host-control
         # services stay behind UNIX sockets, which only a readwritePaths entry
         # grants.
@@ -350,8 +404,9 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertEqual(len(commands), 1)
         pattern = r"^/nix/store/[a-z0-9]+-agent-hub-[^/]+/bin/agentctl prime --format claude-hook$"
         self.assertRegex(commands[0], pattern)
-        self.assertIn("/bin/agentctl prime --format claude-hook",
-                      self.fixture["hooks"]["commandMarkers"])
+        self.assertIn(
+            "/bin/agentctl prime --format claude-hook", self.fixture["hooks"]["commandMarkers"]
+        )
 
     def test_agent_sessions_offer_only_the_agent_ssh_key(self):
         # Host-run ssh and Git inherit the session's environment. The marker
@@ -361,15 +416,20 @@ class AgentPermissionTests(unittest.TestCase):
         name, value = marker["name"], marker["value"]
         claude = self.settings_file("claude", "claude-code-settings")
         self.assertEqual(claude["env"][name], value)
-        codex = json.loads(Path(re.search(
-            r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)).read_text())
+        codex = json.loads(
+            Path(
+                re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+            ).read_text()
+        )
         self.assertEqual(codex["shell_environment_policy"]["set"][name], value)
         self.assertIn(f"{name}={value}", self.fixture["launch"])
         self.assertEqual(self.pi_spec()["env"][name], value)
         config = self.fixture["agentSshConfig"].splitlines()
         self.assertIn(f'Match host git.lab.vartiainen.io exec "test x${name} = x{value}"', config)
         self.assertIn("  IdentitiesOnly yes", config)
-        identity = next(line.split()[1] for line in config if line.strip().startswith("IdentityFile"))
+        identity = next(
+            line.split()[1] for line in config if line.strip().startswith("IdentityFile")
+        )
         self.assertRegex(identity, r"^/nix/store/[a-z0-9]+-agent-ssh-key\.pub$")
 
     def test_agents_cannot_write_user_tool_dirs_or_live_linked_dotfiles(self):
@@ -380,20 +440,39 @@ class AgentPermissionTests(unittest.TestCase):
         home = "/Users/agent"
         dotfiles = f"{home}/prog/nix-config/dotfiles"
         caches = [f"{home}/golang/pkg", f"{home}/.cargo/registry", f"{home}/.cargo/git"]
-        files = [f"{home}/.cargo/{name}" for name in (
-            ".package-cache", ".package-cache-mutate", ".global-cache", ".global-cache-journal")]
-        protected = [f"{home}/.local/bin", f"{home}/.cargo/bin", f"{home}/golang/bin",
-                     f"{home}/.local/share/mise", f"{home}/.local/state/mise"]
+        files = [
+            f"{home}/.cargo/{name}"
+            for name in (
+                ".package-cache",
+                ".package-cache-mutate",
+                ".global-cache",
+                ".global-cache-journal",
+            )
+        ]
+        protected = [
+            f"{home}/.local/bin",
+            f"{home}/.cargo/bin",
+            f"{home}/golang/bin",
+            f"{home}/.local/share/mise",
+            f"{home}/.local/state/mise",
+        ]
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
-        copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["userPolicy"]["filesystem"]
-        codex = json.loads(Path(re.search(
-            r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)).read_text())["permissions"]
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"][
+            "userPolicy"
+        ]["filesystem"]
+        codex = json.loads(
+            Path(
+                re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+            ).read_text()
+        )["permissions"]
         grants = {
             "claude": claude["allowWrite"],
             "copilot": copilot["readwritePaths"],
             **{
                 f"codex {profile}": [
-                    path for path, access in codex[profile]["filesystem"].items() if access == "write"
+                    path
+                    for path, access in codex[profile]["filesystem"].items()
+                    if access == "write"
                 ]
                 for profile in ("workspace-only", "t3-workspace")
             },
@@ -426,15 +505,24 @@ class AgentPermissionTests(unittest.TestCase):
 
     def test_t3_private_settings_and_credentials_stay_denied(self):
         paths = self.fixture["paths"]
-        for name in ("settings.json", "client-settings.json", "secrets", "statev2.sqlite",
-                     "statev2.sqlite-wal", "statev2.sqlite-shm", "statev2.sqlite-journal"):
+        for name in (
+            "settings.json",
+            "client-settings.json",
+            "secrets",
+            "statev2.sqlite",
+            "statev2.sqlite-wal",
+            "statev2.sqlite-shm",
+            "statev2.sqlite-journal",
+        ):
             path = f"/Users/agent/.t3/userdata/{name}"
             with self.subTest(name=name):
                 self.assertIn(path, paths["denied"])
-                self.assertFalse(any(
-                    path == readable or path.startswith(readable + "/")
-                    for readable in paths["readable"]
-                ))
+                self.assertFalse(
+                    any(
+                        path == readable or path.startswith(readable + "/")
+                        for readable in paths["readable"]
+                    )
+                )
 
     def test_denied_paths_are_plain_paths(self):
         # Sandboxes that take `denied` match it literally, not as a glob.
@@ -448,10 +536,13 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("/Users/agent/.local/state/nix-config/agent-config-backup", denied)
         # Pi reads the agent token inside Safehouse; its permission layer
         # mirrors the OS deny list, so neither may deny the forge home.
-        self.assertFalse(any(
-            "agent-forge" in rule for rule, action in self.fixture["pi"]["permission"]["path"].items()
-            if action == "deny"
-        ))
+        self.assertFalse(
+            any(
+                "agent-forge" in rule
+                for rule, action in self.fixture["pi"]["permission"]["path"].items()
+                if action == "deny"
+            )
+        )
         spec = self.pi_spec()
         keystore = "/Users/agent/.local/share/agent-forge/Library/Application Support/forgejo-cli.forgejo-cli"
         self.assertIn(keystore, spec["readable"])
@@ -459,18 +550,22 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
         # Codex escalations stay sandboxed, so it uses the same token and Git
         # config instead of the SSH agent.
-        codex = json.loads(Path(re.search(
-            r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)).read_text())
+        codex = json.loads(
+            Path(
+                re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+            ).read_text()
+        )
         for profile in ("workspace-only", "t3-workspace"):
             with self.subTest(profile=profile):
                 filesystem = codex["permissions"][profile]["filesystem"]
                 self.assertNotIn("/Users/agent/.local/share/agent-forge", filesystem)
                 self.assertIn("/Users/agent/.ssh", filesystem)
-        self.assertEqual(
-            codex["permissions"]["workspace-only"]["filesystem"][keystore], "read")
+        self.assertEqual(codex["permissions"]["workspace-only"]["filesystem"][keystore], "read")
         git_config = codex["shell_environment_policy"]["set"]["GIT_CONFIG_GLOBAL"]
         self.assertEqual(git_config, spec["env"]["GIT_CONFIG_GLOBAL"])
-        self.assertIn('insteadOf = ssh://git@git.lab.vartiainen.io:2222/', Path(git_config).read_text())
+        self.assertIn(
+            "insteadOf = ssh://git@git.lab.vartiainen.io:2222/", Path(git_config).read_text()
+        )
 
     def test_system_known_hosts_are_readable_where_reads_are_denied(self):
         # Host verification uses the public system file the private darwin
@@ -478,12 +573,15 @@ class AgentPermissionTests(unittest.TestCase):
         # Pi takes the same list for its launcher. Claude reads outside its home
         # deny already, and Copilot sends SSH remotes over HTTPS.
         known = self.fixture["paths"]["knownHosts"]
-        self.assertEqual(known, [
-            "/etc/ssh/ssh_known_hosts",
-            "/private/etc/ssh/ssh_known_hosts",
-            "/etc/static/ssh/ssh_known_hosts",
-            "/private/etc/static/ssh/ssh_known_hosts",
-        ])
+        self.assertEqual(
+            known,
+            [
+                "/etc/ssh/ssh_known_hosts",
+                "/private/etc/ssh/ssh_known_hosts",
+                "/etc/static/ssh/ssh_known_hosts",
+                "/private/etc/static/ssh/ssh_known_hosts",
+            ],
+        )
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         config = json.loads(Path(settings).read_text())
         filesystem = config["permissions"]["workspace-only"]["filesystem"]
@@ -527,8 +625,14 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("shell(git push:*)", launch)
         # The sandbox only proxies HTTP(S), so GitHub SSH remotes switch to
         # HTTPS, where Copilot's proxy supplies the masked token.
-        self.assertTrue(self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["auth"]["git"])
-        git_config = Path(re.search(r"GIT_CONFIG_GLOBAL='?(/nix/store/[^' ]+-copilot\.gitconfig)", launch).group(1))
+        self.assertTrue(
+            self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["auth"]["git"]
+        )
+        git_config = Path(
+            re.search(r"GIT_CONFIG_GLOBAL='?(/nix/store/[^' ]+-copilot\.gitconfig)", launch).group(
+                1
+            )
+        )
         self.assertTrue(git_config.exists(), "build the fixture system before Git config tests")
         self.assertEqual(
             re.findall(r"insteadOf = (\S+)", git_config.read_text()),
@@ -548,16 +652,34 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("shell(brew:*)", launch)
         self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
-        for command in ("git checkout", "git stash", "git config --get", "chmod", "tee", "go",
-                        "cargo run", "uv run", "just test-fast", "just check-fixture", "nixfmt"):
+        for command in (
+            "git checkout",
+            "git stash",
+            "git config --get",
+            "chmod",
+            "tee",
+            "go",
+            "cargo run",
+            "uv run",
+            "just test-fast",
+            "just check-fixture",
+            "nixfmt",
+        ):
             self.assertIn(f"shell({command}:*)", launch)
         for command in ("git", "cargo", "uv", "git config", "git remote", "bash", "env", "xargs"):
             self.assertNotIn(f"shell({command}:*)", launch)
         self.assertIn("read(**/.env)", launch)
         self.assertIn("read(/Users/agent/.ssh/**)", launch)
-        # Retired Bash hooks keep their markers so installs remove them.
-        self.assertFalse([group for group in self.fixture["hooks"]["claude"]["PreToolUse"]
-                          if group.get("matcher") == "Bash"])
+        # Pipeline status is the only Bash hook; retired ones keep their
+        # markers so installs remove them.
+        bash_hooks = [
+            hook["command"]
+            for group in self.fixture["hooks"]["claude"]["PreToolUse"]
+            if group.get("matcher") == "Bash"
+            for hook in group["hooks"]
+        ]
+        self.assertEqual(len(bash_hooks), 1)
+        self.assertTrue(bash_hooks[0].endswith("-nix-config-pipeline-status-claude"))
         for marker in ("nix-config-shell-review-claude", "nix-config-fetch-review-claude"):
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
@@ -565,8 +687,11 @@ class AgentPermissionTests(unittest.TestCase):
         for client, event in (("codex", "Stop"), ("claude", "Stop"), ("copilot", "agentStop")):
             groups = self.fixture["hooks"][client][event]
             handlers = [handler for group in groups for handler in group.get("hooks", [group])]
-            checks = [handler for handler in handlers if "/bin/nix-config-check --hook stop "
-                      in handler.get("command", "")]
+            checks = [
+                handler
+                for handler in handlers
+                if "/bin/nix-config-check --hook stop " in handler.get("command", "")
+            ]
             self.assertEqual(len(checks), 1, client)
             self.assertNotIn("--full", checks[0]["command"])
             self.assertNotIn("nix build", checks[0]["command"])
