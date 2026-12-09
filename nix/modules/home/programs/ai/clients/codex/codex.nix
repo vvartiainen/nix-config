@@ -179,9 +179,7 @@ let
       commands.review ++ map (exe: [ exe ]) commands.hostExecutables
     )
     + "\n"
-    + lib.concatMapStringsSep "\n" (toCodexRule "allow") (
-      commands.hostReads ++ remoteReads
-    )
+    + lib.concatMapStringsSep "\n" (toCodexRule "allow") (commands.hostReads ++ remoteReads)
     + "\n"
     + lib.concatMapStringsSep "\n" (toCodexRule "forbidden") commands.denied
     + "\n"

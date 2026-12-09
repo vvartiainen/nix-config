@@ -143,11 +143,7 @@ let
         # key and `.env` denies still apply inside, and the launcher protects
         # the Git config of each repository it finds there.
         inherit (policy) codeRoots;
-        writable =
-          policy.caches.writePaths
-          ++ policy.state.writePaths
-          ++ [ agentDir ]
-          ++ policy.codeRoots;
+        writable = policy.caches.writePaths ++ policy.state.writePaths ++ [ agentDir ] ++ policy.codeRoots;
         writableFiles = policy.caches.writeFiles;
         inherit denied;
         inherit (policy.paths) projectHooks;
