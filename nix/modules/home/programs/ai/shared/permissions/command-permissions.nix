@@ -174,9 +174,13 @@ in
     "gh repo delete"
     "gh repo edit"
     "gh repo rename"
-    # This prefix makes Codex prompt for the release reads above.
-    # Copilot uses the explicit read allows.
-    "gh release"
+    # Only the release writes: the reads above run without a prompt in
+    # every client.
+    "gh release create"
+    "gh release delete"
+    "gh release delete-asset"
+    "gh release edit"
+    "gh release upload"
     "gh workflow run"
     "npm publish"
     "pnpm publish"

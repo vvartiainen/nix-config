@@ -336,6 +336,10 @@ class AgentPermissionTests(unittest.TestCase):
             self.assertIn(f"Bash({command}:*)", claude["permissions"]["ask"])
             self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["allow"])
         self.assertIn("Bash(op read:*)", claude["permissions"]["deny"])
+        # Release reads run unprompted; only the release writes ask.
+        self.assertIn("Bash(gh release view:*)", claude["permissions"]["allow"])
+        self.assertNotIn("Bash(gh release:*)", claude["permissions"]["ask"])
+        self.assertIn("Bash(gh release create:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
         # Agent commits never wait on a 1Password signing prompt.
@@ -569,6 +573,10 @@ class AgentPermissionTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn(f"/Users/agent/{path}", denied)
                 self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
+        # The T3 profile reads the whole disk, so it also names personal data
+        # that the allowlist profiles never grant.
+        for path in ("Documents", "Library/Group Containers", "Library/Messages"):
+            self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
 
     def test_denied_paths_are_plain_paths(self):
         # Sandboxes that take `denied` match it literally, not as a glob.

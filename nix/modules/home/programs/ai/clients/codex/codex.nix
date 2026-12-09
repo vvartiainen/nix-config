@@ -24,6 +24,17 @@ let
     state
     sandboxEnv
     ;
+  # Personal data that the other profiles never grant. The T3 profile reads
+  # the whole disk, so it names these to stay close to them.
+  privateData = map (path: "${config.home.homeDirectory}/${path}") [
+    "Desktop"
+    "Documents"
+    "Library/Containers"
+    "Library/Group Containers"
+    "Library/Mail"
+    "Library/Messages"
+    "Library/Safari"
+  ];
   quote = s: ''"${s}"'';
   kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
   # Projects and worktrees, like the other clients, so work in another
@@ -147,6 +158,7 @@ let
           ${dotfiles} = "read";
         }
         // lib.genAttrs denied (_: "deny")
+        // lib.genAttrs privateData (_: "deny")
         // lib.genAttrs (paths.secretsUnder (codeRoots ++ paths.secretRoots)) (_: "deny");
       };
     };
