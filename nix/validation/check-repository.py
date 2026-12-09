@@ -1,4 +1,5 @@
-"""Read-only checks for changed repository files, also used by agent stop hooks."""
+"""Read-only checks for changed repository files: the one engine behind `just lint`,
+the Git pre-commit hook and the agent hooks."""
 
 import argparse
 import hashlib
@@ -78,9 +79,10 @@ SCAN = ["--redact", "--verbose", "--no-color", "--no-banner", "--log-level", "wa
         "--regex-engine", "stdlib"]
 
 
-def commands(root, files, formatting=False, base=None, history=True):
-    if files:
+def commands(root, files, formatting=False, base=None, staged=False):
+    if files and not staged:
         yield ["git", "diff", "--check", base or "HEAD", "--", *files]
+    if files:
         yield ["git", "diff", "--cached", "--check", base or "HEAD", "--", *files]
     untracked = set(
         os.fsdecode(git(root, "ls-files", "--others", "--exclude-standard", "-z")).split("\0")
@@ -132,12 +134,10 @@ def commands(root, files, formatting=False, base=None, history=True):
     markdown = [f for f in files if f.endswith(".md")]
     if markdown:
         yield ["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress", *markdown]
-    if history:
-        # Branches, remotes, tags and HEAD (which may be detached): refs such
-        # as T3's checkpoints snapshot untracked files and are never pushed.
-        yield ["betterleaks", "git", *SCAN,
-               "--log-opts=--full-history --branches --remotes --tags HEAD", "."]
-    if files:
+    if staged:
+        # What the commit records, not the worktree.
+        yield ["betterleaks", "git", *SCAN, "--pre-commit", "--staged", "."]
+    elif files:
         yield ["betterleaks", "dir", *SCAN, *files]
 
 
@@ -206,6 +206,21 @@ def check(root, *, base=None, all_files=False, formatting=False, tests=False):
     return "\n".join(failures)
 
 
+def pre_commit(root):
+    """Lint the staged files and scan the staged changes for secrets."""
+    names = os.fsdecode(
+        git(root, "diff", "--cached", "--no-renames", "--name-only", "--diff-filter=d", "-z")
+    ).split("\0")
+    files = selected_files(root, names=[name for name in names if name])
+    try:
+        base = os.fsdecode(git(root, "rev-parse", "--verify", "HEAD")).strip()
+    except subprocess.CalledProcessError:
+        # The first commit has no HEAD; compare the index with the empty tree.
+        base = os.fsdecode(git(root, "hash-object", "-t", "tree", os.devnull)).strip()
+    selected = list(commands(root, files, base=base, staged=True))
+    return "\n".join(run_commands(root, selected, time.monotonic() + 45))
+
+
 def format_command(root, path):
     """The formatter for one file, writing in place; none for other kinds."""
     if path.endswith(".nix"):
@@ -225,7 +240,7 @@ def edit_check(root, path):
     deadline = time.monotonic() + 20
     formatter = format_command(root, path)
     failures = run_commands(root, [formatter] if formatter else [], deadline)
-    failures += run_commands(root, list(commands(root, [path], history=False)), deadline)
+    failures += run_commands(root, list(commands(root, [path])), deadline)
     return "\n".join(failures)
 
 
@@ -283,16 +298,13 @@ def pass_stamp(state):
 
 
 def fingerprint(root, base):
-    """Key of the checked state: commit, base, index, diff, ref tips and untracked files."""
+    """Key of the checked state: commit, base, index, diff and untracked files."""
     digest = hashlib.sha256()
     for part in (
         git(root, "rev-parse", "HEAD"),
         (base or "").encode(),
         git(root, "diff", "--no-renames", "--binary", "HEAD", "--"),
         git(root, "diff", "--cached", "--no-renames", "--binary", "HEAD", "--"),
-        # The history scan reads every branch, remote and tag.
-        git(root, "for-each-ref", "--format=%(objectname) %(refname)",
-            "refs/heads", "refs/remotes", "refs/tags"),
     ):
         digest.update(len(part).to_bytes(8, "big") + part)
     for name in os.fsdecode(
@@ -364,7 +376,7 @@ def hook(event, configured_repository):
         key = fingerprint(root, base)
         if stamp.exists() and stamp.read_text() == key:
             return {}
-        failure = check(root, base=base, tests=True)
+        failure = check(root, base=base)
         if not failure:
             stamp.write_text(key)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
@@ -384,7 +396,7 @@ def hook(event, configured_repository):
             "decision": "block",
             "reason": (
                 "Repository checks failed. Fix issues caused by your changes and rerun "
-                f"just lint --tests --base {base or 'HEAD'}. Report pre-existing or unavailable checks without modifying "
+                f"just lint --base {base or 'HEAD'}. Report pre-existing or unavailable checks without modifying "
                 "unrelated files. Do not apply the system or run builds from this hook.\n"
                 + failure[:12000]
             ),
@@ -401,6 +413,7 @@ def main():
         "--format", action="store_true", help="also check formatting; never write files"
     )
     parser.add_argument("--hook", choices=["prompt", "stop", "end", "edit"])
+    parser.add_argument("--git", choices=["pre-commit"], help="run as this Git hook")
     parser.add_argument(
         "--tests", action="store_true", help="also run fast behavior tests for code changes"
     )
@@ -421,6 +434,12 @@ def main():
         print(json.dumps(output))
         return 0
     try:
+        if args.git:
+            failure = pre_commit(repository(Path.cwd()))
+            if failure:
+                print(failure, file=sys.stderr)
+                return 1
+            return 0
         failure = check(
             repository(Path.cwd()),
             base=args.base,

@@ -15,7 +15,6 @@ sessions.
 ## Development shell
 
 Run `direnv allow` to load the pinned check tools and Python dependencies.
-The shell enables the pre-commit secret scan if `core.hooksPath` is unset.
 Start Neovim from the checkout so Pyright can find the dev shell dependencies.
 
 ## Repository checks
@@ -32,8 +31,15 @@ just check-fixture              # lint and evaluate the synthetic macOS host
 just build-fixture              # build the synthetic macOS host without applying
 ```
 
-Lint checks local Markdown links and scans for secrets in selected files and
-Git history. Run it from the dev shell if tools are missing. See
+Lint checks local Markdown links and scans the selected files for secrets.
+Run it from the dev shell if tools are missing.
+
+`nix-config-check` (`nix/validation/check-repository.py`) runs every check:
+`just lint`, the Git pre-commit hook and the agent hooks. Switch installs the
+pre-commit hook from the Nix store and points this checkout's
+`core.hooksPath` at it, so agents cannot change what a commit runs. The hook
+lints the staged files and scans the staged changes for secrets. Hooks never
+run the behavior tests, which execute files agents can edit. See
 [repository instructions](../AGENTS.md#validation-commands-no-apply) for the
 checks to run before submitting changes.
 

@@ -157,7 +157,7 @@ class RepositoryChecksTest(unittest.TestCase):
         self.commit()
         with patch.object(checks, "check", return_value="") as check:
             self.assertEqual(self.hook("stop"), {})
-            check.assert_called_once_with(self.root, base=before, tests=True)
+            check.assert_called_once_with(self.root, base=before)
         self.assertEqual(checks.selected_files(self.root, base=before), ["./tracked.py"])
         self.hook("end")
         self.assertFalse(self.state.exists())
@@ -214,12 +214,9 @@ class RepositoryChecksTest(unittest.TestCase):
             self.hook("stop")
             self.hook("stop")
             self.assertEqual(check.call_count, 7)
-            self.git("branch", "other")  # a new ref tip changes the history scan
+            self.git("branch", "other")  # refs alone do not change the checked files
             self.hook("stop")
-            self.assertEqual(check.call_count, 8)
-            self.git("tag", "release")
-            self.hook("stop")
-            self.assertEqual(check.call_count, 9)
+            self.assertEqual(check.call_count, 7)
         self.hook("end")
         self.assertFalse(self.state.with_name(self.state.name + ".pass").exists())
 
@@ -311,7 +308,7 @@ class RepositoryChecksTest(unittest.TestCase):
                           side_effect=lambda root, selected, deadline: seen.append(selected) or []):
             self.assertEqual(self.edit("tool"), {})
         self.assertEqual(seen[0], [["shfmt", "-i", "2", "-w", "./tool"]])
-        self.assertEqual(seen[1], list(checks.commands(self.root, ["./tool"], history=False)))
+        self.assertEqual(seen[1], list(checks.commands(self.root, ["./tool"])))
         self.assertEqual(checks.format_command(self.root, "./tracked.py")[:2], ["ruff", "format"])
         self.write("notes.md", "text\n")
         self.assertIsNone(checks.format_command(self.root, "./notes.md"))
@@ -338,41 +335,20 @@ class RepositoryChecksTest(unittest.TestCase):
         self.write("anchor.md", "[bad](exists.md#nowhere)\n")
         self.assertIn("nowhere", checks.check(self.root))
 
-    def test_secret_scans_cover_branch_history_and_current_files(self):
-        commands = list(checks.commands(self.root, ["./tracked.py"]))
-        history = [c for c in commands if c[:2] == ["betterleaks", "git"]]
-        self.assertEqual(len(history), 1)
-        self.assertIn("--log-opts=--full-history --branches --remotes --tags HEAD", history[0])
-        self.assertIn("stdlib", history[0])
-        self.assertIn(["betterleaks", "dir", *checks.SCAN, "./tracked.py"], commands)
-        # No files: only history is scanned, and the edit hook skips history.
-        self.assertEqual([c[:2] for c in checks.commands(self.root, [])],
-                         [["betterleaks", "git"]])
-        self.assertEqual([c[:2] for c in checks.commands(self.root, [], history=False)], [])
+    def test_secret_scans_cover_files_or_the_staged_changes(self):
+        self.assertIn(["betterleaks", "dir", *checks.SCAN, "./tracked.py"],
+                      list(checks.commands(self.root, ["./tracked.py"])))
+        self.assertEqual([c[:2] for c in checks.commands(self.root, [])], [])
+        staged = [c for c in checks.commands(self.root, [], staged=True) if c[0] == "betterleaks"]
+        self.assertEqual(staged, [["betterleaks", "git", *checks.SCAN, "--pre-commit", "--staged", "."]])
 
     @unittest.skipUnless(shutil.which("betterleaks"), "betterleaks must be installed")
-    def test_secret_in_a_file_or_in_history_fails_the_check(self):
+    def test_secret_in_a_file_fails_the_check(self):
         token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
         self.write("config.txt", f"token = {token}\n")
         failure = checks.check(self.root)
         self.assertIn("betterleaks dir", failure)
         self.assertNotIn(token, failure)
-        self.commit()
-        (self.root / "config.txt").unlink()
-        self.commit()
-        failure = checks.check(self.root, all_files=True)
-        self.assertIn("betterleaks git", failure)
-
-    @unittest.skipUnless(shutil.which("betterleaks"), "betterleaks must be installed")
-    def test_history_scan_covers_commits_only_on_a_detached_head(self):
-        self.git("checkout", "-q", "--detach")
-        token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
-        self.write("config.txt", f"token = {token}\n")
-        self.commit()
-        (self.root / "config.txt").unlink()
-        self.commit()
-        failure = checks.check(self.root, base=self.git("rev-parse", "HEAD"))
-        self.assertIn("betterleaks git", failure)
 
     def test_copilot_session_and_unrelated_repository(self):
         self.assertEqual(self.hook("prompt", session_id=None, sessionId="copilot"), {})
@@ -401,12 +377,12 @@ class RepositoryChecksTest(unittest.TestCase):
             patch.object(
                 checks.subprocess,
                 "run",
-                side_effect=[FileNotFoundError("git"), *[success] * 5],
+                side_effect=[FileNotFoundError("git"), *[success] * 4],
             ) as run,
         ):
             failure = checks.check(self.root)
         self.assertIn("git", failure)
-        self.assertEqual(run.call_count, 6)
+        self.assertEqual(run.call_count, 5)
 
     def test_untracked_whitespace_errors_are_reported(self):
         self.write("new.md", "trailing space \n")
@@ -481,7 +457,7 @@ class RepositoryChecksTest(unittest.TestCase):
         with patch.object(checks, "check", return_value="behavior test failed"):
             result = self.hook("stop")
         self.assertEqual(result["decision"], "block")
-        self.assertIn(f"just lint --tests --base {base}", result["reason"])
+        self.assertIn(f"just lint --base {base}", result["reason"])
 
     def test_check_is_read_only_and_reports_real_shell_syntax_error(self):
         path = self.write("broken.zsh", "if then\n")
@@ -509,11 +485,10 @@ class RepositoryChecksTest(unittest.TestCase):
         for name, text in files.items():
             self.assertEqual((self.root / name).read_text(), text)
 
-PRE_COMMIT = SCRIPT.parents[1] / "git-hooks/pre-commit"
-
-
 @unittest.skipUnless(shutil.which("betterleaks"), "betterleaks must be installed")
-class PreCommitHookTest(unittest.TestCase):
+class PreCommitTest(unittest.TestCase):
+    """The Git pre-commit hook runs `check-repository.py --git pre-commit`."""
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -522,7 +497,8 @@ class PreCommitHookTest(unittest.TestCase):
 
     def run_hook(self):
         return subprocess.run(
-            [str(PRE_COMMIT)], cwd=self.root, text=True, capture_output=True, check=False
+            [checks.sys.executable, "-B", str(SCRIPT), "--git", "pre-commit"],
+            cwd=self.root, text=True, capture_output=True, check=False,
         )
 
     def stage(self, name, text):
@@ -534,16 +510,20 @@ class PreCommitHookTest(unittest.TestCase):
         self.assertEqual(self.run_hook().returncode, 0)
         token = "ghp_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
         self.stage("config.txt", f"token = {token}\n")
+        (self.root / "config.txt").write_text("unstaged fix\n")  # the commit still holds it
         result = self.run_hook()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("config.txt", result.stdout + result.stderr)
+        self.assertIn("config.txt", result.stderr)
         self.assertNotIn(token, result.stdout + result.stderr)
 
-    def test_hook_is_executable_and_enabled_by_the_dev_shell(self):
-        self.assertTrue(PRE_COMMIT.stat().st_mode & 0o100)
-        flake = (SCRIPT.parents[2] / "flake.nix").read_text()
-        self.assertIn("git config core.hooksPath nix/git-hooks", flake)
-        self.assertIn("! git config --get core.hooksPath", flake)
+    def test_lint_covers_only_staged_files(self):
+        (self.root / "unstaged.sh").write_text("#!/bin/sh\nif then\n")
+        self.stage("staged.json", '{"ok": true}\n')
+        self.assertEqual(self.run_hook().returncode, 0)
+        self.stage("broken.json", '{"missing":}')
+        result = self.run_hook()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("broken.json", result.stderr)
 
 
 if __name__ == "__main__":

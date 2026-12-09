@@ -138,14 +138,6 @@
             shellHook = ''
               mkdir -p .direnv
               ln -sfn ${pkgs.kitty.src} .direnv/kitty-src
-              # Scan staged changes for secrets. Set only when unset; a sandbox
-              # with a read-only .git/config just keeps the hook off.
-              if _hooks_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
-                [ -d "$_hooks_root/nix/git-hooks" ] &&
-                ! git config --get core.hooksPath >/dev/null 2>&1; then
-                git config core.hooksPath nix/git-hooks 2>/dev/null || true
-              fi
-              unset _hooks_root
             '';
           };
         }
