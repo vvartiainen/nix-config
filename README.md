@@ -27,7 +27,7 @@ Agents follow [AGENTS.md](AGENTS.md).
 
 - `flake.nix` / `flake.lock`: entrypoint and pinned inputs
 - `nix/hosts/`: host identity and composition roots
-- `nix/validation/`: repository checks, agent config validation, schemas, and validation hooks
+- `nix/validation/`: repository checks, tests and the agent config validator
 - `nix/modules/home/`: Home Manager and CLI program modules; AI tools group clients, agent tools, hooks, and shared tooling
 - `nix/modules/darwin/`: nix-darwin system and program modules, explicitly imported by hosts
 - `nix/modules/home/programs/darwin/`: macOS-only Home Manager program modules

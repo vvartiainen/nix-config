@@ -18,14 +18,13 @@ in
     ./shared/agent-ssh.nix
     ./shared/cleanup-agent-config.nix
     ./shared/skills/agent-skills.nix
-    ../../../../validation/validate-agent-config.nix
+    ./shared/validate-agent-config.nix
     ./clients/codex/codex.nix
     ./clients/github-copilot-cli/github-copilot-cli.nix
     ./shared/mcp.nix
     ./shared/betterleaks/default.nix
     ./clients/pi/pi-coding-agent.nix
     ./clients/t3-code/t3-code.nix
-    ../../../../validation/repository-check-hooks.nix
   ];
 
   assertions = [

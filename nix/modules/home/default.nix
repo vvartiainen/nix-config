@@ -34,12 +34,12 @@ in
     };
 
     packages = with pkgs; [
-      (import ../../validation/repository-checks.nix { inherit pkgs repoRoot; })
       cmake
       deadnix
       gdu
       lnav
       luajit
+      lychee
       nh
       nixfmt
       ruff
