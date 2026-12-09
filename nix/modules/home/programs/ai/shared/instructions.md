@@ -35,8 +35,9 @@ top-level Git delivery. For substantial delivery, it uses dev-workflow's
 `orchestrated-development` skill when available, and otherwise these
 instructions.
 
-Workers follow these rules, and read dev-workflow's `worker.md` first when
-it is readable or included in the assignment:
+Before anything else, a worker reads `worker.md` in the dev-workflow
+directory when the file exists, or the copy included in the assignment.
+Workers follow these rules:
 
 - Own only the assigned objective and stay inside its boundary. Escalate
   consequential decisions outside your authority with a recommendation, and
