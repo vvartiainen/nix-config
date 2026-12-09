@@ -99,6 +99,7 @@ Outside mode:
 | Ctrl+Shift+J / K | Next / previous tab (in the current session; F7 → F reaches all) |
 | Ctrl+Shift+L / H | Move tab down / up |
 | Cmd+S | Toggle the tab bar in the current OS window |
+| Cmd+U / D | Scroll up / down by one line |
 | Cmd+Shift+U / D | Scroll up / down by half a page |
 | Cmd+Plus / Minus / 0 | Font size up / down / reset in the current OS window; add Shift for all windows |
 | F7 → key | Sessions and tools; F7 → R [restarts Kitty](programs/terminal.md#restore-and-restart-kitty), F7 → S saves a session |
