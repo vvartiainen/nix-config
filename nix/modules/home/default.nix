@@ -34,7 +34,7 @@ in
     };
 
     packages = with pkgs; [
-      (import ../../validation/repository-checks.nix { inherit pkgs; })
+      (import ../../validation/repository-checks.nix { inherit pkgs repoRoot; })
       cmake
       deadnix
       gdu

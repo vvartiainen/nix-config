@@ -261,12 +261,24 @@ class RepositoryChecksTest(unittest.TestCase):
         self.write("anchor.md", "[bad](exists.md#nowhere)\n")
         self.assertIn("nowhere", checks.check(self.root))
 
-    def test_secret_scans_cover_files_or_the_staged_changes(self):
+    def test_secret_scan_covers_the_changed_files(self):
         self.assertIn(["betterleaks", "dir", *checks.SCAN, "./tracked.py"],
                       list(checks.commands(self.root, ["./tracked.py"])))
         self.assertEqual([c[:2] for c in checks.commands(self.root, [])], [])
-        staged = [c for c in checks.commands(self.root, [], staged=True) if c[0] == "betterleaks"]
-        self.assertEqual(staged, [["betterleaks", "git", *checks.SCAN, "--pre-commit", "--staged", "."]])
+
+    def test_checkout_modules_do_not_shadow_the_parsers(self):
+        # Hooks run outside the agent sandbox; a planted module must not run.
+        marker = self.root / "ran"
+        for module in ("json", "tomllib"):
+            self.write(f"{module}.py", f"open({str(marker)!r}, 'w').close()\n")
+        self.write("data.json", "{}\n")
+        self.write("data.toml", "a = 1\n")
+        checks.run_commands(
+            self.root,
+            list(checks.lint_commands(self.root, ["./data.json", "./data.toml"])),
+            checks.time.monotonic() + 30,
+        )
+        self.assertFalse(marker.exists())
 
     @unittest.skipUnless(shutil.which("betterleaks"), "betterleaks must be installed")
     def test_secret_in_a_file_fails_the_check(self):
@@ -289,6 +301,21 @@ class RepositoryChecksTest(unittest.TestCase):
         with patch.object(checks, "check", return_value="") as check:
             self.hook("stop", cwd=str(worktree))
             self.assertEqual(check.call_args.args[0], worktree)
+        with patch.object(checks.sys, "stdin", io.StringIO(json.dumps({"cwd": str(worktree)}))):
+            with patch.object(checks, "check", return_value="failure") as check:
+                self.assertEqual(checks.hook("stop", str(self.root))["decision"], "block")
+
+    def test_hook_skips_sessions_in_other_repositories(self):
+        other = self.root.parent / "other"
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        for event in ("stop", "edit"):
+            data = {"cwd": str(other), "tool_input": {"file_path": str(other / "a.py")}}
+            with patch.object(checks.sys, "stdin", io.StringIO(json.dumps(data))):
+                with patch.object(checks, "check", return_value="failure") as check, \
+                        patch.object(checks, "edit_check", return_value="failure") as edit:
+                    self.assertEqual(checks.hook(event, str(self.root)), {})
+                    check.assert_not_called()
+                    edit.assert_not_called()
 
     def test_missing_tools_are_reported_and_other_checks_still_run(self):
         self.write("helper.py", "broken\n")
@@ -444,6 +471,16 @@ class PreCommitTest(unittest.TestCase):
         result = self.run_hook()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("broken.json", result.stderr)
+
+    def test_lint_reads_the_staged_content_not_the_worktree(self):
+        self.stage("broken.json", '{"missing":}')
+        (self.root / "broken.json").write_text("{}\n")  # unstaged fix
+        self.assertNotEqual(self.run_hook().returncode, 0)
+        self.stage("broken.json", "{}\n")
+        (self.root / "broken.json").write_text('{"missing":}')  # unstaged breakage
+        self.assertEqual(self.run_hook().returncode, 0, self.run_hook().stderr)
+        (self.root / "broken.json").unlink()  # unstaged removal
+        self.assertEqual(self.run_hook().returncode, 0)
 
 
 if __name__ == "__main__":

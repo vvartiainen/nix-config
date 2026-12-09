@@ -1,4 +1,8 @@
-{ pkgs }:
+{
+  pkgs,
+  # Set for the installed copy, whose agent hooks then skip other repositories.
+  repoRoot ? null,
+}:
 let
   tools = with pkgs; [
     bash
@@ -24,6 +28,8 @@ pkgs.writeShellApplication {
   runtimeInputs = tools;
   derivationArgs.passthru = { inherit tools; };
   text = ''
-    exec python3 ${./check-repository.py} "$@"
+    exec python3 ${./check-repository.py} ${
+      pkgs.lib.optionalString (repoRoot != null) "--repository ${pkgs.lib.escapeShellArg repoRoot}"
+    } "$@"
   '';
 }

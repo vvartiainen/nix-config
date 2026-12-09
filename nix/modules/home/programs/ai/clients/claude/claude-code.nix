@@ -108,6 +108,14 @@ let
         "Edit(**/${path})"
         "Edit(**/${path}/**)"
       ]) paths.projectHooks
+      # The same in other checkouts, such as sibling worktrees.
+      ++ lib.concatMap (
+        root:
+        lib.concatMap (path: [
+          "Edit(/${root}/**/${path})"
+          "Edit(/${root}/**/${path}/**)"
+        ]) (paths.gitProtected ++ paths.projectHooks)
+      ) ([ projects ] ++ paths.worktreeRoots)
       ++ map (path: "Read(~/${path})") paths.homeSecrets
       ++ map (pattern: "Read(${pattern})") paths.secretFiles
       # The relative patterns above only match under the working directory.

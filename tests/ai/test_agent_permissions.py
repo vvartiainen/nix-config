@@ -705,6 +705,8 @@ class AgentPermissionTests(unittest.TestCase):
                 self.assertIn(f"**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
                 self.assertIn(f"/Users/agent/prog/**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
                 self.assertIn(f"Edit(**/{path})", claude["permissions"]["deny"])
+                # Other checkouts, such as sibling worktrees, too.
+                self.assertIn(f"Edit(//Users/agent/prog/**/{path})", claude["permissions"]["deny"])
                 self.assertIn(f"write(**/{path})", copilot)
                 for profile in ("workspace-only", "t3-workspace"):
                     self.assertEqual(codex[profile]["filesystem"][":workspace_roots"][path], "read")

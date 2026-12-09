@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -24,6 +25,12 @@ def git(root, *args):
 
 def repository(cwd):
     return Path(os.fsdecode(git(cwd, "rev-parse", "--show-toplevel")).strip())
+
+
+def common_dir(cwd):
+    """The Git directory a checkout and its linked worktrees share."""
+    path = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(os.fsdecode(path).strip()).resolve()
 
 
 def changed_names(root, base=None, all_files=False):
@@ -76,10 +83,9 @@ SCAN = ["--redact", "--verbose", "--no-color", "--no-banner", "--log-level", "wa
         "--regex-engine", "stdlib"]
 
 
-def commands(root, files, formatting=False, base=None, staged=False):
-    if files and not staged:
-        yield ["git", "diff", "--check", base or "HEAD", "--", *files]
+def commands(root, files, formatting=False, base=None):
     if files:
+        yield ["git", "diff", "--check", base or "HEAD", "--", *files]
         yield ["git", "diff", "--cached", "--check", base or "HEAD", "--", *files]
     untracked = set(
         os.fsdecode(git(root, "ls-files", "--others", "--exclude-standard", "-z")).split("\0")
@@ -87,6 +93,13 @@ def commands(root, files, formatting=False, base=None, staged=False):
     for path in files:
         if path[2:] in untracked:
             yield ["git", "diff", "--no-index", "--check", "--", "/dev/null", path]
+    yield from lint_commands(root, files, formatting)
+    if files:
+        yield ["betterleaks", "dir", *SCAN, *files]
+
+
+def lint_commands(root, files, formatting=False):
+    """Linters that read only the files under the root, not Git."""
     nix = [f for f in files if f.endswith(".nix")]
     for path in nix:
         yield ["statix", "check", path]
@@ -108,11 +121,13 @@ def commands(root, files, formatting=False, base=None, staged=False):
         if path.endswith((".js", ".mjs")):
             yield ["node", "--check", path]
         elif path.endswith(".json"):
-            yield [sys.executable, "-B", "-m", "json.tool", path, os.devnull]
+            # -I: a json.py in the checkout must not shadow the standard
+            # library, since the hooks run outside the agent sandbox.
+            yield [sys.executable, "-I", "-m", "json.tool", path, os.devnull]
         elif path.endswith(".toml"):
             yield [
                 sys.executable,
-                "-B",
+                "-I",
                 "-c",
                 "import pathlib, sys, tomllib; tomllib.loads(pathlib.Path(sys.argv[1]).read_text())",
                 path,
@@ -131,11 +146,6 @@ def commands(root, files, formatting=False, base=None, staged=False):
     markdown = [f for f in files if f.endswith(".md")]
     if markdown:
         yield ["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress", *markdown]
-    if staged:
-        # What the commit records, not the worktree.
-        yield ["betterleaks", "git", *SCAN, "--pre-commit", "--staged", "."]
-    elif files:
-        yield ["betterleaks", "dir", *SCAN, *files]
 
 
 def diagnostics_only(command, output):
@@ -214,8 +224,20 @@ def pre_commit(root):
     except subprocess.CalledProcessError:
         # The first commit has no HEAD; compare the index with the empty tree.
         base = os.fsdecode(git(root, "hash-object", "-t", "tree", os.devnull)).strip()
-    selected = list(commands(root, files, base=base, staged=True))
-    return "\n".join(run_commands(root, selected, time.monotonic() + 45))
+    deadline = time.monotonic() + 45
+    selected = [["git", "diff", "--cached", "--check", base, "--", *files]] if files else []
+    selected.append(["betterleaks", "git", *SCAN, "--pre-commit", "--staged", "."])
+    failures = run_commands(root, selected, deadline)
+    # Lint what the commit records, not the worktree. The whole index, so
+    # relative Markdown links to unchanged files resolve.
+    with tempfile.TemporaryDirectory() as snapshot:
+        git(root, "checkout-index", "--all", f"--prefix={snapshot}/")
+        # Resolved: selected_files() skips paths under a symlink, and macOS
+        # temporary directories sit under the /var link.
+        snapshot = Path(snapshot).resolve()
+        files = selected_files(snapshot, names=[f[2:] for f in files])
+        failures += run_commands(snapshot, list(lint_commands(snapshot, files)), deadline)
+    return "\n".join(failures)
 
 
 def format_command(root, path):
@@ -278,11 +300,12 @@ def edited_path(root, cwd, payload):
     return "./" + name
 
 
-def hook(event):
+def hook(event, repository_root=None):
     """Handle an agent hook event for the session's repository.
 
-    Only this repository's project hook files call this, so the session's
-    working directory selects the repository.
+    This repository's project hook files call this. The session's working
+    directory selects the checkout, which may be a linked worktree; a session
+    that moved into another repository is ignored.
     """
     payload = json.load(sys.stdin)
     if not isinstance(payload, dict):
@@ -295,6 +318,8 @@ def hook(event):
         return {}
     try:
         root = repository(cwd)
+        if repository_root and common_dir(root) != common_dir(repository_root):
+            return {}
     except (OSError, subprocess.SubprocessError):
         return {}
     if event == "edit":
@@ -348,12 +373,15 @@ def main():
     parser.add_argument("--hook", choices=["stop", "edit"])
     parser.add_argument("--git", choices=["pre-commit"], help="run as this Git hook")
     parser.add_argument(
+        "--repository", help="agent hooks: ignore sessions in other repositories"
+    )
+    parser.add_argument(
         "--tests", action="store_true", help="also run fast behavior tests for code changes"
     )
     args = parser.parse_args()
     if args.hook:
         try:
-            output = hook(args.hook)
+            output = hook(args.hook, args.repository)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             output = {"decision": "block", "reason": f"Repository validation unavailable: {error}"}
         print(json.dumps(output))
