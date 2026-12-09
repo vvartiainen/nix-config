@@ -197,16 +197,11 @@ class AgentPermissionTests(unittest.TestCase):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertTrue(copilot, "Copilot launch flags not found")
-        # A leading `**/` only matches under the working directory, so every
-        # writable code root is named as well, at any depth.
+        # Only under the working directory: a deny across the code roots
+        # would also stop `git init` and `git clone` from creating a config.
         self.assertEqual(
             [path for path in claude["denyWrite"] if re.search(r"/\.git(/|$)", path)],
-            [
-                "**/.git/config",
-                "/Users/agent/prog/**/.git/config",
-                "/Users/agent/.t3/worktrees/**/.git/config",
-                "/Users/agent/.codex/worktrees/**/.git/config",
-            ],
+            ["**/.git/config"],
         )
         for root in (
             "/Users/agent/prog",

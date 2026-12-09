@@ -316,11 +316,15 @@ let
         # reach its Git metadata. Claude keeps the session repository's other
         # worktrees, hooks and config read-only regardless.
         allowWrite = caches.writePaths ++ caches.writeFiles ++ state.writePaths ++ codeRoots ++ paths.tmp;
-        # Git config can run commands outside the sandbox. A leading `**/`
-        # only matches under the working directory, so name each writable
-        # root too; an absolute `**/` matches nested repositories.
+        # Project hook files in every code root. A leading `**/` only
+        # matches under the working directory, so name each writable root
+        # too; an absolute `**/` matches nested repositories.
+        # Git config is protected under the working directory only: a deny
+        # across the code roots also blocks the config a new repository
+        # needs, so `git init` and `git clone` failed there.
         denyWrite =
-          lib.concatMap (root: map (path: "${root}/${path}") (paths.gitProtected ++ paths.projectHooks)) (
+          map (path: "**/${path}") paths.gitProtected
+          ++ lib.concatMap (root: map (path: "${root}/${path}") paths.projectHooks) (
             [ "**" ] ++ map (root: "${root}/**") codeRoots
           )
           # Linked live into the home directory, so a write changes what the
