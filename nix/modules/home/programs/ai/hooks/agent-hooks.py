@@ -33,6 +33,8 @@ def install(source, destination, *markers):
         hooks[event] = kept
     for event, groups in desired["hooks"].items():
         hooks.setdefault(event, []).extend(groups)
+    # Drop events left without handlers, such as one whose hooks were retired.
+    current["hooks"] = {event: groups for event, groups in hooks.items() if groups}
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".agent-hooks-")
     try:

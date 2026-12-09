@@ -78,14 +78,15 @@ class AgentHooksTests(unittest.TestCase):
                                     {"type": "command", "command": "/old" + CHECK + "stop"},
                                 ]
                             }
-                        ]
+                        ],
+                        "StopFailure": [],
                     }
                 }
             )
         )
         self.source.write_text('{"hooks": {}}')
         hooks.install(self.source, self.target, CHECK)
-        self.assertEqual(json.loads(self.target.read_text()), {"hooks": {"Stop": []}})
+        self.assertEqual(json.loads(self.target.read_text()), {"hooks": {}})
 
     def test_install_creates_missing_parent_and_preserves_flat_foreign_handlers(self):
         self.target = self.target.parent / "nested/settings.json"
