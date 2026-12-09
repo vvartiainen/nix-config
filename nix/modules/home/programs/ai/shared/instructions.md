@@ -130,6 +130,16 @@ justify unrelated refactoring or speculative tooling.
   instead of scattering them across conditionals, flags or primitive values.
 - **Encode lessons in structure:** turn a recurring mistake into an
   enforceable check, type or test instead of another instruction.
+- **Laziness protocol:** make the smallest change that solves the problem,
+  and decide each thing in one place.
+- **Minimize reader load:** cut layers that only forward and narrow the
+  scope of mutable state, so a reader can trace a value quickly.
+- **Fix root causes:** fix the first place the system went wrong. A guard
+  is a fix only when the state it handles is legitimate.
+- **Test behavior, not implementation:** a test should fail when observable
+  behavior breaks and pass when only the internals change.
+- **Explain the number:** before trusting a measurement, name what limits
+  it and rule out that it measured something else.
 
 When one of these shapes a substantial change and dev-workflow is
 available, read its full version in `principles/`, such as
@@ -152,8 +162,14 @@ available, read its full version in `principles/`, such as
 - Ask before pushing any other branch than the one you are working on
 - Before opening a pull request, read the repository's pull request
   template, such as those under `.forgejo/` or `.github/`, and follow it.
-- Before opening an issue, read and follow the repository's applicable issue
-  template, such as those under `.forgejo/` or `.github/`.
+- Before opening an issue, search open and closed issues, then read and
+  follow the repository's applicable issue template, such as those under
+  `.forgejo/` or `.github/`.
+- Resolve the push remote separately from the pull request's base
+  repository, for example a writable fork and its upstream.
+- After creating or editing a pull request or issue, read it back to verify
+  it.
+- Get separate approval for force pushes and merges.
 - To explore a third-party repository, check its size first and ask
   before cloning anything over 1 GB. Use a shallow clone in scratch space
   (`git clone --depth 1 --filter=blob:none`) and read it locally rather

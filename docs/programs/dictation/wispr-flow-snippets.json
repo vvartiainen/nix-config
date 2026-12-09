@@ -9,11 +9,11 @@
   },
   {
     "name": "Use my refactor skill",
-    "text": "Use $dev-workflow:refactor to simplify the code while preserving its behavior."
+    "text": "Use $dev-workflow:orchestrated-development with the refactoring playbook to simplify the code while preserving its behavior."
   },
   {
     "name": "Use my test refactor skill",
-    "text": "Use $dev-workflow:test-refactor to improve the tests while preserving regression coverage."
+    "text": "Use $dev-workflow:orchestrated-development with the test-refactoring playbook to improve the tests while preserving regression coverage."
   },
   {
     "name": "Use my UI refactor skill",
@@ -25,7 +25,7 @@
   },
   {
     "name": "Use my user journey simplification skill",
-    "text": "Use $dev-workflow:user-journey-simplification to make this workflow easier to complete while preserving essential capabilities and security."
+    "text": "Use $dev-workflow:orchestrated-development with the user-journey-simplification playbook to make this workflow easier to complete while preserving essential capabilities and security."
   },
   {
     "name": "Use my orchestrated development skill",
@@ -33,6 +33,6 @@
   },
   {
     "name": "Use my integration skill",
-    "text": "Use $dev-workflow:integration to integrate the PR into main and verify both existing and incoming functionality."
+    "text": "Use $dev-workflow:orchestrated-development with the integration playbook to integrate the PR into main and verify both existing and incoming functionality."
   }
 ]

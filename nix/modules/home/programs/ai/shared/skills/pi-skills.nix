@@ -12,8 +12,8 @@ let
   # Allow-list, not `!` exclusions, kept explicit per plugin: a new
   # marketplace skill stays out of Pi until it is reviewed here.
   #
-  # The coordinating skills (orchestrated-development, integration, ...) tell
-  # the session to delegate. A Pi session whose assignment marks it as a
+  # orchestrated-development is the router: it tells the session to delegate
+  # and holds the task playbooks in its own directory. A Pi session whose assignment marks it as a
   # worker (`Role: worker` or a harness sub-agent instruction) follows
   # dev-workflow/worker.md under `root`, as the global instructions say, and
   # does its assigned part itself. Without a marker it is an orchestrator.
@@ -27,25 +27,19 @@ let
       "cleanup-merged"
       "dependency-updates"
       "documentation-trim"
-      "epic-planning"
-      "git-workflow"
+      "in-your-own-words"
       "init-agent-repo"
-      "integration"
       "investigate-code"
-      "issue-triage"
       "orchestrated-development"
       "prototype"
-      "refactor"
-      "resume-work"
       "review-agent-configs"
       "review-code"
       "structure-refactor"
-      "test-refactor"
       "ui-refactor"
-      "user-journey-simplification"
       "verify-behavior"
     ];
     workstation = [
+      "forgejo"
       "mac-disk-cleanup"
     ];
   };
