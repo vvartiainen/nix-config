@@ -41,11 +41,15 @@ let
   ];
 
   # Fetches, pulls and remote ref listings run outside the sandbox without a
-  # prompt.
+  # prompt. So do `git init` and `git clone`: Claude Code's sandbox refuses
+  # every `.git/config` write, including the one a new repository needs, and
+  # no setting lifts that.
   remoteReads = argv [
     "git fetch"
     "git pull"
     "git ls-remote"
+    "git clone"
+    "git init"
   ];
   # Pushes ask, then run outside the sandbox with the host's SSH agent.
   hostGit = remoteReads ++ argv [ "git push" ];
@@ -319,9 +323,8 @@ let
         # Project hook files in every code root. A leading `**/` only
         # matches under the working directory, so name each writable root
         # too; an absolute `**/` matches nested repositories.
-        # Git config is protected under the working directory only: a deny
-        # across the code roots also blocks the config a new repository
-        # needs, so `git init` and `git clone` failed there.
+        # Git config needs no entry for the code roots: Claude Code's sandbox
+        # already refuses `.git/config` writes in every writable root.
         denyWrite =
           map (path: "**/${path}") paths.gitProtected
           ++ lib.concatMap (root: map (path: "${root}/${path}") paths.projectHooks) (
