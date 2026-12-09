@@ -49,12 +49,25 @@ let
   ];
   # Pushes ask, then run outside the sandbox with the host's SSH agent.
   hostGit = remoteReads ++ argv [ "git push" ];
-  # Their review rules still ask. The sandbox has no SSH agent, so an approved
-  # run goes to the host instead of failing and asking again for an escape.
-  hostSsh = argv [
+  # Reviewed commands that cannot work in the sandbox: they need the SSH
+  # agent, root, the 1Password app, Launch Services or the Homebrew prefix.
+  # Their review rules still ask, and an approved run goes to the host instead
+  # of failing in the sandbox and asking again for an escape.
+  hostReview = argv [
     "ssh"
     "scp"
     "rsync"
+    "sudo"
+    "doas"
+    "brew"
+    "op"
+    "open"
+    "osascript"
+    "darwin-rebuild"
+    "just bootstrap"
+    "just rollback"
+    "just rollback-to"
+    "just switch"
   ];
   apiMethodChanges = lib.concatMap (
     cmd: map (flag: "Bash(${commandString cmd} * ${flag})") commands.apiMethodFlags
@@ -284,7 +297,8 @@ let
       #   everything else asks.
       # - Rex talks to the host terminal server, whose socket stays closed
       #   because it also accepts terminal input. Rex commands ask for approval.
-      # - SSH remotes and SSH clients need the host's SSH agent.
+      # - SSH remotes need the host's SSH agent, and the reviewed host
+      #   commands in `hostReview` ask once and then run there.
       # Terraform and Go stay sandboxed. Upstream Go binaries, such as the one
       # behind Terraform's provider downloads, fail TLS there and need an
       # approved retry.
@@ -293,7 +307,7 @@ let
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"
-        ]) (hostGit ++ hostSsh);
+        ]) (hostGit ++ hostReview);
       # Would let Go tools reach trustd inside the sandbox, at the cost of a
       # possible exfiltration channel through it.
       enableWeakerNetworkIsolation = false;
