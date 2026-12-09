@@ -83,6 +83,9 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 - Start each worker assignment with `Role: worker (<role>)`, such as
   `Role: worker (implementer)`, and give a clear objective, ownership
   boundary, decision authority, context and expected evidence.
+- Name the files the worker must read in the assignment itself, by
+  absolute path: dev-workflow's `worker.md` first, where installed, then
+  each skill or policy it must follow. Workers do not find them otherwise.
 - Keep tightly coupled work sequential and scale concurrency to the task and your capacity to integrate results.
 - Avoid duplicate exploration, excessive context transfer, repeated reviews and busywork
 
