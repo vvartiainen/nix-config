@@ -11,7 +11,7 @@ in
 {
   imports = [
     ./hooks/agent-hooks.nix
-    ./clients/claude/claude.nix
+    ./clients/claude/claude-desktop.nix
     ./clients/claude/claude-code.nix
     ./shared/agent-audit/default.nix
     ./shared/agent-hub.nix
