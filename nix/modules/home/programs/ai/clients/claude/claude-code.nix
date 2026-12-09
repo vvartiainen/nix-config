@@ -31,12 +31,9 @@ let
 
   commandString = lib.concatStringsSep " ";
   argv = map (lib.splitString " ");
-  # The directory that holds this checkout and its sibling repositories.
   projects = builtins.dirOf repoRoot;
   secretPatterns = paths.secretsUnder ([ projects ] ++ paths.secretRoots);
 
-  # Forge CLIs, which always run outside the sandbox; see
-  # sandbox.excludedCommands.
   unsandboxedPrograms = [
     "gh"
     "fj"
@@ -184,8 +181,6 @@ let
     printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"Web search and page reads are pre-approved."}}'
   '';
 
-  # Deny `pytest | tail` and similar pipelines unless they keep the check's
-  # exit status; see the script for the rule.
   pipelineStatus = pkgs.writeShellScript "nix-config-pipeline-status-claude" ''
     exec ${pkgs.python3}/bin/python3 -I ${../../hooks/pipeline-status.py}
   '';
@@ -204,10 +199,7 @@ let
       commit = "";
       pr = "";
     };
-    # Sessions are deleted after 30 days by default. Keep a year locally;
-    # agent-transcripts.nix archives them for longer-term analysis.
     cleanupPeriodDays = 365;
-    # The default, kept here so a /config toggle is reset on switch.
     autoCompactEnabled = true;
     # Start EnterWorktree and `claude --worktree` checkouts from local HEAD,
     # like codex-worktree, rather than origin's default branch.
@@ -229,7 +221,6 @@ let
       # keychain certificates, not Apple's roots. Add the Nix bundle, which
       # follows cacert and nix-darwin distrust updates.
       NODE_EXTRA_CA_CERTS = "/etc/ssl/certs/ca-certificates.crt";
-      # Compact at 80% of the auto-compact window, like the other CLIs.
       CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "80";
       # Experimental: Claude writes JavaScript that calls its tools. Each call
       # still goes through deny/ask rules, PreToolUse hooks and the sandbox.
@@ -237,8 +228,6 @@ let
       CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
     };
     disableClaudeAiConnectors = true;
-    # Manage private marketplace skills/plugins in the CLI. Nothing syncs from
-    # claude.ai. Keep the named bundled skills available through `/` only.
     syncClaudeAiPlugins = false;
     syncClaudeAiSkills = false;
     skillOverrides = lib.genAttrs [
@@ -345,10 +334,7 @@ let
         ++ state.writePaths;
       };
       network = {
-        # Ordinary internet access, like Codex and Pi. Credential denies keep
-        # secrets unreadable; readable data can reach any host.
         allowedDomains = [ "*" ];
-        # Dev servers listen on local ports, like in Codex and Pi.
         allowLocalBinding = true;
         # Let sandboxed nix commands reach the daemon; the user is not a
         # trusted nix user, so builds run unprivileged as nixbld.
@@ -393,7 +379,6 @@ in
 
   programs.claude-code = {
     enable = true;
-    # The launcher delegates to the claude-code@latest Homebrew cask.
     package = claudeLauncher;
     configDir = "${config.home.homeDirectory}/.claude";
     context = instructions.text;
@@ -430,7 +415,6 @@ in
     ];
 
     file = {
-      # Stable path for GUI provider settings and shell command discovery.
       ".local/bin/claude".source = lib.getExe claudeLauncher;
 
       "${config.programs.claude-code.configDir}/themes/catppuccin-mocha.json".source = catppuccinMocha;
@@ -448,7 +432,6 @@ in
                   "alt+y" = "command:copy";
                 };
               }
-              # Navigation belongs to UI contexts; keep prompt editing non-modal.
               {
                 context = "Select";
                 bindings = {

@@ -1,4 +1,3 @@
--- Shared language tools and Go tooling come from their Nix modules.
 local nix_provided = {
   biome = true,
   delve = true,

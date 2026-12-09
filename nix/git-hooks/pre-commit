@@ -4,7 +4,6 @@
 # sandbox, where re2 cannot write its cache.
 set -euo pipefail
 
-# Commits made outside the dev shell find betterleaks through it.
 if ! command -v betterleaks >/dev/null 2>&1; then
   if [ -n "${NIX_CONFIG_PRE_COMMIT:-}" ]; then
     echo "pre-commit: betterleaks is unavailable in the dev shell" >&2

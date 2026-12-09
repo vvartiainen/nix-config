@@ -32,7 +32,6 @@ return {
         terraformls = {},
         tombi = {},
         marksman = {},
-        -- postgres_lsp = {},
       },
     })
     -- Applied after LazyVim's language extras, including TypeScript/Python.

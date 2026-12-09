@@ -28,7 +28,6 @@ in
     ../../../../validation/repository-check-hooks.nix
   ];
 
-  # Every client grants writes to the directory that holds this checkout.
   assertions = [
     {
       assertion =
@@ -37,8 +36,6 @@ in
     }
   ];
 
-  # Create the writable cache roots, the agents' tool bin directory and the
-  # provider socket directory before sessions start.
   home.activation.agentCaches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run mkdir -p ${lib.escapeShellArgs (
       permissions.caches.writePaths

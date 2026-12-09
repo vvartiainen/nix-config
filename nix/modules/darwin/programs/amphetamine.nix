@@ -50,7 +50,6 @@ in
   homebrew.masApps.Amphetamine = 937984704;
 
   # Keep upstream's exact filename: the AppleScript checks it before acting.
-  # Limit the upstream %admin / ALL rule to this user, root, and two commands.
   environment.etc."sudoers.d/amphetamine_PowerProtect" = {
     text = ''
       ${userName} ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 1, /usr/bin/pmset -a disablesleep 0

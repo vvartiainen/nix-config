@@ -286,7 +286,6 @@ class SafehouseTests(unittest.TestCase):
                     Path(path).unlink(missing_ok=True)
 
     def test_delegated_host_socket_connects_but_other_host_sockets_do_not(self):
-        # A session can reach only the host socket explicitly granted to it.
         other_path = self.host_socket + ".other"
         for path in (self.host_socket, other_path):
             Path(path).unlink(missing_ok=True)
@@ -353,7 +352,6 @@ class SafehouseTests(unittest.TestCase):
                     " else: raise AssertionError('nested socket directory was bindable')\n"
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                # The sandboxed client reached the listener, not only its path.
                 first.settimeout(2)
                 connection, _ = first.accept()
                 with connection:

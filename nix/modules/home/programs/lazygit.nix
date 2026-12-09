@@ -17,7 +17,6 @@ let
   '';
 in
 {
-  # The configured diff renderer invokes delta, including when imported alone.
   home.packages = [
     pkgs.delta
     zshCompletion
@@ -46,7 +45,6 @@ in
         editPreset = "nvim-remote";
       };
 
-      # Updates come through nix
       update.method = "never";
       promptToReturnFromSubprocess = false;
 
@@ -86,7 +84,6 @@ in
             "<ctrl+d>"
             "<ctrl+f>"
           ];
-          # ö/ä and Ö/Ä match the nvim [ ] and { } mappings on the Finnish layout
           prevTab = [
             "["
             "ö"

@@ -15,7 +15,6 @@ let
   publicKeyFile = pkgs.writeText "agent-ssh-key.pub" "${cfg.publicKey}\n";
 in
 {
-  # Host values come from host data; see docs/runbooks/agent-ssh-key.md.
   options.agentSsh = {
     publicKey = lib.mkOption {
       type = lib.types.nullOr lib.types.str;

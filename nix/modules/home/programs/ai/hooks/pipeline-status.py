@@ -13,7 +13,6 @@ import re
 import shlex
 import sys
 
-# Commands whose exit status is the check result.
 CHECKS = {
     "eslint",
     "jest",
@@ -67,7 +66,6 @@ SEPARATORS = {";", "&&", "||", "&", "\n"}
 PIPES = {"|", "|&"}
 OPENERS = {"(", "{", "then", "do", "else"}
 WRAPPERS = {"command", "env", "exec", "nice", "nohup", "sudo", "time", "timeout"}
-# Options and durations a wrapper takes before the command it runs.
 WRAPPER_ARGUMENT = re.compile(r"-.*|[0-9.]+[smhd]?")
 # Words that lead to the subcommand, as in `npm run test` or `nix flake check`.
 RUNNERS = {"exec", "flake", "run"}
@@ -114,7 +112,6 @@ def commands(stage):
 
 def check_in(command):
     """Return the check a simple command runs, or None."""
-    # Skip wrappers, their arguments and variable assignments.
     while command and (
         command[0] in WRAPPERS or WRAPPER_ARGUMENT.fullmatch(command[0]) or "=" in command[0]
     ):

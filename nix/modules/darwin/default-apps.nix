@@ -80,7 +80,6 @@ let
   ]
   ++ map (extension: ".${extension}") editorExtensions;
   defaultApplications = lib.genAttrs editorTypes (_: editor) // {
-    # Explicitly restore Finder if an earlier configuration selected Kitty.
     "public.folder" = "com.apple.finder";
   };
   setDefaultApplication = pkgs.writeShellScript "set-default-application" (

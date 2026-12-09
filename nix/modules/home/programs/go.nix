@@ -15,7 +15,6 @@ in
   };
 
   home = {
-    # Editor tooling comes from Nix so it matches the Go toolchain above.
     packages = with pkgs; [
       delve
       golangci-lint

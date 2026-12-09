@@ -17,11 +17,9 @@ let
     runtimeInputs = [ pkgs.rsync ];
     text = ''
       umask 077
-      # Per-host subdirectory so archives from several machines can be merged.
       host=$(${localHostName})
       dest="${archiveDir}/$host"
 
-      # copy <name> <source dir>: mirror only the JSONL session files.
       copy() {
         [ -d "$2" ] || return 0
         mkdir -p "$dest/$1"
@@ -59,7 +57,6 @@ let
         --dry-run) args+=(--dry-run --itemize-changes) ;;
         *) echo "Usage: agent-transcripts-upload [--dry-run]" >&2; exit 2 ;;
       esac
-      # The endpoint is private host data, configured outside this repo.
       target=${lib.escapeShellArg "${xdg.configHome}/agent-transcripts/upload-host"}
       [ -f "$target" ] || exit 0
       IFS= read -r upload_host < "$target" || true

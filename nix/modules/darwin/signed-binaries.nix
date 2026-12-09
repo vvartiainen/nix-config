@@ -65,7 +65,6 @@ in
       keyDir=${lib.escapeShellArg keyDir}
       if [[ ! -s "$keyDir/key.pem" || ! -s "$keyDir/cert.pem" ]]; then
         echo >&2 "creating code signing key..."
-        # A new key invalidates every source stamp, so start from an empty directory.
         rm -rf "$keyDir"
         mkdir -p "$keyDir"
         chmod 700 "$keyDir"

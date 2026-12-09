@@ -1,5 +1,4 @@
 #!/bin/sh
-# Use the native path wherever it works; UI scripting is only the fallback.
 set -eu
 
 case "${1:-}" in
@@ -22,8 +21,6 @@ if [ "$mode" = diagnose ] || ! yabai -m space --create; then
 fi
 [ "$mode" = create ] || exit 0
 
-# Label newly available routing destinations without restarting yabai or moving
-# Spaces between displays (as yabairc's startup setup would do).
 for entry in 1:Start 2:Browser 3:Code 4:Misc 5:Notes 6:Mail; do
   index=${entry%%:*}
   label=${entry#*:}
@@ -34,8 +31,6 @@ for entry in 1:Start 2:Browser 3:Code 4:Misc 5:Notes 6:Mail; do
   fi
 done
 
-# items/spaces.sh already has items 1-10. Recompute their display associations,
-# selection and app icons; --update alone does not rebuild Space associations.
 if command -v sketchybar >/dev/null 2>&1; then
   sketchybar --trigger space_change --trigger space_windows_change ||
     echo 'create-space: created Space, but SketchyBar refresh failed' >&2

@@ -1,6 +1,3 @@
--- Keep a stable bufferline order:
--- - README.md and TODO.md (in cwd root) are always first, in that order
--- - manual ordering ([B / ]B) and newly opened buffers persist across sessions
 local pinned = { "README.md", "TODO.md" }
 
 local function pin_rank(buf)

@@ -39,7 +39,6 @@ let
   permissionSettings = {
     approval_policy = "on-request";
     approvals_reviewer = "user";
-    # Keep local-network and socket restrictions enforced by the proxy.
     features.network_proxy = true;
 
     default_permissions = "workspace-only";
@@ -58,7 +57,6 @@ let
           # private-network services.
           allow_local_binding = true;
           allow_upstream_proxy = false;
-          # Keep Rex and other user-session control sockets out of the sandbox.
           dangerously_allow_all_unix_sockets = false;
           # Nix builds run through the daemon, outside the agent sandbox.
           unix_sockets = {
@@ -85,7 +83,6 @@ let
           }
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
-        # Reads.
         // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
         # Host verification, not key access: this profile denies `:root`, so the
         # system known-hosts file needs its own grant.
@@ -106,11 +103,9 @@ let
         # so code roots override the reads above.
         // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
         // lib.genAttrs codeRoots (_: "write")
-        # Read-only and denied paths inside those writes.
         // {
           # Linked live into the home directory; see link-dotfiles.nix.
           ${dotfiles} = "read";
-          # The agents' forge token, which the Git credential helper reads.
           ${forge.keystoreDir} = "read";
         }
         // lib.genAttrs denied (_: "deny")
@@ -146,7 +141,6 @@ let
         // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
         // lib.genAttrs codeRoots (_: "write")
         // {
-          # Linked live into the home directory; see link-dotfiles.nix.
           ${dotfiles} = "read";
         }
         // lib.genAttrs denied (_: "deny")
@@ -190,13 +184,10 @@ let
     + "\n"
   );
 
-  # Preserve security features when adding UI feature settings below.
   settings = lib.recursiveUpdate permissionSettings {
     model = "gpt-6.2-sol";
     model_reasoning_effort = "medium";
     plan_mode_reasoning_effort = "high";
-    # Compact at 80% of the model's 500k-token context window, like the other
-    # CLIs. The limit is in tokens, so revisit it when the model changes.
     model_auto_compact_token_limit = 400000;
     web_search = "live";
     shell_environment_policy.set = sandboxEnv // {
@@ -233,7 +224,6 @@ let
             "imagegen"
           ];
     };
-    # Keep these bundled plugins off; private marketplace choices stay mutable.
     plugins =
       lib.genAttrs
         [
@@ -286,7 +276,6 @@ let
           "ctrl-o"
           "ctrl-t"
         ];
-        # Ctrl+O inspects output across the agent CLIs.
         copy = "alt-y";
       };
       keymap.chat = {
@@ -319,7 +308,6 @@ in
   programs.codex = {
     enable = true;
     context = instructions.text;
-    # The Homebrew cask provides the CLI; it updates sooner than nixpkgs.
     package = null;
   };
 

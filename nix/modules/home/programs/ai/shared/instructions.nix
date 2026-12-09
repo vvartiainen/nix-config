@@ -1,7 +1,3 @@
-# Renders the shared agent instructions for the clients that read them.
-#
-# The private host input supplies the model and effort table as plain
-# Markdown. Everything else stays repository text.
 { agentModelsMarkdown }:
 let
   template = builtins.readFile ./instructions.md;

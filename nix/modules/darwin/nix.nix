@@ -12,8 +12,6 @@ _: {
         "nix-command"
         "flakes"
       ];
-      # The linux-builder fetches from caches itself instead of receiving
-      # every dependency from the host.
       builders-use-substitutes = true;
       # Neovim nightly uses its own nixpkgs, which cache.nixos.org doesn't
       # cover; its overlay publishes builds here.
@@ -28,12 +26,8 @@ _: {
       # exceeds maximum (65535)"), so darwin-rebuild fails. Agent sandboxes
       # limit what their commands can pass to daemon builds instead.
       sandbox = false;
-      # Build locally when a substituter can't be reached, and don't wait long
-      # for one.
       fallback = true;
       connect-timeout = 5;
-      # Collect garbage during builds when free space drops below 5 GiB,
-      # until 20 GiB is free.
       min-free = 5 * 1024 * 1024 * 1024;
       max-free = 20 * 1024 * 1024 * 1024;
     };
@@ -45,7 +39,6 @@ _: {
     optimise.automatic = true;
   };
 
-  # Keep store maintenance from competing with foreground work.
   launchd.daemons = {
     nix-gc.serviceConfig = {
       ProcessType = "Background";

@@ -29,12 +29,10 @@ in
 
   environment.systemPath = lib.mkBefore [ (builtins.dirOf skhdBin) ];
 
-  # Reads ~/.config/skhd/skhdrc.
   launchd.user.agents.skhd.serviceConfig = {
     # Launch the signed app directly: a shell wrapper can make macOS ask for
     # the shell's Accessibility permission even if it execs into skhd.
     ProgramArguments = [ "${skhdApp}/Contents/MacOS/skhd" ];
-    # Bindings run through the shell and call yabai and jq.
     EnvironmentVariables.PATH =
       lib.replaceStrings [ "$HOME" "$USER" ] [ homeDir userName ]
         config.environment.systemPath;

@@ -1,7 +1,5 @@
 { pkgs, ... }:
 {
-  # Shared by editors, agents and CLI tools without a project dev shell.
-  # Go and Rust keep their language servers beside their toolchains.
   home.packages = with pkgs; [
     bash-language-server
     biome

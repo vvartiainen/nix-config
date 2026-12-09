@@ -22,8 +22,6 @@ let
 
   commandString = lib.concatStringsSep " ";
 
-  # Writable like Claude, Codex and Pi: the projects directory and the T3 and
-  # Codex worktree roots, so commits in another repository's worktree work.
   codeRoots = [ (builtins.dirOf repoRoot) ] ++ paths.worktreeRoots;
 
   # Copilot has no config file setting for tool rules or file tool paths,
@@ -34,7 +32,6 @@ let
   sandboxedDevelopment = lib.filter (
     cmd: !(lib.any (review: lib.take (lib.length cmd) review == cmd) commands.review)
   ) commands.development;
-  # Copilot is used with GitHub only.
   forgeReads = lib.filter (cmd: lib.head cmd != "fj") commands.hostReads;
   toolPermissions = {
     # No blanket shell grant: host control, arbitrary runners and wrappers
@@ -44,7 +41,6 @@ let
         commands.inspection ++ sandboxedDevelopment ++ forgeReads ++ commands.hostInspection
       )
       ++ map (cmd: "shell(${commandString cmd})") (commands.exact ++ commands.hostExact)
-      # Routine like `git fetch`, which the others also run unprompted.
       ++ [
         "shell(git ls-remote:*)"
         "write"
@@ -107,8 +103,6 @@ let
           ++ [
             "${config.programs.github-copilot-cli.configDir}/hooks"
           ]
-          # Linked live into the home directory; see link-dotfiles.nix. Keeps
-          # them read-only inside the writable projects.
           ++ [ dotfiles ]
         );
         # Connecting to a socket needs write. Nix builds run unprivileged
@@ -149,7 +143,6 @@ let
     };
     includeCoAuthoredBy = false;
     allowedUrls = network.fetch;
-    # Keep built-in skills off; custom skills are managed outside Nix.
     disabledSkills = [
       "customize-cloud-agent"
       "github-pr-media"
@@ -183,7 +176,6 @@ let
   };
   permissionSettings.locations.${repoRoot}.tool_approvals = [ { kind = "read"; } ];
 
-  # Copilot reads tool rules only from CLI flags.
   toolFlags = [
     "--disable-builtin-mcps"
     "--sandbox"

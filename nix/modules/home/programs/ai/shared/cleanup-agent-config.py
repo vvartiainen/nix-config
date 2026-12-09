@@ -34,7 +34,6 @@ class Cleanup:
 
     def backup_path(self, path):
         if self.backup is None:
-            # Keep only the latest run that changed something.
             self.backup = self.state_home / "nix-config/agent-config-backup"
             if self.backup.exists():
                 shutil.rmtree(self.backup)

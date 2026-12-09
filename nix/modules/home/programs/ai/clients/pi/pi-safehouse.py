@@ -251,7 +251,6 @@ def main():
     inherited_tmpdir = Path(os.environ.get("TMPDIR", "/tmp"))
     tmpdir = str(inherited_tmpdir.resolve()) if inherited_tmpdir.is_absolute() else "/private/tmp"
     if tmpdir == "/":
-        # A grant on / would cover the whole disk; fall back to the scratch roots.
         tmpdir = "/private/tmp"
     # Starting at / or $HOME would make the workspace grant unreasonably broad,
     # so keep those ungranted. Host apps probe the CLI from $HOME
@@ -288,11 +287,8 @@ def main():
     # optional probes such as ~/.gitconfig and profile links; skip absent or
     # broken links without widening access to their parent directories.
     readable = [path for path in spec["readable"] if Path(path).exists()]
-    # Unlike the optional read paths, these are configured write grants. Create
-    # missing ones so the first launch can write to them.
     for path in spec["writable"]:
         Path(path).mkdir(parents=True, exist_ok=True)
-    # Never hand the host's SSH agent (1Password, launchd) to the sandbox.
     env = {
         key: value for key, value in os.environ.items()
         if not key.startswith("SAFEHOUSE_") and key not in ("BASH_ENV", "ENV", "SSH_AUTH_SOCK")

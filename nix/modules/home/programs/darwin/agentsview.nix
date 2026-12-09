@@ -11,7 +11,6 @@ let
     };
     sourceRoot = ".";
     nativeBuildInputs = [ pkgs.makeWrapper ];
-    # Install the release binary unmodified.
     dontStrip = true;
     # The daemon is a detached child of the CLI and inherits these. Nix
     # handles updates, so the GitHub release check is off too.

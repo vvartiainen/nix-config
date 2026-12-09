@@ -27,7 +27,6 @@ let
   };
 in
 {
-  # Host values such as keys, items and vaults come from host data.
   options.programs.onepassword = {
     signingKey = lib.mkOption {
       type = lib.types.nullOr lib.types.str;

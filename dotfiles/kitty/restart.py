@@ -32,7 +32,6 @@ def restart(confirmed, boss):
         snapshot = state / f"restart-{os.getpid()}.kitty-session"
         opts = default_save_as_session_opts()
         opts.os_window_geometry = True
-        # Fresh shells, rather than replaying whatever happened to be running.
         session = "\n".join(boss.serialize_state_as_session(str(snapshot), opts))
         with open(snapshot, "w", opener=lambda path, flags: os.open(path, flags, 0o600)) as f:
             f.write(session)

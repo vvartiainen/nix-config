@@ -54,7 +54,6 @@ PACKAGE_COMMANDS = [
     (("uvx",), "run?"), (("pipx", "run"), "run?"),
 ]
 KIND_ORDER = {"tool": 0, "package": 1, "dependency": 2, "run": 3}
-# Flags whose value is a separate argument, not a package name.
 VALUE_FLAGS = {
     "--prefix", "-C", "--dir", "--cwd", "--filter", "-F", "--manifest-path",
     "--python", "-p", "--index-url", "-i", "--extra-index-url", "--registry",
@@ -63,7 +62,6 @@ VALUE_FLAGS = {
 WRAPPERS = {"sudo", "env", "command", "time", "nohup", "exec"}
 SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", ";;", "|&"}
 REDIRECT = re.compile(r"(>>?|<|>&|&>>?|<&|>\||<<-?|<<<)")
-# A heredoc body is input, not commands.
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\s|$)", re.S)
 # Keywords that precede a command in the same segment, segments that hold no
 # command, and builtins too common to name the activity.
@@ -79,7 +77,6 @@ RISKY_GIT_CONFIG = re.compile(
     r"|merge\..*\.driver|credential\..*helper|include\.path|includeif\..*"
     r"|uploadpack\.packobjectshook|sequence\.editor|gpg\..*program)"
 )
-# Commands named by their first two words in summaries.
 TWO_WORD = {"git", "gh", "fj", "just", "nix", "npm", "pnpm", "cargo", "go", "uv", "brew"}
 
 
@@ -97,7 +94,7 @@ class Session:
 class Event:
     time: datetime
     session: Session
-    kind: str  # command, outside, edit
+    kind: str
     text: str
 
 

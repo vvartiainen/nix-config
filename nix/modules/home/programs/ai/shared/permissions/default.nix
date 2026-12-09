@@ -15,31 +15,25 @@ in
 {
   inherit agentSessionMarker;
 
-  # Each client renders these rules in its own permission format.
   commands = import ./command-permissions.nix { inherit lib config; };
   paths = import ./filesystem-permissions.nix { inherit lib config; };
 
   network = {
-    # Domains the agents may fetch pages from.
     fetch = [
-      # Source hosting and project sites
       "github.com"
       "*.github.com"
       "*.githubusercontent.com"
       "github.io"
       "*.github.io"
 
-      # Cloud documentation
       "docs.aws.amazon.com"
 
-      # Nix
       "nixos.org"
       "*.nixos.org"
       "nix.dev"
       "noogle.dev"
       "mynixos.com"
 
-      # Tooling
       "mise.jdx.dev"
       "neovim.io"
       "developer.hashicorp.com"
@@ -47,7 +41,6 @@ in
       "opentofu.org"
       "search.opentofu.org"
 
-      # Languages
       "developer.mozilla.org"
       "nodejs.org"
       "www.typescriptlang.org"
@@ -55,13 +48,11 @@ in
       "docs.rs"
       "pkg.go.dev"
 
-      # Registries
       "www.npmjs.com"
       "registry.npmjs.org"
       "pypi.org"
       "crates.io"
 
-      # Schemas
       "json.schemastore.org"
       "www.schemastore.org"
     ];
@@ -79,8 +70,6 @@ in
     writePaths = [
       config.xdg.cacheHome
       "${home}/Library/Caches"
-      # Go's module cache, Cargo's registry and Git checkouts, and the npm and
-      # pnpm stores.
       "${home}/golang/pkg"
       "${home}/.cargo/registry"
       "${home}/.cargo/git"
@@ -96,7 +85,6 @@ in
       ".global-cache"
       ".global-cache-journal"
     ];
-    # The agents' install root and the `bin` directory the installs link into.
     inherit agentTools;
     agentBin = "${agentTools}/bin";
     # OpenTofu and Terraform plugin sockets use a dedicated cache directory.

@@ -23,7 +23,6 @@ let
     PayloadDisplayName = name;
   };
 
-  # Point model downloads at a closed local port, so removed models stay gone.
   blockedModelAssets = [
     "com.apple.MobileAsset.UAF.FM.GenerativeModels"
     "com.apple.MobileAsset.UAF.FM.Visual"
@@ -43,14 +42,11 @@ let
     "allowMailSmartReplies"
     "allowSafariSummary"
     "allowNotesTranscriptionSummary"
-    # Not Apple Intelligence: privacy settings share this profile so there is
-    # only one to approve.
     "allowDiagnosticSubmission" # Mac Analytics
     "allowApplePersonalizedAdvertising"
     "allowSpotlightInternetResults"
   ] (_: false);
 
-  # Inline text predictions are already off in system-settings.nix.
   forcedPreferences = {
     "com.apple.assistant.support" = {
       "Assistant Enabled" = false;

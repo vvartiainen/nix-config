@@ -2,13 +2,11 @@
   description = "vvartiainen nix-config";
 
   inputs = {
-    # Return to nixpkgs-unstable once Home Manager master moves to 27.05.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     # Keep the Rosetta VM image independent of desktop package updates.
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
 
-    # Use the upstream package and dependency pins for the experimental editor.
     neovim-nightly.url = "github:nix-community/neovim-nightly-overlay";
 
     home-manager = {
@@ -54,13 +52,11 @@
       };
     };
 
-    # Builds the spiced Spotify app bundle; it patches the nixpkgs package.
     spicetify-nix = {
       url = "github:Gerg-L/spicetify-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # On-demand Lima/Rosetta Linux builder; update its VM image separately.
     nix-rosetta-builder = {
       url = "github:cpick/nix-rosetta-builder";
       inputs.nixpkgs.follows = "nixpkgs-stable";
@@ -73,8 +69,6 @@
       flake = false;
     };
 
-    # Per-machine identity, kept out of this repo; see nix/host-unset.
-    # TODO: Should probably be required in some default location instead of override in justfile?
     host = {
       url = "path:./nix/host-unset";
       flake = false;
@@ -98,9 +92,6 @@
         repoRoot
         ;
 
-      # The model and effort table for the agent instructions, as plain
-      # Markdown from the host. Old host files without it fail with a
-      # message pointing at docs/agents/config.md.
       agentModelsMarkdown = host.agentModelsMarkdown or null;
 
       # Agent Hub installs only where the host opts in: its input is a local
@@ -128,8 +119,6 @@
         };
       };
 
-      # Linux too, for `nix develop` in agent workspaces; the checks and the
-      # fast tests need no Darwin system.
       devShells = nixpkgs.lib.genAttrs [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ] (
         system:
         let
@@ -141,7 +130,6 @@
             # The checker's bare python3 would otherwise shadow the one with libraries.
             packages = [
               (import ./nix/validation/python.nix { inherit pkgs; })
-              # The validation recipes in AGENTS.md run through just.
               pkgs.just
             ]
             ++ pkgs.lib.remove pkgs.python3 checker.tools;
@@ -167,7 +155,6 @@
         modules = [
           home-manager.darwinModules.home-manager
           ./nix/hosts/mbp
-          # Private modules from the host data, e.g. work-only config.
           { home-manager.sharedModules = host.homeModules or [ ]; }
         ]
         ++ host.darwinModules or [ ];

@@ -34,7 +34,6 @@ rex_mode < 7 | ctrl + alt - 7
 rex_mode < 8 | ctrl + alt - 8
 rex_mode < 9 | ctrl + alt - 9
 
-# Keep closes repeatable, like tab creation and pane splitting above.
 rex_mode < ctrl - t | ctrl + alt + shift - t
 rex_mode < ctrl - n | ctrl + alt - x
 rex_mode < ctrl - v | ctrl + alt - x

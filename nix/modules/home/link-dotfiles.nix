@@ -15,7 +15,6 @@ let
     ".DS_Store"
   ];
 
-  # Every out-of-store link points in here, so agent sandboxes keep it read-only.
   root = "${repoRoot}/dotfiles";
 
   link = rel: config.lib.file.mkOutOfStoreSymlink "${root}/${rel}";

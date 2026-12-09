@@ -107,7 +107,6 @@
       HOMEBREW_CELLAR = "/opt/homebrew/Cellar";
       HOMEBREW_REPOSITORY = "/opt/homebrew";
       HOMEBREW_NO_ANALYTICS = "1";
-      # Refuse downloads that redirect from HTTPS to HTTP.
       HOMEBREW_NO_INSECURE_REDIRECT = "1";
     };
 
@@ -125,7 +124,6 @@
       ];
     };
 
-    # Ensure brew-managed completion functions are on fpath.
     programs.zsh.initContent = lib.mkBefore ''
       if [ -d /opt/homebrew/share/zsh/site-functions ]; then
         fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
@@ -133,7 +131,6 @@
     '';
   };
 
-  # The just switch skip_homebrew parameter controls this one-shot flag.
   system.activationScripts.homebrew.text = lib.mkForce ''
     skipHomebrew=0
     if [[ -f /tmp/nix-darwin-skip-homebrew ]]; then

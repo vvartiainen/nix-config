@@ -15,7 +15,6 @@ in
   path,
   settings,
   format ? "json",
-  # JSON to start from when the file does not exist yet.
   initial ? { },
   schema ? null,
   mergeStringLists ? [ ],

@@ -33,7 +33,6 @@ let
       "?${exe}?"
       (lib.replaceStrings [ " " ] [ "\\ " ] exe)
     ];
-  # The launcher the two entry points share, so only the socket set differs.
   mkLauncher =
     name: spec:
     pkgs.writeShellApplication {
@@ -80,8 +79,6 @@ let
           "${server}:pull_request_merge"
           "${server}:t3_project_delete"
         ]) t3Servers) (_: "ask");
-      # Asking per command only prompted for ordinary work and ended in
-      # session-wide `*` grants. The sandbox still bounds Nix store writes:
       # builds reach the granted daemon socket and run outside the sandbox.
       # The extension still floors `sh -c`/`eval`, indirection wrappers
       # (`sudo`, `xargs`, `find -exec`) and unparseable input to ask.
@@ -133,7 +130,6 @@ let
           policy.paths.readonly
           ++ policy.paths.runtime
           ++ policy.paths.hostShared
-          # Toolchains Pi runs but, apart from their caches, does not write.
           ++ map (path: "${config.home.homeDirectory}/${path}") [
             ".cargo"
             "golang"
@@ -144,10 +140,8 @@ let
             # the restricted token here instead of relying on the keychain or
             # SSH authentication.
             forge.keystoreDir
-            # Read-only ville-skills checkout behind the skills in Pi's settings.
             agentSkills.root
           ];
-        # Sandbox-only commands, ahead of the profile on PATH.
         pathPrepend = [ "${forge.fj}/bin" ];
         # The agents' tool installs, last so they cannot shadow a profile command.
         pathAppend = [ policy.caches.agentBin ];
@@ -165,7 +159,6 @@ let
         writableFiles = policy.caches.writeFiles;
         inherit denied;
         protected = [
-          # Linked live into the home directory; see link-dotfiles.nix.
           dotfiles
           permissionFile
           "${agentDir}/settings.json"

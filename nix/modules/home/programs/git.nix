@@ -3,7 +3,6 @@ _: {
     enable = true;
     lfs.enable = true;
 
-    # Global ignores, written to ~/.config/git/ignore (git's default excludesFile).
     ignores = [
       ".DS_Store"
       "._*"
@@ -12,11 +11,9 @@ _: {
       "Icon\r"
       ".Spotlight-V100"
       ".Trashes"
-      # Claude Code local state
       "**/.claude/.cc-writes/"
       "**/.claude/settings.local.json"
       "**/.claude/worktrees"
-      # Older agent-managed worktree directories.
       ".agent-worktrees/"
     ];
 
@@ -36,7 +33,6 @@ _: {
       };
 
       interactive.diffFilter = "delta --color-only";
-      # use n and N to move between diff sections
       delta.navigate = true;
 
       diff = {

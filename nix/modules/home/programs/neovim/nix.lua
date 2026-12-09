@@ -5,7 +5,6 @@ return {
   {
     "nvim-treesitter/nvim-treesitter",
     opts = function(_, opts)
-      -- Parsers and matching queries are built with the plugin by Nix.
       opts.ensure_installed = {}
       opts.auto_install = false
       opts.install_dir = vim.env.NVIM_NIX_PLUGINS .. "/nvim-treesitter"

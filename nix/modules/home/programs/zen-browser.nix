@@ -16,7 +16,6 @@ let
   # "control" is the Ctrl key and "accel" is Cmd; an empty entry clears a key. No macOS default
   # uses Ctrl+Shift+H/L, and compact mode's default is already Cmd+S.
   keys = {
-    # Free Cmd+0 for the Zen Tab Shortcuts extension.
     key_fullZoomReset = {
       modifiers = "accel,alt";
       key = "0";
@@ -45,8 +44,6 @@ let
   mergeConfig = import ../merge-config.nix { inherit lib pkgs config; };
 in
 {
-  # Work-specific containers, essentials and spaces go in the host data's
-  # `homeModules` (see README.md), not in this repo.
   imports = [
     inputs.zen-browser.homeModules.beta
   ];
@@ -71,7 +68,6 @@ in
         requiresLock = true;
         skipSubject = "extension shortcuts";
         text = ''
-          # The profile directory exists once Zen has created the profile.
           if [ -d "$(dirname "${extensionSettings}")" ]; then
             ${mergeConfig {
               name = "zen-extension-shortcuts";
@@ -144,7 +140,6 @@ in
             "idcac-pub@guus.ninja" = "istilldontcareaboutcookies";
             "{d7742d87-e61d-4b78-b8a1-b469842139fa}" = "vimium-ff";
             "sponsorBlocker@ajay.app" = "sponsorblock";
-            # Hands the current page, link or video to IINA, which can cast it to AirPlay.
             "open_in_iina_firefox@iina.io" = "open-in-iina-x";
           }
         // {
@@ -186,7 +181,6 @@ in
         # The policy-installed local XPI is unsigned and provides a WebExtension Experiment.
         "xpinstall.signatures.required" = false;
         "extensions.experiments.enabled" = true;
-        # Ctrl+Tab cycles within essentials or within space tabs, depending on the current tab.
         "zen.tabs.ctrl-tab.ignore-essential-tabs" = true;
         # SketchyBar counts the transparent stand-in as a Zen window on every Space.
         "zen.widget.macos.activation-stand-in" = false;

@@ -76,7 +76,6 @@ def merge_string_list(current, old, new):
             result.append(word)
             seen.add(word.casefold())
             owned.add(word)
-    # Track only entries inserted by Nix so later removals keep personal words.
     return result, [word for word in result if word in owned]
 
 

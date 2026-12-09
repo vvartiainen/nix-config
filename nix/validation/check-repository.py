@@ -131,7 +131,6 @@ def commands(root, files, formatting=False, base=None, history=True):
                 yield ["shfmt", "-i", "2", "-d", path]
     markdown = [f for f in files if f.endswith(".md")]
     if markdown:
-        # Offline: local paths and fragments resolve; no URL is contacted.
         yield ["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress", *markdown]
     if history:
         # Branches, remotes, tags and HEAD (which may be detached): refs such
@@ -194,8 +193,6 @@ def check(root, *, base=None, all_files=False, formatting=False, tests=False):
     files = selected_files(root, base, all_files, names=names)
     deadline = time.monotonic() + 45
     selected = list(commands(root, files, formatting, base))
-    # Choose suites from every changed path: deleting a file can break tests
-    # too, though only existing files are linted.
     if tests and any(
         not name.startswith(VENDORED)
         and (
@@ -263,7 +260,6 @@ def edited_path(root, cwd, payload):
     path = root / name
     if any(p.is_symlink() for p in (path, *path.parents) if p != root and root in p.parents):
         return None
-    # Tracked or untracked files that are not ignored, as in changed_names().
     listed = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", name)
     if not listed or not selected_files(root, names=[name]):
         return None
@@ -306,7 +302,6 @@ def fingerprint(root, base):
             continue
         path = root / name
         try:
-            # The kind prefix keeps a symlink and a file holding its target apart.
             if path.is_symlink():
                 content = b"link\0" + os.fsencode(os.readlink(path))
             else:
@@ -334,7 +329,7 @@ def hook(event, configured_repository):
             configured_repository, "rev-parse", "--path-format=absolute", "--git-common-dir"
         )
     except (OSError, subprocess.SubprocessError):
-        return {}  # Other repositories and non-repository sessions are unaffected.
+        return {}
     if actual != expected:
         return {}
     if event == "edit":
@@ -373,7 +368,6 @@ def hook(event, configured_repository):
         if not failure:
             stamp.write_text(key)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
-        # Reported like any failed check, so the single retry still applies.
         failure = f"Repository validation unavailable: {error}"
     if failure and payload.get("stop_hook_active"):
         # Checked again after the corrective turn. Do not loop when a missing

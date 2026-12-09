@@ -66,7 +66,7 @@ DIM = "#6C7086"
 ACTIVITY = "#F9E2AF"
 BELL = "#F38BA8"
 SSH = "#94E2D5"
-SSH_ICON = "󰒋"  # Nerd Font server icon
+SSH_ICON = "󰒋"
 # Visible cells per line; matches tab_title_max_length in kitty.conf.
 LINE_WIDTH = 20
 

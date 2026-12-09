@@ -9,7 +9,6 @@ let
     src = ../../../../dotfiles/nvim;
     filter = path: _type: builtins.baseNameOf path != "lazy-lock.json";
   };
-  # Include the base parsers, language extras, and custom Treesitter selections.
   treesitter = pkgs.symlinkJoin {
     name = "nvim-treesitter-with-parsers";
     paths = lib.unique (pluginClosure [
@@ -69,7 +68,6 @@ let
     ]);
   };
   pluginClosure = plugins: lib.concatMap (p: [ p ] ++ pluginClosure (p.dependencies or [ ])) plugins;
-  # Lazy names sometimes differ from nixpkgs attributes (notably catppuccin and harpoon).
   plugins = {
     "LazyVim" = pkgs.vimPlugins.LazyVim;
     "SchemaStore.nvim" = pkgs.vimPlugins.SchemaStore-nvim;

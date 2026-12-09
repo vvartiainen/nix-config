@@ -39,7 +39,6 @@ let
     };
   };
 
-  # Finds secrets that slipped into shell history; see atuin/atuin-secrets.sh.
   atuinSecrets = pkgs.writeShellApplication {
     name = "atuin-secrets";
     runtimeInputs = [
@@ -63,7 +62,6 @@ in
     settings = {
       enter_accept = true;
       sync.records = true;
-      # The binary is pinned above, so update notices are noise.
       update_check = false;
       # Inside a git repo, the workspace filter shows only that repo's commands.
       workspaces = true;

@@ -119,7 +119,6 @@ command = "other"
         self.assertIsNone(self.run_cleanup().backup)
         self.assertTrue(backup.exists())
 
-        # A later change replaces the previous backup.
         self.write(self.home / ".claude.json", '{"mcpServers":{"new":{}}}')
         self.assertEqual(self.run_cleanup().backup, job.backup)
         self.assertFalse(backup.exists())

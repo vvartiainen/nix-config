@@ -45,8 +45,6 @@ let
   });
 in
 {
-  # nixpkgs repacks the signed upstream release, so no cask is needed. The
-  # plugin store is unused as well: activation installs the plugin below.
   environment.systemPackages = [ pkgs.iina ];
 
   # Sparkle cannot replace an app inside the read-only store; new versions come

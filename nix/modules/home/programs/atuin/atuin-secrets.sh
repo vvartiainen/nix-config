@@ -48,7 +48,6 @@ if [ "$count" -eq 0 ]; then
   exit 0
 fi
 
-# Show each finding as source:line, rule and the match with the secret masked.
 jq -r '.[] | [
     "\(.File | split("/") | last):\(.StartLine)",
     .RuleID,

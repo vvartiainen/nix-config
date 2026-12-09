@@ -35,15 +35,11 @@ in
         modelOverrides."openai-codex/gpt-6.2-sol".reserveTokens = 100000;
       };
 
-      # ville-skills skills, the same as the other clients (see
-      # shared/skills/pi-skills.nix).
       skills = agentSkills.paths;
 
       packages = [
         "npm:@gotgenes/pi-permission-system@42.0.0"
         "npm:pi-web-access@0.40.0"
-        # Subscription 5h/weekly limits in the footer and /usage, like the
-        # Claude Code status line and Codex limit items.
         "npm:@narumitw/pi-usage@0.64.1"
       ];
     };

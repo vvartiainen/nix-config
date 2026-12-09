@@ -1,14 +1,8 @@
--- Keymaps are automatically loaded on the VeryLazy event
--- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
--- Add any additional keymaps here
-
 local wk = require("which-key")
 wk.add({
-  -- Show hidden
   { "<leader><space>", LazyVim.pick("files", { hidden = true }), desc = "Find Files (Root Dir)" },
 })
 
--- Yank the current file path, e.g. for referring to it in AI agents
 local function yank_path(modifier, with_lines)
   return function()
     local path = vim.fn.expand("%" .. modifier)
@@ -57,11 +51,3 @@ for lhs, rhs in pairs({
 }) do
   vim.keymap.set({ "n", "x", "o" }, lhs, rhs, { remap = true })
 end
-
--- floating terminal toggle
--- vim.keymap.set("n", "<C-t>", function()
---   Snacks.terminal()
--- end, { desc = "Terminal (cwd)" })
--- vim.keymap.set("t", "<C-t>", function()
---   Snacks.terminal()
--- end, { desc = "Terminal (cwd)" })

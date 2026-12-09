@@ -297,11 +297,9 @@ class StartupTests(unittest.TestCase):
                 grant = f"(allow {operation} ({role} unix-socket ({entries})))"
                 self.assertIn(grant, profile)
                 self.assertLess(deny, profile.index(grant))
-        # A path that would end the raw policy string grants nothing at all.
         for value in ('/tmp/would"end', "/tmp/new\nline", ""):
             with self.subTest(value=value):
                 self.assertEqual(launcher.socket_dir_grants([value]), [])
-        # An absent socket directory list grants nothing.
         self.assertEqual(launcher.socket_dir_grants([]), [])
 
     def test_socket_grants_fail_closed_on_symlinks(self):
@@ -326,12 +324,10 @@ class StartupTests(unittest.TestCase):
             profile = self.launch(nixDaemonSocket=socket_path, socketDirs=[str(link)])["profile"]
             self.assertNotIn(str(outside), profile)
             self.assertNotIn(socket_path, profile)
-            # A canonical path is granted as given.
             with patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err:
                 grants = "\n".join(launcher.socket_grants([str(outside / "ok.sock")]))
             self.assertIn(launcher.sb_string(outside / "ok.sock"), grants)
             self.assertEqual(err.getvalue(), "")
-        # Empty and relative paths are rejected, never resolved against the cwd.
         for value in ("", "relative.sock"):
             with self.subTest(value=value), \
                     patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err:
@@ -340,7 +336,6 @@ class StartupTests(unittest.TestCase):
                 self.assertIn("not an absolute path", err.getvalue())
 
     def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
-        # Invalid or overlapping paths must produce the fixed scratch grants.
         work = self.root / "work"
         work.mkdir()
         scratch = ["/tmp", "/private/tmp"]

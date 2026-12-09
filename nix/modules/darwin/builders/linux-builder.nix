@@ -5,8 +5,6 @@
   ...
 }:
 {
-  # VZ builder with nested virtualization for NixOS VM tests. Everyday Linux
-  # builds go to the on-demand rosetta-builder instead.
   nix.linux-builder = {
     enable = true;
     package = pkgs.darwin.linux-builder-vz;
@@ -34,8 +32,6 @@
         # Real /dev/kvm in the guest for nixos tests. Needs M3 or newer and
         # macOS 15+, otherwise the VM refuses to start (see README).
         vz.nestedVirtualization = hardware.nestedVirtualization;
-        # Held only while the VM runs; leaves room for the rosetta-builder
-        # running alongside it.
         darwin-builder = {
           diskSize = 30 * 1024;
           memorySize = 12 * 1024;

@@ -24,7 +24,6 @@ ENTRY = "./ssh-known-hosts.nix"
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HOST_DIR = Path.home() / ".config/nix-config-host"
 
-# Preferred first when a host offers several key types.
 PREFERENCE = (
     "ssh-ed25519",
     "sk-ssh-ed25519@openssh.com",
@@ -233,7 +232,6 @@ def register_module(text):
         return text
     if not inner.strip():
         return text[: start + 1] + f" {ENTRY} " + text[end:]
-    # Keep a single-line list single-line and copy a multi-line one's indentation.
     multiline = re.search(r"\n([ \t]*)\S", inner)
     if multiline is None:
         return text[: start + 1] + f" {ENTRY}" + text[start + 1 :]
@@ -290,7 +288,6 @@ def main(argv=None):
         chosen = choose(found)
         print(f"{names[0]} offers {fingerprint(chosen)}:")
         print(f"  {chosen}")
-        # A scanned key is unverified, so require a fingerprint, --yes or a prompt.
         if not args.yes and not args.fingerprint and not confirm("Trust this key? [y/N] "):
             raise SystemExit("not trusted; rerun with --fingerprint SHA256:... or --yes")
 

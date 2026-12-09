@@ -67,7 +67,6 @@ class BehaviorRunnerTests(unittest.TestCase):
         # The Pi extension check runs inside the permission fixture build.
         fixture_only = {ROOT / "tests/ai/test_pi_permissions.mjs"}
         for path in sorted((ROOT / "tests").rglob("test*")):
-            # Source files only; generated caches are not tests.
             if path.suffix not in {".py", ".mjs", ".lua"} or path in fixture_only:
                 continue
             with self.subTest(path=path.relative_to(ROOT)):
@@ -77,7 +76,6 @@ class BehaviorRunnerTests(unittest.TestCase):
 
     def test_failure_is_nonzero_and_remaining_suites_still_run(self):
         def run(command, **kwargs):
-            # Fail one suite; the rest must still run.
             return subprocess.CompletedProcess(command, int("tests/repository" in command))
 
         with (
@@ -103,7 +101,6 @@ class BehaviorRunnerTests(unittest.TestCase):
         )
 
         def run(command, **kwargs):
-            # Only one suite skips tests; the others pass without output.
             output = skips if "test_agent_audit.py" in command else ""
             return subprocess.CompletedProcess(command, 0, stdout=output)
 

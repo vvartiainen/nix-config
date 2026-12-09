@@ -46,7 +46,6 @@ in
       vimode = "bindkey -v";
       sshc = "vi ~/.ssh/config";
       sshkh = "vi ~/.ssh/known_hosts";
-      # Inspect sudo requests from another terminal while authentication is pending.
       sudops = "ps -axww -o pid,ppid,tty,command | rg '[s]udo'";
       ginit = "git init && touch .gitignore && touch README.md && git add . && git commit -m 'chore: initial commit'";
     };
@@ -65,21 +64,17 @@ in
           vim() { nvim "$@" }
         fi
 
-        # Edit current command line in $EDITOR with Ctrl+X Ctrl+E.
         autoload -Uz edit-command-line
         zle -N edit-command-line
         bindkey -M emacs '^X^E' edit-command-line
         bindkey -M viins '^X^E' edit-command-line
 
-        # Expands history expressions like !! or !$ when you press space
         bindkey ' ' magic-space
 
-        # Init tools when installed (Homebrew on the Mac).
         if (( $+commands[mise] )); then
           eval "$(mise activate zsh)"
         fi
 
-        # Load host-specific env/settings when present.
         if [ -f "$HOME/.zsh_local" ]; then
           source "$HOME/.zsh_local"
         fi

@@ -1,6 +1,5 @@
 { lib, userName, ... }:
 let
-  # Modifier masks for symbolic hotkey parameters.
   cmd = 1048576;
   option = 524288;
   shift = 131072;
@@ -26,8 +25,7 @@ in
 {
   system.defaults.CustomUserPreferences = {
     "com.apple.Spotlight" = {
-      PasteboardHistoryEnabled = true; # clipboard history
-      # Result categories turned off in System Settings → Spotlight.
+      PasteboardHistoryEnabled = true;
       DisabledUTTypes = [ ];
       # Enabled exclusion rules: keep related content, files, folders,
       # iPhone apps and menu items out of results.
@@ -64,7 +62,6 @@ in
     # The menu bar item lives in the per-host domain, which
     # CustomUserPreferences cannot write.
     ${asUser} defaults -currentHost write com.apple.Spotlight MenuItemHidden -bool true
-    # Apply shortcut changes without logging out.
     ${asUser} /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
   '';
 }

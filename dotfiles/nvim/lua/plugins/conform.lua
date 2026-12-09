@@ -1,4 +1,3 @@
--- JS/TS formatter follows the nearest config in the workspace
 local web_formatters = {
   { "oxfmt", { ".oxfmtrc.json", ".oxfmtrc.jsonc", "oxfmt.config.ts" } },
   { "biome", { "biome.json", "biome.jsonc", ".biome.json", ".biome.jsonc" } },
@@ -61,7 +60,5 @@ return {
     for ft, tools in pairs(formatters) do
       opts.formatters_by_ft[ft] = tools
     end
-    -- Lua, Nix, Markdown and other markup retain their enabled extras' defaults.
-    -- ShellCheck remains a diagnostic tool in lint.lua; SQL has no global owner.
   end,
 }

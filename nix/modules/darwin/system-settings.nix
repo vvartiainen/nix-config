@@ -7,7 +7,6 @@
 let
   homeDir = config.users.users.${userName}.home;
 
-  # Preserve the saved symbolic-hotkey settings supplied by the user.
   # Parameters are character code, virtual key code and modifier mask.
   hotkey = enabled: character: keyCode: modifiers: {
     inherit enabled;
@@ -21,7 +20,6 @@ let
     };
   };
 
-  # Caches, toolchains and VM disks that can be rebuilt or downloaded again.
   timeMachineExcludedPaths = [
     "/var/lib/linux-builder"
     "/var/lib/rosetta-builder"
@@ -31,7 +29,7 @@ let
     "${homeDir}/.local/share/containers/podman/machine"
     "${homeDir}/.local/share/mise"
     "${homeDir}/.local/share/nvim"
-    "${homeDir}/golang/pkg" # GOPATH from go.nix
+    "${homeDir}/golang/pkg"
     "${homeDir}/Library/Developer"
   ];
 in
@@ -67,7 +65,6 @@ in
   system = {
     primaryUser = userName;
 
-    # Hide the store in Finder and file dialogs; Spotlight is configured separately.
     activationScripts.preActivation.text = lib.mkBefore ''
       /usr/bin/chflags hidden /nix
     '';
@@ -114,7 +111,6 @@ in
       };
 
       trackpad = {
-        # These values were captured for both built-in and Bluetooth trackpads.
         Clicking = false;
         Dragging = false;
         DragLock = false;
@@ -130,7 +126,6 @@ in
         AutoHide = false;
         EnableStandardClickToShowDesktop = false;
         EnableTiledWindowMargins = false;
-        # Let yabai handle window positioning.
         EnableTilingByEdgeDrag = false;
         EnableTopTilingByEdgeDrag = false;
         EnableTilingOptionAccelerator = false;
@@ -160,11 +155,10 @@ in
         "com.apple.trackpad.forceClick" = true;
         "com.apple.trackpad.scaling" = 0.8;
 
-        "com.apple.keyboard.fnState" = true; # enable function keys
+        "com.apple.keyboard.fnState" = true;
         AppleInterfaceStyle = "Dark";
         AppleKeyboardUIMode = 3; # preserve current Tab/Shift-Tab keyboard navigation
         ApplePressAndHoldEnabled = false;
-        # Preserve the captured global/Finder domain difference.
         AppleShowAllExtensions = true;
         AppleShowScrollBars = "Automatic";
         AppleSpacesSwitchOnActivate = true;
@@ -172,25 +166,18 @@ in
         InitialKeyRepeat = 15; # normal minimum is 15 (225 ms), maximum is 120 (1800 ms)
         KeyRepeat = 2; # normal minimum is 2 (30 ms), maximum is 120 (1800 ms)
 
-        NSAutomaticCapitalizationEnabled = false; # disable auto capitalization
-        NSAutomaticDashSubstitutionEnabled = false; # disable auto dash substitution
+        NSAutomaticCapitalizationEnabled = false;
+        NSAutomaticDashSubstitutionEnabled = false;
         NSAutomaticInlinePredictionEnabled = false;
-        NSAutomaticPeriodSubstitutionEnabled = false; # disable auto period substitution
-        NSAutomaticQuoteSubstitutionEnabled = false; # disable auto quote substitution
-        NSAutomaticSpellingCorrectionEnabled = false; # disable auto spelling correction
-        NSNavPanelExpandedStateForSaveMode = true; # expand save panel by default
+        NSAutomaticPeriodSubstitutionEnabled = false;
+        NSAutomaticQuoteSubstitutionEnabled = false;
+        NSAutomaticSpellingCorrectionEnabled = false;
+        NSNavPanelExpandedStateForSaveMode = true;
         NSNavPanelExpandedStateForSaveMode2 = true;
-        _HIHideMenuBar = true; # hide menu bar
+        _HIHideMenuBar = true;
       };
 
-      # Customize settings that not supported by nix-darwin directly
-      # see the source code of this project to get more undocumented options:
-      #    https://github.com/rgcr/m-cli
-      #
-      # All custom entries can be found by running `defaults read` command.
-      # or `defaults read xxx` to read a specific domain.
       CustomUserPreferences = {
-        # Manage the complete saved dictionary, including disabled shortcuts.
         # Spotlight adds entries 64/65 through Nix's attribute-set merging.
         "com.apple.symbolichotkeys".AppleSymbolicHotKeys =
           lib.genAttrs (map toString (lib.range 15 26)) (_: {
@@ -231,12 +218,10 @@ in
             "190" = hotkey false 113 12 8388608;
           };
         NSGlobalDomain = {
-          # Add a context menu item for showing the Web Inspector in web views
           WebKitDeveloperExtras = true;
         };
         "com.apple.AppleMultitouchTrackpad" = {
           # nix-darwin's trackpad options write to both trackpad domains.
-          # These values were captured only for the built-in trackpad.
           ActuateDetents = true;
           FirstClickThreshold = 1;
           ForceSuppressed = false;
@@ -252,12 +237,10 @@ in
           TrackpadTwoFingerFromRightEdgeSwipeGesture = 3;
         };
         "com.apple.desktopservices" = {
-          # Avoid creating .DS_Store files on network or USB volumes
           DSDontWriteNetworkStores = true;
           DSDontWriteUSBStores = true;
         };
         "com.apple.screensaver" = {
-          # Require password immediately after sleep or screen saver begins
           askForPassword = 1;
           askForPasswordDelay = 0;
         };
@@ -268,8 +251,8 @@ in
       };
 
       loginwindow = {
-        GuestEnabled = false; # disable guest user
-        SHOWFULLNAME = false; # show full name in login window
+        GuestEnabled = false;
+        SHOWFULLNAME = false;
       };
     };
   };

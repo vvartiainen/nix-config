@@ -97,7 +97,6 @@ class AgentPermissionTests(unittest.TestCase):
         ).group(1)
         self.assertTrue(Path(settings).exists(), "build the fixture system before settings tests")
         config = json.loads(Path(settings).read_text())
-        # UI feature settings must not replace the network enforcement flag.
         self.assertTrue(config["features"]["network_proxy"])
         self.assertFalse(config["features"]["apps"])
         self.assertFalse(config["features"]["mentions_v2"])
@@ -214,8 +213,6 @@ class AgentPermissionTests(unittest.TestCase):
                     self.assertIsNone(re.search(r"\*.*:\*\)$", rule))
 
     def test_sandbox_sockets_match_codex(self):
-        # Only the Nix daemon socket and the agent plugin socket directory are
-        # reachable; Rex stays out. Dev servers may listen on local ports.
         socket = self.fixture["paths"]["nixDaemonSocket"]
         socket_dirs = self.fixture["socketDirs"]
         cache_root = "/Users/agent/.cache/agents"
@@ -285,7 +282,6 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertEqual(overrides["tag.gpgSign"], "false")
         # PNPM_HOME would otherwise move pnpm's store into the agents' bin.
         self.assertEqual(claude["env"]["pnpm_config_store_dir"], "/Users/agent/Library/pnpm/store")
-        # Sandboxed tools use their normal caches; nothing redirects them.
         for variable in ("XDG_CACHE_HOME", "npm_config_cache", "GOMODCACHE", "CARGO_HOME"):
             self.assertNotIn(variable, claude["env"])
         allow_write = claude["sandbox"]["filesystem"]["allowWrite"]
@@ -296,7 +292,6 @@ class AgentPermissionTests(unittest.TestCase):
                      "/Users/agent/.cargo/.package-cache", "/Users/agent/.npm", tools):
             self.assertIn(path, allow_write)
             self.assertIn(path, claude["sandbox"]["filesystem"]["allowRead"])
-        # Installs go to the agents' directory instead.
         for variable, value in {
             "CARGO_INSTALL_ROOT": tools,
             "GOBIN": f"{tools}/bin",
@@ -307,7 +302,6 @@ class AgentPermissionTests(unittest.TestCase):
             "MISE_STATE_DIR": f"{tools}/mise-state",
         }.items():
             self.assertEqual(claude["env"][variable], value)
-        # Ordinary internet access, like Codex and Pi.
         self.assertEqual(claude["sandbox"]["network"]["allowedDomains"], ["*"])
         self.assertFalse([rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")])
         # Copilot also has no host list and opens loopback. Host-control
@@ -345,7 +339,6 @@ class AgentPermissionTests(unittest.TestCase):
             with self.subTest(profile=profile):
                 self.assertEqual(config["permissions"][profile]["filesystem"][data_dir], "write")
         self.assertIn(data_dir, self.pi_spec()["writable"])
-        # Home Manager creates it private, before a session can write it.
         self.assertIn(f"mkdir -p -m 0700 {data_dir}", self.fixture["agentCachesActivation"])
 
     def test_claude_session_start_primes_agent_hub(self):
@@ -413,7 +406,6 @@ class AgentPermissionTests(unittest.TestCase):
         for client, writes in grants.items():
             with self.subTest(client=client):
                 self.assertLessEqual(set(caches + files), set(writes))
-                # Neither a protected directory, anything inside it nor a parent.
                 overlaps = [
                     (write, path)
                     for write in writes
@@ -422,8 +414,6 @@ class AgentPermissionTests(unittest.TestCase):
                     and (f"{write}/".startswith(f"{path}/") or f"{path}/".startswith(f"{write}/"))
                 ]
                 self.assertEqual(overlaps, [])
-        # The checkout is writable as part of the projects, with the dotfiles
-        # denied inside it.
         self.assertIn(dotfiles, claude["denyWrite"])
         # Claude's Edit and Write tools ignore denyWrite and follow these rules.
         claude_deny = self.settings_file("claude", "claude-code-settings")["permissions"]["deny"]
@@ -558,7 +548,6 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("shell(brew:*)", launch)
         self.assertNotIn("shell(npm publish:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
-        # Routine sandboxed work runs without prompts, as in Claude and Codex.
         for command in ("git checkout", "git stash", "git config --get", "chmod", "tee", "go",
                         "cargo run", "uv run", "just test-fast", "just check-fixture", "nixfmt"):
             self.assertIn(f"shell({command}:*)", launch)

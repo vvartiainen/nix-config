@@ -11,7 +11,6 @@ local wifi = sbar.add("item", "wifi", {
 })
 
 wifi:subscribe({ "routine", "forced", "wifi_change", "system_woke" }, function()
-	-- A default route can use Wi-Fi or Ethernet.
 	sbar.exec("route -n get default 2>/dev/null", function(output, status)
 		local online = status == 0 and output:find("interface:", 1, true) ~= nil
 		wifi:set({

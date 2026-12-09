@@ -17,7 +17,6 @@ in
   nixpkgs.overlays = [
     (_final: prev: {
       yabai = prev.yabai.overrideAttrs (old: {
-        # Read the version from the fork so versionCheckHook matches it.
         version =
           let
             source = builtins.readFile "${inputs.yabai-src}/src/yabai.c";
@@ -35,7 +34,6 @@ in
   signedBinaries.yabai = {
     source = "${pkgs.yabai}/bin/yabai";
     path = yabaiBin;
-    # postActivation restarts yabai after reloading the scripting addition.
     restart = false;
   };
 
@@ -50,8 +48,6 @@ in
   };
 
   launchd.user.agents.yabai.serviceConfig = {
-    # yabai unlinks a stale socket itself, and its fcntl lock dies with the
-    # process, so no cleanup is needed before starting.
     ProgramArguments = lib.mkForce [ yabaiBin ];
     # yabairc resolves `yabai` through PATH; keep the stable binary first so
     # `sudo yabai --load-sa` matches the sudoers rule.
@@ -117,8 +113,6 @@ in
       printf '%s\n' "$sudoersRule" > "$sudoersTemp"
       chmod 0440 "$sudoersTemp"
       chown root:wheel "$sudoersTemp"
-      # -c checks syntax only and -f selects the file. A syntax error aborts here,
-      # before the file is installed; a broken sudoers file could lock out sudo.
       /usr/sbin/visudo -cf "$sudoersTemp" > /dev/null
       mv -f "$sudoersTemp" "$sudoersFile"
 
@@ -135,8 +129,6 @@ in
       saHashFile=/Library/ScriptingAdditions/yabai.osax/Contents/nix-binary-sha256
       if [[ -n "$yabaiUseSa" ]] \
         && { [[ ! -f "$saHashFile" ]] || [[ "$(cat "$saHashFile")" != "$yabaiHash" ]]; }; then
-        # Deletes /Library/ScriptingAdditions/yabai.osax so --load-sa has to
-        # reinstall it instead of treating it as up to date.
         "$yabaiBin" --uninstall-sa
         # `asuser` runs the command, still as root, inside the user's per-login
         # bootstrap namespace. --load-sa needs root to write under /Library, and

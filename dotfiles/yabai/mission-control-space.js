@@ -1,4 +1,3 @@
-// Invoked by create-space.sh with osascript -l JavaScript. No Hammerspoon.
 // Hierarchy/timing reference: vladdoster/hammerspoon-configuration PR #9.
 function run(argv) {
   if (argv.length !== 2 || !/^(create|diagnose)$/.test(argv[0]) || !/^\d+$/.test(argv[1])) {

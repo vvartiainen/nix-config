@@ -1,10 +1,7 @@
-# Flake config name. `$HOST` when exported, otherwise this machine's hostname.
 host := env("HOST", `hostname`)
-# Per-machine host data, kept outside the repo (see README).
 host_dir := home_directory() / ".config/nix-config-host"
 host_flags := "--override-input host 'path:" + host_dir + "'"
 
-# Stop early without host data.
 [private]
 require-host:
     @test -e '{{ host_dir }}/default.nix' || { echo "No host data at {{ host_dir }}/default.nix; run \`just init-host\` (see README)." >&2; exit 1; }

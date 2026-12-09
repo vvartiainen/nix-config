@@ -111,7 +111,6 @@ def main():
         results = list(pool.map(run, commands))
     results += [run(command) for command in serial]
     failed = False
-    # Report in suite order so parallel output stays readable.
     for command, (failure, output) in zip(commands + serial, results):
         print("+ " + " ".join(command), flush=True)
         print(output, end="", flush=True)
