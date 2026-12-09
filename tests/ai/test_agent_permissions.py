@@ -197,11 +197,16 @@ class AgentPermissionTests(unittest.TestCase):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertTrue(copilot, "Copilot launch flags not found")
-        # Only under the working directory: Claude Code's sandbox already
-        # refuses `.git/config` writes in every writable root.
+        # A leading `**/` only matches under the working directory, so every
+        # writable code root is named as well, at any depth.
         self.assertEqual(
             [path for path in claude["denyWrite"] if re.search(r"/\.git(/|$)", path)],
-            ["**/.git/config"],
+            [
+                "**/.git/config",
+                "/Users/agent/prog/**/.git/config",
+                "/Users/agent/.t3/worktrees/**/.git/config",
+                "/Users/agent/.codex/worktrees/**/.git/config",
+            ],
         )
         for root in (
             "/Users/agent/prog",
@@ -301,8 +306,7 @@ class AgentPermissionTests(unittest.TestCase):
         )
         # Fetches and pulls leave the sandbox unprompted. Pushes ask, then use
         # the host's SSH agent. Local history edits stay sandboxed.
-        # New repositories too: the sandbox refuses the `.git/config` they need.
-        for command in ("git fetch", "git pull", "git clone", "git init"):
+        for command in ("git fetch", "git pull"):
             self.assertIn(f"Bash({command}:*)", claude["permissions"]["allow"])
             self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["ask"])
             self.assertIn(f"{command} *", claude["sandbox"]["excludedCommands"])

@@ -41,15 +41,11 @@ let
   ];
 
   # Fetches, pulls and remote ref listings run outside the sandbox without a
-  # prompt. So do `git init` and `git clone`: Claude Code's sandbox refuses
-  # every `.git/config` write, including the one a new repository needs, and
-  # no setting lifts that.
+  # prompt.
   remoteReads = argv [
     "git fetch"
     "git pull"
     "git ls-remote"
-    "git clone"
-    "git init"
   ];
   # Pushes ask, then run outside the sandbox with the host's SSH agent.
   hostGit = remoteReads ++ argv [ "git push" ];
@@ -320,14 +316,11 @@ let
         # reach its Git metadata. Claude keeps the session repository's other
         # worktrees, hooks and config read-only regardless.
         allowWrite = caches.writePaths ++ caches.writeFiles ++ state.writePaths ++ codeRoots ++ paths.tmp;
-        # Project hook files in every code root. A leading `**/` only
-        # matches under the working directory, so name each writable root
-        # too; an absolute `**/` matches nested repositories.
-        # Git config needs no entry for the code roots: Claude Code's sandbox
-        # already refuses `.git/config` writes in every writable root.
+        # Git config can run commands outside the sandbox. A leading `**/`
+        # only matches under the working directory, so name each writable
+        # root too; an absolute `**/` matches nested repositories.
         denyWrite =
-          map (path: "**/${path}") paths.gitProtected
-          ++ lib.concatMap (root: map (path: "${root}/${path}") paths.projectHooks) (
+          lib.concatMap (root: map (path: "${root}/${path}") (paths.gitProtected ++ paths.projectHooks)) (
             [ "**" ] ++ map (root: "${root}/**") codeRoots
           )
           # Linked live into the home directory, so a write changes what the

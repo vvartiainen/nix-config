@@ -61,7 +61,7 @@ another.
 
 ### Git and the forge
 
-- Run Git fetch, pull, ls-remote, clone, init and push, `gh` and `fj` as standalone
+- Run Git fetch, pull, ls-remote and push, `gh` and `fj` as standalone
   commands. Claude runs only an unchained command outside the sandbox, with
   the host SSH agent and forge credentials. Codex and Pi use the dedicated
   Forgejo token over HTTPS. Copilot uses its GitHub HTTPS proxy.

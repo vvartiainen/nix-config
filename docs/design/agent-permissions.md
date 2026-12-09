@@ -20,10 +20,10 @@ files or the environment.
 Accepted gaps, kept because closing them costs more friction or complexity
 than they are worth under this model:
 
-- Claude runs `git fetch`, `git pull`, `git ls-remote`, `git clone`,
-  `git init` and the read-only `gh` and `fj` commands on the host without a
-  prompt. Git hooks in other repositories are writable, and a `gh api` read
-  can send a file it is pointed at.
+- Claude runs `git fetch`, `git pull`, `git ls-remote` and the read-only
+  `gh` and `fj` commands on the host without a prompt. Git hooks in other
+  repositories are writable, and a `gh api` read can send a file it is
+  pointed at.
 - Broad read grants such as `~/.config` rely on a deny list. Add a path to
   `homeSecrets` when a new tool stores a token there.
 - Pi's own credentials are readable by the commands it runs, because the
