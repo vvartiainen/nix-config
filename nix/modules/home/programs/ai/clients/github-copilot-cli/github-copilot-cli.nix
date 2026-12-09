@@ -14,11 +14,12 @@ let
   inherit (permissions)
     commands
     paths
-    network
     caches
     state
     sandboxEnv
     ;
+
+  allowed = import ./allowed-commands.nix { inherit lib; };
 
   commandString = lib.concatStringsSep " ";
 
@@ -31,14 +32,14 @@ let
   # recipes scoped.
   sandboxedDevelopment = lib.filter (
     cmd: !(lib.any (review: lib.take (lib.length cmd) review == cmd) commands.review)
-  ) commands.development;
+  ) allowed.development;
   forgeReads = lib.filter (cmd: lib.head cmd != "fj") commands.hostReads;
   toolPermissions = {
     # No blanket shell grant: host control, arbitrary runners and wrappers
     # stay subject to approval.
     allowTools =
       map (cmd: "shell(${commandString cmd}:*)") (
-        commands.inspection ++ sandboxedDevelopment ++ forgeReads ++ commands.hostInspection
+        allowed.inspection ++ sandboxedDevelopment ++ forgeReads ++ commands.hostInspection
       )
       ++ map (cmd: "shell(${commandString cmd})") (commands.exact ++ commands.hostExact)
       ++ [
@@ -148,7 +149,7 @@ let
       showCustom = true;
     };
     includeCoAuthoredBy = false;
-    allowedUrls = network.fetch;
+    allowedUrls = allowed.fetch;
     disabledSkills = [
       "customize-cloud-agent"
       "github-pr-media"

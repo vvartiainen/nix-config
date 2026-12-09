@@ -29,6 +29,12 @@ let
 in
 {
   inherit (policy) commands agentSessionMarker;
+  # The Copilot-only allow lists, which live beside its module.
+  copilotAllowed =
+    import ../../nix/modules/home/programs/ai/clients/github-copilot-cli/allowed-commands.nix
+      {
+        inherit (darwin.pkgs) lib;
+      };
   # Export the path data the tests use. The policy also defines path builders.
   paths = {
     inherit (policy.paths)

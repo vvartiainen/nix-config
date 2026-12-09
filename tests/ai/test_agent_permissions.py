@@ -147,7 +147,7 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertEqual(t3["filesystem"]["/Users/agent/.t3/worktrees"], "write")
 
     def test_agents_can_create_worktrees_without_prompts(self):
-        commands = self.fixture["commands"]
+        commands = self.fixture["copilotAllowed"]
         self.assertIn(["git", "worktree", "list"], commands["inspection"])
         self.assertIn(["git", "worktree", "add"], commands["development"])
         self.assertIn("shell(git worktree add:*)", self.fixture["launch"])
