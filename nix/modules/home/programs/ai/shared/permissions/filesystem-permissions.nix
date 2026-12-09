@@ -28,6 +28,7 @@ rec {
     # Keychains and browser sessions.
     "Library/Application Support/BraveSoftware/**"
     "Library/Application Support/Firefox/**"
+    "Library/Application Support/zen/**"
     "Library/Application Support/Google/Chrome/**"
     "Library/Cookies/**"
     "Library/Keychains/**"
@@ -37,11 +38,14 @@ rec {
     ".codex/auth.json"
     ".config/1Password/**"
     ".config/agent-proxy/**"
+    ".config/agent-server/client-token"
+    ".config/agent-server/tokens.json"
     ".config/anthropic/**"
     ".config/codexbar/**"
     ".config/containers/**"
     ".config/cursor/mcp.json"
     ".config/gh/**"
+    ".config/gh-copilot/**"
     ".config/github-copilot/**"
     ".config/nix-config-host/**"
     ".config/op/**"
@@ -59,6 +63,8 @@ rec {
     ".local/state/gh/**"
     ".local/state/nix-config/agent-config-backup/**"
     ".local/state/opencode/**"
+    # The user's own Forgejo login. Sandboxes use the agent token instead.
+    "Library/Application Support/forgejo-cli.forgejo-cli/**"
 
     # App caches under the granted ~/Library/Caches that hold clipboard
     # history, browser data or account tokens. Developer tool caches there
@@ -68,6 +74,10 @@ rec {
     "Library/Caches/BraveSoftware/**"
     "Library/Caches/com.brave.Browser/**"
     "Library/Caches/Mozilla/**"
+    "Library/Caches/Chromium/**"
+    "Library/Caches/com.apple.Safari/**"
+    "Library/Caches/CloudKit/**"
+    "Library/Caches/com.anthropic.claudefordesktop/**"
     "Library/Caches/com.genelec.GLM5/**"
     "Library/Caches/com.tinyspeck.slackmacgap/**"
     "Library/Caches/com.hnc.Discord/**"
@@ -80,11 +90,14 @@ rec {
     ".azure/**"
     ".cargo/credentials.toml"
     ".config/age/**"
+    # Lima's SSH key for the Colima VM, which has no key suffix.
+    ".config/colima/_lima/_config/**"
     ".config/gcloud/**"
     ".config/git/credentials"
     # The client certificate key reaches the Incus API directly, which would
     # bypass the incus command rules.
     ".config/incus/client.key"
+    ".config/incus/oidctokens/**"
     ".config/sops/**"
     ".docker/**"
     ".emulator_console_auth_token"

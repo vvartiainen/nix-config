@@ -527,6 +527,27 @@ class AgentPermissionTests(unittest.TestCase):
                     )
                 )
 
+    def test_credentials_inside_broad_read_grants_stay_denied(self):
+        # These sit under whole-directory grants or the whole-disk reads of
+        # the T3 Codex profile, and no key or `.env` pattern matches them.
+        denied = self.fixture["paths"]["denied"]
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        self.assertTrue(Path(settings).exists(), "build the fixture system before settings tests")
+        t3 = json.loads(Path(settings).read_text())["permissions"]["t3-workspace"]["filesystem"]
+        for path in (
+            ".config/agent-server/client-token",
+            ".config/agent-server/tokens.json",
+            ".config/colima/_lima/_config",
+            ".config/gh-copilot",
+            ".config/incus/oidctokens",
+            "Library/Application Support/forgejo-cli.forgejo-cli",
+            "Library/Application Support/zen",
+            "Library/Caches/com.apple.Safari",
+        ):
+            with self.subTest(path=path):
+                self.assertIn(f"/Users/agent/{path}", denied)
+                self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
+
     def test_denied_paths_are_plain_paths(self):
         # Sandboxes that take `denied` match it literally, not as a glob.
         for path in self.fixture["paths"]["denied"]:
@@ -692,8 +713,12 @@ class AgentPermissionTests(unittest.TestCase):
         hooks = self.fixture["hooks"]
         self.assertIn("/bin/nix-config-check --hook ", hooks["commandMarkers"])
         for client in ("claude", "codex", "copilot"):
-            handlers = [handler for groups in hooks[client].values() for group in groups
-                        for handler in group.get("hooks", [group])]
+            handlers = [
+                handler
+                for groups in hooks[client].values()
+                for group in groups
+                for handler in group.get("hooks", [group])
+            ]
             self.assertFalse([h for h in handlers if "nix-config-check" in h.get("command", "")])
 
     def test_no_client_writes_project_hook_files(self):
@@ -706,7 +731,9 @@ class AgentPermissionTests(unittest.TestCase):
         for path in hooks:
             with self.subTest(path=path):
                 self.assertIn(f"**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
-                self.assertIn(f"/Users/agent/prog/**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
+                self.assertIn(
+                    f"/Users/agent/prog/**/{path}", claude["sandbox"]["filesystem"]["denyWrite"]
+                )
                 self.assertIn(f"Edit(**/{path})", claude["permissions"]["deny"])
                 # Other checkouts, such as sibling worktrees, too.
                 self.assertIn(f"Edit(//Users/agent/prog/**/{path})", claude["permissions"]["deny"])
