@@ -358,6 +358,9 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertFalse(
             [rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")]
         )
+        self.assertIn("WebSearch", claude["permissions"]["allow"])
+        self.assertIn("WebFetch", claude["permissions"]["allow"])
+        self.assertIn("nix-config-web-approve-claude", self.fixture["hooks"]["commandMarkers"])
         # Copilot also has no host list and opens loopback. Host-control
         # services stay behind UNIX sockets, which only a readwritePaths entry
         # grants.

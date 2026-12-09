@@ -75,7 +75,12 @@ let
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
       ++ map (cmd: "Bash(${commandString cmd}:*)") remoteReads
-      ++ [ "Read(//nix/store/**)" ];
+      ++ [
+        "Read(//nix/store/**)"
+        # The sandbox allows every domain, so web research needs no prompt.
+        "WebSearch"
+        "WebFetch"
+      ];
     # Ask wins over allow, so a `gh api` ask would also catch the GET reads.
     # Other `gh api` calls still ask: `gh` is excluded from the sandbox, and
     # an excluded command that no allow rule matches asks.
@@ -186,12 +191,6 @@ let
       cyan_FOR_SUBAGENTS_ONLY = "#89dceb";
     };
   };
-
-  # Approve web research from a hook rather than WebFetch allow rules, which
-  # would also open those domains to sandboxed Bash. Deny rules still apply.
-  webApprove = pkgs.writeShellScript "nix-config-web-approve-claude" ''
-    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"Web search and page reads are pre-approved."}}'
-  '';
 
   pipelineStatus = pkgs.writeShellScript "nix-config-pipeline-status-claude" ''
     exec ${pkgs.python3}/bin/python3 -I ${../../hooks/pipeline-status.py}
@@ -360,22 +359,13 @@ in
 {
   agentHooks = {
     commandMarkers = [
-      "nix-config-web-approve-claude"
       "nix-config-pipeline-status-claude"
       # Retired; kept so installs remove the old handlers.
+      "nix-config-web-approve-claude"
       "nix-config-shell-review-claude"
       "nix-config-fetch-review-claude"
     ];
     claude.PreToolUse = [
-      {
-        matcher = "WebSearch|WebFetch";
-        hooks = [
-          {
-            type = "command";
-            command = "${webApprove}";
-          }
-        ];
-      }
       {
         matcher = "Bash";
         hooks = [
