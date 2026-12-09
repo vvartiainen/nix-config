@@ -186,14 +186,6 @@ in
       (mkLauncher "pi-rex" (sandboxSpec "pi-rex-safehouse.json" [ policy.paths.rexSocket ]))
     ];
 
-    file = {
-      "${permissionFile}".text = builtins.toJSON permissionSettings;
-
-      # App-hosted sessions (T3 Code drives Pi over RPC and injects its own
-      # extension) can start the unwrapped binary from this stable path
-      # instead of a store path that moves with every update. The tradeoff is
-      # explicit: no Safehouse boundary, only the host app's own approvals.
-      ".local/bin/pi-unsandboxed".source = lib.getExe pkgs.pi-coding-agent;
-    };
+    file."${permissionFile}".text = builtins.toJSON permissionSettings;
   };
 }
