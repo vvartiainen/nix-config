@@ -83,6 +83,7 @@ let
           }
           // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
+        # Reads.
         // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
         # Host verification, not key access: this profile denies `:root`, so the
         # system known-hosts file needs its own grant.
@@ -103,6 +104,7 @@ let
         # so code roots override the reads above.
         // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
         // lib.genAttrs codeRoots (_: "write")
+        # Read-only and denied paths inside those writes.
         // {
           # Linked live into the home directory; see link-dotfiles.nix.
           ${dotfiles} = "read";

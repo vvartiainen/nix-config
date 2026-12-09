@@ -20,20 +20,24 @@ in
 
   network = {
     fetch = [
+      # Source hosting and project sites
       "github.com"
       "*.github.com"
       "*.githubusercontent.com"
       "github.io"
       "*.github.io"
 
+      # Cloud documentation
       "docs.aws.amazon.com"
 
+      # Nix
       "nixos.org"
       "*.nixos.org"
       "nix.dev"
       "noogle.dev"
       "mynixos.com"
 
+      # Tooling
       "mise.jdx.dev"
       "neovim.io"
       "developer.hashicorp.com"
@@ -41,6 +45,7 @@ in
       "opentofu.org"
       "search.opentofu.org"
 
+      # Languages
       "developer.mozilla.org"
       "nodejs.org"
       "www.typescriptlang.org"
@@ -48,11 +53,13 @@ in
       "docs.rs"
       "pkg.go.dev"
 
+      # Registries
       "www.npmjs.com"
       "registry.npmjs.org"
       "pypi.org"
       "crates.io"
 
+      # Schemas
       "json.schemastore.org"
       "www.schemastore.org"
     ];

@@ -7,6 +7,7 @@ $window - s : yabai -m space --layout stack && "$HOME/.config/yabai/borders-layo
 
 $window - f : yabai -m query --windows --space | jq '.[].id' | xargs -I{} yabai -m window {} --toggle zoom-fullscreen
 
+# Space movement
 ctrl - 1 : "$HOME/.config/yabai/borders-layout.sh" --focus 1
 ctrl - 2 : "$HOME/.config/yabai/borders-layout.sh" --focus 2
 ctrl - 3 : "$HOME/.config/yabai/borders-layout.sh" --focus 3
@@ -35,27 +36,32 @@ $window - 4 : $HOME/.config/yabai/movewindow.sh 4
 $window - 5 : $HOME/.config/yabai/movewindow.sh 5
 $window - 6 : $HOME/.config/yabai/movewindow.sh 6
 
+# Swap windows
 $window - h : yabai -m window --swap west
 $window - j : yabai -m window --swap south
 $window - k : yabai -m window --swap north
 $window - l : yabai -m window --swap east
 
+# Focus
 $focus - h : yabai -m window --focus west
 $focus - j : yabai -m window --focus south
 $focus - k : yabai -m window --focus north
 $focus - l : yabai -m window --focus east
 
+# Stack layout support
 cmd - tab : yabai -m window --focus stack.next || yabai -m window --focus stack.prev || yabai -m window --focus next || yabai -m window --focus first
 $focus - p : yabai -m window --focus stack.prev || yabai -m window --focus stack.last || yabai -m window --focus prev || yabai -m window --focus last
 $focus - n : yabai -m window --focus stack.next || yabai -m window --focus stack.first || yabai -m window --focus next || yabai -m window --focus first
 
 $focus - down : yabai -m space --rotate 90
 
+# Resize
 cmd + lalt - h : yabai -m window --resize right:-100:0 || yabai -m window --resize left:-100:0
 cmd + lalt - j : yabai -m window --resize bottom:0:100 || yabai -m window --resize top:0:100
 cmd + lalt - k : yabai -m window --resize bottom:0:-100 || yabai -m window --resize top:0:-100
 cmd + lalt - l : yabai -m window --resize right:100:0 || yabai -m window --resize left:100:0
 
+# Hydra-style window arrangement; mode commands update the bar on entry.
 :: default : /bin/bash "$HOME/.config/skhd/mode-indicator.sh" default
 :: winmode @ : /bin/bash "$HOME/.config/skhd/mode-indicator.sh" window
 :: resize @ : /bin/bash "$HOME/.config/skhd/mode-indicator.sh" resize

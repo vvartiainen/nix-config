@@ -3,6 +3,7 @@ wk.add({
   { "<leader><space>", LazyVim.pick("files", { hidden = true }), desc = "Find Files (Root Dir)" },
 })
 
+-- Yank the current file path, e.g. for referring to it in AI agents
 local function yank_path(modifier, with_lines)
   return function()
     local path = vim.fn.expand("%" .. modifier)

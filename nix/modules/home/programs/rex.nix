@@ -113,6 +113,8 @@ in
         end,
       }
 
+      -- Kitty-style direct navigation: Ctrl+Shift (kitty_mod) for vertical
+      -- tabs and side-by-side panes, Cmd+1–9 for panes.
       rex.bind("ctrl+shift+k", "client.tab.previous")
       rex.bind("ctrl+shift+j", "client.tab.next")
       rex.bind("ctrl+shift+h", "pane.focus_previous")
@@ -129,6 +131,7 @@ in
       rex.bind("cmd+enter", "pane.split", { direction = "right" })
       rex.bind("cmd+shift+enter", "pane.split", { direction = "down" })
 
+      -- Aliases forwarded by skhd's Rex mode to the focused client.
       rex.bind("ctrl+alt+h", "pane.focus_previous")
       rex.bind("ctrl+alt+l", "pane.focus_next")
       rex.bind("ctrl+alt+j", "client.tab.next")

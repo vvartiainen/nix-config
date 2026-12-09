@@ -42,6 +42,7 @@ in
   # Routine work stays in the OS sandbox. Claude, Codex and Pi use
   # sandbox defaults. Copilot needs explicit prefixes for these commands.
   inspection = argv [
+    # Repository and toolchain inspection.
     "git blame"
     "git check-ignore"
     "git describe"
@@ -66,6 +67,7 @@ in
     "nix path-info"
     "nix why-depends"
 
+    # Local shell utilities.
     "base64"
     "basename"
     "cat"
@@ -97,6 +99,7 @@ in
   ];
 
   development = argv [
+    # Workspace edits and local Git operations.
     "cp"
     "git add"
     "git clean"
@@ -139,6 +142,7 @@ in
     "rmdir"
     "touch"
 
+    # Local shell utilities.
     "chmod"
     "cmp"
     "column"
@@ -168,6 +172,7 @@ in
     "rg"
     "sed"
 
+    # Development tools and project runners.
     "betterleaks"
     "black"
     "cargo add"
@@ -208,6 +213,7 @@ in
     "uv tree"
     "uv venv"
 
+    # Nix builds, environments and flake maintenance.
     "nix build"
     "nix develop"
     "nix flake check"
@@ -217,6 +223,7 @@ in
     "nix run"
     "nix shell"
 
+    # Language-specific runners and configuration checks.
     "node --test"
     "npm run"
     "npm test"
@@ -272,6 +279,7 @@ in
 
   # Forge reads need authentication. Adapters decide whether to allow a host run.
   hostReads = argv [
+    # Forgejo
     "fj issue search"
     "fj issue view"
     "fj pr search"
@@ -279,6 +287,7 @@ in
     "fj pr view"
     "fj repo view"
 
+    # GitHub
     "gh run list"
     "gh pr view"
     "gh pr diff"
@@ -361,11 +370,13 @@ in
   inherit rexExecutables hostExecutables;
 
   review = argv [
+    # Publishing Git changes and Nix store or profile changes.
     "git push"
     "nix copy"
     "nix profile"
     "nix store"
 
+    # Host package manager, tool trust and shell configuration.
     "brew"
     "mise trust"
     "pip config"
@@ -433,6 +444,7 @@ in
   # Command rules guard against common mistakes. The filesystem and socket
   # policy provide the boundary for sandboxed programs.
   denied = argv [
+    # Credential disclosure.
     "op read"
     "op item get"
     "op document get"
@@ -447,6 +459,7 @@ in
     "gh auth status --show-token"
     "gh auth status -t"
 
+    # Destructive Git operations.
     "git reset --hard"
     "git clean -f"
     "git clean -fd"
@@ -454,6 +467,7 @@ in
     "git clean -fdx"
     "git clean -xdf"
 
+    # Disk and root filesystem deletion.
     "diskutil eraseDisk"
     "diskutil eraseVolume"
     "diskutil partitionDisk"

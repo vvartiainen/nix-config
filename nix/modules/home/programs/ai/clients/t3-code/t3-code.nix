@@ -60,6 +60,7 @@ let
     name = "Catppuccin Mocha";
     appearance = "dark";
     colors = {
+      # Base colors: base, mantle, crust, surface0-2, overlay0-1, subtext0-1.
       canvas = "#1e1e2e";
       chrome = "#181825";
       surface = "#1e1e2e";
@@ -76,6 +77,7 @@ let
       mutedForeground = "#a6adc8";
       secondary = "#45475a";
       secondaryForeground = "#cdd6f4";
+      # Accent: mauve, with lavender for hover states.
       focus = "#cba6f7";
       accent = "#cba6f7";
       accentForeground = "#1e1e2e";
@@ -84,6 +86,7 @@ let
       update = "#cba6f7";
       updateForeground = "#1e1e2e";
       updateSurface = "#cba6f7";
+      # Status: red, yellow and peach.
       error = "#f38ba8";
       errorForeground = "#1e1e2e";
       errorSurface = "#f38ba8";
@@ -94,6 +97,7 @@ let
       searchMatchForeground = "#1e1e2e";
       searchMatchActiveBackground = "#fab387";
       searchMatchActiveForeground = "#1e1e2e";
+      # Conversation and code surfaces.
       messageSurface = "#181825";
       messageForeground = "#cdd6f4";
       messageAction = "#cba6f7";
@@ -101,6 +105,7 @@ let
       messageActionHover = "#b4befe";
       codeBackground = "#181825";
       codeForeground = "#cdd6f4";
+      # Sidebar and toolbar.
       sidebar = "#11111b";
       sidebarForeground = "#cdd6f4";
       sidebarMutedForeground = "#a6adc8";
@@ -115,6 +120,7 @@ let
       toolbarControl = "#313244";
       toolbarControlForeground = "#cdd6f4";
       toolbarControlHover = "#45475a";
+      # Terminal.
       terminalBackground = "#11111b";
       terminalForeground = "#cdd6f4";
       terminalCursor = "#cba6f7";

@@ -11,9 +11,11 @@ _: {
       "Icon\r"
       ".Spotlight-V100"
       ".Trashes"
+      # Claude Code local state
       "**/.claude/.cc-writes/"
       "**/.claude/settings.local.json"
       "**/.claude/worktrees"
+      # Older agent-managed worktree directories.
       ".agent-worktrees/"
     ];
 

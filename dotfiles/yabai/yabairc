@@ -39,18 +39,22 @@ assign_app() {
   yabai -m rule --add label="assign_$1" app="$1" space="$2"
 }
 
+# Start
 assign_app "Slack" "Start"
 assign_app "Safari" "Start"
 
 
+# Notes
 assign_app "Notion" "Notes"
 assign_app "Obsidian" "Notes"
 assign_app "Linear" "Notes"
 assign_app "Notes" "Notes"
 
+# Mail and calendar
 assign_app "Mail" "Mail"
 assign_app "Calendar" "Mail"
 
+# Misc
 assign_app "Spotify" "Misc"
 assign_app "Discord" "Misc"
 assign_app "Whatsapp" "Misc"

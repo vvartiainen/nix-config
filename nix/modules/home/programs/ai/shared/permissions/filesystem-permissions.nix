@@ -7,6 +7,7 @@ rec {
   # readable so OpenTofu can probe it. ~/.npmrc links to a tracked file, and
   # Claude would deny the link's target as well.
   homeSecrets = [
+    # Shell history and local shell secrets.
     ".bash_history"
     ".zsh_history"
     ".zsh_local"
@@ -24,12 +25,14 @@ rec {
     ".t3/userdata/statev2.sqlite-shm"
     ".t3/userdata/statev2.sqlite-wal"
 
+    # Keychains and browser sessions.
     "Library/Application Support/BraveSoftware/**"
     "Library/Application Support/Firefox/**"
     "Library/Application Support/Google/Chrome/**"
     "Library/Cookies/**"
     "Library/Keychains/**"
 
+    # Agent and application credentials, settings and state.
     ".claude/.credentials.json"
     ".codex/auth.json"
     ".config/1Password/**"
@@ -70,6 +73,7 @@ rec {
     "Library/Caches/com.hnc.Discord/**"
     "Library/Caches/docker-secrets-engine/**"
 
+    # Credential stores and tool login files.
     ".amplify/**"
     ".android/**"
     ".aws/**"
@@ -137,6 +141,7 @@ rec {
   # Extra home reads for clients that use this grant. Credential denies
   # still apply inside these directories.
   homeReadable = [
+    # Shared skills and installed native marketplace skill helpers.
     ".agents"
     ".claude/plugins/cache"
     ".codex/plugins/cache"
@@ -149,6 +154,7 @@ rec {
     ".local/state"
     ".cache"
     "Library/Application Support/pipx"
+    # Home Manager links and shell startup files.
     ".gitconfig"
     ".zshenv"
     ".zprofile"
@@ -159,6 +165,7 @@ rec {
     ".tmux.conf"
     ".nix-profile"
     ".nix-defexpr"
+    # Toolchains.
     ".cargo"
     ".rustup"
     "go"
