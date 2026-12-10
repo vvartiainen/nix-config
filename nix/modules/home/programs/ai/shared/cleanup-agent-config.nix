@@ -27,6 +27,6 @@ in
       ]
       [ "writeBoundary" ]
       ''
-        run ${lib.getExe cleanup}
+        run ${lib.getExe cleanup} --activation
       '';
 }

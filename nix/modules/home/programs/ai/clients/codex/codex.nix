@@ -203,6 +203,7 @@ let
     plan_mode_reasoning_effort = "high";
     model_auto_compact_token_limit = 400000;
     web_search = "live";
+    mcp_servers.githits.url = "https://mcp.githits.com";
     shell_environment_policy.set = sandboxEnv // {
       # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
       # certificate verification and add the same Nix roots used by Go.

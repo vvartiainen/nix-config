@@ -16,6 +16,7 @@ in
       lib.hm.dag.entryAfter
         [
           "agentToolsCleanup"
+          "agentMcpConfig"
           "claudeCodeConfig"
           "claudeDesktopConfig"
           "codexMutableConfig"

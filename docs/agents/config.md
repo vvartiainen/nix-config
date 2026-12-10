@@ -61,13 +61,20 @@ A Claude PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
 denies pipelines such as `pytest | tail` that hide a check's exit status.
 
-Put project MCP servers in the client's project settings, such as
+GitHits is configured at user scope for Claude Code, Codex, Pi, and GitHub
+Copilot CLI. After switching, start a new session and sign in to GitHits
+from each client you use. Open `/mcp` in Claude Code or Pi, run
+`codex mcp login githits` from your terminal, or run `/mcp auth githits`
+in Copilot CLI. You can then ask the client to use GitHits to look up
+code or documentation for a public dependency.
+
+Put project-specific MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
 
 ## Global cleanup
 
 Close the agent CLIs before switching and start fresh sessions afterward.
-Activation clears global CLI MCP registrations before applying declared
+Activation clears unmanaged global CLI MCP registrations before applying declared
 settings. Project MCP settings, skills, and plugins stay in place.
 
 ```sh
