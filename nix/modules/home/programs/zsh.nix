@@ -70,6 +70,7 @@ in
         bindkey -M viins '^X^E' edit-command-line
 
         bindkey ' ' magic-space
+        bindkey '^ ' autosuggest-accept
 
         if (( $+commands[mise] )); then
           eval "$(mise activate zsh)"
