@@ -390,7 +390,8 @@ in
 
   programs.claude-code = {
     enable = true;
-    package = claudeLauncher;
+    # Homebrew supplies the current release with personal plugin support.
+    package = null;
     configDir = "${config.home.homeDirectory}/.claude";
     context = instructions.text;
   };
@@ -422,6 +423,7 @@ in
 
     # claude ships no zsh completion; this one is derived from `--help` output.
     packages = [
+      claudeLauncher
       (pkgs.writeTextDir "share/zsh/site-functions/_claude" (builtins.readFile ./claude-completion.zsh))
     ];
 

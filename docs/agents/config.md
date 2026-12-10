@@ -71,8 +71,9 @@ Put project-specific MCP servers in the client's project settings, such as
 ## Global cleanup
 
 Close the agent CLIs before switching and start fresh sessions afterward.
-Activation clears unmanaged global CLI MCP registrations before applying declared
-settings. Project MCP settings, skills, and plugins stay in place.
+Activation clears unmanaged global CLI MCP registrations. Home Manager
+backs up Copilot's old MCP file to `~/.copilot/mcp-config.json.backup-before-nix`.
+Project MCP settings, skills, and plugins stay in place.
 
 ```sh
 just cleanup-agent-config --dry-run

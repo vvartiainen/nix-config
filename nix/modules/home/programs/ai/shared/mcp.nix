@@ -12,31 +12,21 @@ let
   };
 in
 {
-  programs.mcp = {
-    enable = true;
-    servers.githits.url = "https://mcp.githits.com";
+  programs = {
+    mcp = {
+      enable = true;
+      servers.githits.url = "https://mcp.githits.com";
+    };
+    claude-code.enableMcpIntegration = true;
+    github-copilot-cli.enableMcpIntegration = true;
   };
 
   home.packages = [ pkgs.mcp-nixos ];
 
-  # Apply the shared registry to the clients' writable configuration files.
-  home.activation.agentMcpConfig = lib.hm.dag.entryAfter [ "linkGeneration" "claudeCodeState" ] (
-    mergeConfig {
-      name = "claude-code-mcp";
-      path = "${config.programs.claude-code.configDir}/.claude.json";
-      settings.mcpServers.githits = githits;
-    }
-    + mergeConfig {
-      name = "pi-mcp";
-      path = "${config.programs.pi-coding-agent.configDir}/mcp.json";
-      settings.mcpServers.githits = githits;
-    }
-    + mergeConfig {
-      name = "github-copilot-cli-mcp";
-      path = "${config.programs.github-copilot-cli.configDir}/mcp-config.json";
-      settings.mcpServers.githits = githits // {
-        tools = [ "*" ];
-      };
-    }
-  );
+  # Pi does not yet consume Home Manager's shared MCP registry.
+  home.activation.agentMcpConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
+    name = "pi-mcp";
+    path = "${config.programs.pi-coding-agent.configDir}/mcp.json";
+    settings.mcpServers.githits = githits;
+  });
 }

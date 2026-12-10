@@ -108,19 +108,18 @@ class Cleanup:
         edits = [
             (home / ".codex/config.toml", lambda d: codex_tools(d, codex)),
             (home / ".claude.json", lambda d: clear_keys(d, ["mcpServers"])),
+            (home / ".claude/.claude.json",
+             lambda d: clear_keys(d, ["mcpServers"])),
         ]
-        for path, name in [
-            (".claude/.claude.json", "claude-code-mcp"),
-            (".pi/agent/mcp.json", "pi-mcp"),
-            (".copilot/mcp-config.json", "github-copilot-cli-mcp"),
-        ]:
-            managed = self.managed_servers(name, "mcpServers")
-            edits.append((
-                home / path,
-                lambda d, managed=managed: clear_mcp_servers(
-                    d, "mcpServers", managed
-                ),
-            ))
+        pi = self.managed_servers("pi-mcp", "mcpServers")
+        edits.append((
+            home / ".pi/agent/mcp.json",
+            lambda d: clear_mcp_servers(d, "mcpServers", pi),
+        ))
+        # Home Manager backs up old Copilot configs and links the managed file.
+        copilot = home / ".copilot/mcp-config.json"
+        if not self.activation and not copilot.resolve().is_relative_to("/nix/store"):
+            edits.append((copilot, lambda d: clear_keys(d, ["mcpServers"])))
         # Parse and validate every file before making any changes. A malformed
         # config must never be replaced by defaults or silently ignored.
         for path, transform in edits:

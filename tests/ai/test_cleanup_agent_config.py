@@ -127,9 +127,7 @@ command = "other"
         server = {"url": "https://mcp.githits.com"}
         cases = [
             (".codex/config.toml", "codex-config", "mcp_servers"),
-            (".claude/.claude.json", "claude-code-mcp", "mcpServers"),
             (".pi/agent/mcp.json", "pi-mcp", "mcpServers"),
-            (".copilot/mcp-config.json", "github-copilot-cli-mcp", "mcpServers"),
         ]
         configs = []
         for path, state_name, key in cases:
@@ -143,7 +141,11 @@ command = "other"
             config = self.write(self.home / path, previous)
             configs.append((config, managed, previous))
 
+        copilot = self.write(
+            self.home / ".copilot/mcp-config.json", '{"mcpServers":{"old":{}}}'
+        )
         first = self.run_cleanup(activation=True)
+        self.assertIn("old", json.loads(copilot.read_text())["mcpServers"])
         self.assertIsNone(self.run_cleanup(activation=True).backup)
         for config, current, previous in configs:
             loads = tomlkit.parse if config.suffix == ".toml" else json.loads
