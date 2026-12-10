@@ -141,12 +141,13 @@ command = "other"
             )
             previous = dumps({key: {"githits": server, "old": {"command": "old"}}})
             config = self.write(self.home / path, previous)
-            configs.append((config, dumps(managed), previous))
+            configs.append((config, managed, previous))
 
         first = self.run_cleanup(activation=True)
         self.assertIsNone(self.run_cleanup(activation=True).backup)
         for config, current, previous in configs:
-            self.assertEqual(config.read_text().strip(), current.strip())
+            loads = tomlkit.parse if config.suffix == ".toml" else json.loads
+            self.assertEqual(loads(config.read_text()), current)
             backup = first.backup / str(config).lstrip("/")
             self.assertEqual(backup.read_text(), previous)
 
