@@ -118,7 +118,10 @@ class Cleanup:
         ))
         # Home Manager backs up old Copilot configs and links the managed file.
         copilot = home / ".copilot/mcp-config.json"
-        if not self.activation and not copilot.resolve().is_relative_to("/nix/store"):
+        if (
+            not self.activation
+            and not copilot.resolve().is_relative_to("/nix/store")
+        ):
             edits.append((copilot, lambda d: clear_keys(d, ["mcpServers"])))
         # Parse and validate every file before making any changes. A malformed
         # config must never be replaced by defaults or silently ignored.
