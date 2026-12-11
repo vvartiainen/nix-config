@@ -148,6 +148,11 @@ builder-start:
 builder-stop:
     sudo launchctl kill SIGTERM system/org.nixos.linux-builder
 
+# Clear the user's Go build cache.
+[group('cleanup')]
+clean-go-cache:
+    GOCACHE="$HOME/Library/Caches/go-build" go clean -cache
+
 # Start the agent VM, creating it on first use (docs/agents/agent-vm.md).
 [group('agent-vm')]
 agent-vm-start:
