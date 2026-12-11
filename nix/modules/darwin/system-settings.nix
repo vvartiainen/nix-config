@@ -6,6 +6,7 @@
 }:
 let
   homeDir = config.users.users.${userName}.home;
+  cacheHome = config.home-manager.users.${userName}.xdg.cacheHome;
 
   # Parameters are character code, virtual key code and modifier mask.
   hotkey = enabled: character: keyCode: modifiers: {
@@ -24,14 +25,18 @@ let
   timeMachineExcludedPaths = [
     "/var/lib/linux-builder"
     "/var/lib/rosetta-builder"
-    "${homeDir}/.cache"
+    cacheHome
     "${homeDir}/.npm"
     "${homeDir}/.rustup"
+    "${homeDir}/.local/share/aube/store"
     "${homeDir}/.local/share/containers/podman/machine"
     "${homeDir}/.local/share/mise"
     "${homeDir}/.local/share/nvim"
+    "${homeDir}/.local/share/pnpm/store"
+    "${homeDir}/go/pkg/mod"
     "${homeDir}/golang/pkg"
     "${homeDir}/Library/Developer"
+    "${homeDir}/Library/pnpm/store"
   ];
 in
 {

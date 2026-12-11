@@ -93,7 +93,12 @@ A zap can also remove shared files.
 
 ## Backups and Spotlight
 
-Time Machine excludes the Nix store, VM disks, and rebuildable caches.
-Check with `tmutil isexcluded /nix`. Activation disables Spotlight indexing
-on a separately mounted `/nix` volume if indexing is enabled. See
+Time Machine excludes the Nix store, VM disks, the Home Manager XDG cache
+directory (usually `~/.cache`), and rebuildable dependency caches such as the
+Go module cache and the aube and pnpm stores. Activation registers exclusions
+for paths that exist. Check the current status with
+`tmutil isexcluded /nix "${XDG_CACHE_HOME:-$HOME/.cache}"`.
+
+Activation disables Spotlight indexing on a separately mounted `/nix` volume
+if indexing is enabled. See
 [agent session archives](agents/sessions.md#session-history).
