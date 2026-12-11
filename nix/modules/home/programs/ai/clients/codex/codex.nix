@@ -264,6 +264,10 @@ let
     tui = {
       theme = "catppuccin-mocha";
       resume_cwd = "current";
+      # `animations` is the master switch for every effect below; the composer
+      # starfield is named too so a future default cannot bring it back.
+      animations = false;
+      effects.starfield = false;
       presets = {
         "0" = {
           label = "Model";
