@@ -33,7 +33,7 @@ let
 
   commandString = lib.concatStringsSep " ";
   argv = map (lib.splitString " ");
-  secretPatterns = paths.secretsUnder ([ projects ] ++ paths.secretRoots);
+  secretPatterns = paths.secretsUnder (codeRoots ++ paths.secretRoots) ++ paths.personalKeyPatterns;
 
   unsandboxedPrograms = [
     "gh"
@@ -136,8 +136,6 @@ let
         ]) (paths.gitProtected ++ paths.projectHooks)
       ) codeRoots
       ++ map (path: "Read(~/${path})") paths.homeSecrets
-      ++ map (pattern: "Read(${pattern})") paths.secretFiles
-      # The relative patterns above only match under the working directory.
       # `//` starts an absolute path.
       ++ map (pattern: "Read(/${pattern})") secretPatterns;
   };

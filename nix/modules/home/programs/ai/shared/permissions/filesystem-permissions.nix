@@ -117,16 +117,17 @@ rec {
     ".yarnrc"
   ];
 
-  secretFiles = [
-    "**/*.pem"
+  # Dependencies and test fixtures can contain certificates and keys. Scope
+  # the suffix rules to personal configuration alongside the named stores.
+  personalKeyPatterns = map (pattern: "${config.xdg.configHome}/${pattern}") [
     "**/*.key"
+    "**/*.pem"
   ];
 
   workspaceSecrets = [
     "**/.env"
     "**/.env.*"
-  ]
-  ++ secretFiles;
+  ];
 
   # workspaceSecrets under each root. A leading `**/` only matches under the
   # session's working directory, so other repositories and directories need
@@ -135,11 +136,8 @@ rec {
     roots:
     lib.concatMap (root: map (pattern: "${root}/${pattern}") workspaceSecrets) (lib.unique roots);
 
-  # Roots every client denies secret files under, besides its own projects
-  # directory: user configuration and worktrees. Tool and cache directories
-  # stay out, since they ship legitimate `.pem` files such as CA bundles and
-  # test fixtures, and so does scratch space, where tests write and read
-  # back generated keys.
+  # Protect environment files under personal configuration and worktrees as
+  # well as projects. Keep scratch available for synthetic environment files.
   secretRoots = [ config.xdg.configHome ] ++ worktreeRoots;
 
   denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;

@@ -70,7 +70,7 @@ let
       ++ lib.concatMap (pattern: [
         "read(${pattern})"
         "write(${pattern})"
-      ]) paths.workspaceSecrets;
+      ]) (paths.workspaceSecrets ++ paths.personalKeyPatterns);
     # Reads there need no path prompt, like Claude's Read(//nix/store/**).
     # File tools follow the sandbox policy on a best-effort basis; shell
     # writes to these paths remain blocked by the OS sandbox.
@@ -121,7 +121,7 @@ let
         ++ caches.writeFiles
         ++ state.writePaths
         ++ paths.tmp;
-        deniedPaths = paths.denied ++ paths.workspaceSecrets;
+        deniedPaths = paths.denied ++ paths.workspaceSecrets ++ paths.personalKeyPatterns;
         clearPolicyOnExit = true;
       };
       # Like Claude, Codex and Pi: no host list, loopback open for dev servers,

@@ -158,7 +158,7 @@ class AgentPermissionTests(unittest.TestCase):
         config = json.loads(Path(settings).read_text())
         filesystem = config["permissions"]["workspace-only"]["filesystem"]
         workspace = filesystem[":workspace_roots"]
-        for pattern in ("**/.env", "**/.env.*", "**/*.pem", "**/*.key"):
+        for pattern in ("**/.env", "**/.env.*"):
             with self.subTest(pattern=pattern):
                 self.assertEqual(workspace[pattern], "deny")
                 self.assertEqual(filesystem[f"/Users/agent/prog/{pattern}"], "deny")
@@ -174,6 +174,38 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertFalse([path for path in workspace if path.startswith(".git/")])
         self.assertFalse([path for path in filesystem if re.search(r"/\.git(/|$)", path)])
         self.assertIn("codex()", self.fixture["launch"])
+
+    def test_certificate_and_key_fixtures_are_accessible_in_projects(self):
+        personal_keys = {f"/Users/agent/.config/**/*.{suffix}" for suffix in ("key", "pem")}
+        key_patterns = ("/*.key", "/*.pem")
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        codex = json.loads(Path(settings).read_text())["permissions"]
+        for profile in ("workspace-only", "t3-workspace"):
+            filesystem = codex[profile]["filesystem"]
+            self.assertEqual(
+                {path: access for path, access in filesystem.items() if path.endswith(key_patterns)},
+                dict.fromkeys(personal_keys, "deny"),
+            )
+            self.assertFalse(any(path.endswith(key_patterns) for path in filesystem[":workspace_roots"]))
+
+        claude = self.settings_file("claude", "claude-code-settings")
+        claude_read = claude["sandbox"]["filesystem"]["denyRead"]
+        self.assertEqual({path for path in claude_read if path.endswith(key_patterns)}, personal_keys)
+        claude_rules = claude["permissions"]["deny"]
+        key_rules = tuple(f"{pattern})" for pattern in key_patterns)
+        self.assertEqual(
+            {rule for rule in claude_rules if rule.endswith(key_rules)},
+            {f"Read(/{path})" for path in personal_keys},
+        )
+
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")
+        copilot_denied = copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"]
+        self.assertEqual({path for path in copilot_denied if path.endswith(key_patterns)}, personal_keys)
+        copilot_rules = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
+        self.assertEqual(
+            {rule for rule in copilot_rules if rule.endswith(key_rules)},
+            {f"{tool}({path})" for tool in ("read", "write") for path in personal_keys},
+        )
 
     def settings_file(self, client, name):
         path = Path(

@@ -13,6 +13,9 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   usual caches. Credential files, keys, shell history, private host data, and
   T3 settings and state are protected. Scratch space can hold synthetic
   environment-file fixtures.
+- Projects and worktrees can use `.pem` and `.key` fixtures. Personal
+  configuration keeps its certificate and key file restrictions. The
+  `.env` and `.env.*` restrictions also apply inside worktrees.
 - Project hook config is read-only in every repository: `.claude/settings*.json`,
   `.codex/config.toml`, `.codex/hooks.json` and `.github/hooks/`. Claude and
   Codex run those hooks outside their sandboxes.

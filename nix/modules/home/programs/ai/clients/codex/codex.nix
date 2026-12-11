@@ -24,6 +24,7 @@ let
     state
     sandboxEnv
     ;
+  secretPatterns = paths.secretsUnder (codeRoots ++ paths.secretRoots) ++ paths.personalKeyPatterns;
   # Personal data that the other profiles never grant. The T3 profile reads
   # the whole disk, so it names these to stay close to them.
   privateData = map (path: "${config.home.homeDirectory}/${path}") [
@@ -122,7 +123,7 @@ let
           ${forge.keystoreDir} = "read";
         }
         // lib.genAttrs denied (_: "deny")
-        // lib.genAttrs (paths.secretsUnder (codeRoots ++ paths.secretRoots)) (_: "deny");
+        // lib.genAttrs secretPatterns (_: "deny");
       };
       host-sockets = {
         extends = permissionSettings.default_permissions;
@@ -159,7 +160,7 @@ let
         }
         // lib.genAttrs denied (_: "deny")
         // lib.genAttrs privateData (_: "deny")
-        // lib.genAttrs (paths.secretsUnder (codeRoots ++ paths.secretRoots)) (_: "deny");
+        // lib.genAttrs secretPatterns (_: "deny");
       };
     };
   };
