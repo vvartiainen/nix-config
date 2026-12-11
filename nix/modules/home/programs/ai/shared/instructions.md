@@ -151,8 +151,6 @@ available, read its full version in `principles/`, such as
   Worker assignments follow the same rule.
 - Finish Git work with a local commit and report the branch and commit ID,
   unless you are a worker whose assignment doesn't allow commits.
-- In the top-level session, push branches you created and open pull
-  requests from them without asking.
 - Ask before pushing any other branch than the one you are working on
 - Before opening a pull request, read the repository's pull request
   template, such as those under `.forgejo/` or `.github/`, and follow it.
