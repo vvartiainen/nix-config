@@ -13,9 +13,7 @@
     | Alternative orchestrator | Fixture Codex | `fixture-sol` | Medium |
     | Routine implementation | Fixture Pi | `fixture/deepseek` | Default |
     | Specialist implementation | Fixture Claude | `fixture-sonnet` | Medium |
-    | Routine independent review | Fixture Codex | `fixture-sol` | Low |
-    | Milestone review | Fixture Codex | `fixture-sol` | Medium |
-    | Critical review | Fixture Codex | `fixture-sol` | High |
+    | Independent reviewer | Fixture Codex | `fixture-sol` | Medium |
     | End-to-end testing | Fixture Claude | `fixture-sonnet` | Medium |
     | Architecture escalation | Fixture Claude | `fixture-opus` | High |
   '';

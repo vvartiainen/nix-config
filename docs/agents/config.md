@@ -21,6 +21,9 @@ agentModelsMarkdown = ''
 '';
 ```
 
+Use one independent reviewer row to select the host’s reviewer model and effort.
+The repository and task playbook determine when a review is required.
+
 Include the roles you use for orchestration, implementation, review, and
 testing. You can also load the table with `builtins.readFile ./agent-models.md`.
 
