@@ -1,4 +1,9 @@
-_: {
+{
+  pkgs,
+  lib,
+  ...
+}:
+{
   programs.git = {
     enable = true;
     lfs.enable = true;
@@ -25,7 +30,6 @@ _: {
         email = "12277119+vvartiainen@users.noreply.github.com";
       };
 
-      credential.helper = "osxkeychain";
       init.defaultBranch = "main";
       color.ui = "auto";
 
@@ -56,6 +60,10 @@ _: {
       push.autoSetupRemote = true;
       pull.rebase = true;
       rebase.autoStash = true;
+    }
+    # Linux hosts (the agent VM) have no keychain.
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+      credential.helper = "osxkeychain";
     };
   };
 }

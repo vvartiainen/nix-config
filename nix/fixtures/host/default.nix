@@ -6,6 +6,7 @@
   repoRoot = "/Users/agent/prog/nix-config";
   nestedVirtualization = false;
   agentHub = true;
+  agentVm = true;
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |

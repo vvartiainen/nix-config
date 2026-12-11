@@ -39,10 +39,13 @@ let
     };
   };
 
+  # Hydra caches the Linux build, so only Darwin needs the release binary.
+  atuin = if pkgs.stdenv.hostPlatform.isDarwin then atuinBinary else pkgs.atuin;
+
   atuinSecrets = pkgs.writeShellApplication {
     name = "atuin-secrets";
     runtimeInputs = [
-      atuinBinary
+      atuin
       pkgs.gitleaks
       pkgs.jq
     ];
@@ -58,7 +61,7 @@ in
   programs.atuin = {
     enable = true;
     enableZshIntegration = true;
-    package = atuinBinary;
+    package = atuin;
     settings = {
       enter_accept = true;
       sync.records = true;

@@ -1,10 +1,12 @@
 {
+  lib,
   pkgs,
   userName,
   hostName,
   repoRoot,
   agentModelsMarkdown,
   agentHub,
+  agentVm,
   inputs,
   ...
 }:
@@ -31,7 +33,8 @@
     ../../modules/darwin/programs/spotify.nix
     ../../modules/darwin/programs/xcode.nix
     ../../modules/darwin/programs/yabai.nix
-  ];
+  ]
+  ++ lib.optional agentVm ../../modules/darwin/programs/agent-vm.nix;
 
   networking = {
     inherit hostName;

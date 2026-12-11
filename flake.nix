@@ -35,6 +35,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The credential proxy for the agent VM. A local checkout like agent-hub,
+    # fetched only where the host opts in.
+    agent-secret-proxy = {
+      url = "git+file:///Users/villevartiainen/prog/agent-secret-proxy?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Track the preview channel; Nix locks the immutable release URL that it
     # redirects to, so `nix flake update rex` moves to the newest preview.
     # The CLI and the GUI build in nix/modules/darwin/programs/rex.nix share an
@@ -99,6 +106,9 @@
       # module uses it.
       agentHub = host.agentHub or false;
 
+      # The agent VM needs the agent-secret-proxy checkout in the same way.
+      agentVm = host.agentVm or false;
+
       # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
         inherit (host) nestedVirtualization;
@@ -143,6 +153,20 @@
         }
       );
 
+      # The dotfile links point into the flake source, so the VM needs no
+      # checkout of this repository.
+      homeConfigurations.agent-vm = home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs {
+          system = "aarch64-linux";
+          config.allowUnfree = true;
+        };
+        modules = [ ./nix/hosts/agent-vm ] ++ host.agentVmModules or [ ];
+        extraSpecialArgs = {
+          inherit inputs;
+          repoRoot = self.outPath;
+        };
+      };
+
       darwinConfigurations.${hostName} = nix-darwin.lib.darwinSystem {
         modules = [
           home-manager.darwinModules.home-manager
@@ -161,6 +185,7 @@
             repoRoot
             agentModelsMarkdown
             agentHub
+            agentVm
             ;
         };
       };

@@ -21,6 +21,27 @@
         "url": "file:///Users/villevartiainen/prog/agent-hub"
       }
     },
+    "agent-secret-proxy": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796637479,
+        "narHash": "sha256-yuJuAY7Nk09qJLvxAIVkPrRWzq6bgyqNOuLTnckVt/Q=",
+        "ref": "main",
+        "rev": "41fce730e3f8ed062432ee5160cea691eb7e602f",
+        "revCount": 150,
+        "type": "git",
+        "url": "file:///Users/villevartiainen/prog/agent-secret-proxy"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "file:///Users/villevartiainen/prog/agent-secret-proxy"
+      }
+    },
     "cli-toolbox": {
       "inputs": {
         "nixpkgs": [
@@ -240,6 +261,7 @@
     "root": {
       "inputs": {
         "agent-hub": "agent-hub",
+        "agent-secret-proxy": "agent-secret-proxy",
         "cli-toolbox": "cli-toolbox",
         "home-manager": "home-manager",
         "host": "host",

@@ -66,6 +66,9 @@ denies pipelines such as `pytest | tail` that hide a check's exit status.
 
 Put project MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
+Inside the [agent VM](agent-vm.md), the shared user-scope servers are
+registered for every client, and a server on a private network goes through the
+credential proxy.
 
 ## Global cleanup
 

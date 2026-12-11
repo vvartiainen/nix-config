@@ -42,6 +42,8 @@ init-host host=host:
       nestedVirtualization = $nested;
       # Needs the checkout the agent-hub flake input points at.
       agentHub = false;
+      # Needs the checkout the agent-secret-proxy flake input points at.
+      agentVm = false;
       # Private modules that stay out of the repo.
       darwinModules = [ ];
       homeModules = [ ];
@@ -84,6 +86,7 @@ test-integration:
 check-fixture:
     statix check .
     nix eval --raw '.#darwinConfigurations.agent-fixture.system.drvPath' {{ fixture_flags }}
+    nix eval --raw '.#homeConfigurations.agent-vm.activationPackage.drvPath' {{ fixture_flags }}
 
 # Build the public fixture without applying it or creating a result symlink.
 [group('validate')]
@@ -144,6 +147,43 @@ builder-start:
 [group('maintenance')]
 builder-stop:
     sudo launchctl kill SIGTERM system/org.nixos.linux-builder
+
+# Start the agent VM, creating it on first use (docs/agents/agent-vm.md).
+[group('agent-vm')]
+agent-vm-start:
+    sudo launchctl kickstart system/org.nixos.agent-vm
+
+# Shut the agent VM down; its disk is kept.
+[group('agent-vm')]
+agent-vm-stop:
+    agent-vm-limactl stop agent
+
+# Delete the agent VM and its disk; the next start creates a fresh one.
+[group('agent-vm')]
+agent-vm-destroy:
+    agent-vm-limactl delete --force agent
+    rm -f ~/.ssh/known_hosts.agent-vm
+
+# Build this checkout's guest configuration inside the VM and activate it.
+[group('agent-vm')]
+agent-vm-apply: require-host
+    #!/usr/bin/env bash
+    set -euo pipefail
+    drv=$(nix eval --raw \
+      '.#homeConfigurations.agent-vm.activationPackage.drvPath' {{ host_flags }})
+    nix copy --derivation --to ssh-ng://agent-vm "$drv"
+    out=$(ssh agent-vm nix build --no-link --print-out-paths "$drv^out")
+    ssh agent-vm HOME_MANAGER_BACKUP_EXT=before-nix "$out/activate"
+
+# Grant the VM credential proxy services and give it a new token and the CA.
+[group('agent-vm')]
+agent-vm-proxy services="claude-code,codex,deepseek":
+    nix/scripts/agent-vm-proxy.sh {{ quote(services) }}
+
+# Verify from inside the VM that the Mac and private networks are unreachable.
+[group('agent-vm')]
+agent-vm-check:
+    nix/scripts/agent-vm-check.sh
 
 # Check global agent settings, using this checkout's validator even before a switch.
 [group('agents')]

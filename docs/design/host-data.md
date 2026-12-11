@@ -18,6 +18,9 @@ work-specific configuration.
   nestedVirtualization = true; # M3+ and macOS 15+; false on older Macs
   # Enable only if the checkout named by the agent-hub input is present.
   agentHub = false;
+  # Enable only if the checkout named by the agent-secret-proxy input is
+  # present, for the agent VM.
+  agentVm = false;
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |
@@ -42,6 +45,10 @@ work-specific configuration.
 `agentModelsMarkdown` as described in the
 [model and effort policy](../agents/config.md#model-and-effort-policy) before
 the first switch.
+
+`agentVmModules` is a list of Home Manager modules that only the
+[agent VM](../agents/agent-vm.md) uses, for private things such as MCP servers
+on a local network. They are evaluated for `aarch64-linux`.
 
 ## How it is passed in
 

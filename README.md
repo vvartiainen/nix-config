@@ -48,6 +48,8 @@ the workstation configuration.
 - [Program guides](docs/programs/) cover setup and everyday use.
 - [Agent configuration](docs/agents/config.md) covers CLI and T3 Code settings
   and links to permissions, shortcuts and session history.
+- [Agent VM](docs/agents/agent-vm.md) covers the Linux VM where agents run
+  without permission prompts.
 - [Runbooks](docs/runbooks/) cover new Macs, the Forgejo token, the agents'
   SSH key, transcript uploads and disk cleanup.
 - [Design notes](docs/design/) explain host data, modules and policy choices.

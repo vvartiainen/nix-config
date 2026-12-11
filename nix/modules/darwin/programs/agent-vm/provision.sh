@@ -1,0 +1,28 @@
+#!/bin/bash
+# Runs as root on every boot; Lima fills in {{.User}}.
+set -euo pipefail
+
+if ! command -v docker >/dev/null || ! command -v nix >/dev/null; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update
+  apt-get install -y --no-install-recommends \
+    docker.io docker-compose-v2 docker-buildx \
+    nix-bin nix-setup-systemd zsh
+fi
+
+usermod -aG docker,nix-users '{{.User}}'
+chsh -s /usr/bin/zsh '{{.User}}'
+# User services such as a T3 Code server outlive the SSH session.
+loginctl enable-linger '{{.User}}'
+
+nix_conf='experimental-features = nix-command flakes
+# The Mac copies unsigned derivations here; the user has sudo anyway.
+trusted-users = root {{.User}}
+extra-substituters = https://nix-community.cachix.org
+extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs='
+if [ "$(cat /etc/nix/nix.conf 2>/dev/null)" != "$nix_conf" ]; then
+  printf '%s\n' "$nix_conf" >/etc/nix/nix.conf
+  systemctl restart nix-daemon
+fi
+
+sysctl -q -w fs.inotify.max_user_watches=1048576 fs.inotify.max_user_instances=8192

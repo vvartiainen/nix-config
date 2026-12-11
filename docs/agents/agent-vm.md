@@ -1,0 +1,140 @@
+# Agent VM
+
+A Linux VM on the Mac where the coding agents run without permission prompts.
+The VM is the boundary: it reaches neither the Mac, its local network nor the
+tailnet, and it holds no credentials. The [design note](../design/agent-vm.md)
+explains why; the Mac sandboxes are in [agent permissions](permissions.md).
+
+## Setup
+
+The Mac needs the local `agent-secret-proxy` checkout that the flake input
+names. Opt in, then switch:
+
+```nix
+# ~/.config/nix-config-host/default.nix
+agentVm = true;
+```
+
+```sh
+just switch
+just agent-vm-apply
+just agent-vm-proxy
+just agent-vm-check
+```
+
+The launchd daemon `org.nixos.agent-vm` creates and starts the VM when it
+loads, so the switch starts it. The first start downloads the Ubuntu image and
+provisions the guest, which takes a few minutes; the log is
+`/var/log/agent-vm.log`.
+
+`just agent-vm-apply` evaluates `homeConfigurations.agent-vm` on the Mac,
+copies the derivation over SSH and builds it in the guest. The first run takes
+3 to 10 minutes and about 9 GB of Nix store.
+
+`just agent-vm-proxy` grants credential proxy services. It defaults to
+`claude-code,codex,deepseek` and takes a comma-separated list for more such as
+`github`; each needs its secret in agent-proxy on the Mac.
+
+`just agent-vm-check` serves a throwaway page on every interface of the Mac and
+checks from the guest that the Mac, its local network and the tailnet are
+unreachable and that the public internet is reachable.
+
+## Daily use
+
+`ssh agent-vm` opens a shell. Clone repositories inside the guest, under
+`/home/agent`, over HTTPS; nothing is mounted from the Mac. Docker and Compose
+work.
+
+For T3 Code, add an SSH environment whose host is `agent-vm`. The `agent-vm`
+block in `/etc/ssh/ssh_config.d` holds the port and the key, so any SSH client
+on the Mac can use the name.
+
+Guest ports are not forwarded to the Mac. To open a guest service in a Mac
+browser, forward it: `ssh -L 8080:127.0.0.1:8080 agent-vm`.
+
+## Recipes
+
+| Recipe | Effect |
+| --- | --- |
+| `just agent-vm-start` | Start the VM, creating it on first use. |
+| `just agent-vm-stop` | Shut it down, keeping its disk. |
+| `just agent-vm-destroy` | Delete the VM and its disk; rerun the setup steps. |
+| `agent-vm-limactl ARGS...` | Run `limactl` as the VM's service account, such as `agent-vm-limactl list`. |
+
+## Sizing
+
+Set `agentVm.cpus`, `agentVm.memory`, `agentVm.disk` and `agentVm.sshPort` in
+a private darwin module in the host file's `darwinModules`. The defaults are 8
+CPUs, 12 GiB of memory, a 50 GiB disk and port 2223. The disk image is sparse,
+and `disk` bounds it.
+
+## Credentials
+
+The guest holds no real credentials: a proxy client token in
+`~/.config/agent-proxy/token`, which `just agent-vm-proxy` writes, and
+placeholder values in its environment. agent-proxy on the Mac injects the real
+tokens into the matching requests and logs each one. The guest trusts the
+proxy CA because the proxy intercepts TLS. Without the token file its shell
+exports none of it, and the guest has direct internet and no logins.
+
+The proxy reaches the guest over a reverse SSH tunnel from the Mac, so it stays
+on the Mac's loopback. `agent-proxy client rm agent-vm` deletes the client and
+its token; the next `just agent-vm-proxy` issues a new one.
+
+## MCP servers
+
+[Shared user-scope servers](../../nix/modules/home/programs/ai/shared/mcp-servers.nix)
+are registered in the guest for Claude Code, Codex and Pi, today GitHits, a
+hosted server with OAuth. Project servers in a repository's `.mcp.json`,
+`.codex/config.toml` or `.pi/mcp.json` work as on the Mac when their command
+exists in the guest, which has `mcp-nixos`, `node`/`npx`, `uv`/`uvx` and `bun`.
+
+OAuth sign-in for a hosted server runs in the guest and stores that server's
+token there, the one exception to the rule above. Its callback goes to a
+loopback port in the guest, so paste the callback URL into the client when it
+offers that, or [forward the port](#daily-use) while signing in.
+
+Servers on a private network are unreachable by design. To open one
+deliberately, allow its host and inject its credential on the Mac in
+`~/.config/agent-proxy/config.toml`:
+
+```toml
+[proxy]
+allow_private = ["mcp-grafana.example.com"]
+
+[services.grafana]
+secret = "grafana-agent"
+
+[[services.grafana.inject]]
+hosts = ["mcp-grafana.example.com"]
+action = "header"
+header = "Authorization"
+format = "Bearer %s"
+```
+
+Then store the secret with `agent-proxy secret set grafana-agent`, grant the
+service with `just agent-vm-proxy claude-code,codex,deepseek,grafana`, and add
+the server to the host file before `just agent-vm-apply`:
+
+```nix
+agentVmModules = [
+  { programs.mcp.servers.grafana.url = "https://mcp-grafana.example.com/mcp"; }
+];
+```
+
+The guest never sees the token: the proxy strips the client's auth header and
+sets its own. This path has not been exercised end to end yet.
+
+## Troubleshooting
+
+- `/var/log/agent-vm.log` holds the daemon output, including the provision
+  script. The VM belongs to the service account `_agentvm`, so use
+  `agent-vm-limactl` rather than `limactl`.
+- A recreated VM has a new host key. `just agent-vm-destroy` removes
+  `~/.ssh/known_hosts.agent-vm`, and the SSH block accepts a new key.
+- A failed `just agent-vm-check` means the fence is gone, for example after
+  another tool flushed pf anchors. `just agent-vm-start` loads the rules again,
+  because the daemon does that before it starts the VM.
+- The proxy tunnel is the launchd user agent `agent-vm-proxy-tunnel`. It
+  reconnects on its own. While it is down, tools in the guest that use the
+  proxy have no internet.
