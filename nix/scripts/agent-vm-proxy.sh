@@ -7,12 +7,21 @@ client=agent-vm
 
 agent-proxy client add "$client" --services "$services" --mode open >/dev/null
 
-# The token goes from the proxy to the guest without touching this Mac's
-# disk. stderr repeats it in a usage hint, so drop that.
-agent-proxy client token "$client" 2>/dev/null |
-  ssh "$client" 'umask 077
-    mkdir -p ~/.config/agent-proxy
-    cat >~/.config/agent-proxy/token'
+# A new token would cut off processes that started with the current one,
+# such as T3 Code's server, so keep a token that still works. A new one goes
+# to the guest without touching this Mac's disk; stderr repeats it in a usage
+# hint, so drop that.
+if ! ssh "$client" bash -s 2>/dev/null <<'GUEST'
+curl -fsS -o /dev/null -x http://127.0.0.1:3128 \
+  -U "agent-vm:$(cat ~/.config/agent-proxy/token)" \
+  http://agent-proxy.internal/whoami
+GUEST
+then
+  agent-proxy client token "$client" 2>/dev/null |
+    ssh "$client" 'umask 077
+      mkdir -p ~/.config/agent-proxy
+      cat >~/.config/agent-proxy/token'
+fi
 
 agent-proxy ca export |
   ssh "$client" 'sudo tee /usr/local/share/ca-certificates/agent-proxy.crt >/dev/null
