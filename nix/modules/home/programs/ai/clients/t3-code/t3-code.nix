@@ -310,7 +310,7 @@ let
           driver = "claudeAgent";
           config = {
             binaryPath = "${config.home.homeDirectory}/.local/bin/claude";
-            autoCompactWindow = "400000";
+            autoCompactWindow = "600000";
           };
         };
         opencode = {
