@@ -4,5 +4,7 @@ let
 in
 {
   home.packages = [ pkgs.playwright-mcp ];
-  programs.mcp.servers = mcpServers;
+  programs.mcp.servers = mcpServers // {
+    githits.url = "https://mcp.githits.com";
+  };
 }

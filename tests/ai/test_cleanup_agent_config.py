@@ -35,8 +35,8 @@ class CleanupTest(unittest.TestCase):
         path.write_text(text)
         return path
 
-    def run_cleanup(self, dry_run=False):
-        job = cleanup.Cleanup(self.home, self.state, dry_run)
+    def run_cleanup(self, dry_run=False, activation=False):
+        job = cleanup.Cleanup(self.home, self.state, dry_run, activation)
         with contextlib.redirect_stdout(io.StringIO()):
             job.run()
         return job
@@ -122,6 +122,38 @@ command = "other"
         self.write(self.home / ".claude.json", '{"mcpServers":{"new":{}}}')
         self.assertEqual(self.run_cleanup().backup, job.backup)
         self.assertFalse(backup.exists())
+
+    def test_activation_preserves_managed_servers_and_previous_backup(self):
+        server = {"url": "https://mcp.githits.com"}
+        cases = [
+            (".codex/config.toml", "codex-config", "mcp_servers"),
+            (".claude/.claude.json", "claude-code-mcp", "mcpServers"),
+            (".pi/agent/mcp.json", "pi-mcp", "mcpServers"),
+            (".copilot/mcp-config.json", "github-copilot-cli-mcp", "mcpServers"),
+        ]
+        configs = []
+        for path, state_name, key in cases:
+            dumps = tomlkit.dumps if path.endswith(".toml") else json.dumps
+            managed = {key: {"githits": server}}
+            self.write(
+                self.state / "nix-config/merged" / f"{state_name}.json",
+                json.dumps(managed),
+            )
+            previous = dumps({key: {"githits": server, "old": {"command": "old"}}})
+            config = self.write(self.home / path, previous)
+            configs.append((config, managed, previous))
+
+        first = self.run_cleanup(activation=True)
+        self.assertIsNone(self.run_cleanup(activation=True).backup)
+        for config, current, previous in configs:
+            loads = tomlkit.parse if config.suffix == ".toml" else json.loads
+            self.assertEqual(loads(config.read_text()), current)
+            backup = first.backup / str(config).lstrip("/")
+            self.assertEqual(backup.read_text(), previous)
+
+        self.run_cleanup()
+        for config, _, _ in configs:
+            self.assertNotIn("githits", config.read_text())
 
     def test_invalid_config_stops_before_writes(self):
         first = self.write(self.home / ".codex/config.toml", "mcp_servers={}")

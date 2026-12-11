@@ -19,18 +19,39 @@ def clear_keys(data, keys):
         data.pop(key, None)
 
 
-def codex_tools(data):
-    clear_keys(data, ["mcp_servers"])
+def codex_tools(data, managed=None):
+    clear_mcp_servers(data, "mcp_servers", managed)
     for profile in data.get("profiles", {}).values():
         codex_tools(profile)
 
 
+def clear_mcp_servers(data, key, managed):
+    servers = data.get(key)
+    if managed is None or not isinstance(servers, dict):
+        clear_keys(data, [key])
+        return
+    for name in list(servers):
+        if name not in managed or servers[name] != managed[name]:
+            del servers[name]
+    if not servers:
+        data.pop(key, None)
+
+
 class Cleanup:
-    def __init__(self, home, state_home, dry_run=False):
+    def __init__(self, home, state_home, dry_run=False, activation=False):
         self.home = home
         self.state_home = state_home
         self.dry_run = dry_run
+        self.activation = activation
         self.backup = None
+
+    def managed_servers(self, name, key):
+        if not self.activation:
+            return None
+        path = self.state_home / "nix-config/merged" / f"{name}.json"
+        if not path.exists():
+            return None
+        return json.loads(path.read_text()).get(key)
 
     def backup_path(self, path):
         if self.backup is None:
@@ -83,17 +104,20 @@ class Cleanup:
 
     def run(self):
         home = self.home
+        codex = self.managed_servers("codex-config", "mcp_servers")
+        claude = self.managed_servers("claude-code-mcp", "mcpServers")
+        pi = self.managed_servers("pi-mcp", "mcpServers")
+        copilot = self.managed_servers("github-copilot-cli-mcp", "mcpServers")
         edits = [
-            (home / ".codex/config.toml", codex_tools),
+            (home / ".codex/config.toml", lambda d: codex_tools(d, codex)),
             (home / ".claude.json", lambda d: clear_keys(d, ["mcpServers"])),
             (home / ".claude/.claude.json",
-             lambda d: clear_keys(d, ["mcpServers"])),
+             lambda d: clear_mcp_servers(d, "mcpServers", claude)),
+            (home / ".pi/agent/mcp.json",
+             lambda d: clear_mcp_servers(d, "mcpServers", pi)),
+            (home / ".copilot/mcp-config.json",
+             lambda d: clear_mcp_servers(d, "mcpServers", copilot)),
         ]
-        for path in [
-            home / ".pi/agent/mcp.json",
-            home / ".copilot/mcp-config.json",
-        ]:
-            edits.append((path, lambda d: clear_keys(d, ["mcpServers"])))
         # Parse and validate every file before making any changes. A malformed
         # config must never be replaced by defaults or silently ignored.
         for path, transform in edits:
@@ -110,12 +134,17 @@ def main():
     parser.add_argument(
         "--dry-run", action="store_true", help="show changes only"
     )
+    parser.add_argument(
+        "--activation", action="store_true",
+        help="preserve unchanged registrations from the last switch",
+    )
     args = parser.parse_args()
     home = Path.home()
     cleanup = Cleanup(
         home,
         Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")),
         args.dry_run,
+        args.activation,
     )
     try:
         cleanup.run()

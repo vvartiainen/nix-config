@@ -253,9 +253,16 @@ in
     + mergeConfig {
       name = "github-copilot-cli-mcp";
       path = "${config.programs.github-copilot-cli.configDir}/mcp-config.json";
-      settings.mcpServers.playwright = developerServers.mcpServers.playwright // {
-        type = "local";
-        tools = [ "*" ];
+      settings.mcpServers = {
+        playwright = developerServers.mcpServers.playwright // {
+          type = "local";
+          tools = [ "*" ];
+        };
+        githits = {
+          inherit (config.programs.mcp.servers.githits) url;
+          type = "http";
+          tools = [ "*" ];
+        };
       };
     }
     + mergeConfig {

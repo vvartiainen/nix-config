@@ -64,7 +64,11 @@ A Claude PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
 denies pipelines such as `pytest | tail` that hide a check's exit status.
 
-Put project MCP servers in the client's project settings, such as
+After running `just switch` on the MacBook, restart your clients. Sign in to
+GitHits with `/mcp` in Claude Code or Pi, `codex mcp login githits` in your shell,
+or `/mcp auth githits` in Copilot CLI.
+
+Put project-specific MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
 
 ## Browser and language tools
@@ -87,8 +91,8 @@ use `just agent-vm-apply` to update the guest, then start fresh agent sessions.
 ## Global cleanup
 
 Close the agent CLIs before switching and start fresh sessions afterward.
-Activation clears global CLI MCP registrations before applying declared
-settings. Project MCP settings, skills, and plugins stay in place.
+Activation clears unmanaged global CLI MCP registrations and backs up the files
+it changes. Project MCP settings, skills, and plugins stay in place.
 
 ```sh
 just cleanup-agent-config --dry-run
