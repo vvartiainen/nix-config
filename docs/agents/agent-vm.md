@@ -101,36 +101,32 @@ token there, the one exception to the rule above. Its callback goes to a
 loopback port in the guest, so paste the callback URL into the client when it
 offers that, or [forward the port](#daily-use) while signing in.
 
-Servers on a private network are unreachable by design. To open one
-deliberately, allow its host and inject its credential on the Mac in
-`~/.config/agent-proxy/config.toml`:
+Servers on a private network are unreachable by design. The ones the guest
+may use are named in
+[lab.nix](../../nix/modules/home/programs/ai/agent-vm/lab.nix): the Mac's
+module generates the proxy config from it, with the hosts in
+`proxy.allow_private`, and the guest registers the `nixos` MCP server. That
+generated file replaces `~/.config/agent-proxy/config.toml`, so add a host or
+a service there, in
+[agent-vm.nix](../../nix/modules/darwin/programs/agent-vm.nix), and run
+`just switch`. A server that needs a token also needs a service with an
+`Authorization` inject rule and a secret from `agent-proxy secret set NAME`.
+The guest never sees it: the proxy strips the client's auth header and sets
+its own.
 
-```toml
-[proxy]
-allow_private = ["mcp-grafana.example.com"]
+## Forge
 
-[services.grafana]
-secret = "grafana-agent"
+The guest has no SSH key and cannot reach the forge directly. Git rewrites
+the forge's SSH remotes, and GitHub's, to HTTPS, and the proxy adds the forge
+token to those requests. Store a token once and grant the service:
 
-[[services.grafana.inject]]
-hosts = ["mcp-grafana.example.com"]
-action = "header"
-header = "Authorization"
-format = "Bearer %s"
+```sh
+agent-proxy secret set forgejo
+just agent-vm-proxy claude-code,codex,forgejo
 ```
 
-Then store the secret with `agent-proxy secret set grafana-agent`, grant the
-service with `just agent-vm-proxy claude-code,codex,grafana`, and add
-the server to the host file before `just agent-vm-apply`:
-
-```nix
-agentVmModules = [
-  { programs.mcp.servers.grafana.url = "https://mcp-grafana.example.com/mcp"; }
-];
-```
-
-The guest never sees the token: the proxy strips the client's auth header and
-sets its own.
+The token decides what agents in the VM can do on the forge, so use a scoped
+one.
 
 ## Skills
 

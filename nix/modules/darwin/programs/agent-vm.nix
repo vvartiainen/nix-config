@@ -20,6 +20,17 @@ let
   clientKey = "${config.users.users.${userName}.home}/.ssh/${name}";
   proxyPort = 3128;
   fenceAnchor = "com.apple/${name}";
+  lab = import ../../home/programs/ai/agent-vm/lab.nix;
+
+  # The proxy refuses private upstreams, so each one the guest may use is
+  # named here. The forge token is a secret the owner stores in the proxy.
+  proxyConfig = (pkgs.formats.toml { }).generate "agent-proxy.toml" {
+    proxy.allow_private = [
+      lab.forge.host
+      lab.mcpNixos
+    ];
+    services.forgejo.hosts = [ lab.forge.host ];
+  };
 
   limaConfig = (pkgs.formats.yaml { }).generate "${name}.yaml" {
     vmType = "vz";
@@ -200,6 +211,7 @@ in
 
     services.agent-proxy = {
       enable = true;
+      configFile = proxyConfig;
       # The guest reaches it through the tunnel below, so nothing else on the
       # network needs the port.
       extraArgs = [

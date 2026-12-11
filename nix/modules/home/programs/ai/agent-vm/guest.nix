@@ -75,6 +75,8 @@ let
       _: server: lib.hm.mcp.transformMcpServer { inherit server extraTransforms; }
     ) config.programs.mcp.servers;
   typedMcpServers = mcpServers [ lib.hm.mcp.addType ];
+
+  lab = import ./lab.nix;
 in
 {
   imports = [
@@ -190,6 +192,19 @@ in
   };
 
   programs = {
+    mcp.servers.nixos.url = "https://${lab.mcpNixos}/mcp";
+
+    # The guest holds no SSH key, so SSH remotes go over HTTPS, where the
+    # proxy adds the forge token.
+    git.settings.url = {
+      "https://${lab.forge.host}/".insteadOf =
+        "ssh://git@${lab.forge.host}:${toString lab.forge.sshPort}/";
+      "https://github.com/".insteadOf = [
+        "git@github.com:"
+        "ssh://git@github.com/"
+      ];
+    };
+
     # ~/.profile too, so `sh -lc` (T3's SSH check) sees the variables above.
     bash.enable = true;
 

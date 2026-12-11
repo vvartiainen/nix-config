@@ -7,8 +7,7 @@
 let
   # Self-hosted Forgejo. Repositories clone over its SSH port, which sandboxes
   # cannot use, and reach the same instance over HTTPS with a token.
-  host = "git.lab.vartiainen.io";
-  sshPort = 2222;
+  inherit (import ./host.nix) host sshPort;
   # `fj` reads its token from a data directory below the home directory and has
   # no override, so sandboxes get their own home with an agent-only token. The
   # user's own login under `~/Library/Application Support` stays untouched.
