@@ -118,11 +118,18 @@ rec {
   ];
 
   # Dependencies and test fixtures can contain certificates and keys. Scope
-  # the suffix rules to personal configuration alongside the named stores.
-  personalKeyPatterns = map (pattern: "${config.xdg.configHome}/${pattern}") [
-    "**/*.key"
-    "**/*.pem"
-  ];
+  # recursive matches to personal directories so worktrees stay outside them.
+  personalKeyPatterns =
+    lib.concatMap
+      (pattern: [
+        "${home}/${pattern}"
+        "${config.xdg.configHome}/**/${pattern}"
+        "${config.xdg.stateHome}/**/${pattern}"
+      ])
+      [
+        "*.key"
+        "*.pem"
+      ];
 
   workspaceSecrets = [
     "**/.env"

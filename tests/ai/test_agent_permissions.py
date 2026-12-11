@@ -176,7 +176,11 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("codex()", self.fixture["launch"])
 
     def test_certificate_and_key_fixtures_are_accessible_in_projects(self):
-        personal_keys = {f"/Users/agent/.config/**/*.{suffix}" for suffix in ("key", "pem")}
+        personal_keys = {
+            f"{root}/*.{suffix}"
+            for root in ("/Users/agent", "/Users/agent/.config/**", "/Users/agent/.local/state/**")
+            for suffix in ("key", "pem")
+        }
         key_patterns = ("/*.key", "/*.pem")
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         codex = json.loads(Path(settings).read_text())["permissions"]
