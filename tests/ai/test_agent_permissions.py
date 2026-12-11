@@ -187,14 +187,22 @@ class AgentPermissionTests(unittest.TestCase):
         for profile in ("workspace-only", "t3-workspace"):
             filesystem = codex[profile]["filesystem"]
             self.assertEqual(
-                {path: access for path, access in filesystem.items() if path.endswith(key_patterns)},
+                {
+                    path: access
+                    for path, access in filesystem.items()
+                    if path.endswith(key_patterns)
+                },
                 dict.fromkeys(personal_keys, "deny"),
             )
-            self.assertFalse(any(path.endswith(key_patterns) for path in filesystem[":workspace_roots"]))
+            self.assertFalse(
+                any(path.endswith(key_patterns) for path in filesystem[":workspace_roots"])
+            )
 
         claude = self.settings_file("claude", "claude-code-settings")
         claude_read = claude["sandbox"]["filesystem"]["denyRead"]
-        self.assertEqual({path for path in claude_read if path.endswith(key_patterns)}, personal_keys)
+        self.assertEqual(
+            {path for path in claude_read if path.endswith(key_patterns)}, personal_keys
+        )
         claude_rules = claude["permissions"]["deny"]
         key_rules = tuple(f"{pattern})" for pattern in key_patterns)
         self.assertEqual(
@@ -204,7 +212,12 @@ class AgentPermissionTests(unittest.TestCase):
 
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         copilot_denied = copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"]
-        self.assertEqual({path for path in copilot_denied if path.endswith(key_patterns)}, personal_keys)
+        # Copilot expands denied globs and refuses large matches, so its
+        # sandbox takes only the non-recursive patterns.
+        self.assertEqual(
+            {path for path in copilot_denied if path.endswith(key_patterns)},
+            {"/Users/agent/*.key", "/Users/agent/*.pem"},
+        )
         copilot_rules = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertEqual(
             {rule for rule in copilot_rules if rule.endswith(key_rules)},
