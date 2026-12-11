@@ -31,9 +31,8 @@ Where installed, dev-workflow is at
 
 Only the orchestrator applies the Orchestration, Delegation and escalation
 and Independent review sections, final integrated verification and
-top-level Git delivery. For substantial delivery, it uses dev-workflow's
-`orchestrated-development` skill when available, and otherwise these
-instructions.
+top-level Git delivery. Use these instructions for standalone work. When the user
+invokes `orchestrated-development`, follow its task playbooks.
 
 Before anything else, a worker reads `worker.md` in the dev-workflow
 directory when the file exists, or the copy included in the assignment.
@@ -91,8 +90,8 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 
 ### Independent review
 
-Follow the repository’s review requirements. When a workflow playbook is
-available, follow its review steps. Otherwise, review the diff yourself,
+Follow the repository’s review requirements. When using a workflow playbook,
+follow its review steps. Otherwise, review the diff yourself,
 run focused checks, and seek an independent review when a mistake could
 have serious consequences.
 
@@ -102,7 +101,7 @@ have serious consequences.
 - Judge a check by its exit status, not by filtered output. When piping it,
   use `set -o pipefail`.
 - For significant changes, run relevant integration and end-to-end checks
-- As the orchestrator, exercise the final integrated application or CLI with
+- Ensure the final integrated application or CLI is exercised with
   isolated test data and report any checks that remain unverified.
 
 ### Engineering principles

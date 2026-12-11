@@ -47,8 +47,8 @@ for dev-workflow files an orchestrator hands to a worker in another client.
 The global instructions treat every session as the orchestrator unless its
 assignment marks it a worker, with a `Role: worker` line or a harness
 sub-agent prefix. Workers follow short inline rules and read
-`dev-workflow/worker.md` there first when they can. Orchestrators use the
-`orchestrated-development` skill for substantial delivery. Short versions of
+`dev-workflow/worker.md` there first when they can. Users can invoke
+`orchestrated-development` to route delivery through its playbooks. Short versions of
 the dev-workflow engineering principles are inline, so they apply without
 reading the linked files.
 
