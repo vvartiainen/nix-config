@@ -42,6 +42,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The ville-skills marketplace for the agent VM, at the revision in
+    # flake.lock. A local checkout like agent-hub, with no nixpkgs of its own.
+    agent-skills = {
+      url = "git+file:///Users/villevartiainen/prog/agent-skills?ref=main";
+      flake = false;
+    };
+
     # Track the preview channel; Nix locks the immutable release URL that it
     # redirects to, so `nix flake update rex` moves to the newest preview.
     # The CLI and the GUI build in nix/modules/darwin/programs/rex.nix share an

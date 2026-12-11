@@ -7,8 +7,8 @@ explains why; the Mac sandboxes are in [agent permissions](permissions.md).
 
 ## Setup
 
-The Mac needs the local `agent-secret-proxy` checkout that the flake input
-names. Opt in, then switch:
+The Mac needs the local `agent-secret-proxy` and `agent-skills` checkouts
+that the flake inputs name. Opt in, then switch:
 
 ```nix
 # ~/.config/nix-config-host/default.nix
@@ -32,8 +32,10 @@ copies the derivation over SSH and builds it in the guest. The first run takes
 3 to 10 minutes and about 9 GB of Nix store.
 
 `just agent-vm-proxy` grants credential proxy services. It defaults to
-`claude-code,codex,deepseek` and takes a comma-separated list for more such as
-`github`; each needs its secret in agent-proxy on the Mac.
+`claude-code,codex` and takes a comma-separated list for more such as
+`deepseek` or `github`. Each needs its secret in agent-proxy on the Mac; add
+one with `agent-proxy setup --services NAME`. Pi defaults to DeepSeek, so it
+needs the `deepseek` service.
 
 `just agent-vm-check` serves a throwaway page on every interface of the Mac and
 checks from the guest that the Mac, its local network and the tailnet are
@@ -113,7 +115,7 @@ format = "Bearer %s"
 ```
 
 Then store the secret with `agent-proxy secret set grafana-agent`, grant the
-service with `just agent-vm-proxy claude-code,codex,deepseek,grafana`, and add
+service with `just agent-vm-proxy claude-code,codex,grafana`, and add
 the server to the host file before `just agent-vm-apply`:
 
 ```nix
@@ -123,7 +125,24 @@ agentVmModules = [
 ```
 
 The guest never sees the token: the proxy strips the client's auth header and
-sets its own. This path has not been exercised end to end yet.
+sets its own.
+
+## Skills
+
+The guest installs the `dev-workflow` plugin of the `ville-skills`
+marketplace at the revision the `agent-skills` flake input pins in
+`flake.lock`: Claude Code and Codex through their plugin CLIs at activation,
+and Pi by listing the plugin's skill directories in its settings. Only
+`dev-workflow` is installed; the Mac-only `workstation` plugin stays out.
+
+All three read the checkout through `~/.local/share/agent-skills`, a home
+path that does not move when the pin does, so a client's own record or cached
+copy points at the current revision after an update.
+
+Update with `nix flake update agent-skills` and then `just agent-vm-apply`,
+which gives the guest the skills the Mac's orchestrator reads. An activation
+that cannot install the plugin warns and prints the command to run by hand;
+it never fails.
 
 ## Troubleshooting
 

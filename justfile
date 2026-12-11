@@ -42,7 +42,7 @@ init-host host=host:
       nestedVirtualization = $nested;
       # Needs the checkout the agent-hub flake input points at.
       agentHub = false;
-      # Needs the checkout the agent-secret-proxy flake input points at.
+      # Needs the checkouts the agent-secret-proxy and agent-skills flake inputs point at.
       agentVm = false;
       # Private modules that stay out of the repo.
       darwinModules = [ ];
@@ -177,7 +177,7 @@ agent-vm-apply: require-host
 
 # Grant the VM credential proxy services and give it a new token and the CA.
 [group('agent-vm')]
-agent-vm-proxy services="claude-code,codex,deepseek":
+agent-vm-proxy services="claude-code,codex":
     nix/scripts/agent-vm-proxy.sh {{ quote(services) }}
 
 # Verify from inside the VM that the Mac and private networks are unreachable.

@@ -37,8 +37,6 @@ was blocked from them while other users were unaffected.
   restarts. `just agent-vm-check` detects it.
 - DNS goes through the Mac's resolver, so the guest resolves private names but
   cannot connect to them.
-- The daemon and the fence were validated in a prototype only, until the first
-  `just switch` and `just agent-vm-check` on the host.
 
 ## Service account
 

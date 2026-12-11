@@ -18,8 +18,8 @@ work-specific configuration.
   nestedVirtualization = true; # M3+ and macOS 15+; false on older Macs
   # Enable only if the checkout named by the agent-hub input is present.
   agentHub = false;
-  # Enable only if the checkout named by the agent-secret-proxy input is
-  # present, for the agent VM.
+  # Enable only if the checkouts named by the agent-secret-proxy and
+  # agent-skills inputs are present, for the agent VM.
   agentVm = false;
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
@@ -49,6 +49,11 @@ the first switch.
 `agentVmModules` is a list of Home Manager modules that only the
 [agent VM](../agents/agent-vm.md) uses, for private things such as MCP servers
 on a local network. They are evaluated for `aarch64-linux`.
+
+`agentVm` also needs the checkout the `agent-skills` input names, at
+`~/prog/agent-skills`, to evaluate `homeConfigurations.agent-vm` at all: that
+is where the guest's `ville-skills` marketplace comes from. The same is true
+of the public fixture, which sets `agentVm = true`.
 
 ## How it is passed in
 

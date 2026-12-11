@@ -77,7 +77,10 @@ let
   typedMcpServers = mcpServers [ lib.hm.mcp.addType ];
 in
 {
-  imports = [ ../shared/mcp-servers.nix ];
+  imports = [
+    ../shared/mcp-servers.nix
+    ./skills.nix
+  ];
 
   home = {
     packages = with pkgs; [

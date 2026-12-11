@@ -21,7 +21,7 @@ agent-proxy ca export |
 ssh "$client" bash -s -- "$services" <<'GUEST'
 set -euo pipefail
 fetch() {
-  curl -fsS -x http://127.0.0.1:3128 \
+  curl -sS --fail-with-body -x http://127.0.0.1:3128 \
     -U "agent-vm:$(cat ~/.config/agent-proxy/token)" \
     "http://agent-proxy.internal/$1"
 }

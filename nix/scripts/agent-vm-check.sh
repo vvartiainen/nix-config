@@ -10,6 +10,11 @@ trap 'kill "$listener" 2>/dev/null' EXIT
 sleep 1
 
 failed=0
+# Without this, a listener that never started would read as blocked.
+if ! curl -s -o /dev/null -m 2 "http://127.0.0.1:$port/"; then
+  echo "The test page did not start on this Mac." >&2
+  exit 1
+fi
 expect() {
   local want=$1 label=$2 url=$3 got=blocked
   if ssh agent-vm curl -s -o /dev/null -m 5 --noproxy "'*'" "$(printf '%q' "$url")"; then
