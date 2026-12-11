@@ -186,28 +186,24 @@ in
       # Essentials are shown in every space that shares their container.
       pins = {
         "Gmail" = {
-          id = "d22202ce-2e7b-4d08-b71f-cae66dc50268";
           url = "https://mail.google.com/";
           position = 100;
           isEssential = true;
           container = 1;
         };
         "Google Calendar" = {
-          id = "55ae16b2-b34e-44f2-acd1-2d5659eacee4";
           url = "https://calendar.google.com/";
           position = 200;
           isEssential = true;
           container = 1;
         };
         "Helsingin Sanomat" = {
-          id = "81682fab-d725-495a-8a9b-c9012e2e1fb3";
           url = "https://www.hs.fi/";
           position = 300;
           isEssential = true;
           container = 1;
         };
         "YouTube" = {
-          id = "fdbc014e-984a-49b3-9571-3214eea36c7c";
           url = "https://www.youtube.com/";
           position = 400;
           isEssential = true;
@@ -215,29 +211,24 @@ in
         };
       };
 
-      # Fixed ids keep the spaces identical across machines and rebuilds.
       spaces = {
         "Home" = {
-          id = "d77cdafd-fcdf-4f24-970d-70ff6b99c272";
           position = 1000;
           icon = "🏠";
           container = 1;
           theme.rotation = -45;
         };
         "Programming" = {
-          id = "b31e9ba1-7b63-4f6e-bf57-3f53059399ce";
           position = 2000;
           icon = "💻";
           container = 1;
         };
         "Misc" = {
-          id = "7c02a0c9-07da-4ce1-b94c-ea5bc827db74";
           position = 3000;
           icon = "📦";
           container = 1;
         };
         "Temporary" = {
-          id = "a555a4a5-f85a-4bf9-bfb2-9c513e6a10dd";
           position = 4000;
           icon = "⏳";
           container = 1;
