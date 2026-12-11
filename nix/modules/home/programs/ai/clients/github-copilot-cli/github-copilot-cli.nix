@@ -123,13 +123,10 @@ let
         ++ paths.tmp;
         # Copilot expands a denied glob into concrete paths for every policy
         # and runs no sandboxed command once one matches more than 100,
-        # unreadable paths included. Recursive key patterns walk all of XDG
-        # config and state, so only the home-level ones apply here. The
-        # --deny-tool rules still cover the recursive ones for file tools.
-        deniedPaths =
-          paths.denied
-          ++ paths.workspaceSecrets
-          ++ lib.filter (pattern: !lib.hasInfix "/**/" pattern) paths.personalKeyPatterns;
+        # unreadable paths included. The personal key patterns make it walk
+        # the home, XDG config and state directories, so they stay out. The
+        # --deny-tool rules still cover them for file tools.
+        deniedPaths = paths.denied ++ paths.workspaceSecrets;
         clearPolicyOnExit = true;
       };
       # Like Claude, Codex and Pi: no host list, loopback open for dev servers,

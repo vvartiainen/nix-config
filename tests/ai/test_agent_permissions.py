@@ -213,11 +213,8 @@ class AgentPermissionTests(unittest.TestCase):
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         copilot_denied = copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"]
         # Copilot expands denied globs and refuses large matches, so its
-        # sandbox takes only the non-recursive patterns.
-        self.assertEqual(
-            {path for path in copilot_denied if path.endswith(key_patterns)},
-            {"/Users/agent/*.key", "/Users/agent/*.pem"},
-        )
+        # sandbox takes none of the personal key patterns.
+        self.assertFalse([path for path in copilot_denied if path.endswith(key_patterns)])
         copilot_rules = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertEqual(
             {rule for rule in copilot_rules if rule.endswith(key_rules)},

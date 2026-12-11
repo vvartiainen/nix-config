@@ -62,10 +62,8 @@ Run Copilot from zsh to load the command rules. Commands outside the allowed
 prefixes ask. Every `gh api` call asks. Copilot proxies HTTP(S) and does not
 provide host SSH, Forgejo, or Rex, Kitty, and Incus socket access. Filesystem
 and file-tool rules differ, so a restriction in one tool may not apply to
-another. In the XDG config and state directories, the `.pem` and `.key`
-suffix rules apply to Copilot's file tools only. Its sandboxed commands are
-kept out of the named credential paths there, and out of those suffixes
-directly under the home directory.
+another. The `.pem` and `.key` suffix rules apply to Copilot's file tools
+only. Its sandboxed commands are kept out of the named credential paths.
 
 ### Git and the forge
 
