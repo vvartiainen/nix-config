@@ -8,6 +8,7 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  developerServers = import ../../shared/developer-servers.nix { inherit lib pkgs; };
   permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   inherit (permissions)
@@ -165,26 +166,6 @@ let
     voice.enabled = false;
   };
 
-  lspSettings = {
-    lspServers.typescript = {
-      # Generated package path works without mise activation or shim access.
-      command = lib.getExe pkgs.typescript;
-      args = [
-        "--lsp"
-        "--stdio"
-      ];
-      fileExtensions = {
-        ".ts" = "typescript";
-        ".tsx" = "typescriptreact";
-        ".js" = "javascript";
-        ".jsx" = "javascriptreact";
-        ".mjs" = "javascript";
-        ".cjs" = "javascript";
-        ".mts" = "typescript";
-        ".cts" = "typescript";
-      };
-    };
-  };
   permissionSettings.locations.${repoRoot}.tool_approvals = [ { kind = "read"; } ];
 
   toolFlags = [
@@ -267,7 +248,15 @@ in
     + mergeConfig {
       name = "github-copilot-cli-lsp";
       path = "${config.programs.github-copilot-cli.configDir}/lsp-config.json";
-      settings = lspSettings;
+      settings = { inherit (developerServers) lspServers; };
+    }
+    + mergeConfig {
+      name = "github-copilot-cli-mcp";
+      path = "${config.programs.github-copilot-cli.configDir}/mcp-config.json";
+      settings.mcpServers.playwright = developerServers.mcpServers.playwright // {
+        type = "local";
+        tools = [ "*" ];
+      };
     }
     + mergeConfig {
       name = "github-copilot-cli-permissions";

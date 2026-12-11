@@ -1,4 +1,8 @@
-# User-scope MCP servers. The agent VM imports this registry.
+{ lib, pkgs, ... }:
+let
+  inherit (import ./developer-servers.nix { inherit lib pkgs; }) mcpServers;
+in
 {
-  programs.mcp.servers.githits.url = "https://mcp.githits.com";
+  home.packages = [ pkgs.playwright-mcp ];
+  programs.mcp.servers = mcpServers;
 }

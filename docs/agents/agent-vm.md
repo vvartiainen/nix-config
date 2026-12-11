@@ -111,9 +111,11 @@ its token; the next `just agent-vm-proxy` issues a new one.
 
 ## MCP servers
 
-[Shared user-scope servers](../../nix/modules/home/programs/ai/shared/mcp-servers.nix)
-are registered in the guest for Claude Code, Codex and Pi, today GitHits, a
-hosted server with OAuth. Project servers in a repository's `.mcp.json`,
+Claude Code, Codex and Pi share the workstation's
+[Playwright and language servers](config.md#browser-and-language-tools).
+Playwright runs in the guest and can reach a development server on the
+guest's loopback interface. The guest also registers GitHits, a hosted server
+with OAuth. Project servers in a repository's `.mcp.json`,
 `.codex/config.toml` or `.pi/mcp.json` work as on the Mac when their command
 exists in the guest, which has `mcp-nixos`, `node`/`npx`, `uv`/`uvx` and `bun`.
 

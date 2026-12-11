@@ -18,6 +18,7 @@ in
           "agentToolsCleanup"
           "claudeCodeConfig"
           "claudeDesktopConfig"
+          "developerMcp"
           "codexMutableConfig"
           "githubCopilotCliSettings"
           "rexAgentHooks"

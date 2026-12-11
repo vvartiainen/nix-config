@@ -66,9 +66,23 @@ denies pipelines such as `pytest | tail` that hide a check's exit status.
 
 Put project MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
-Inside the [agent VM](agent-vm.md), the shared user-scope servers are
-registered for every client, and a server on a private network goes through the
-credential proxy.
+
+## Browser and language tools
+
+On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex and Pi
+register `playwright` and the `lsp-nix`, `lsp-python` and `lsp-typescript`
+MCP servers. On the MacBook, Copilot CLI registers the same Playwright server
+and uses its native LSP integration for Nix, Python, TypeScript and JavaScript.
+The [language tool packages](../../nix/modules/home/programs/language-tools.nix)
+also remain available from the shell.
+
+Playwright uses the Chromium bundled by Nix in headless mode with a fresh
+browser profile. Use `http://127.0.0.1:<port>` for a dev server running on the
+same host as the agent. Start the agent from the project or worktree directory
+so the language tools resolve the right files and project settings.
+
+The MacBook picks up changes with `just switch`. From the MacBook checkout,
+use `just agent-vm-apply` to update the guest, then start fresh agent sessions.
 
 ## Global cleanup
 

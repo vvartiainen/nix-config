@@ -193,6 +193,7 @@ in
 
   programs = {
     mcp.servers.nixos.url = "https://${lab.mcpNixos}/mcp";
+    mcp.servers.githits.url = "https://mcp.githits.com";
 
     # The guest holds no SSH key, so SSH remotes go over HTTPS, where the
     # proxy adds the forge token.
