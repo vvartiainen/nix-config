@@ -47,9 +47,14 @@ unreachable and that the public internet is reachable.
 `/home/agent`, over HTTPS; nothing is mounted from the Mac. Docker and Compose
 work.
 
-For T3 Code, add an SSH environment whose host is `agent-vm`. The `agent-vm`
-block in `/etc/ssh/ssh_config.d` holds the port and the key, so any SSH client
-on the Mac can use the name.
+The `agent-vm` block in `/etc/ssh/ssh_config.d` holds the port and the key, so
+any SSH client on the Mac can use the name.
+
+For T3 Code, add an SSH environment and type `agent-vm` as the host, leaving
+the user and port empty. T3 suggests only hosts from `~/.ssh/config`, so the
+name is not in its list. T3 installs and starts its own server in the guest,
+and the environment appears as `lima-agent`, the guest's hostname. Do not use
+"Link a machine" for it: the guest has no address another machine can reach.
 
 Guest ports are not forwarded to the Mac. To open a guest service in a Mac
 browser, forward it: `ssh -L 8080:127.0.0.1:8080 agent-vm`.
