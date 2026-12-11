@@ -199,9 +199,11 @@ let
   );
 
   settings = lib.recursiveUpdate permissionSettings {
-    mcp_servers = lib.mapAttrs (
-      _: server: lib.hm.mcp.transformMcpServer { inherit server; }
-    ) config.programs.mcp.servers;
+    mcp_servers =
+      lib.mapAttrs (
+        _: server: lib.hm.mcp.transformMcpServer { inherit server; }
+      ) config.programs.mcp.servers
+      // config.agentMcp.codexOnlyServers;
     model = "gpt-6.2-sol";
     model_reasoning_effort = "medium";
     plan_mode_reasoning_effort = "high";

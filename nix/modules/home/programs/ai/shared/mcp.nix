@@ -24,6 +24,11 @@ in
     default = { };
     description = "MCP servers for Claude Code only, written as Claude Code expects them.";
   };
+  options.agentMcp.codexOnlyServers = lib.mkOption {
+    type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+    default = { };
+    description = "MCP servers for Codex only, written as Codex expects them.";
+  };
 
   config.home.packages = [ pkgs.mcp-nixos ];
 

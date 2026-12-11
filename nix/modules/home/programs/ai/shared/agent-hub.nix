@@ -12,8 +12,8 @@ let
   agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   # Prints the MCP gateway's Authorization header from the login Keychain,
-  # for Claude Code's headersHelper. Claude Code runs it itself when it
-  # connects, so the token stays out of its config and environment.
+  # for Claude Code and Codex. The clients run it when they connect, so the
+  # token stays out of their config and environment.
   gatewayHeaders = pkgs.writeShellApplication {
     name = "agent-hub-gateway-headers";
     runtimeInputs = [ pkgs.jq ];
@@ -22,6 +22,7 @@ let
         jq -R '{Authorization: ("Bearer " + .)}'
     '';
   };
+  gatewayUrl = "https://mcp.lab.vartiainen.io/mcp";
 in
 # Off unless the host data sets `agentHub = true`; see docs/design/host-data.md.
 lib.mkIf agentHub {
@@ -41,13 +42,18 @@ lib.mkIf agentHub {
   # shared/skills/pi-skills.nix). This marker removes the handlers that
   # earlier versions installed in the global Claude config.
   # The homelab's MCP gateway (agent-hub's docs/gateway.md), with this
-  # Mac's client token in the Keychain item `agent-hub-gateway`. Only
-  # Claude Code can take a header from a helper.
+  # Mac's client token in the Keychain item `agent-hub-gateway`.
   agentMcp.claudeOnlyServers = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     agent-hub = {
       type = "http";
-      url = "https://mcp.lab.vartiainen.io/mcp";
+      url = gatewayUrl;
       headersHelper = lib.getExe gatewayHeaders;
+    };
+  };
+  agentMcp.codexOnlyServers = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    agent-hub = {
+      url = gatewayUrl;
+      http_headers_helper = lib.getExe gatewayHeaders;
     };
   };
 
