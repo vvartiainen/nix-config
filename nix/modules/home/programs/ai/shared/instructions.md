@@ -91,22 +91,10 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
 
 ### Independent review
 
-- Review small, low-risk diffs directly unless the active instructions call
-  for independent review.
-- Use at least Routine independent review for small changes to public
-  behavior or external-input handling.
-- Use Milestone review for coherent features, significant refactors and integrations.
-- Use Critical review for security, authorization, credentials, data integrity,
-  concurrency, migrations and infrastructure isolation.
-- Give reviewers the diff, acceptance criteria, relevant contracts and test
-  evidence.
-- Check findings against supported behavior. Fix confirmed Must findings
-  and Should findings within the original objective, then rerun affected
-  checks.
-- Report Could findings without implementing them unless I authorize it.
-  Reject speculative hardening and unrelated improvements. Review does not
-  expand the objective.
-- Document important edge cases you defer.
+Follow the repository’s review requirements. When a workflow playbook is
+available, follow its review steps. Otherwise, review the diff yourself,
+run focused checks, and seek an independent review when a mistake could
+have serious consequences.
 
 ### Verification
 
