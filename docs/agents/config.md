@@ -68,6 +68,21 @@ After running `just switch` on the MacBook, restart your clients. Sign in to
 GitHits with `/mcp` in Claude Code or Pi, `codex mcp login githits` in your shell,
 or `/mcp auth githits` in Copilot CLI.
 
+With `agentHub` on, Claude Code on the MacBook also registers `agent-hub`,
+the homelab's MCP gateway at `https://mcp.lab.vartiainen.io/mcp`. Its tools
+are the lab's MCP servers as `<server>__<tool>`, under this Mac's rules in
+the gateway. Claude Code gets the client token from the login Keychain
+through `agent-hub-gateway-headers`, which the command rules deny to agents. Keep the
+token in 1Password and copy it into the Keychain once, and again after a
+rotation:
+
+```sh
+security add-generic-password -U -s agent-hub-gateway -a "$USER" -w
+```
+
+Codex takes a bearer token only from an environment variable, so it and the
+other clients do not register the gateway yet.
+
 Put project-specific MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
 

@@ -10,6 +10,18 @@ let
   # their own tool directories such as ~/.cargo/bin, and the Agent Hub TUI
   # only runs user steps from an immutable /nix/store executable.
   agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
+  # Prints the MCP gateway's Authorization header from the login Keychain,
+  # for Claude Code's headersHelper. Claude Code runs it itself when it
+  # connects, so the token stays out of its config and environment.
+  gatewayHeaders = pkgs.writeShellApplication {
+    name = "agent-hub-gateway-headers";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      /usr/bin/security find-generic-password -s agent-hub-gateway -w |
+        jq -R '{Authorization: ("Bearer " + .)}'
+    '';
+  };
 in
 # Off unless the host data sets `agentHub = true`; see docs/design/host-data.md.
 lib.mkIf agentHub {
@@ -28,6 +40,17 @@ lib.mkIf agentHub {
   # Code and Codex), and the Pi extension from the same checkout (see
   # shared/skills/pi-skills.nix). This marker removes the handlers that
   # earlier versions installed in the global Claude config.
+  # The homelab's MCP gateway (agent-hub's docs/gateway.md), with this
+  # Mac's client token in the Keychain item `agent-hub-gateway`. Only
+  # Claude Code can take a header from a helper.
+  agentMcp.claudeOnlyServers = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    agent-hub = {
+      type = "http";
+      url = "https://mcp.lab.vartiainen.io/mcp";
+      headersHelper = lib.getExe gatewayHeaders;
+    };
+  };
+
   agentHooks.commandMarkers = [
     "/bin/agentctl prime --format claude-hook"
     "/bin/agentctl agent end --claude-hook"

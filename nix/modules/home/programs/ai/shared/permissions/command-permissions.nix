@@ -220,6 +220,7 @@ in
     "security find-generic-password"
     "security find-internet-password"
     "security dump-keychain"
+    "agent-hub-gateway-headers"
     "security export"
     "gh auth token"
     "gh auth status --show-token"
