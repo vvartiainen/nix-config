@@ -21,9 +21,10 @@ clear remembered approvals. See the [client comparison](comparison.md) and
 - Tool install directories on the user's PATH stay read-only. Agent Hub state
   stays writable so agents can record steps and questions across sessions
   where the sandbox grants that path.
-- T3 Codex restricts writes to the workspace and scratch. A tool that needs
-  shared Git metadata or a cache outside those roots may require a reviewed
-  retry or a terminal session.
+- T3 Codex restricts writes to the workspace and scratch. Its launcher puts
+  build caches under `$(getconf DARWIN_USER_TEMP_DIR)/t3-codex-cache`. Go
+  checks the usual module download cache before trying the registry. Git
+  operations that write shared metadata may need a reviewed retry.
 
 Use [`agent-audit`](sessions.md#audit) to review agent activity.
 
