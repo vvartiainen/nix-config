@@ -37,6 +37,10 @@ copies the derivation over SSH and builds it in the guest. The first run takes
 one with `agent-proxy setup --services NAME`. Pi defaults to DeepSeek, so it
 needs the `deepseek` service.
 
+Run `just agent-vm-proxy-ui` on the Mac and open the full URL printed in the
+terminal, including `#token=…`. The UI connects to the Mac's running proxy.
+Look for `agent-vm` in **Clients** or inspect its traffic in **Requests**.
+
 `just agent-vm-check` serves a throwaway page on every interface of the Mac and
 checks from the guest that the Mac, its local network and the tailnet are
 unreachable and that the public internet is reachable.

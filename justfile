@@ -180,6 +180,20 @@ agent-vm-apply: require-host
 agent-vm-proxy services="claude-code,codex":
     nix/scripts/agent-vm-proxy.sh {{ quote(services) }}
 
+# Start the local admin UI for the Mac's credential proxy.
+[group('agent-vm')]
+agent-vm-proxy-ui:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "$HOME/prog/agent-secret-proxy"
+    exec nix develop -c bash -ec '
+      cd ui
+      if [ ! -x node_modules/.bin/vite ]; then
+        npm ci
+      fi
+      exec npm run dev
+    '
+
 # Verify from inside the VM that the Mac and private networks are unreachable.
 [group('agent-vm')]
 agent-vm-check:
