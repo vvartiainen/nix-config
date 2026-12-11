@@ -80,13 +80,13 @@ class ValidationTest(unittest.TestCase):
         for hook in [
             {"type": "command", "command": "true", "onFailure": "block"},
             {"type": "http", "url": "http://localhost", "onFailure": "continue"},
+            {"type": "mcp_tool", "server": "example", "tool": "check", "onFailure": "block"},
         ]:
             with self.subTest(hook=hook["type"]):
                 validation.validate(settings(hook), "claude")
         for hook in [
             {"type": "command", "command": "true", "onFailure": "stop"},
             {"type": "prompt", "prompt": "check", "onFailure": "block"},
-            {"type": "mcp_tool", "server": "example", "tool": "check", "onFailure": "block"},
         ]:
             with self.subTest(hook=hook), self.assertRaises(ValueError):
                 validation.validate(settings(hook), "claude")

@@ -7,7 +7,6 @@
 }:
 let
   zen = config.programs.zen-browser;
-  profilesIni = "${zen.configPath}/profiles.ini";
   extensionSettings = "${zen.profilesPath}/${zen.profiles.default.path}/extension-settings.json";
   customKeys = "${zen.profilesPath}/${zen.profiles.default.path}/customKeys.json";
 
@@ -47,17 +46,6 @@ in
   imports = [
     inputs.zen-browser.homeModules.beta
   ];
-
-  # Zen must be able to write profiles.ini to record its install, so the read-only store symlink
-  # is replaced with a writable copy. https://github.com/0xc000022070/zen-browser-flake/issues/285
-  home.file.${profilesIni}.force = true;
-  home.activation.zenWritableProfilesIni = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    if [ -L "${profilesIni}" ]; then
-      src="$(readlink "${profilesIni}")"
-      run rm "${profilesIni}"
-      run install -m 644 "$src" "${profilesIni}"
-    fi
-  '';
 
   programs.zen-browser = {
     enable = true;

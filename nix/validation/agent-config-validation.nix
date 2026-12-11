@@ -6,8 +6,8 @@ let
       hash = "sha256-UvuWsf95pRv5zjFpWkoi1OgPV1kdkbrVdHtlf05hK6w=";
     };
     claude = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/SchemaStore/schemastore/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json";
-      hash = "sha256-8m8CitlKHioo6drR+AgyqxlqjggL06fXoy5kKKFeBhE=";
+      url = "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/claude-code-settings.json";
+      hash = "sha256-H7fVciYosxxgjKXC+GpD/7CSz+4yqbhzv6eAxuC4aT0=";
     };
   }
   // builtins.listToAttrs (
@@ -31,21 +31,9 @@ let
       map (name: ''cp ${schemas.${name}} "$out/${name}.json"'') (builtins.attrNames schemas)
     )}
     # Fill gaps in SchemaStore for Homebrew Claude Code 2.1.326.
-    # onFailure is supported for command and HTTP hooks since 2.1.295.
-    # MCP tool hooks gain it in 2.1.328. Revisit once upstream adds it.
-    jq -e '[.["$defs"].hookCommand.anyOf[] | select(.properties.onFailure)] | length == 0' \
-      "$out/claude.json" >/dev/null
     jq '
-        .["$defs"].hookCommand.anyOf |= map(
-          if (.properties.type.const | IN("command", "http"))
-          then .properties.onFailure = {
-            type: "string",
-            enum: ["continue", "block"],
-            description: "Whether the triggering action goes ahead when the hook fails"
-          }
-          else . end)
         # 2.1.251 added hooks around model switches.
-        | .properties.hooks.properties.PreModelSwitch //= {
+        .properties.hooks.properties.PreModelSwitch //= {
             type: "array",
             items: {"$ref": "#/$defs/hookMatcher"}
           }
@@ -58,8 +46,6 @@ let
           then {anyOf: [., {const: false}]}
           else . end
       ' "$out/claude.json" > claude.json
-    jq -e '[.["$defs"].hookCommand.anyOf[] | select(.properties.onFailure)] | length == 2' \
-      claude.json >/dev/null
     mv claude.json "$out/claude.json"
   '';
   manifest = pkgs.writeText "agent-config-schemas.json" (
