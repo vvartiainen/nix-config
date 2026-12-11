@@ -59,6 +59,27 @@ and the environment appears as `lima-agent`, the guest's hostname. Do not use
 Guest ports are not forwarded to the Mac. To open a guest service in a Mac
 browser, forward it: `ssh -L 8080:127.0.0.1:8080 agent-vm`.
 
+## Rex
+
+Home Manager installs Rex and its terminfo from the pinned preview and starts
+the personal server as a systemd user service. Provisioning enables lingering,
+so the service runs at boot and between logins. Add `ssh://agent-vm` in the Rex
+Mac app to connect through the VM's existing SSH entry.
+
+To move an existing manual `--user` installation to Home Manager, save your
+work in Rex first. Stopping the manual service ends its running terminal
+processes. Inside the VM, remove the manual systemd units and move the old
+binary off the `rex` command path:
+
+```sh
+~/.local/bin/rex server uninstall
+mv ~/.local/bin/rex ~/.local/bin/rex.before-nix
+```
+
+Then run `just agent-vm-apply` from the Mac. In a fresh VM shell, use
+`rex --autostart=false server status` to verify the service. Rex uses the same
+per-user state directory after the switch.
+
 ## Recipes
 
 | Recipe | Effect |

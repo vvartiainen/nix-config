@@ -22,6 +22,8 @@ details private, and check access from the phone on cellular.
 The Mac app uses the 1Password SSH agent for `ssh://` hosts. Enable the SSH
 agent in 1Password before connecting.
 
+For the agent VM, see [Rex in the agent VM](../agents/agent-vm.md#rex).
+
 ## Agents
 
 Use Agent Hub for agent monitoring and log views. See

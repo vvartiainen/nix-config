@@ -1,7 +1,8 @@
 # Home configuration for `agent` in the agent VM on the Mac.
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 {
   imports = [
+    inputs.rex.homeManagerModules.default
     ../../modules/home/base.nix
     ../../modules/home/programs/ai/agent-vm/guest.nix
     ../../modules/home/programs/atuin.nix
@@ -34,5 +35,15 @@
   # Ubuntu's Nix package leaves the user profile off PATH.
   targets.genericLinux.enable = true;
 
-  programs.home-manager.enable = true;
+  programs = {
+    home-manager.enable = true;
+    # Let the Rex module add its terminal-type fallback to the SSH client.
+    ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+    };
+  };
+
+  # Provisioning enables systemd lingering for agent.
+  services.rex.enable = true;
 }
