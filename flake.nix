@@ -44,7 +44,7 @@
     };
 
     # The ville-skills marketplace for the agent VM, at the revision in
-    # flake.lock. A local checkout like agent-hub, with no nixpkgs of its own.
+    # flake.lock. A local checkout (git+file), with no nixpkgs of its own.
     agent-skills = {
       url = "git+file:///Users/villevartiainen/prog/agent-skills?ref=main";
       flake = false;
