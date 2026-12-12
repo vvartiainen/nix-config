@@ -7,8 +7,9 @@ explains why; the Mac sandboxes are in [agent permissions](permissions.md).
 
 ## Setup
 
-The Mac needs the local `agent-secret-proxy` and `agent-skills` checkouts
-that the flake inputs name. Opt in, then switch:
+The Mac needs the local `agent-skills` checkout that its flake input names,
+and Forgejo access so that evaluation can fetch the `agent-secret-proxy`
+input. Opt in, then switch:
 
 ```nix
 # ~/.config/nix-config-host/default.nix

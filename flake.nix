@@ -25,20 +25,21 @@
     };
 
     # Agent Hub's agentctl comes from Nix so that agents run the store copy,
-    # which they cannot modify and which its user-step runner accepts. It
-    # tracks the local checkout rather than the forge because Nix fetches run
-    # in the agent sandbox, which cannot use the SSH key, so agents could not
-    # update the lock. The trade-off: another host cannot build this lock
-    # without its own checkout at the same path.
+    # which they cannot modify and which its user-step runner accepts. Private
+    # repository on Forgejo, so evaluation fetches it with the user's git
+    # setup: over SSH outside an agent sandbox, and over HTTPS with the agent's
+    # Forgejo token inside one. The trade-off: a sandbox whose token cannot
+    # read the repository cannot update this lock entry, while any host with
+    # Forgejo access can build the lock without a local checkout.
     agent-hub = {
-      url = "git+file:///Users/villevartiainen/prog/agent-hub?ref=main";
+      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # The credential proxy for the agent VM. A local checkout like agent-hub,
-    # fetched only where the host opts in.
+    # The credential proxy for the agent VM. A private repository on the same
+    # forge, fetched like agent-hub, and fetched only where the host opts in.
     agent-secret-proxy = {
-      url = "git+file:///Users/villevartiainen/prog/agent-secret-proxy?ref=main";
+      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

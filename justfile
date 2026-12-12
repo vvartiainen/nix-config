@@ -40,9 +40,10 @@ init-host host=host:
       hostName = "$hostName";
       repoRoot = "$repoRoot";
       nestedVirtualization = $nested;
-      # Needs the checkout the agent-hub flake input points at.
+      # Installs Agent Hub's agentctl and its agent monitoring.
       agentHub = false;
-      # Needs the checkouts the agent-secret-proxy and agent-skills flake inputs point at.
+      # Needs the agent-secret-proxy and agent-hub inputs from Forgejo, and the
+      # checkout the agent-skills input points at.
       agentVm = false;
       # Private modules that stay out of the repo.
       darwinModules = [ ];
