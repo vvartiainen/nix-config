@@ -25,26 +25,24 @@
     };
 
     # Agent Hub's agentctl comes from Nix so that agents run the store copy,
-    # which they cannot modify and which its user-step runner accepts. Private
-    # repository on Forgejo, so evaluation fetches it with the user's git
-    # setup: over SSH outside an agent sandbox, and over HTTPS with the agent's
-    # Forgejo token inside one. The trade-off: a sandbox whose token cannot
-    # read the repository cannot update this lock entry, while any host with
-    # Forgejo access can build the lock without a local checkout.
+    # which they cannot modify and which its user-step runner accepts. A private
+    # Forgejo repository, fetched over SSH, or over HTTPS with the agent's token
+    # in a sandbox; a sandbox whose token cannot read it cannot update this lock
+    # entry.
     agent-hub = {
       url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # The credential proxy for the agent VM. A private repository on the same
-    # forge, fetched like agent-hub, and fetched only where the host opts in.
+    # The credential proxy for the agent VM. Fetched like agent-hub, only where
+    # the host opts in.
     agent-secret-proxy = {
       url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # The ville-skills marketplace for the agent VM, at the revision in
-    # flake.lock. A local checkout (git+file), with no nixpkgs of its own.
+    # flake.lock. A local checkout, with no nixpkgs of its own.
     agent-skills = {
       url = "git+file:///Users/villevartiainen/prog/agent-skills?ref=main";
       flake = false;
