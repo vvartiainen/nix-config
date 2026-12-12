@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797012039,
-        "narHash": "sha256-N+Gfr6R7axIvLFlZoFsFSZZlFzjbj0sNS7tGsNLtLqE=",
+        "lastModified": 1797116992,
+        "narHash": "sha256-Ik64jdPogFT+A2Q6YJwTsneYmrBbUajyaUNI4XtRp2o=",
         "ref": "refs/heads/main",
-        "rev": "324ae29b72c3472cabd3c85ecff42f6870f9785c",
-        "revCount": 64,
+        "rev": "a7badd77091fa1b83633a9008c4a0511cccaa8ed",
+        "revCount": 76,
         "type": "git",
         "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git"
       },
