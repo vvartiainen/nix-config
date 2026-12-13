@@ -69,6 +69,13 @@ let
         }
         // lib.genAttrs t3Servers (_: "allow")
         // lib.genAttrs (lib.concatMap (server: [
+          "${server}:create_issue"
+          "${server}:comment_on_issue"
+          "${server}:set_issue_state"
+          "${server}:pull_request_create"
+          "${server}:pull_request_update"
+          "${server}:pull_request_review"
+          "${server}:pull_request_respond"
           "${server}:pull_request_merge"
           "${server}:t3_project_delete"
         ]) t3Servers) (_: "ask");
@@ -88,6 +95,9 @@ let
       // lib.genAttrs (lib.concatMap (
         cmd: map (flag: "${commandString cmd} * ${flag}") policy.commands.apiMethodFlags
       ) policy.commands.apiReads) (_: "ask")
+      // {
+        "fj issue create --help" = "allow";
+      }
       // rules "allow" policy.commands.hostInspection
       // lib.genAttrs (map commandString policy.commands.hostExact) (_: "allow")
       // rules "deny" policy.commands.denied

@@ -151,7 +151,10 @@ available, read its full version in `principles/`, such as
   Worker assignments follow the same rule.
 - Finish Git work with a local commit and report the branch and commit ID,
   unless you are a worker whose assignment doesn't allow commits.
-- Ask before pushing any other branch than the one you are working on
+- Get my confirmation for each external write, including pushes to the
+  current branch, issues, pull requests, comments, reviews, releases,
+  package publication and deployments. Show the destination and proposed
+  change. This applies to CLI, API and connected tools alike.
 - Before opening a pull request, read the repository's pull request
   template, such as those under `.forgejo/` or `.github/`, and follow it.
 - Before opening an issue, search open and closed issues, then read and
@@ -195,7 +198,8 @@ available, read its full version in `principles/`, such as
   Codex worktrees; use scratch space, the normal tool caches and the internet;
   and run dev servers on local ports, bound to `127.0.0.1`.
 - Scripts you give to me for running should be easy to read and understand, have short lines and proper line breaks
-- Tools you install (`cargo install`, `go install`, `uv tool install`,
+- Prefer the repository's Nix shell and pinned tools. Use a temporary
+  environment for one-off tools. Tools you install (`cargo install`, `go install`, `uv tool install`,
   `npm install -g`) go to `~/.local/share/agent-tools/bin`. Run them by full
   path, or prefix `PATH="$HOME/.local/share/agent-tools/bin:$PATH"`.
 - Keep credentials in managed tools and secrets out of command arguments,

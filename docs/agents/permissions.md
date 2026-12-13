@@ -48,6 +48,7 @@ grants.
 Routine tool installs and runners use the sandbox. Homebrew, host shell setup,
 and publishing require review. Use a project virtual environment for pip.
 
+Prefer pinned project tools or a temporary environment for one-off commands.
 Agent installs from Cargo, Go, npm, pipx, and uv use
 `~/.local/share/agent-tools`. Pi appends its `bin` to PATH. In other clients,
 use a full path or set `PATH="$HOME/.local/share/agent-tools/bin:$PATH"` for
@@ -72,8 +73,11 @@ only. Its sandboxed commands are kept out of the named credential paths.
   the host SSH agent and forge credentials. Codex and Pi use the dedicated
   Forgejo token over HTTPS. Copilot uses its GitHub HTTPS proxy.
 - Use `gh api -X GET <path>` for GitHub API reads. Use `fj` for Forgejo in Pi.
-- Pushes and merge operations require review. Pi uses its restricted token for
-  supported issue and PR commands.
+- Confirm each external write, including pushes, comments, reviews, issues
+  and pull requests. Shared command rules request review for common forge
+  writes. Pi also requests review for T3 issue and pull request writes.
+  Client approval modes can automate these decisions. The rules alone
+  cannot guarantee a human prompt while agents hold write credentials.
 - A Git operation that updates protected config, hooks, or client settings
   may require a host terminal or an approved retry. Check the worktree state
   before retrying an operation that stopped partway.

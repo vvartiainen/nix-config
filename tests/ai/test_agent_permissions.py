@@ -39,6 +39,7 @@ class AgentPermissionTests(unittest.TestCase):
             (["python3", "-m", "pip", "install", "example"], None),
             (["python3", "-m", "pip", "config", "list"], "prompt"),
             (["brew", "install", "example"], "prompt"),
+            (["cargo", "publish"], "prompt"),
             (["npm", "publish"], "prompt"),
             (["nix", "fmt"], None),
             (["nix", "flake", "update", "nixpkgs"], None),
@@ -63,16 +64,17 @@ class AgentPermissionTests(unittest.TestCase):
             (["fj", "pr", "status", "forge.example/owner/repo#13"], "allow"),
             (["fj", "issue", "view", "forge.example/owner/repo#13"], "allow"),
             (["fj", "repo", "view", "forge.example/owner/repo"], "allow"),
-            # Routine forge writes run sandboxed and escalate when they need
-            # host credentials; merges keep a rule.
-            (["fj", "pr", "create", "-r", "forge.example/owner/repo"], None),
-            (["fj", "issue", "create", "-r", "forge.example/owner/repo"], None),
+            (["fj", "pr", "create", "-r", "forge.example/owner/repo"], "prompt"),
+            (["fj", "issue", "create", "-r", "forge.example/owner/repo"], "prompt"),
+            (["fj", "issue", "comment", "13"], "prompt"),
             (["fj", "pr", "merge", "13"], "prompt"),
             (["gh", "pr", "checks", "13"], "allow"),
             (["gh", "pr", "view", "--web", "13"], "allow"),
             (["gh", "issue", "list", "-w"], "allow"),
             (["gh", "pr", "view", "13", "--web"], "allow"),
-            (["gh", "pr", "create"], None),
+            (["gh", "pr", "create"], "prompt"),
+            (["gh", "pr", "review", "13", "--approve"], "prompt"),
+            (["gh", "issue", "edit", "13"], "prompt"),
             (["gh", "pr", "merge", "13"], "prompt"),
             # Codex cannot match a later method flag, so `gh api` reads ask too.
             (["gh", "api", "-X", "GET", "repos/o/r/pulls"], "prompt"),
@@ -301,8 +303,6 @@ class AgentPermissionTests(unittest.TestCase):
             "repo view",
         ):
             self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
-        # Routine forge writes need no ask rule: an excluded command that no
-        # allow rule matches already asks before it runs on the host.
         self.assertIn("Bash(fj pr merge:*)", claude["permissions"]["ask"])
         # GET-only API reads run without a prompt. A broad `gh api` ask would
         # win over that allow; other calls ask as excluded commands, and a
@@ -313,7 +313,7 @@ class AgentPermissionTests(unittest.TestCase):
         for rule in ("Bash(gh api -X GET * -X*)", "Bash(gh api --method GET * --method*)"):
             self.assertIn(rule, claude["permissions"]["ask"])
         for command in ("pr create", "issue create"):
-            self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["ask"])
+            self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["ask"])
             self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
         self.assertFalse(claude["sandbox"]["network"]["allowAllUnixSockets"])
         self.assertEqual(claude["sandbox"]["network"]["allowUnixSockets"], [socket, *socket_dirs])

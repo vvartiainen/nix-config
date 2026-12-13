@@ -42,6 +42,7 @@ try {
     ["sed -n 1,80p docs/agent-permissions.md", "allow"],
     ["find . -name '*.nix'", "allow"],
     ["cd nix && rm -rf result", "allow"],
+    ["cargo publish", "ask"],
     ["npm publish", "ask"],
     ["git add README.md", "allow"],
     ["git commit -m 'local change'", "allow"],
@@ -54,11 +55,15 @@ try {
     ["git push origin refs/heads/t3/example", "ask"],
     ["git push origin --delete t3/example", "ask"],
     ["git push origin refs/heads/t3/example -qf", "ask"],
-    ["fj pr create --base main --head t3/example", "allow"],
-    ["fj pr edit 47 body text", "allow"],
+    ["fj pr create --base main --head t3/example", "ask"],
+    ["fj pr edit 47 body text", "ask"],
+    ["fj issue create --title example", "ask"],
+    ["fj issue comment 47", "ask"],
+    ["gh pr review 47 --approve", "ask"],
+    ["gh issue edit 47 --title example", "ask"],
     ["fj pr merge 47", "ask"],
     ["gh pr view 47", "allow"],
-    ["gh pr create --fill", "allow"],
+    ["gh pr create --fill", "ask"],
     ["gh api -X GET repos/o/r/pulls/1/comments", "allow"],
     ["gh api --method GET search/issues -f q=bug", "allow"],
     ["gh api --method=GET repos/o/r --paginate", "allow"],
@@ -104,6 +109,7 @@ try {
     ["incus list", "allow"],
     ["incus exec guest -- id", "ask"],
     ["npm install", "allow"],
+    ["cargo publish", "ask"],
     ["npm publish", "ask"],
     ["npm i", "allow"],
     ["npm add example", "allow"],
@@ -148,7 +154,11 @@ try {
   // run without T3's per-call prompt, so the irreversible ones still ask.
   for (const server of ["t3-code", "t3_code"]) {
     assert.equal(manager.getToolPermission(`mcp__${server}__t3_thread_read`), "allow", server);
-    for (const tool of ["pull_request_merge", "t3_project_delete"]) {
+    for (const tool of [
+      "create_issue", "comment_on_issue", "set_issue_state", "pull_request_create",
+      "pull_request_update", "pull_request_review", "pull_request_respond",
+      "pull_request_merge", "t3_project_delete",
+    ]) {
       assert.equal(manager.getToolPermission(`mcp__${server}__${tool}`), "ask", `${server} ${tool}`);
     }
   }
