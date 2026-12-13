@@ -80,6 +80,18 @@ rotation:
 security add-generic-password -U -s agent-hub-gateway -a "$USER" -w
 ```
 
+The same switch writes `~/.config/agent-hub/config.json`, which puts this
+Mac's `agentctl` in hosted mode: its hooks report sessions and shell commands
+to the hub at `https://mcp.lab.vartiainen.io/mcp/machine`, using the same
+Keychain helper, and agents keep their to-dos, questions and user steps
+there with the `hub__` tools. Answer and follow them in the hub's web UI;
+run a step it shows with `agentctl step run ID` in a terminal on this Mac.
+`agentctl hub status` checks the connection, and a hook that cannot reach
+the hub logs to `~/.local/state/agent-hub/hook-errors.log` without blocking
+the session. The local database and TUI remain available with
+`agentctl --db PATH`. This needs an `agent-hub` input with hosted mode and
+the homelab's `/mcp/machine` route; an older `agentctl` ignores the file.
+
 Put project-specific MCP servers in the client's project settings, such as
 `.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
 

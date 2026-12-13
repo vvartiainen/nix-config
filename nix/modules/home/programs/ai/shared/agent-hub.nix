@@ -23,6 +23,9 @@ let
     '';
   };
   gatewayUrl = "https://mcp.lab.vartiainen.io/mcp";
+  # The hosted hub's endpoint for this machine's agentctl: its hooks and
+  # `agentctl step run`. Agents use the hub__ tools on gatewayUrl instead.
+  machineUrl = "${gatewayUrl}/machine";
 in
 # Off unless the host data sets `agentHub = true`; see docs/design/host-data.md.
 lib.mkIf agentHub {
@@ -54,6 +57,19 @@ lib.mkIf agentHub {
     agent-hub = {
       url = gatewayUrl;
       http_headers_helper = lib.getExe gatewayHeaders;
+    };
+  };
+
+  # With this file agentctl acts on the hosted hub instead of the local
+  # database (agent-hub's docs/hub.md): the hooks report sessions and shell
+  # commands there, and `agentctl step run ID` runs the steps its Inbox
+  # shows. The hooks run outside the sandbox, so they can use the Keychain
+  # helper; agents' shells cannot, and need no credential. `--db` or
+  # AGENT_HUB_DB still selects a local database.
+  xdg.configFile."agent-hub/config.json" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    text = builtins.toJSON {
+      url = machineUrl;
+      headers_helper = lib.getExe gatewayHeaders;
     };
   };
 
