@@ -12,6 +12,8 @@ private modules live outside the repo in `~/.config/nix-config-host/`
 ## Everyday commands
 
 ```sh
+just setup                 # prepare development tools and verify installed hooks
+just lint --tests          # check changes and run fast tests for code changes
 just check <HOSTNAME>      # lint, evaluate, validate installed agent config
 just build <HOSTNAME>      # build and show package changes
 just switch <HOSTNAME>     # apply

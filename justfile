@@ -1,3 +1,13 @@
+# Only development recipes use [script]. Host administration keeps the
+# caller's environment, including when bootstrapping or rolling back.
+set script-interpreter := ["sh", "-c", '''
+  set -- bash -euo pipefail "$@"
+  if [ "${NIX_CONFIG_DEV_ROOT:-}" != "$(pwd -P)" ]; then
+    exec nix develop --option warn-dirty false --command "$@"
+  fi
+  exec "$@"
+''', "just"]
+
 host := env("HOST", `hostname`)
 host_dir := home_directory() / ".config/nix-config-host"
 host_flags := "--override-input host 'path:" + host_dir + "'"
@@ -61,13 +71,31 @@ bootstrap host=host: (init-host host)
 known-host *args:
     python3 nix/scripts/known-host.py --host-dir {{ quote(host_dir) }} {{ args }}
 
+# Prepare the pinned tools and verify the hooks installed by Home Manager.
+[group('setup')]
+[script]
+setup:
+    hook=$(git rev-parse --path-format=absolute --git-path hooks/pre-commit)
+    if [[ $hook != /nix/store/*-nix-config-git-hooks/pre-commit || ! -x $hook ]]; then
+      echo "Expected the Home Manager pre-commit hook, found $hook. See docs/maintenance.md." >&2
+      exit 1
+    fi
+    if [[ ! -x /etc/profiles/per-user/$USER/bin/nix-config-check ]]; then
+      echo "The Home Manager agent checker is missing. See docs/maintenance.md." >&2
+      exit 1
+    fi
+    echo "Development tools and hooks ready"
+
 # Fast read-only checks; --all includes unchanged files, --format checks style.
 [group('validate')]
+[script]
+[positional-arguments]
 lint *args:
-    python3 nix/validation/check-repository.py {{ args }}
+    python3 nix/validation/check-repository.py "$@"
 
-# Fast behavior tests, also run by repository stop hooks after code changes.
+# Fast behavior tests with synthetic data.
 [group('validate')]
+[script]
 test-fast:
     python3 -B nix/validation/test-repository.py
 
@@ -83,6 +111,7 @@ test-integration:
 
 # Evaluate public modules using synthetic host data, without building/applying.
 [group('validate')]
+[script]
 check-fixture:
     statix check .
     nix eval --raw '.#darwinConfigurations.agent-fixture.system.drvPath' {{ fixture_flags }}

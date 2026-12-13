@@ -14,8 +14,17 @@ sessions.
 
 ## Development shell
 
-Run `direnv allow` to load the pinned check tools and Python dependencies.
-Start Neovim from the checkout so Pyright can find the dev shell dependencies.
+With Git, Nix flakes and Just installed, run `just setup` in a new worktree
+to load the pinned tools and verify the installed Git and agent checkers.
+Home Manager installs them for the configured checkout and its worktrees.
+Setup reports a missing or custom hook without changing Git configuration.
+A fresh clone can run the checks below before the first system switch.
+
+`just lint`, `just test-fast` and `just check-fixture` enter the Nix development
+shell automatically and reuse it in the same worktree. The packaged suites
+use `nix run` directly. Host administration recipes keep the caller's
+environment. For editor integration, run `direnv allow` and start Neovim
+from the checkout so Pyright can find the development dependencies.
 
 ## Repository checks
 
@@ -32,7 +41,6 @@ just build-fixture              # build the synthetic macOS host without applyin
 ```
 
 Lint checks local Markdown links and scans the selected files for secrets.
-Run it from the dev shell if tools are missing.
 
 `nix-config-check` (`nix/validation/check-repository.py`) runs every check:
 `just lint`, the Git pre-commit hook and the agent hooks. Switch installs it

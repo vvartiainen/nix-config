@@ -16,6 +16,8 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 ## Validation commands (no apply)
 
 - Documentation-only changes: review the diff and run `git diff --check`.
+- Development checks load their pinned Nix tools automatically. `just setup`
+  verifies the installed hooks without applying the system.
 - Run `just lint` for changed files and `just lint --tests` for code changes.
   Use `just lint --base <revision>` to include committed changes. Formatting
   checks are opt-in with `--format`. The agent hooks and the Git pre-commit

@@ -152,6 +152,7 @@
             # Kitty sources for Pyright (see pyrightconfig.json); the Homebrew app
             # only ships compiled modules.
             shellHook = ''
+              export NIX_CONFIG_DEV_ROOT="$(pwd -P)"
               mkdir -p .direnv
               ln -sfn ${pkgs.kitty.src} .direnv/kitty-src
             '';
