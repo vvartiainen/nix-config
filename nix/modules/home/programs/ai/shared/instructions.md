@@ -29,9 +29,9 @@ you its orchestrator.
 Where installed, dev-workflow is at
 `~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/`.
 
-Only the orchestrator applies the Orchestration, Delegation and escalation
-and Independent review sections, final integrated verification and
-top-level Git delivery. Use these instructions for standalone work. When the user
+Only the orchestrator applies the Orchestration, Delegation and escalation,
+final integrated verification and top-level Git delivery.
+Use these instructions for standalone work. When the user
 invokes `orchestrated-development`, follow its task playbooks.
 
 Before anything else, a worker reads `worker.md` in the dev-workflow
@@ -87,13 +87,6 @@ The orchestrator owns planning, coordination, architectural decisions, integrati
   each skill or policy it must follow. Workers do not find them otherwise.
 - Keep tightly coupled work sequential and scale concurrency to the task and your capacity to integrate results.
 - Avoid duplicate exploration, excessive context transfer, repeated reviews and busywork
-
-### Independent review
-
-Follow the repository’s review requirements. When using a workflow playbook,
-follow its review steps. Otherwise, review the diff yourself,
-run focused checks, and seek an independent review when a mistake could
-have serious consequences.
 
 ### Verification
 
