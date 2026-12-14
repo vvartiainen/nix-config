@@ -10,7 +10,6 @@
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |
-    | Primary orchestrator | Fixture Claude | `fixture-opus` | Medium |
     | Alternative orchestrator | Fixture Codex | `fixture-sol` | Medium |
     | Routine implementation | Fixture Pi | `fixture/deepseek` | Default |
     | Specialist implementation | Fixture Claude | `fixture-sonnet` | Medium |
