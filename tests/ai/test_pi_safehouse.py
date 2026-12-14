@@ -27,7 +27,7 @@ class SafehouseTests(unittest.TestCase):
         cls.agent = cls.home / ".pi/agent"
         cls.cache = cls.home / ".cache/npm-agent"
         # Like production: writable Cargo caches and lock file beside a `bin`
-        # that is never granted, and the agents' own tool directory.
+        # that is never granted.
         cls.cargo = cls.home / ".cargo"
         cls.cargo_bin = cls.cargo / "bin"
         cls.local_bin = cls.home / ".local/bin"
@@ -93,10 +93,8 @@ class SafehouseTests(unittest.TestCase):
                         str(cls.agent),
                         str(cls.cache),
                         str(cls.cargo / "registry"),
-                        str(cls.tools),
                     ],
                     "writableFiles": [str(cls.cargo / ".package-cache")],
-                    "pathAppend": [str(cls.tools / "bin")],
                     "nixDaemonSocket": cls.daemon_socket,
                     "hostSockets": [cls.host_socket],
                     "socketDirs": [str(cls.plugin_dir)],
@@ -237,22 +235,19 @@ class SafehouseTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_path_install_directories_are_not_granted_but_agent_tools_are_writable(self):
-        # A planted binary in a directory on the user's PATH would run outside
-        # the sandbox, so only the agents' own directory takes installs.
+    def test_install_directories_stay_read_only(self):
         (self.cargo_bin / "existing").write_text("synthetic")
         result = self.run_probe(
             "from pathlib import Path; import os\n"
             f"Path({str(self.cargo / 'registry')!r}).mkdir(exist_ok=True)\n"
             f"Path({str(self.cargo / '.package-cache')!r}).write_text('')\n"
-            f"Path({str(self.tools / 'bin' / 'tool')!r}).write_text('ok')\n"
             f"assert Path({str(self.cargo_bin / 'existing')!r}).read_text() == 'synthetic'\n"
-            f"for name in {[str(self.cargo_bin / 'git'), str(self.cargo_bin / 'existing'), str(self.local_bin / 'git')]!r}:\n"
+            f"for name in {[str(self.cargo_bin / 'git'), str(self.cargo_bin / 'existing'), str(self.local_bin / 'git'), str(self.tools / 'bin' / 'tool')]!r}:\n"
             " try: Path(name).write_text('must fail')\n"
             " except PermissionError: pass\n"
             " else: raise AssertionError(name)\n"
             # Safehouse adds its own entries after ours.
-            f"assert {str(self.tools / 'bin')!r} in os.environ['PATH'].split(':')"
+            f"assert {str(self.tools / 'bin')!r} not in os.environ['PATH'].split(':')"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 

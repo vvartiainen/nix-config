@@ -30,6 +30,8 @@ let
     export NPM_CONFIG_CACHE="$cache_dir/npm"
     export CARGO_HOME="$cache_dir/cargo"
     export XDG_CACHE_HOME="$cache_dir/xdg"
+    # Staticcheck uses Library/Caches on macOS even with XDG_CACHE_HOME set.
+    export STATICCHECK_CACHE="$XDG_CACHE_HOME/staticcheck"
     export pnpm_config_store_dir="$cache_dir/pnpm"
     export MISE_STATE_DIR="$cache_dir/mise-state"
 
@@ -37,7 +39,7 @@ let
     # configured shell environment. Hooks also inherit the exported values.
     cache_args=()
     for name in GOPROXY GOPATH GOMODCACHE GOCACHE NPM_CONFIG_CACHE CARGO_HOME \
-      XDG_CACHE_HOME pnpm_config_store_dir MISE_STATE_DIR; do
+      XDG_CACHE_HOME STATICCHECK_CACHE pnpm_config_store_dir MISE_STATE_DIR; do
       cache_args+=(-c "shell_environment_policy.set.$name=''${!name}")
     done
     exec /opt/homebrew/bin/codex "''${cache_args[@]}" "$@"
@@ -346,6 +348,8 @@ in
       '';
 
   home = {
+    # Home Manager's XDG module otherwise resets the launcher's cache in zsh.
+    sessionVariables.XDG_CACHE_HOME = lib.mkForce "\${XDG_CACHE_HOME:-${config.xdg.cacheHome}}";
     sessionVariables.T3CODE_TELEMETRY_ENABLED = "false";
 
     activation.t3CodeConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (

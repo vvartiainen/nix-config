@@ -192,9 +192,7 @@ available, read its full version in `principles/`, such as
   and run dev servers on local ports, bound to `127.0.0.1`.
 - Scripts you give to me for running should be easy to read and understand, have short lines and proper line breaks
 - Prefer the repository's Nix shell and pinned tools. Use a temporary
-  environment for one-off tools. Tools you install (`cargo install`, `go install`, `uv tool install`,
-  `npm install -g`) go to `~/.local/share/agent-tools/bin`. Run them by full
-  path, or prefix `PATH="$HOME/.local/share/agent-tools/bin:$PATH"`.
+  environment for one-off tools. Manage persistent tools through Nix.
 - Keep credentials in managed tools and secrets out of command arguments,
   logs, and version control. Run system applies, live tests in the user's
   environment and production actions only when the user asks. Don't work

@@ -27,7 +27,8 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   where the sandbox grants that path.
 - T3 Codex restricts writes to the workspace and scratch. Its launcher puts
   build caches under `$(getconf DARWIN_USER_TEMP_DIR)/t3-codex-cache`. Go
-  checks the usual module download cache before trying the registry. Git
+  checks the usual module download cache before trying the registry. Shell
+  startup preserves an explicit `XDG_CACHE_HOME` for Nix and uv. Git
   operations that write shared metadata may need a reviewed retry.
 
 Use [`agent-audit`](sessions.md#audit) to review agent activity.
@@ -45,14 +46,10 @@ grants.
 
 ### Routine shell commands
 
-Routine tool installs and runners use the sandbox. Homebrew, host shell setup,
-and publishing require review. Use a project virtual environment for pip.
-
-Prefer pinned project tools or a temporary environment for one-off commands.
-Agent installs from Cargo, Go, npm, pipx, and uv use
-`~/.local/share/agent-tools`. Pi appends its `bin` to PATH. In other clients,
-use a full path or set `PATH="$HOME/.local/share/agent-tools/bin:$PATH"` for
-the command. Use your regular terminal for tools you want in your own PATH.
+Use the project's pinned development shell first. Manage persistent tools
+through Nix so agents and terminal sessions use the same binaries. For
+one-off tools use `nix shell`, `uvx`, `npx`, or `go run`. Use a project virtual
+environment for pip. Homebrew, host shell setup and publishing require review.
 
 Use `mise exec` with existing tools. Changes to mise installs or project trust
 may need approval or a regular terminal.
@@ -170,8 +167,8 @@ subject to command approval.
 ## Diagnose blocked commands
 
 - For `Operation not permitted`, check whether the workspace or scratch
-  provides a suitable path. T3's Nix fetcher locks can fail outside writable
-  roots.
+  provides a suitable path. For Nix fetcher lock errors in T3 Codex, check
+  that `XDG_CACHE_HOME` points to the launcher's writable cache.
 - For SSH agent errors or blocked macOS TLS trust services, use a reviewed
   retry through the appropriate client. Keep TLS verification enabled.
 - For a tty error, use the tool's non-interactive flags.

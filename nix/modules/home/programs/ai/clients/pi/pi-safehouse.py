@@ -317,11 +317,8 @@ def main():
 def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     overlay = Path(scratch) / "policy.sb"
     overlay.write_text(make_profile(spec, workdir, tmpdir))
-    # The spec puts sandbox-only commands first, such as the `fj` wrapper that
-    # uses the sandbox's own credential store, and agent-installed tools last.
-    env["PATH"] = resolved_path(
-        ":".join([*spec.get("pathPrepend", []), env.get("PATH", ""), *spec.get("pathAppend", [])])
-    )
+    # Resolve the sandbox's credential wrapper before the host fj.
+    env["PATH"] = resolved_path(":".join([*spec.get("pathPrepend", []), env.get("PATH", "")]))
     env["PI_CODING_AGENT_DIR"] = spec["agentDir"]
     # Outside Full access, T3's injected bridge asks before every tool call,
     # and T3 maps Auto to approval-required. A parent in Auto cannot start

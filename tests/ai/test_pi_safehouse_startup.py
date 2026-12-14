@@ -439,15 +439,11 @@ class StartupTests(unittest.TestCase):
         env = self.launch(pathPrepend=[str(wrapper)], env={"PATH": f"{host_bin}:{wrapper}"})["env"]
         self.assertEqual(env["PATH"], f"{wrapper}:{host_bin}")
 
-    def test_agent_tool_directory_goes_last_on_path(self):
-        # Agent-installed tools must never shadow a command from the user's
-        # PATH or the profile.
-        tools = self.root / "agent-tools" / "bin"
-        tools.mkdir(parents=True)
+    def test_unmodified_path_without_wrappers(self):
         host_bin = self.root / "host-bin"
         host_bin.mkdir()
-        env = self.launch(pathAppend=[str(tools)], env={"PATH": str(host_bin)})["env"]
-        self.assertEqual(env["PATH"], f"{host_bin}:{tools}")
+        env = self.launch(env={"PATH": str(host_bin)})["env"]
+        self.assertEqual(env["PATH"], str(host_bin))
 
     def test_single_file_grants_need_no_existing_file(self):
         # Cargo's lock files sit beside its read-only `bin`, and Safehouse's

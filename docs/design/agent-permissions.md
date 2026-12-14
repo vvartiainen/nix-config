@@ -49,9 +49,9 @@ commands named in its config.
 
 ## Caches and network
 
-Keep caches writable so builds, tools, and tests work. Put agent tool installs
-in a separate directory so writes there cannot replace executables used by host
-commands. Give persistent tools such as Agent Hub their own writable state.
+Share dependency caches and Nix-managed tools. Keep host executables and
+shims read-only. Use temporary environments for one-off tools and give
+persistent services such as Agent Hub their own writable state.
 
 Allow ordinary downloads and local development traffic. Protect known secret
 paths and keep credentials out of readable files and environment variables.

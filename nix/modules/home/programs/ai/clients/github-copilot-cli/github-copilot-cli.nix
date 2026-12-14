@@ -197,10 +197,6 @@ let
       insteadOf = ssh://git@github.com/
   '';
 
-  # PATH stays untouched: the env reaches the whole Copilot process, including
-  # commands it runs on the host outside its sandbox, where a binary planted in
-  # the agents' bin directory could be found by name. Tools there run by full
-  # path.
   cacheEnv = lib.concatStringsSep " " (
     lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}") (
       sandboxEnv // { GIT_CONFIG_GLOBAL = "${gitConfig}"; }

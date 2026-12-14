@@ -395,15 +395,18 @@ class AgentPermissionTests(unittest.TestCase):
         }
         self.assertEqual(overrides["commit.gpgSign"], "false")
         self.assertEqual(overrides["tag.gpgSign"], "false")
-        # PNPM_HOME would otherwise move pnpm's store into the agents' bin.
-        self.assertEqual(claude["env"]["pnpm_config_store_dir"], "/Users/agent/Library/pnpm/store")
-        for variable in ("XDG_CACHE_HOME", "npm_config_cache", "GOMODCACHE", "CARGO_HOME"):
+        for variable in (
+            "XDG_CACHE_HOME",
+            "npm_config_cache",
+            "GOMODCACHE",
+            "CARGO_HOME",
+            "pnpm_config_store_dir",
+        ):
             self.assertNotIn(variable, claude["env"])
         allow_write = claude["sandbox"]["filesystem"]["allowWrite"]
         self.assertEqual(
             allow_write[-len(self.fixture["paths"]["tmp"]) :], self.fixture["paths"]["tmp"]
         )
-        tools = "/Users/agent/.local/share/agent-tools"
         for path in (
             "/Users/agent/.cache",
             "/Users/agent/Library/Caches",
@@ -412,20 +415,11 @@ class AgentPermissionTests(unittest.TestCase):
             "/Users/agent/.cargo/git",
             "/Users/agent/.cargo/.package-cache",
             "/Users/agent/.npm",
-            tools,
+            "/Users/agent/Library/pnpm/store",
         ):
             self.assertIn(path, allow_write)
             self.assertIn(path, claude["sandbox"]["filesystem"]["allowRead"])
-        for variable, value in {
-            "CARGO_INSTALL_ROOT": tools,
-            "GOBIN": f"{tools}/bin",
-            "UV_TOOL_BIN_DIR": f"{tools}/bin",
-            "PIPX_BIN_DIR": f"{tools}/bin",
-            "PIPX_MAN_DIR": f"{tools}/share/man",
-            "NPM_CONFIG_PREFIX": tools,
-            "MISE_STATE_DIR": f"{tools}/mise-state",
-        }.items():
-            self.assertEqual(claude["env"][variable], value)
+        self.assertEqual(claude["env"]["MISE_STATE_DIR"], "/Users/agent/.cache/agents/mise-state")
         self.assertEqual(claude["sandbox"]["network"]["allowedDomains"], ["*"])
         self.assertFalse(
             [rule for rule in claude["permissions"]["allow"] if rule.startswith("WebFetch(")]
@@ -448,6 +442,46 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("shell(fj", launch)
         self.assertNotIn("shell(rex:*)", launch)
         self.assertNotIn("shell(rex run", launch)
+
+    def test_session_cache_default_respects_launcher(self):
+        for cache in ("", "/tmp/launcher cache"):
+            with self.subTest(cache=cache):
+                result = subprocess.check_output(
+                    [
+                        "sh",
+                        "-c",
+                        '. "$1"; printf %s "$XDG_CACHE_HOME"',
+                        "sh",
+                        self.fixture["sessionVars"],
+                    ],
+                    env={"HOME": "/Users/agent", "XDG_CACHE_HOME": cache},
+                    text=True,
+                )
+                self.assertEqual(result, cache or "/Users/agent/.cache")
+
+    def test_no_agent_tool_installs(self):
+        claude = self.settings_file("claude", "claude-code-settings")
+        pi = self.pi_spec()
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        codex = json.loads(Path(settings).read_text())
+        for client in (
+            claude,
+            pi,
+            codex,
+            self.fixture["launch"],
+            self.fixture["agentCachesActivation"],
+        ):
+            self.assertNotIn("/.local/share/agent-tools", json.dumps(client))
+        for env in (claude["env"], pi["env"], codex["shell_environment_policy"]["set"]):
+            for name in (
+                "CARGO_INSTALL_ROOT",
+                "GOBIN",
+                "UV_TOOL_BIN_DIR",
+                "PIPX_BIN_DIR",
+                "NPM_CONFIG_PREFIX",
+                "PNPM_HOME",
+            ):
+                self.assertNotIn(name, env)
 
     def test_agents_write_agent_hub_state(self):
         # Agent Hub's tracker database outlives the session: `agentctl` records

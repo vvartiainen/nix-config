@@ -146,8 +146,6 @@ let
             agentSkills.root
           ];
         pathPrepend = [ "${forge.fj}/bin" ];
-        # The agents' tool installs, last so they cannot shadow a profile command.
-        pathAppend = [ policy.caches.agentBin ];
         # Like the other clients, write the projects and worktrees, so work in
         # another repository's worktree reaches its Git metadata. Credential,
         # key and `.env` denies still apply inside, and the launcher protects

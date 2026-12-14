@@ -19,8 +19,13 @@ in
       delve
       golangci-lint
       gopls
+      go-tools
+      gotools
     ];
-    sessionPath = [ goBin ];
+    # Prefer the pinned tools when a previous go install left a copy behind.
+    sessionVariablesExtra = ''
+      export PATH="$PATH:${goBin}"
+    '';
     sessionVariables.GOPATH = goPath;
   };
 }
