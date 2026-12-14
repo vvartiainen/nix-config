@@ -43,7 +43,6 @@ assign_app() {
 assign_app "Slack" "Start"
 assign_app "Safari" "Start"
 
-
 # Notes
 assign_app "Notion" "Notes"
 assign_app "Obsidian" "Notes"

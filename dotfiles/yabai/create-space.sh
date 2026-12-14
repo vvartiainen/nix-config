@@ -2,11 +2,15 @@
 set -eu
 
 case "${1:-}" in
-  '') mode=create ;;
-  --diagnose|--dry-run) mode=diagnose ;;
-  *) echo 'Usage: create-space.sh [--diagnose|--dry-run]' >&2; exit 2 ;;
+'') mode=create ;;
+--diagnose | --dry-run) mode=diagnose ;;
+*)
+  echo 'Usage: create-space.sh [--diagnose|--dry-run]' >&2; exit 2
+  ;;
 esac
-[ "$#" -le 1 ] || { echo 'create-space: too many arguments' >&2; exit 2; }
+[ "$#" -le 1 ] || {
+  echo 'create-space: too many arguments' >&2; exit 2
+}
 
 if [ "$mode" = diagnose ] || ! yabai -m space --create; then
   display=$(yabai -m query --displays --display | jq -er '.id') || {

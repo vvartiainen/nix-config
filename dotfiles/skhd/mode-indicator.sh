@@ -6,23 +6,23 @@ state_file="$state_dir/mode"
 pid_file="/tmp/skhd_${USER}.pid"
 daemon_pid=
 if [ -r "$pid_file" ]; then
-  read -r daemon_pid < "$pid_file"
+  read -r daemon_pid <"$pid_file"
 fi
 
 if [ "$#" -gt 0 ]; then
   case "$1" in
-    default) rm -f "$state_file" ;;
-    window|resize|kitty|zen|rex)
-      # skhd writes its PID before loading the configuration.
-      case "$daemon_pid" in
-        ''|*[!0-9]*) exit 0 ;;
-      esac
-      mkdir -p "$state_dir"
-      temporary=$(mktemp "$state_dir/.mode.XXXXXX") || exit 1
-      printf '%s %s\n' "$1" "$daemon_pid" > "$temporary"
-      mv -f "$temporary" "$state_file"
-      ;;
-    *) exit 1 ;;
+  default) rm -f "$state_file" ;;
+  window | resize | kitty | zen | rex)
+    # skhd writes its PID before loading the configuration.
+    case "$daemon_pid" in
+    '' | *[!0-9]*) exit 0 ;;
+    esac
+    mkdir -p "$state_dir"
+    temporary=$(mktemp "$state_dir/.mode.XXXXXX") || exit 1
+    printf '%s %s\n' "$1" "$daemon_pid" >"$temporary"
+    mv -f "$temporary" "$state_file"
+    ;;
+  *) exit 1 ;;
   esac
   sketchybar --trigger skhd_mode >/dev/null 2>&1 || true
   exit 0
@@ -31,15 +31,15 @@ fi
 mode=default
 owner=
 if [ -r "$state_file" ]; then
-  read -r mode owner < "$state_file"
+  read -r mode owner <"$state_file"
 fi
 case "$owner" in
-  ''|*[!0-9]*) mode=default ;;
-  *)
-    if [ "$owner" != "$daemon_pid" ] || ! kill -0 "$owner" 2>/dev/null; then
-      mode=default
-    fi
-    ;;
+'' | *[!0-9]*) mode=default ;;
+*)
+  if [ "$owner" != "$daemon_pid" ] || ! kill -0 "$owner" 2>/dev/null; then
+    mode=default
+  fi
+  ;;
 esac
 
 # App-specific capture follows its app. Events provide the app immediately;
@@ -52,7 +52,7 @@ if [ "$mode" = kitty ] || [ "$mode" = zen ] || [ "$mode" = rex ]; then
   fi
   in_app=
   case "$mode:$front_app" in
-    *:|kitty:kitty|kitty:Kitty|kitty:kitty-quick-access|zen:zen|zen:Zen|zen:'Zen Browser'|zen:'Zen Browser (Beta)'|rex:Rex|rex:'Rex Beta') in_app=1 ;;
+  *: | kitty:kitty | kitty:Kitty | kitty:kitty-quick-access | zen:zen | zen:Zen | zen:'Zen Browser' | zen:'Zen Browser (Beta)' | rex:Rex | rex:'Rex Beta') in_app=1 ;;
   esac
   # A reload returns skhd to default; its native callback clears the state.
   if [ -z "$in_app" ] && /opt/skhd/bin/skhd --reload >/dev/null 2>&1; then

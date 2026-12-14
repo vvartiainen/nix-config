@@ -37,8 +37,11 @@ def restart(confirmed, boss):
             f.write(session)
 
         command = [
-            "/bin/sh", str(helper),
-            str(os.getpid()), kitty_exe(), str(snapshot),
+            "/bin/sh",
+            str(helper),
+            str(os.getpid()),
+            kitty_exe(),
+            str(snapshot),
         ]
         config = get_options()
         for path in config.config_paths:
@@ -47,7 +50,10 @@ def restart(confirmed, boss):
             command.extend(("--override", override))
         with (state / "restart.log").open("w") as log:
             waiter = subprocess.Popen(
-                command, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
                 start_new_session=True,
             )
         # The confirmation above replaces the normal quit dialog. Keep quit
@@ -66,6 +72,8 @@ def handle_result(args, answer, target_window_id, boss):
     boss.confirm(
         "Restart Kitty and restore its windows? Running programs will close; "
         "scrollback and live process state will not be restored.",
-        restart, boss, window=boss.window_id_map.get(target_window_id),
+        restart,
+        boss,
+        window=boss.window_id_map.get(target_window_id),
         title="Restart Kitty?",
     )

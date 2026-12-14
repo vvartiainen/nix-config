@@ -16,14 +16,14 @@ activate_settings=/System/Library/PrivateFrameworks/SystemAdministration.framewo
 current=$("$defaults" read NSGlobalDomain com.apple.keyboard.fnState 2>/dev/null || echo 0)
 
 case "$current" in
-  1 | true)
-    target=false
-    message="Media keys: top row controls brightness, volume and playback"
-    ;;
-  *)
-    target=true
-    message="Function keys: top row sends F1-F12"
-    ;;
+1 | true)
+  target=false
+  message="Media keys: top row controls brightness, volume and playback"
+  ;;
+*)
+  target=true
+  message="Function keys: top row sends F1-F12"
+  ;;
 esac
 
 if ! "$defaults" write NSGlobalDomain com.apple.keyboard.fnState -bool "$target"; then

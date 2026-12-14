@@ -10,8 +10,8 @@ group=quick-access
 previous=
 for arg in "$@"; do
   case "$arg" in
-    --instance-group=*) group=${arg#*=} ;;
-    *) [ "$previous" = --instance-group ] && group=$arg ;;
+  --instance-group=*) group=${arg#*=} ;;
+  *) [ "$previous" = --instance-group ] && group=$arg ;;
   esac
   previous=$arg
 done
