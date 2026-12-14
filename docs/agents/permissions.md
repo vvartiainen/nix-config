@@ -25,11 +25,8 @@ clear remembered approvals. See the [client comparison](comparison.md) and
 - Tool install directories on the user's PATH stay read-only. Agent Hub state
   stays writable so agents can record steps and questions across sessions
   where the sandbox grants that path.
-- T3 Codex restricts writes to the workspace and scratch. Its launcher puts
-  build caches under `$(getconf DARWIN_USER_TEMP_DIR)/t3-codex-cache`. Go
-  checks the usual module download cache before trying the registry. Shell
-  startup preserves an explicit `XDG_CACHE_HOME` for Nix and uv. Git
-  operations that write shared metadata may need a reviewed retry.
+- T3 Codex shares the normal development caches with terminal Codex on
+  default Auto and Auto-accept edits turns. See [T3 modes](#t3-code-permission-modes).
 
 Use [`agent-audit`](sessions.md#audit) to review agent activity.
 
@@ -126,9 +123,19 @@ and readable project files.
 
 New threads default to **Auto** unless the project overrides it. T3's mode
 controls tool approvals. Claude's rules, Pi's permission extension, and the
-client's OS sandbox still apply. Codex uses the managed `t3-workspace`
-profile. Pi uses the same permission extension as a terminal session, and a
-Pi subagent's approval requests go to its T3 parent.
+client's OS sandbox still apply. Pi uses the same permission extension as a
+terminal session, and a Pi subagent's approval requests go to its T3 parent.
+
+T3 sends a sandbox policy on each Codex turn. Its default `workspaceWrite`
+policy drops the configured cache grants. For Auto and Auto-accept edits,
+the launcher replaces that bare policy with the named `t3-workspace` profile
+on every turn, including after a mode switch. This restores the profile's
+cache, agent state, project and worktree writes, network rules and credential
+denies. T3 still selects the approval reviewer.
+
+Supervised and Full access pass through unchanged. So do explicit policies
+such as extra writable roots, which can still leave caches read-only.
+After applying a launcher change, restart T3 and start a fresh thread.
 
 ## Worktrees
 
@@ -168,7 +175,7 @@ subject to command approval.
 
 - For `Operation not permitted`, check whether the workspace or scratch
   provides a suitable path. For Nix fetcher lock errors in T3 Codex, check
-  that `XDG_CACHE_HOME` points to the launcher's writable cache.
+  the active permission profile and whether T3 supplied extra roots.
 - For SSH agent errors or blocked macOS TLS trust services, use a reviewed
   retry through the appropriate client. Keep TLS verification enabled.
 - For a tty error, use the tool's non-interactive flags.

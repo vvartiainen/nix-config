@@ -25,6 +25,7 @@ FAST = {
         "test_pipeline_status.py",
         "test_pi_safehouse_startup.py",
         "test_pi_worktrees.py",
+        "test_t3_codex.py",
     ],
 }
 

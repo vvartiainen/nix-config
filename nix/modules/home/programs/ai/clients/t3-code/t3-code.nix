@@ -7,42 +7,15 @@
 let
   jsonFormat = pkgs.formats.json { };
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  codexProfile = "t3-workspace";
   codexLauncher = pkgs.writeShellScript "t3-codex" ''
-    set -eu
-    # T3's per-turn workspaceWrite policy drops the named profile's cache
-    # writes. Use the per-user temp directory already writable in that policy.
-    TMPDIR="$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)"
-    export TMPDIR
-    cache_dir="''${TMPDIR%/}/t3-codex-cache"
-    (umask 077; /bin/mkdir -p "$cache_dir")
-
-    # Reuse downloaded modules offline via Go's file proxy. Go writes its
-    # own module and checksum database caches under the temporary GOPATH.
-    default_go_path=${
-      lib.escapeShellArg (config.programs.go.env.GOPATH or "${config.home.homeDirectory}/go")
-    }
-    go_path="''${GOPATH:-$default_go_path}"
-    module_cache="''${GOMODCACHE:-''${go_path%%:*}/pkg/mod}"
-    export GOPROXY="file://$module_cache/cache/download,''${GOPROXY:-https://proxy.golang.org,direct}"
-    export GOPATH="$cache_dir/go"
-    export GOMODCACHE="$GOPATH/pkg/mod"
-    export GOCACHE="$cache_dir/go-build"
-    export NPM_CONFIG_CACHE="$cache_dir/npm"
-    export CARGO_HOME="$cache_dir/cargo"
-    export XDG_CACHE_HOME="$cache_dir/xdg"
-    # Staticcheck uses Library/Caches on macOS even with XDG_CACHE_HOME set.
-    export STATICCHECK_CACHE="$XDG_CACHE_HOME/staticcheck"
-    export pnpm_config_store_dir="$cache_dir/pnpm"
-    export MISE_STATE_DIR="$cache_dir/mise-state"
-
-    # Keep these values when Codex snapshots the login shell or applies its
-    # configured shell environment. Hooks also inherit the exported values.
-    cache_args=()
-    for name in GOPROXY GOPATH GOMODCACHE GOCACHE NPM_CONFIG_CACHE CARGO_HOME \
-      XDG_CACHE_HOME STATICCHECK_CACHE pnpm_config_store_dir MISE_STATE_DIR; do
-      cache_args+=(-c "shell_environment_policy.set.$name=''${!name}")
-    done
-    exec /opt/homebrew/bin/codex "''${cache_args[@]}" "$@"
+    # Keep Codex as T3's direct child. Only filter app-server's stdin.
+    if [[ "''${1-}" == app-server ]]; then
+      exec /opt/homebrew/bin/codex "$@" < <(
+        exec ${pkgs.python3}/bin/python3 -I ${./codex-turns.py} ${codexProfile}
+      )
+    fi
+    exec /opt/homebrew/bin/codex "$@"
   '';
   keybindings = jsonFormat.generate "t3-code-keybindings.json" (
     map (binding: binding // { when = "!terminalFocus && !previewFocus"; }) [
@@ -301,7 +274,7 @@ let
             # with a `:root` deny (T3 issue #16458), so T3 uses the Codex
             # module's `t3-workspace` profile, which extends `:workspace`.
             # The normal CLI keeps its `workspace-only` profile.
-            launchArgs = "-c 'default_permissions=\"t3-workspace\"'";
+            launchArgs = "-c 'default_permissions=\"${codexProfile}\"'";
           };
         };
         claudeAgent = {
@@ -348,7 +321,7 @@ in
       '';
 
   home = {
-    # Home Manager's XDG module otherwise resets the launcher's cache in zsh.
+    # Preserve explicit cache overrides when Home Manager initializes zsh.
     sessionVariables.XDG_CACHE_HOME = lib.mkForce "\${XDG_CACHE_HOME:-${config.xdg.cacheHome}}";
     sessionVariables.T3CODE_TELEMETRY_ENABLED = "false";
 

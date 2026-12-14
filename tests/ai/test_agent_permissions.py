@@ -487,8 +487,7 @@ class AgentPermissionTests(unittest.TestCase):
         # Agent Hub's tracker database outlives the session: `agentctl` records
         # a step the user performs and the agent reads the outcome back. Its
         # directory is state rather than a cache, and SQLite keeps `-wal` and
-        # `-shm` sidecars beside the file. T3 Codex drops writes outside the
-        # workspace, so these fail there like cache writes.
+        # `-shm` sidecars beside the file.
         data_dir = "/Users/agent/.local/share/agent-hub"
         self.assertEqual(self.fixture["stateWritePaths"], [data_dir])
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
