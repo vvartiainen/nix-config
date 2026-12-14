@@ -21,6 +21,8 @@ in
 }:
 let
   mergeConfig = pkgs.writers.writePython3Bin "merge-config" {
+    # ruff (ruff.toml) sets the line length.
+    flakeIgnore = [ "E501" ];
     libraries = [
       pkgs.python3Packages.tomli-w
       (import ../../validation/agent-config-validation.nix { inherit pkgs; })

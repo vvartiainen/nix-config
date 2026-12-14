@@ -5,6 +5,8 @@
 }:
 let
   cleanup = pkgs.writers.writePython3Bin "cleanup-agent-config" {
+    # ruff (ruff.toml) sets the line length.
+    flakeIgnore = [ "E501" ];
     libraries = [
       pkgs.python3Packages.json5
       pkgs.python3Packages.tomlkit
