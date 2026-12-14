@@ -51,7 +51,7 @@
     casks = [
       "1password-cli"
       "azure-cli"
-      "balenaetcher"
+      "etcher"
       "brave-browser"
       "chatgpt"
       "claude"
