@@ -21,20 +21,24 @@ let
     };
   };
 
-  # Caches, toolchains and VM disks that can be rebuilt or downloaded again.
+  # Caches, toolchains, VM disks and game installs that can be rebuilt or
+  # downloaded again.
   timeMachineExcludedPaths = [
     "/var/lib/linux-builder"
     "/var/lib/rosetta-builder"
     cacheHome
+    "${homeDir}/.config/colima/_lima"
     "${homeDir}/.npm"
     "${homeDir}/.rustup"
     "${homeDir}/.local/share/aube/store"
     "${homeDir}/.local/share/containers/podman/machine"
+    "${homeDir}/.local/share/cursor-agent/versions"
     "${homeDir}/.local/share/mise"
     "${homeDir}/.local/share/nvim"
     "${homeDir}/.local/share/pnpm/store"
     "${homeDir}/go/pkg/mod"
     "${homeDir}/golang/pkg"
+    "${homeDir}/Library/Application Support/Steam/steamapps"
     "${homeDir}/Library/Developer"
     "${homeDir}/Library/pnpm/store"
   ];
