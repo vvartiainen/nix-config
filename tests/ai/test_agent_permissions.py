@@ -773,7 +773,11 @@ class AgentPermissionTests(unittest.TestCase):
             "go",
             "cargo run",
             "uv run",
-            "just test-fast",
+            "just fmt",
+            "just lint",
+            "just test",
+            "just check",
+            "just integration",
             "just check-fixture",
             "nixfmt",
         ):
