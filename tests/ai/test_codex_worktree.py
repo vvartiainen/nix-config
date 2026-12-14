@@ -7,7 +7,10 @@ import tempfile
 import unittest
 
 
-LAUNCHER = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/codex/codex-worktree.sh"
+LAUNCHER = (
+    Path(__file__).resolve().parents[2]
+    / "nix/modules/home/programs/ai/clients/codex/codex-worktree.sh"
+)
 COMMAND = LAUNCHER.with_name("codex-command.zsh")
 
 
@@ -34,19 +37,34 @@ class CodexWorktreeTests(unittest.TestCase):
 
             def run(cwd, *args):
                 return subprocess.run(
-                    args, cwd=cwd, env=env, check=True, capture_output=True, text=True,
+                    args,
+                    cwd=cwd,
+                    env=env,
+                    check=True,
+                    capture_output=True,
+                    text=True,
                 ).stdout.splitlines()
 
             run(repo, "git", "init", "-q")
             run(
-                repo, "git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-                "commit", "--allow-empty", "-qm", "fixture",
+                repo,
+                "git",
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "fixture",
             )
             args = ["exec", "-p", "host-sockets", "prompt with spaces"]
             checkout, *forwarded = run(repo, "bash", str(LAUNCHER), *args)
             self.assertEqual(Path(checkout).parent, root / "agent state/nix-config/worktrees")
             [git_dir] = run(checkout, "git", "rev-parse", "--absolute-git-dir")
-            self.assertEqual(forwarded, ["--add-dir", git_dir, "--add-dir", str(repo / ".git"), *args])
+            self.assertEqual(
+                forwarded, ["--add-dir", git_dir, "--add-dir", str(repo / ".git"), *args]
+            )
             self.assertEqual(
                 run(checkout, "bash", str(LAUNCHER), "--existing", *args),
                 [checkout, *forwarded],
@@ -54,17 +72,31 @@ class CodexWorktreeTests(unittest.TestCase):
 
             def wrapped(cwd, *args):
                 return run(
-                    cwd, "zsh", "-fc", 'source "$1"; shift; codex "$@"', "zsh", str(COMMAND), *args,
+                    cwd,
+                    "zsh",
+                    "-fc",
+                    'source "$1"; shift; codex "$@"',
+                    "zsh",
+                    str(COMMAND),
+                    *args,
                 )
 
-            self.assertEqual(wrapped(repo, "exec", "--", "--worktree"), [str(repo), "exec", "--", "--worktree"])
-            self.assertEqual(wrapped(repo, "--worktree", "--help"), [str(repo), "--worktree", "--help"])
-            self.assertEqual(wrapped(checkout, "--worktree", "--existing", *args), [checkout, *forwarded])
+            self.assertEqual(
+                wrapped(repo, "exec", "--", "--worktree"), [str(repo), "exec", "--", "--worktree"]
+            )
+            self.assertEqual(
+                wrapped(repo, "--worktree", "--help"), [str(repo), "--worktree", "--help"]
+            )
+            self.assertEqual(
+                wrapped(checkout, "--worktree", "--existing", *args), [checkout, *forwarded]
+            )
 
             grants = forwarded[:4]
             self.assertEqual(wrapped(checkout), [checkout, *grants])
             self.assertEqual(wrapped(checkout, *args), [checkout, *forwarded])
-            self.assertEqual(wrapped(checkout, "--", "--worktree"), [checkout, *grants, "--", "--worktree"])
+            self.assertEqual(
+                wrapped(checkout, "--", "--worktree"), [checkout, *grants, "--", "--worktree"]
+            )
             self.assertEqual(wrapped(checkout, "--help"), [checkout, "--help"])
             remote = ["--remote", "unix:///tmp/codex-test.sock"]
             self.assertEqual(wrapped(checkout, *remote), [checkout, *remote])
@@ -85,4 +117,6 @@ class CodexWorktreeTests(unittest.TestCase):
             second, *forwarded = wrapped(root, "exec", "--worktree", "-C", str(repo), *args[1:])
             self.assertNotEqual(second, checkout)
             [git_dir] = run(second, "git", "rev-parse", "--absolute-git-dir")
-            self.assertEqual(forwarded, ["--add-dir", git_dir, "--add-dir", str(repo / ".git"), *args])
+            self.assertEqual(
+                forwarded, ["--add-dir", git_dir, "--add-dir", str(repo / ".git"), *args]
+            )

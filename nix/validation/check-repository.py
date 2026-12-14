@@ -79,8 +79,16 @@ def shell_kind(path):
 
 # betterleaks needs the stdlib regex engine in the agent sandbox; re2 wants a
 # writable cache directory. --verbose names the file and line of a finding.
-SCAN = ["--redact", "--verbose", "--no-color", "--no-banner", "--log-level", "warn",
-        "--regex-engine", "stdlib"]
+SCAN = [
+    "--redact",
+    "--verbose",
+    "--no-color",
+    "--no-banner",
+    "--log-level",
+    "warn",
+    "--regex-engine",
+    "stdlib",
+]
 
 
 def commands(root, files, formatting=False, base=None):
@@ -184,9 +192,7 @@ def run_commands(root, selected, deadline):
                 and not result.stdout
             )
             if result.returncode and not clean_addition:
-                failures.append(
-                    " ".join(command) + "\n" + diagnostics_only(command, result.stdout)
-                )
+                failures.append(" ".join(command) + "\n" + diagnostics_only(command, result.stdout))
         except (OSError, subprocess.TimeoutExpired) as error:
             failures.append(" ".join(command) + "\n" + str(error))
         if time.monotonic() >= deadline:
@@ -372,9 +378,7 @@ def main():
     )
     parser.add_argument("--hook", choices=["stop", "edit"])
     parser.add_argument("--git", choices=["pre-commit"], help="run as this Git hook")
-    parser.add_argument(
-        "--repository", help="agent hooks: ignore sessions in other repositories"
-    )
+    parser.add_argument("--repository", help="agent hooks: ignore sessions in other repositories")
     parser.add_argument(
         "--tests", action="store_true", help="also run fast behavior tests for code changes"
     )

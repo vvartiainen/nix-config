@@ -24,7 +24,8 @@
       };
 
       xdg.configFile = linkTree "sketchybar" // {
-        "sketchybar/icon_map.lua".source = "${pkgs.sketchybar-app-font}/lib/sketchybar-app-font/icon_map.lua";
+        "sketchybar/icon_map.lua".source =
+          "${pkgs.sketchybar-app-font}/lib/sketchybar-app-font/icon_map.lua";
       };
 
       programs.zsh.shellAliases = {

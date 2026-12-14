@@ -16,16 +16,16 @@ EOF
 
 delete=false
 case "${1:-}" in
-  "") ;;
-  --delete) delete=true ;;
-  -h | --help)
-    usage
-    exit 0
-    ;;
-  *)
-    usage >&2
-    exit 2
-    ;;
+"") ;;
+--delete) delete=true ;;
+-h | --help)
+  usage
+  exit 0
+  ;;
+*)
+  usage >&2
+  exit 2
+  ;;
 esac
 
 umask 077
@@ -106,11 +106,11 @@ if [ -f "$history_file" ]; then
   status=0
   zsh_lines=$(LC_ALL=C grep -c -F -f "$work/secrets" "$history_file") || status=$?
   case "$status" in
-    0 | 1) zsh_lines=${zsh_lines:-0} ;;
-    *)
-      echo "Could not read $history_file (grep exit $status); nothing deleted." >&2
-      exit 1
-      ;;
+  0 | 1) zsh_lines=${zsh_lines:-0} ;;
+  *)
+    echo "Could not read $history_file (grep exit $status); nothing deleted." >&2
+    exit 1
+    ;;
   esac
 fi
 
@@ -118,11 +118,11 @@ echo "This deletes $atuin_entries Atuin entries and $zsh_lines ~/.zsh_history li
 printf 'Continue? [y/N] '
 read -r answer || answer=""
 case "$answer" in
-  y | Y) ;;
-  *)
-    echo "Nothing deleted."
-    exit 0
-    ;;
+y | Y) ;;
+*)
+  echo "Nothing deleted."
+  exit 0
+  ;;
 esac
 
 if [ "$zsh_lines" -gt 0 ]; then
@@ -136,11 +136,11 @@ if [ "$zsh_lines" -gt 0 ]; then
   LC_ALL=C grep -v -F -f "$work/secrets" "$history_file" >&3 || status=$?
   exec 3>&-
   case "$status" in
-    0 | 1) ;;
-    *)
-      echo "Could not filter $history_file (grep exit $status); nothing deleted." >&2
-      exit 1
-      ;;
+  0 | 1) ;;
+  *)
+    echo "Could not filter $history_file (grep exit $status); nothing deleted." >&2
+    exit 1
+    ;;
   esac
   mv "$staged" "$history_file"
   staged=""

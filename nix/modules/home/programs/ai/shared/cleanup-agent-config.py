@@ -75,9 +75,7 @@ class Cleanup:
             raise ValueError(f"expected an object in {path}")
         before = copy.deepcopy(data)
         transform(data)
-        schema = next((schema for file, _, schema in
-                       config_files(self.home)
-                       if file == path), None)
+        schema = next((schema for file, _, schema in config_files(self.home) if file == path), None)
         validate(data, schema, path)
         if check_only or data == before:
             return
@@ -88,8 +86,10 @@ class Cleanup:
         # Back up the contents, including those of a former Nix store link.
         shutil.copyfile(path, backup)
         backup.chmod(0o600)
-        output = tomlkit.dumps(data) if is_toml else (
-            json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        output = (
+            tomlkit.dumps(data)
+            if is_toml
+            else (json.dumps(data, indent=2, ensure_ascii=False) + "\n")
         )
         mode = 0o600 if path.is_symlink() else path.stat().st_mode & 0o777
         fd, tmp = tempfile.mkstemp(prefix=".agent-config-", dir=path.parent)
@@ -111,12 +111,12 @@ class Cleanup:
         edits = [
             (home / ".codex/config.toml", lambda d: codex_tools(d, codex)),
             (home / ".claude.json", lambda d: clear_keys(d, ["mcpServers"])),
-            (home / ".claude/.claude.json",
-             lambda d: clear_mcp_servers(d, "mcpServers", claude)),
-            (home / ".pi/agent/mcp.json",
-             lambda d: clear_mcp_servers(d, "mcpServers", pi)),
-            (home / ".copilot/mcp-config.json",
-             lambda d: clear_mcp_servers(d, "mcpServers", copilot)),
+            (home / ".claude/.claude.json", lambda d: clear_mcp_servers(d, "mcpServers", claude)),
+            (home / ".pi/agent/mcp.json", lambda d: clear_mcp_servers(d, "mcpServers", pi)),
+            (
+                home / ".copilot/mcp-config.json",
+                lambda d: clear_mcp_servers(d, "mcpServers", copilot),
+            ),
         ]
         # Parse and validate every file before making any changes. A malformed
         # config must never be replaced by defaults or silently ignored.
@@ -131,11 +131,10 @@ class Cleanup:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="show changes only")
     parser.add_argument(
-        "--dry-run", action="store_true", help="show changes only"
-    )
-    parser.add_argument(
-        "--activation", action="store_true",
+        "--activation",
+        action="store_true",
         help="preserve unchanged registrations from the last switch",
     )
     args = parser.parse_args()

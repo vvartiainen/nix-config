@@ -56,7 +56,10 @@ in
         "--schema"
         schema
       ]
-      ++ lib.concatMap (path: [ "--merge-string-list" (builtins.toJSON path) ]) mergeStringLists
+      ++ lib.concatMap (path: [
+        "--merge-string-list"
+        (builtins.toJSON path)
+      ]) mergeStringLists
     )
   }
 ''

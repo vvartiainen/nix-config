@@ -62,14 +62,11 @@ def codex_filesystem_errors(data):
             continue
         for path, access in filesystem.items():
             prefix = ["permissions", name, "filesystem", path]
-            entries = (access.items() if isinstance(access, dict)
-                       else [(None, access)])
+            entries = access.items() if isinstance(access, dict) else [(None, access)]
             for subpath, value in entries:
                 pattern = path if subpath is None else subpath
                 where = prefix if subpath is None else [*prefix, subpath]
-                if value != "deny" and any(
-                    char in pattern.removesuffix("/**") for char in "*?["
-                ):
+                if value != "deny" and any(char in pattern.removesuffix("/**") for char in "*?["):
                     details.append(f"{location(where)}: glob needs deny access")
     return details
 
@@ -82,8 +79,9 @@ def validate(data, schema=None, label="config"):
     try:
         errors = list(schema_validator(schema).iter_errors(data))
     except (OSError, KeyError, ValueError, SchemaError, Unresolvable) as error:
-        raise ValueError(f"{label}: cannot use bundled schema {schema}: "
-                         f"{type(error).__name__}") from None
+        raise ValueError(
+            f"{label}: cannot use bundled schema {schema}: {type(error).__name__}"
+        ) from None
     details = []
     for error in errors[:10]:
         # Error.message can expose config values (tokens, env vars).
@@ -108,16 +106,14 @@ def config_files(home):
         (home / ".copilot/config.json", "jsonc", None),
         (home / ".copilot/lsp-config.json", "json", None),
         (home / ".copilot/permissions-config.json", "json", None),
-        (home / "Library/Application Support/Claude/claude_desktop_config.json",
-         "json", None),
+        (home / "Library/Application Support/Claude/claude_desktop_config.json", "json", None),
     ]
     for base in [home / ".pi/agent", home / ".copilot"]:
         name = "mcp-config.json" if base.name == ".copilot" else "mcp.json"
         files.append((base / name, "json", None))
     for name in ["settings", "keybindings", "models"]:
         files.append((home / f".pi/agent/{name}.json", "json", f"pi-{name}"))
-    files.append((home / ".pi/agent/themes/catppuccin-mocha.json",
-                  "json", "pi-theme"))
+    files.append((home / ".pi/agent/themes/catppuccin-mocha.json", "json", "pi-theme"))
     return files
 
 

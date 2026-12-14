@@ -44,9 +44,7 @@ def merge(current, new):
 
 def string_list_path(value):
     path = json.loads(value)
-    if not isinstance(path, list) or not path or not all(
-        isinstance(key, str) for key in path
-    ):
+    if not isinstance(path, list) or not path or not all(isinstance(key, str) for key in path):
         raise argparse.ArgumentTypeError("expected a JSON array of keys")
     return path
 
@@ -61,8 +59,7 @@ def setting_table(settings, path):
 
 def merge_string_list(current, old, new):
     if not all(
-        isinstance(words, list)
-        and all(isinstance(word, str) for word in words)
+        isinstance(words, list) and all(isinstance(word, str) for word in words)
         for words in (current, old, new)
     ):
         raise ValueError("expected lists of strings when merging settings")

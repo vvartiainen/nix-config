@@ -48,13 +48,21 @@ class SafehouseTests(unittest.TestCase):
         # Strip T3 session variables too, so a host app's inherited endpoint
         # cannot decide which port a sandbox test may reach.
         cls.env = {
-            key: value
-            for key, value in os.environ.items()
-            if not key.startswith(("GIT_", "T3_"))
+            key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "T3_"))
         }
         cls.env.pop("SSH_AUTH_SOCK", None)
         cls.env.update(cls.config_env, HOME=str(cls.home))
-        for path in [cls.work, cls.agent, cls.cache, cls.cargo_bin, cls.local_bin, cls.tools / "bin", cls.home / ".aws", cls.home / ".npm", cls.home / ".ssh"]:
+        for path in [
+            cls.work,
+            cls.agent,
+            cls.cache,
+            cls.cargo_bin,
+            cls.local_bin,
+            cls.tools / "bin",
+            cls.home / ".aws",
+            cls.home / ".npm",
+            cls.home / ".ssh",
+        ]:
             path.mkdir(parents=True)
         cls.policy = cls.agent / "extensions/pi-permission-system/config.json"
         cls.logs = cls.agent / "extensions/pi-permission-system/logs"
@@ -68,25 +76,36 @@ class SafehouseTests(unittest.TestCase):
         (cls.work / ".env.example").write_text("SYNTHETIC=")
         subprocess.run(
             ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "init", "-q", str(cls.work)],
-            env=cls.env, check=True, capture_output=True,
+            env=cls.env,
+            check=True,
+            capture_output=True,
         )
         cls.spec = cls.root / "spec.json"
-        cls.spec.write_text(json.dumps({
-            "agentDir": str(cls.agent),
-            # Match the production read-only toolchain grant. A Nix Python
-            # environment wraps an interpreter whose dylibs live in other
-            # store paths, so granting only its bin parent is insufficient.
-            "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
-            "writable": [str(cls.agent), str(cls.cache), str(cls.cargo / "registry"), str(cls.tools)],
-            "writableFiles": [str(cls.cargo / ".package-cache")],
-            "pathAppend": [str(cls.tools / "bin")],
-            "nixDaemonSocket": cls.daemon_socket,
-            "hostSockets": [cls.host_socket],
-            "socketDirs": [str(cls.plugin_dir)],
-            "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
-            "protected": [str(cls.policy)],
-            "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
-        }))
+        cls.spec.write_text(
+            json.dumps(
+                {
+                    "agentDir": str(cls.agent),
+                    # Match the production read-only toolchain grant. A Nix Python
+                    # environment wraps an interpreter whose dylibs live in other
+                    # store paths, so granting only its bin parent is insufficient.
+                    "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
+                    "writable": [
+                        str(cls.agent),
+                        str(cls.cache),
+                        str(cls.cargo / "registry"),
+                        str(cls.tools),
+                    ],
+                    "writableFiles": [str(cls.cargo / ".package-cache")],
+                    "pathAppend": [str(cls.tools / "bin")],
+                    "nixDaemonSocket": cls.daemon_socket,
+                    "hostSockets": [cls.host_socket],
+                    "socketDirs": [str(cls.plugin_dir)],
+                    "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
+                    "protected": [str(cls.policy)],
+                    "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
+                }
+            )
+        )
 
     @classmethod
     def tearDownClass(cls):
@@ -103,30 +122,65 @@ class SafehouseTests(unittest.TestCase):
             env["TMPDIR"] = str(tmpdir)
         if ssh_socket is not None:
             env["SSH_AUTH_SOCK"] = str(ssh_socket)
-        return subprocess.run([
-            sys.executable, str(Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py"),
-            str(self.spec), os.environ["SAFEHOUSE"], sys.executable, "-c", source,
-        ], cwd=workdir or self.work, env=env, text=True, capture_output=True)
+        return subprocess.run(
+            [
+                sys.executable,
+                str(
+                    Path(__file__).resolve().parents[2]
+                    / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py"
+                ),
+                str(self.spec),
+                os.environ["SAFEHOUSE"],
+                sys.executable,
+                "-c",
+                source,
+            ],
+            cwd=workdir or self.work,
+            env=env,
+            text=True,
+            capture_output=True,
+        )
 
     def test_linked_worktree_can_fetch_and_commit_with_config_protected(self):
         repo = self.root / "main-repo"
         worktree = self.root / "linked-worktree"
         repo.mkdir()
+
         def git(*args):
             return subprocess.check_output(
                 ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "-C", str(repo), *args],
-                stderr=subprocess.PIPE, text=True, env=self.env,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=self.env,
             ).removesuffix("\n")
+
         git("init", "-q", "-b", "main")
-        git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-            "commit", "--allow-empty", "-qm", "fixture")
+        git(
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "fixture",
+        )
         git("worktree", "add", "-b", "topic", str(worktree))
         remote = worktree / "remote.git"
         git("clone", "--bare", str(repo), str(remote))
         git("remote", "add", "origin", str(remote))
-        metadata = subprocess.check_output([
-            "/usr/bin/git", "-C", str(worktree), "rev-parse", "--path-format=absolute", "--git-dir",
-        ], text=True, env=self.env).removesuffix("\n")
+        metadata = subprocess.check_output(
+            [
+                "/usr/bin/git",
+                "-C",
+                str(worktree),
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-dir",
+            ],
+            text=True,
+            env=self.env,
+        ).removesuffix("\n")
         hooks = [Path(metadata) / "hooks" / "pre-commit", repo / ".git/hooks/pre-commit"]
         source = (
             "from pathlib import Path; import subprocess\n"
@@ -230,9 +284,12 @@ class SafehouseTests(unittest.TestCase):
 
     def test_denials_also_apply_to_child_processes(self):
         targets = [
-            self.home / "unrelated", self.home / ".npm/output", self.policy,
+            self.home / "unrelated",
+            self.home / ".npm/output",
+            self.policy,
             self.agent / "extensions/evil.ts",
-            self.work / ".env", self.work / ".pi/settings.json",
+            self.work / ".env",
+            self.work / ".pi/settings.json",
             self.work / ".git/config",
         ]
         child = (
@@ -251,8 +308,7 @@ class SafehouseTests(unittest.TestCase):
             f"Path({str(self.logs / 'review.jsonl')!r}).write_text('ok')\n"
         )
         result = self.run_probe(
-            "import subprocess, sys; "
-            f"subprocess.run([sys.executable, '-c', {child!r}], check=True)"
+            f"import subprocess, sys; subprocess.run([sys.executable, '-c', {child!r}], check=True)"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -365,8 +421,10 @@ class SafehouseTests(unittest.TestCase):
         # macOS limits Unix socket paths to roughly 100 bytes; worktree paths
         # can exceed that before the socket name. File access to /tmp is
         # intentionally allowed, while the Unix socket network denial applies.
-        with tempfile.TemporaryDirectory(prefix="pi-socket-", dir="/tmp") as scratch, \
-                socket.socket(socket.AF_UNIX) as server:
+        with (
+            tempfile.TemporaryDirectory(prefix="pi-socket-", dir="/tmp") as scratch,
+            socket.socket(socket.AF_UNIX) as server,
+        ):
             path = str(Path(scratch) / "service.sock")
             server.bind(path)
             server.listen(1)
@@ -380,8 +438,10 @@ class SafehouseTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_inherited_ssh_agent_is_unset_and_unreachable(self):
-        with tempfile.TemporaryDirectory(prefix="pi-ssh-", dir="/tmp") as scratch, \
-                socket.socket(socket.AF_UNIX) as agent:
+        with (
+            tempfile.TemporaryDirectory(prefix="pi-ssh-", dir="/tmp") as scratch,
+            socket.socket(socket.AF_UNIX) as agent,
+        ):
             agent_path = str(Path(scratch) / "agent.sock")
             agent.bind(agent_path)
             agent.listen(1)
@@ -418,6 +478,7 @@ class SafehouseTests(unittest.TestCase):
                 f"subprocess.run([sys.executable, '-c', {child!r}], check=True)"
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

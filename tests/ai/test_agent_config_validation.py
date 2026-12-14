@@ -18,7 +18,8 @@ sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location(
     "cleanup",
     os.environ.get("CLEANUP_AGENT_CONFIG")
-    or Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/cleanup-agent-config.py",
+    or Path(__file__).resolve().parents[2]
+    / "nix/modules/home/programs/ai/shared/cleanup-agent-config.py",
 )
 cleanup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cleanup)
@@ -50,11 +51,23 @@ class ValidationTest(unittest.TestCase):
             for keys in merge_string_lists
             for option in ("--merge-string-list", json.dumps(keys))
         ]
-        return subprocess.run([
-            sys.executable, str(MERGE), str(path), "--format", fmt,
-            *(["--schema", schema] if schema else []), "--settings", str(source),
-            "--state", str(self.state), *list_options,
-        ], capture_output=True, text=True)
+        return subprocess.run(
+            [
+                sys.executable,
+                str(MERGE),
+                str(path),
+                "--format",
+                fmt,
+                *(["--schema", schema] if schema else []),
+                "--settings",
+                str(source),
+                "--state",
+                str(self.state),
+                *list_options,
+            ],
+            capture_output=True,
+            text=True,
+        )
 
     def test_real_schemas_reject_wrong_values(self):
         for schema, data in [
@@ -94,9 +107,12 @@ class ValidationTest(unittest.TestCase):
     def test_claude_model_switch_hooks_use_hook_matchers(self):
         for event in ["PreModelSwitch", "PostModelSwitch"]:
             with self.subTest(event=event):
-                validation.validate({
-                    "hooks": {event: [{"hooks": [{"type": "command", "command": "true"}]}]},
-                }, "claude")
+                validation.validate(
+                    {
+                        "hooks": {event: [{"hooks": [{"type": "command", "command": "true"}]}]},
+                    },
+                    "claude",
+                )
                 with self.assertRaises(ValueError):
                     validation.validate({"hooks": {event: [{"hooks": "wrong"}]}}, "claude")
 
@@ -112,12 +128,17 @@ class ValidationTest(unittest.TestCase):
         def config(filesystem):
             return {"permissions": {"p": {"filesystem": filesystem}}}
 
-        validation.validate(config({
-            "/w/**/.env": "deny",
-            "/w/**": "read",
-            "/w": "write",
-            ":workspace_roots": {"**/.env": "deny", ".git/hooks": "read"},
-        }), "codex")
+        validation.validate(
+            config(
+                {
+                    "/w/**/.env": "deny",
+                    "/w/**": "read",
+                    "/w": "write",
+                    ":workspace_roots": {"**/.env": "deny", ".git/hooks": "read"},
+                }
+            ),
+            "codex",
+        )
         for filesystem in [
             {"/w/**/.git/config": "read"},
             {"/w/*": "write"},
@@ -138,7 +159,7 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(self.state.read_text(), '{"effortLevel": "low"}')
 
     def test_merge_validates_after_pruning_and_applying_settings(self):
-        path = self.write(self.home / "config.toml", 'model = 12\nweb_search = 12\n')
+        path = self.write(self.home / "config.toml", "model = 12\nweb_search = 12\n")
         self.write(self.state, '{"web_search": 12}')
         result = self.merge(path, {"model": "test"}, "toml", "codex")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -149,9 +170,13 @@ class ValidationTest(unittest.TestCase):
         path = self.write(self.home / "settings.json", '{/*comment*/"model":"keep",}')
         result = self.merge(path, {"effortLevel": "medium"}, "jsonc")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(path.read_text()), {
-            "model": "keep", "effortLevel": "medium",
-        })
+        self.assertEqual(
+            json.loads(path.read_text()),
+            {
+                "model": "keep",
+                "effortLevel": "medium",
+            },
+        )
 
     def test_string_list_merge_preserves_user_entries_and_tracks_insertions(self):
         path = self.home / "settings_store.json"
@@ -172,25 +197,35 @@ class ValidationTest(unittest.TestCase):
         declaration = ["GitHub", "Git", "Nix", "nix", "Forgejo"]
         for _ in range(2):
             merged = apply_words(declaration)
-            self.assertEqual(merged, {
-                "settings": {
-                    "custom_words": [*original_words, "Nix", "Forgejo"],
-                    "selected_model": "local",
+            self.assertEqual(
+                merged,
+                {
+                    "settings": {
+                        "custom_words": [*original_words, "Nix", "Forgejo"],
+                        "selected_model": "local",
+                    },
                 },
-            })
+            )
 
         merged["settings"]["custom_words"] += ["Local addition", "FORGEJO"]
         path.write_text(json.dumps(merged))
         for _ in range(2):
             merged = apply_words(["Nix", "TypeScript"])
-            self.assertEqual(merged, {
-                "settings": {
-                    "custom_words": [
-                        *original_words, "Nix", "Local addition", "FORGEJO", "TypeScript",
-                    ],
-                    "selected_model": "local",
+            self.assertEqual(
+                merged,
+                {
+                    "settings": {
+                        "custom_words": [
+                            *original_words,
+                            "Nix",
+                            "Local addition",
+                            "FORGEJO",
+                            "TypeScript",
+                        ],
+                        "selected_model": "local",
+                    },
                 },
-            })
+            )
 
     def test_string_lists_are_replaced_without_opt_in(self):
         path = self.write(self.home / "settings.json", '{"words": ["Personal term"]}')
@@ -212,17 +247,21 @@ class ValidationTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             data = path.read_bytes()
             self.assertTrue(data.startswith(magic))
-            self.assertEqual(json.loads(lz4.block.decompress(data[len(magic):])), {
-                "routes": routes, **settings,
-            })
+            self.assertEqual(
+                json.loads(lz4.block.decompress(data[len(magic) :])),
+                {
+                    "routes": routes,
+                    **settings,
+                },
+            )
 
     def test_copilot_generated_config_comments_are_valid_and_preserved(self):
-        original = '''// User settings belong in settings.json.
+        original = """// User settings belong in settings.json.
 // This file is managed automatically.
 {
   "firstLaunchAt": "2026-03-11T00:00:00.000Z"
 }
-'''
+"""
         path = self.write(self.home / ".copilot/config.json", original)
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
@@ -256,10 +295,13 @@ class ValidationTest(unittest.TestCase):
             config_file.write('\n[projects."/example/repo"]\ntrust_level = "trusted"\n')
         result = self.merge(profile, settings, "toml", "codex")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(validation.load(profile), {
-            **settings,
-            "projects": {"/example/repo": {"trust_level": "trusted"}},
-        })
+        self.assertEqual(
+            validation.load(profile),
+            {
+                **settings,
+                "projects": {"/example/repo": {"trust_level": "trusted"}},
+            },
+        )
 
     def test_invalid_candidate_does_not_replace_symlink(self):
         target = self.write(self.root / "target.json", '{"model":"keep"}')
@@ -288,8 +330,8 @@ class ValidationTest(unittest.TestCase):
         self.assertFalse(self.state.exists())
 
     def test_scan_reports_coverage_missing_and_multiple_failures(self):
-        self.write(self.home / ".codex/config.toml", 'model = 12')
-        self.write(self.home / ".copilot/config.json", '{}')
+        self.write(self.home / ".codex/config.toml", "model = 12")
+        self.write(self.home / ".copilot/config.json", "{}")
         self.write(self.home / ".claude/settings.json", '{"model":12}')
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
@@ -316,9 +358,13 @@ class ValidationTest(unittest.TestCase):
 
     def test_cli_is_read_only_and_exits_nonzero_for_invalid_settings(self):
         path = self.write(self.home / ".claude/settings.json", '{"model":12}')
-        args = [sys.executable, "-c",
-                "from agent_config_validation import main; main()",
-                "--home", str(self.home)]
+        args = [
+            sys.executable,
+            "-c",
+            "from agent_config_validation import main; main()",
+            "--home",
+            str(self.home),
+        ]
         result = subprocess.run(args, capture_output=True, text=True)
         self.assertEqual(result.returncode, 1)
         self.assertIn("expected type string", result.stderr)

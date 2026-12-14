@@ -28,11 +28,20 @@ class RestartTests(unittest.TestCase):
         self.popen = Mock()
         for target, value in (
             ("config_dir", str(SCRIPT.parent)),
-            ("get_options", Mock(return_value=SimpleNamespace(
-                config_paths=("/tmp/custom kitty.conf",), config_overrides=("font_size=16",),
-            ))),
+            (
+                "get_options",
+                Mock(
+                    return_value=SimpleNamespace(
+                        config_paths=("/tmp/custom kitty.conf",),
+                        config_overrides=("font_size=16",),
+                    )
+                ),
+            ),
             ("kitty_exe", Mock(return_value="/kitty")),
-            ("current_application_quit_request", Mock(return_value=restart.IMPERATIVE_CLOSE_REQUESTED)),
+            (
+                "current_application_quit_request",
+                Mock(return_value=restart.IMPERATIVE_CLOSE_REQUESTED),
+            ),
         ):
             patcher = patch.object(restart, target, value)
             patcher.start()
@@ -79,9 +88,15 @@ class RestartTests(unittest.TestCase):
         self.assertTrue(opts.os_window_geometry)
         self.assertFalse(opts.use_foreground_process)
         self.assertTrue(self.popen.call_args.kwargs["start_new_session"])
-        self.assertEqual(self.popen.call_args.args[0][5:], [
-            "--config", "/tmp/custom kitty.conf", "--override", "font_size=16",
-        ])
+        self.assertEqual(
+            self.popen.call_args.args[0][5:],
+            [
+                "--config",
+                "/tmp/custom kitty.conf",
+                "--override",
+                "font_size=16",
+            ],
+        )
 
     def test_quit_veto_stops_waiter(self):
         restart.current_application_quit_request.return_value = 0
@@ -92,12 +107,15 @@ class RestartTests(unittest.TestCase):
         kitten = import_kitten_main_module(str(SCRIPT.parent), SCRIPT.name)
         namespace = kitten["start"].__globals__
         self.assertNotIn("__file__", namespace)
-        with patch.dict(namespace, {
-            "config_dir": str(SCRIPT.parent),
-            "get_options": restart.get_options,
-            "kitty_exe": restart.kitty_exe,
-            "current_application_quit_request": restart.current_application_quit_request,
-        }):
+        with patch.dict(
+            namespace,
+            {
+                "config_dir": str(SCRIPT.parent),
+                "get_options": restart.get_options,
+                "kitty_exe": restart.kitty_exe,
+                "current_application_quit_request": restart.current_application_quit_request,
+            },
+        ):
             namespace["restart"](True, self.boss)
         self.boss.show_error.assert_not_called()
         self.boss.handle_quit_confirmation.assert_called_once_with(True)
@@ -116,20 +134,37 @@ class WaiterTests(unittest.TestCase):
             )
             fake_kitty.chmod(0o700)
             old = subprocess.Popen(["/bin/sleep", "0.3"])
-            waiter = subprocess.Popen([
-                "/bin/sh", str(SCRIPT.with_name("restart.sh")), str(old.pid),
-                str(fake_kitty), str(root / "snapshot with spaces"),
-                "--config", "/tmp/custom config",
-            ], env={**os.environ, "RESTART_TEST_OUTPUT": str(output), "RESTART_TEST_PID": str(old.pid)})
+            waiter = subprocess.Popen(
+                [
+                    "/bin/sh",
+                    str(SCRIPT.with_name("restart.sh")),
+                    str(old.pid),
+                    str(fake_kitty),
+                    str(root / "snapshot with spaces"),
+                    "--config",
+                    "/tmp/custom config",
+                ],
+                env={
+                    **os.environ,
+                    "RESTART_TEST_OUTPUT": str(output),
+                    "RESTART_TEST_PID": str(old.pid),
+                },
+            )
             try:
                 self.assertFalse(output.exists())
                 self.assertIsNone(waiter.poll())
                 old.wait(timeout=3)
                 self.assertEqual(waiter.wait(timeout=3), 0)
-                self.assertEqual(output.read_text().splitlines(), [
-                    "--detach", "--config", "/tmp/custom config", "--session",
-                    str(root / "snapshot with spaces"),
-                ])
+                self.assertEqual(
+                    output.read_text().splitlines(),
+                    [
+                        "--detach",
+                        "--config",
+                        "/tmp/custom config",
+                        "--session",
+                        str(root / "snapshot with spaces"),
+                    ],
+                )
             finally:
                 for process in (old, waiter):
                     if process.poll() is None:

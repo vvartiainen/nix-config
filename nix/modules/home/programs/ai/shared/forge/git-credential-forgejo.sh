@@ -11,12 +11,12 @@ operation=${1:-get}
 # Only answer lookups. Storing or erasing would rewrite the user's token file
 # from a sandboxed process, so both do nothing.
 case $operation in
-  get) ;;
-  store | erase) exit 0 ;;
-  *)
-    echo "usage: git-credential-forgejo get|store|erase" >&2
-    exit 2
-    ;;
+get) ;;
+store | erase) exit 0 ;;
+*)
+  echo "usage: git-credential-forgejo get|store|erase" >&2
+  exit 2
+  ;;
 esac
 [ -n "$keystore" ] && [ -f "$keystore" ] || exit 0
 host=$(awk '/^host=/ { sub(/^host=/, ""); print; exit }')

@@ -22,8 +22,10 @@ def handlers(path):
 class ProjectHookTest(unittest.TestCase):
     def assert_hooks(self, path, expected):
         found = handlers(path)
-        self.assertEqual({event: [h["command"] for h in hs] for event, hs in found.items()},
-                         {event: [CHECK + name] for event, name in expected.items()})
+        self.assertEqual(
+            {event: [h["command"] for h in hs] for event, hs in found.items()},
+            {event: [CHECK + name] for event, name in expected.items()},
+        )
 
     def test_claude(self):
         self.assert_hooks(".claude/settings.json", {"PostToolUse": "edit", "Stop": "stop"})

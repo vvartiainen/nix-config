@@ -62,11 +62,7 @@ class HostDirTestCase(unittest.TestCase):
         self.host_dir.mkdir()
         self.default = self.host_dir / "default.nix"
         self.default.write_text(
-            "{\n"
-            '  userName = "fixture";\n'
-            "  darwinModules = [ ];\n"
-            "  homeModules = [ ];\n"
-            "}\n"
+            '{\n  userName = "fixture";\n  darwinModules = [ ];\n  homeModules = [ ];\n}\n'
         )
         self.home = self.root / "home"
         (self.home / ".ssh").mkdir(parents=True)
@@ -87,10 +83,13 @@ class ApplyTests(HostDirTestCase):
     def test_writes_only_json_configuration(self):
         original = self.default.read_bytes()
         self.assertEqual(self.run_cli("forge.example.test", "--key", KEY), 0)
-        self.assertEqual(self.state()["hosts"]["forge-example-test"], {
-            "hostNames": ["forge.example.test"],
-            "publicKey": KEY,
-        })
+        self.assertEqual(
+            self.state()["hosts"]["forge-example-test"],
+            {
+                "hostNames": ["forge.example.test"],
+                "publicKey": KEY,
+            },
+        )
         self.assertEqual(original, self.default.read_bytes())
         self.assertFalse((self.host_dir / "ssh-known-hosts.nix").exists())
 
@@ -111,8 +110,10 @@ class ApplyTests(HostDirTestCase):
 
     def test_non_default_port_uses_bracketed_name(self):
         self.run_cli("forge.example.test", "--port", "2222", "--key", KEY)
-        self.assertEqual(self.state()["hosts"]["forge-example-test-2222"]["hostNames"],
-                         ["[forge.example.test]:2222"])
+        self.assertEqual(
+            self.state()["hosts"]["forge-example-test-2222"]["hostNames"],
+            ["[forge.example.test]:2222"],
+        )
 
     def test_rejects_changed_key_without_force(self):
         self.run_cli("forge.example.test", "--key", KEY)
@@ -159,8 +160,9 @@ class ApplyTests(HostDirTestCase):
 
     def test_missing_host_dir_fails(self):
         with self.assertRaises(SystemExit):
-            known_host.main(["--host-dir", str(self.root / "absent"), "forge.example.test",
-                             "--key", KEY])
+            known_host.main(
+                ["--host-dir", str(self.root / "absent"), "forge.example.test", "--key", KEY]
+            )
 
 
 @unittest.skipUnless(shutil.which("ssh-keygen"), "requires ssh-keygen")

@@ -231,7 +231,12 @@ class SecretsScriptTest(unittest.TestCase):
         )
 
         result = subprocess.run(
-            ["bash", "-euo", "pipefail", str(SCRIPT)], input="", capture_output=True, text=True, env=env, check=False
+            ["bash", "-euo", "pipefail", str(SCRIPT)],
+            input="",
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)

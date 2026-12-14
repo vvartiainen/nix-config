@@ -14,10 +14,17 @@ from unittest.mock import Mock, patch
 SCRIPT = Path(__file__).resolve().parents[2] / "dotfiles/kitty/tab_bar.py"
 spec = importlib.util.spec_from_file_location("tab_bar", SCRIPT)
 tab_bar = importlib.util.module_from_spec(spec)
-with patch.dict(sys.modules, {
-    "kittens": Mock(), "kittens.ssh": Mock(), "kittens.ssh.utils": Mock(),
-    "kitty": Mock(), "kitty.fast_data_types": Mock(), "kitty.utils": Mock(),
-}):
+with patch.dict(
+    sys.modules,
+    {
+        "kittens": Mock(),
+        "kittens.ssh": Mock(),
+        "kittens.ssh.utils": Mock(),
+        "kitty": Mock(),
+        "kitty.fast_data_types": Mock(),
+        "kitty.utils": Mock(),
+    },
+):
     spec.loader.exec_module(tab_bar)
 
 
@@ -28,21 +35,37 @@ class TabTitleTests(unittest.TestCase):
         self.root = Path(scratch.name)
         self.repo = self.root / "checkout"
         self.git("init", "-q", str(self.repo))
-        self.git("-C", str(self.repo), "-c", "user.name=Fixture",
-                 "-c", "user.email=fixture@example.invalid", "commit", "-q",
-                 "--allow-empty", "-m", "fixture")
+        self.git(
+            "-C",
+            str(self.repo),
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "fixture",
+        )
         tab_bar._repo_title.cache_clear()
 
     def git(self, *args):
         return subprocess.run(
-            ["git", "-c", "core.hooksPath=/dev/null", *args], check=True,
-            capture_output=True, text=True,
+            ["git", "-c", "core.hooksPath=/dev/null", *args],
+            check=True,
+            capture_output=True,
+            text=True,
             env={**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"},
         )
 
     def title(self, cwd, name=""):
         tab = SimpleNamespace(name=name)
-        data = {"tab_id": 1, "title": "agent title", "tab": SimpleNamespace(active_oldest_wd=str(cwd))}
+        data = {
+            "tab_id": 1,
+            "title": "agent title",
+            "tab": SimpleNamespace(active_oldest_wd=str(cwd)),
+        }
         return tab_bar._name(tab, data)
 
     def worktree(self):
@@ -51,11 +74,20 @@ class TabTitleTests(unittest.TestCase):
         return path
 
     def test_main_checkout_keeps_remote_repository_name(self):
-        self.git("-C", str(self.repo), "remote", "add", "origin", "git@example.invalid:team/project.git")
+        self.git(
+            "-C", str(self.repo), "remote", "add", "origin", "git@example.invalid:team/project.git"
+        )
         self.assertEqual(self.title(self.repo), "project")
 
     def test_detached_worktree_and_subdirectory_include_directory_name(self):
-        self.git("-C", str(self.repo), "remote", "add", "origin", "https://example.invalid/team/project.git")
+        self.git(
+            "-C",
+            str(self.repo),
+            "remote",
+            "add",
+            "origin",
+            "https://example.invalid/team/project.git",
+        )
         worktree = self.worktree()
         nested = worktree / "src" / "nested"
         nested.mkdir(parents=True)

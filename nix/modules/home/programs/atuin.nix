@@ -13,8 +13,7 @@ let
       hash = "sha256-gp2BsqiI8TQxzDdSLGq62so4HQaapdA7VFIfNVzn5b0=";
     };
   };
-  release =
-    releaseAssets.${system} or (throw "No pinned atuin ${atuinVersion} binary for ${system}");
+  release = releaseAssets.${system} or (throw "No pinned atuin ${atuinVersion} binary for ${system}");
 
   atuinBinary = pkgs.stdenvNoCC.mkDerivation {
     pname = "atuin";

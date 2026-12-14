@@ -9,7 +9,10 @@ import tempfile
 import unittest
 
 
-HELPER = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/forge/git-credential-forgejo.sh"
+HELPER = (
+    Path(__file__).resolve().parents[2]
+    / "nix/modules/home/programs/ai/shared/forge/git-credential-forgejo.sh"
+)
 
 
 def bash():
@@ -27,11 +30,15 @@ class ForgejoCredentialTests(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory(prefix="git-credential-forgejo-")
         self.addCleanup(self.scratch.cleanup)
         self.keystore = Path(self.scratch.name) / "keys.json"
-        self.keystore.write_text(json.dumps({
-            "hosts": {"forge.example": {"type": "Application", "token": "synthetic-token"}},
-            "aliases": {},
-            "default_ssh": [],
-        }))
+        self.keystore.write_text(
+            json.dumps(
+                {
+                    "hosts": {"forge.example": {"type": "Application", "token": "synthetic-token"}},
+                    "aliases": {},
+                    "default_ssh": [],
+                }
+            )
+        )
 
     def run_helper(self, operation, host, keystore=None):
         env = dict(os.environ)
@@ -41,7 +48,10 @@ class ForgejoCredentialTests(unittest.TestCase):
         request = f"protocol=https\nhost={host}\n\n" if host is not None else ""
         return subprocess.run(
             [bash(), str(HELPER), operation],
-            input=request, env=env, text=True, capture_output=True,
+            input=request,
+            env=env,
+            text=True,
+            capture_output=True,
         )
 
     def test_answers_the_stored_token_for_its_host(self):
@@ -60,7 +70,9 @@ class ForgejoCredentialTests(unittest.TestCase):
                 self.assertEqual((result.returncode, result.stdout), (0, ""))
         result = self.run_helper("get", "forge.example", keystore=False)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
-        result = self.run_helper("get", "forge.example", keystore=Path(self.scratch.name) / "absent.json")
+        result = self.run_helper(
+            "get", "forge.example", keystore=Path(self.scratch.name) / "absent.json"
+        )
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
     def test_malformed_state_and_other_operations_never_fail_a_git_command(self):

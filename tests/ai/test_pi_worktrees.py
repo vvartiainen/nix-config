@@ -10,7 +10,9 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py"
+)
 spec = importlib.util.spec_from_file_location("pi_safehouse", SCRIPT)
 launcher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(launcher)
@@ -92,8 +94,14 @@ class PiWorktreeTests(unittest.TestCase):
         common, current = launcher.worktree_git_dirs(self.worktree)
         for directory in (common, current):
             self.assertIn(directory, grants)
-        self.assertIn(f"(deny file-write* {launcher.subpath(Path(common) / 'config')})", captured["profile"])
-        for path in (Path(common) / "hooks", Path(common) / "config.worktree", Path(current) / "config"):
+        self.assertIn(
+            f"(deny file-write* {launcher.subpath(Path(common) / 'config')})", captured["profile"]
+        )
+        for path in (
+            Path(common) / "hooks",
+            Path(common) / "config.worktree",
+            Path(current) / "config",
+        ):
             self.assertNotIn(launcher.subpath(path), captured["profile"])
         self.assertNotIn(launcher.subpath(self.repo) + ")", captured["profile"])
 

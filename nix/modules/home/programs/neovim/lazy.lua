@@ -6,34 +6,34 @@ vim.g.lazyvim_json = config .. "/lazyvim.json"
 
 local packaged = {}
 for name in vim.fs.dir(plugins) do
-  packaged[#packaged + 1] = { name = name, dir = plugins .. "/" .. name, optional = true, build = false, pin = true }
+	packaged[#packaged + 1] = { name = name, dir = plugins .. "/" .. name, optional = true, build = false, pin = true }
 end
 
 require("lazy").setup({
-  spec = {
-    { "LazyVim/LazyVim", import = "lazyvim.plugins" },
-    { import = "plugins" },
-    { import = "config.nix" },
-    packaged,
-  },
-  defaults = { lazy = false, version = false },
-  dev = { path = plugins, patterns = { "." }, fallback = false },
-  install = { missing = false },
-  checker = { enabled = false },
-  change_detection = { enabled = false },
-  rocks = { enabled = false },
-  pkg = { enabled = false },
-  local_spec = false,
-  lockfile = vim.fn.stdpath("state") .. "/lazy-lock.json",
-  performance = {
-    rtp = {
-      paths = { config },
-      disabled_plugins = { "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin" },
-    },
-  },
+	spec = {
+		{ "LazyVim/LazyVim", import = "lazyvim.plugins" },
+		{ import = "plugins" },
+		{ import = "config.nix" },
+		packaged,
+	},
+	defaults = { lazy = false, version = false },
+	dev = { path = plugins, patterns = { "." }, fallback = false },
+	install = { missing = false },
+	checker = { enabled = false },
+	change_detection = { enabled = false },
+	rocks = { enabled = false },
+	pkg = { enabled = false },
+	local_spec = false,
+	lockfile = vim.fn.stdpath("state") .. "/lazy-lock.json",
+	performance = {
+		rtp = {
+			paths = { config },
+			disabled_plugins = { "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin" },
+		},
+	},
 })
 
 for name, plugin in pairs(require("lazy.core.config").plugins) do
-  assert(plugin.dir:sub(1, #plugins + 1) == plugins .. "/", "Missing Nix plugin package: " .. name)
-  assert(vim.uv.fs_stat(plugin.dir), "Missing Nix plugin package: " .. name)
+	assert(plugin.dir:sub(1, #plugins + 1) == plugins .. "/", "Missing Nix plugin package: " .. name)
+	assert(vim.uv.fs_stat(plugin.dir), "Missing Nix plugin package: " .. name)
 end

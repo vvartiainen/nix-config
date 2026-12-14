@@ -14,7 +14,8 @@ from unittest import mock
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location(
     "agent_audit",
-    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/agent-audit/agent-audit.py",
+    Path(__file__).resolve().parents[2]
+    / "nix/modules/home/programs/ai/shared/agent-audit/agent-audit.py",
 )
 audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)
@@ -35,11 +36,15 @@ class CommandParsingTest(unittest.TestCase):
 
     def test_package_installs_and_runs(self):
         cases = {
-            "cd ui && npm install --prefix ui -D vitest jsdom 2>&1 | tail": [("dependency", "vitest jsdom")],
+            "cd ui && npm install --prefix ui -D vitest jsdom 2>&1 | tail": [
+                ("dependency", "vitest jsdom")
+            ],
             "npm install": [],
             "npm ci && npm i -g typescript": [("tool", "typescript")],
             "FOO=1 sudo pip install -r requirements.txt requests": [("package", "requests")],
-            "go install ./... && go install golang.org/x/tools/gopls@latest": [("tool", "golang.org/x/tools/gopls@latest")],
+            "go install ./... && go install golang.org/x/tools/gopls@latest": [
+                ("tool", "golang.org/x/tools/gopls@latest")
+            ],
             "npx -y cowsay hello; uvx ruff check .": [("run", "cowsay"), ("run", "ruff")],
             "/usr/local/bin/uv tool install mytool": [("tool", "mytool")],
             "mise install": [("tool", "(declared)")],
@@ -71,7 +76,9 @@ class CommandParsingTest(unittest.TestCase):
                 self.assertEqual(audit.split_version(spec), expected)
 
     def test_unparseable_shell_falls_back_to_words(self):
-        self.assertEqual(self.activity("echo 'unterminated && cargo add serde"), [("dependency", "serde")])
+        self.assertEqual(
+            self.activity("echo 'unterminated && cargo add serde"), [("dependency", "serde")]
+        )
 
 
 class ReportTest(unittest.TestCase):
@@ -90,9 +97,13 @@ class ReportTest(unittest.TestCase):
         self.repo = self.prog / "group/app"
         self.repo.mkdir(parents=True)
         self.env = {
-            **os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_AUTHOR_NAME": "Agent", "GIT_AUTHOR_EMAIL": "agent@example.invalid",
-            "GIT_COMMITTER_NAME": "Agent", "GIT_COMMITTER_EMAIL": "agent@example.invalid",
+            **os.environ,
+            "GIT_CONFIG_GLOBAL": "/dev/null",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_AUTHOR_NAME": "Agent",
+            "GIT_AUTHOR_EMAIL": "agent@example.invalid",
+            "GIT_COMMITTER_NAME": "Agent",
+            "GIT_COMMITTER_EMAIL": "agent@example.invalid",
         }
         self.git("init", "-q", "-b", "main")
         (self.repo / "package.json").write_text('{"dependencies": {}}\n')
@@ -114,7 +125,9 @@ class ReportTest(unittest.TestCase):
         self.transcripts()
 
     def git(self, *args):
-        subprocess.run(["git", "-C", str(self.repo), *args], env=self.env, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", str(self.repo), *args], env=self.env, check=True, capture_output=True
+        )
 
     def transcripts(self):
         cwd = str(self.repo)
@@ -122,42 +135,106 @@ class ReportTest(unittest.TestCase):
         def tool(name, args):
             return {"type": "tool_use", "id": "t", "name": name, "input": args}
 
-        jsonl(self.home / ".claude/projects/app/one.jsonl", [
-            {"type": "user", "cwd": cwd, "timestamp": OLD, "message": {"role": "user", "content": "hi"}},
-            {"type": "assistant", "cwd": cwd, "timestamp": OLD, "message": {"content": [
-                tool("Bash", {"command": "pnpm add ancient"})]}},
-            {"type": "assistant", "cwd": cwd, "timestamp": RECENT, "message": {"content": [
-                tool("Bash", {"command": "uv tool install mytool"}),
-                tool("Bash", {"command": "npm install -D zod vitest@3.2.0"}),
-                tool("Bash", {"command": "npm install vitest"}),
-                tool("Bash", {"command": "ssh host uptime", "dangerouslyDisableSandbox": True}),
-                tool("Edit", {"file_path": str(self.home / ".zshrc")}),
-                tool("Write", {"file_path": str(self.prog / "other/README.md")}),
-                tool("Write", {"file_path": str(self.scratch / "scratch.txt")}),
-                tool("Read", {"file_path": str(self.home / ".ssh/config")}),
-            ]}},
-        ])
+        jsonl(
+            self.home / ".claude/projects/app/one.jsonl",
+            [
+                {
+                    "type": "user",
+                    "cwd": cwd,
+                    "timestamp": OLD,
+                    "message": {"role": "user", "content": "hi"},
+                },
+                {
+                    "type": "assistant",
+                    "cwd": cwd,
+                    "timestamp": OLD,
+                    "message": {"content": [tool("Bash", {"command": "pnpm add ancient"})]},
+                },
+                {
+                    "type": "assistant",
+                    "cwd": cwd,
+                    "timestamp": RECENT,
+                    "message": {
+                        "content": [
+                            tool("Bash", {"command": "uv tool install mytool"}),
+                            tool("Bash", {"command": "npm install -D zod vitest@3.2.0"}),
+                            tool("Bash", {"command": "npm install vitest"}),
+                            tool(
+                                "Bash",
+                                {"command": "ssh host uptime", "dangerouslyDisableSandbox": True},
+                            ),
+                            tool("Edit", {"file_path": str(self.home / ".zshrc")}),
+                            tool("Write", {"file_path": str(self.prog / "other/README.md")}),
+                            tool("Write", {"file_path": str(self.scratch / "scratch.txt")}),
+                            tool("Read", {"file_path": str(self.home / ".ssh/config")}),
+                        ]
+                    },
+                },
+            ],
+        )
         script = 'await tools.exec_command({cmd:"git commit -m \\"x\\"",sandbox_permissions:"require_escalated",justification:"May I?"})'
-        jsonl(self.home / ".codex/sessions/2026/12/03/rollout-one.jsonl", [
-            {"type": "session_meta", "timestamp": RECENT, "payload": {"cwd": cwd}},
-            {"type": "response_item", "timestamp": RECENT, "payload": {
-                "type": "custom_tool_call", "name": "exec", "input": script}},
-            {"type": "event_msg", "timestamp": RECENT, "payload": {"type": "item_completed", "item": {
-                "type": "CommandExecution", "command": ["/bin/zsh", "-lc", "cargo add serde"],
-                "cwd": "file://" + cwd}}},
-            {"type": "event_msg", "timestamp": RECENT, "payload": {"type": "item_completed", "item": {
-                "type": "FileChange", "changes": {str(self.repo / "src/main.rs"): {"type": "add"}}}}},
-        ])
+        jsonl(
+            self.home / ".codex/sessions/2026/12/03/rollout-one.jsonl",
+            [
+                {"type": "session_meta", "timestamp": RECENT, "payload": {"cwd": cwd}},
+                {
+                    "type": "response_item",
+                    "timestamp": RECENT,
+                    "payload": {"type": "custom_tool_call", "name": "exec", "input": script},
+                },
+                {
+                    "type": "event_msg",
+                    "timestamp": RECENT,
+                    "payload": {
+                        "type": "item_completed",
+                        "item": {
+                            "type": "CommandExecution",
+                            "command": ["/bin/zsh", "-lc", "cargo add serde"],
+                            "cwd": "file://" + cwd,
+                        },
+                    },
+                },
+                {
+                    "type": "event_msg",
+                    "timestamp": RECENT,
+                    "payload": {
+                        "type": "item_completed",
+                        "item": {
+                            "type": "FileChange",
+                            "changes": {str(self.repo / "src/main.rs"): {"type": "add"}},
+                        },
+                    },
+                },
+            ],
+        )
         # Pi's sandbox denies writes to any `.pi` directory but its own, so
         # the fixture keeps Pi transcripts elsewhere; the audit reads the
         # configured path.
-        jsonl(self.home / "pi-agent/sessions/app/one.jsonl", [
-            {"type": "session", "timestamp": RECENT, "cwd": cwd},
-            {"type": "message", "timestamp": RECENT, "message": {"role": "assistant", "content": [
-                {"type": "toolCall", "name": "bash", "arguments": {"command": "npx biome check ."}},
-                {"type": "toolCall", "name": "edit", "arguments": {"path": "src/app.ts"}},
-            ]}},
-        ])
+        jsonl(
+            self.home / "pi-agent/sessions/app/one.jsonl",
+            [
+                {"type": "session", "timestamp": RECENT, "cwd": cwd},
+                {
+                    "type": "message",
+                    "timestamp": RECENT,
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "toolCall",
+                                "name": "bash",
+                                "arguments": {"command": "npx biome check ."},
+                            },
+                            {
+                                "type": "toolCall",
+                                "name": "edit",
+                                "arguments": {"path": "src/app.ts"},
+                            },
+                        ],
+                    },
+                },
+            ],
+        )
 
     def render(self):
         spec = {
@@ -190,9 +267,13 @@ class ReportTest(unittest.TestCase):
     def test_packages_installs_and_outside_commands(self):
         text = self.render()
         packages = self.section(text, "Packages")
-        for row in ("| tool | `mytool` | — | 1 | Claude", "| dependency | `serde` | — | 1 | Codex",
-                    "| run | `biome` | — | 1 | Pi", "| dependency | `zod` | — | 1 | Claude",
-                    "| dependency | `vitest` | 3.2.0, unpinned | 2 | Claude"):
+        for row in (
+            "| tool | `mytool` | — | 1 | Claude",
+            "| dependency | `serde` | — | 1 | Codex",
+            "| run | `biome` | — | 1 | Pi",
+            "| dependency | `zod` | — | 1 | Claude",
+            "| dependency | `vitest` | 3.2.0, unpinned | 2 | Claude",
+        ):
             self.assertIn(row, packages)
         self.assertEqual(packages.count("`vitest`"), 1)
         self.assertNotIn("ancient", text)
@@ -218,8 +299,10 @@ class ReportTest(unittest.TestCase):
 
     def test_since_parsing(self):
         self.assertEqual(audit.parse_since("12h", NOW), NOW - timedelta(hours=12))
-        self.assertEqual(audit.parse_since("2026-12-01T10:00:00+00:00", NOW),
-                         datetime(2026, 12, 1, 10, tzinfo=timezone.utc))
+        self.assertEqual(
+            audit.parse_since("2026-12-01T10:00:00+00:00", NOW),
+            datetime(2026, 12, 1, 10, tzinfo=timezone.utc),
+        )
         with self.assertRaises(ValueError):
             audit.parse_since("yesterday", NOW)
 

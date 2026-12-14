@@ -45,7 +45,7 @@ class BetterleaksTests(unittest.TestCase):
         self.fake.write_text(
             "#!/bin/sh\n"
             f'printf "%s\\n" "$HOME" "${{XDG_CONFIG_HOME:-unset}}" "$*" > "{self.out}"\n'
-            "touch \"$HOME/cache\"\n"
+            'touch "$HOME/cache"\n'
             "exit 3\n"
         )
         self.fake.chmod(0o755)
@@ -66,7 +66,9 @@ class BetterleaksTests(unittest.TestCase):
         }
         return subprocess.run(
             [bash(), "-euo", "pipefail", str(SCRIPT), "dir", "a b"],
-            env=env, capture_output=True, text=True,
+            env=env,
+            capture_output=True,
+            text=True,
         )
 
     def block_cache(self):

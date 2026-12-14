@@ -8,7 +8,9 @@ import sys
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/hooks/pipeline-status.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/hooks/pipeline-status.py"
+)
 spec = importlib.util.spec_from_file_location("pipeline_status", SCRIPT)
 status = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(status)

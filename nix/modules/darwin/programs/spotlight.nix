@@ -6,19 +6,17 @@ let
 
   # Parameters are the character code, virtual key code and modifier mask;
   # 32 and 49 are Space.
-  spaceHotkey =
-    enabled: modifiers:
-    {
-      inherit enabled;
-      value = {
-        type = "standard";
-        parameters = [
-          32
-          49
-          modifiers
-        ];
-      };
+  spaceHotkey = enabled: modifiers: {
+    inherit enabled;
+    value = {
+      type = "standard";
+      parameters = [
+        32
+        49
+        modifiers
+      ];
     };
+  };
 
   asUser = ''/bin/launchctl asuser "$(id -u -- ${userName})" sudo --user=${userName} --'';
 in

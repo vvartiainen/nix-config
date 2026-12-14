@@ -14,7 +14,8 @@ from unittest.mock import patch
 
 
 module_spec = importlib.util.spec_from_file_location(
-    "pi_safehouse", Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py"
+    "pi_safehouse",
+    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py",
 )
 launcher = importlib.util.module_from_spec(module_spec)
 module_spec.loader.exec_module(launcher)
@@ -34,9 +35,7 @@ def granted(command):
     return grants
 
 
-@unittest.skipUnless(
-    sys.platform == "darwin", "macOS: Seatbelt sandbox profile under /private/tmp"
-)
+@unittest.skipUnless(sys.platform == "darwin", "macOS: Seatbelt sandbox profile under /private/tmp")
 class StartupTests(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -48,11 +47,19 @@ class StartupTests(unittest.TestCase):
     def launch(self, *, cwd=None, env=(), args=("pi",), **spec):
         """Run the launcher with a synthetic spec and return what reached Safehouse."""
         path = self.root / "spec.json"
-        path.write_text(json.dumps({
-            "agentDir": str(self.agent), "readable": [],
-            "writable": [str(self.agent), str(self.cache)], "denied": [],
-            "protected": [], "env": {}, **spec,
-        }))
+        path.write_text(
+            json.dumps(
+                {
+                    "agentDir": str(self.agent),
+                    "readable": [],
+                    "writable": [str(self.agent), str(self.cache)],
+                    "denied": [],
+                    "protected": [],
+                    "env": {},
+                    **spec,
+                }
+            )
+        )
         captured = {}
 
         def call(command, env):
@@ -64,7 +71,9 @@ class StartupTests(unittest.TestCase):
         with (
             patch.object(launcher.sys, "argv", ["launcher", str(path), "safehouse", *args]),
             patch.object(launcher.Path, "cwd", return_value=cwd or self.root),
-            patch.dict(os.environ, {"HOME": str(self.root / "home"), "TMPDIR": str(self.root), **dict(env)}),
+            patch.dict(
+                os.environ, {"HOME": str(self.root / "home"), "TMPDIR": str(self.root), **dict(env)}
+            ),
             patch.object(launcher.subprocess, "call", side_effect=call) as run,
         ):
             self.assertEqual(launcher.main(), 0)
@@ -101,8 +110,12 @@ class StartupTests(unittest.TestCase):
                 command = self.launch(readable=readable, args=("pi", "--version"))["command"]
                 self.assertIn("--enable=clipboard", command)
                 self.assertTrue(all(path and Path(path).exists() for path in granted(command)))
-                readonly = [path for arg in command if arg.startswith("--add-dirs-ro=")
-                            for path in arg.split("=", 1)[1].split(":")]
+                readonly = [
+                    path
+                    for arg in command
+                    if arg.startswith("--add-dirs-ro=")
+                    for path in arg.split("=", 1)[1].split(":")
+                ]
                 self.assertEqual(readonly, [str(existing)] if include_existing else [])
                 self.assertTrue(self.agent.is_dir())
                 self.assertTrue(self.cache.is_dir())
@@ -127,11 +140,13 @@ class StartupTests(unittest.TestCase):
     def test_t3_session_variables_reach_the_sandboxed_process(self):
         # T3 Code hands its MCP endpoint, runtime mode and injected extension to
         # Pi through T3_* variables; unrelated host variables stay withheld.
-        command = self.launch(env={
-            "T3_PI_RUNTIME_MODE": "approval-required",
-            "T3_MCP_URL": "http://127.0.0.1:3773/mcp",
-            "SYNTHETIC_HOST_SECRET": "must-not-pass",
-        })["command"]
+        command = self.launch(
+            env={
+                "T3_PI_RUNTIME_MODE": "approval-required",
+                "T3_MCP_URL": "http://127.0.0.1:3773/mcp",
+                "SYNTHETIC_HOST_SECRET": "must-not-pass",
+            }
+        )["command"]
         passed = option(command, "env-pass").split(",")
         self.assertIn("T3_PI_RUNTIME_MODE", passed)
         self.assertIn("T3_MCP_URL", passed)
@@ -196,15 +211,21 @@ class StartupTests(unittest.TestCase):
         profile.symlink_to(self.root / "store" / "profile")
         plain = self.root / "bin"
         plain.mkdir()
-        env = self.launch(env={
-            "PATH": f"{profile / 'bin'}:{plain}:{self.root / 'absent'}:{plain}",
-        })["env"]
+        env = self.launch(
+            env={
+                "PATH": f"{profile / 'bin'}:{plain}:{self.root / 'absent'}:{plain}",
+            }
+        )["env"]
         self.assertEqual(env["PATH"], f"{store_bin}:{plain}")
 
     def test_project_hook_files_are_read_only_in_every_repository(self):
         spec = {
-            "agentDir": "/state", "readable": [], "writable": [], "denied": [],
-            "protected": [], "env": {},
+            "agentDir": "/state",
+            "readable": [],
+            "writable": [],
+            "denied": [],
+            "protected": [],
+            "env": {},
             "projectHooks": [".claude/settings.json", ".github/hooks"],
         }
         profile = launcher.make_profile(spec, "/work", "/tmp")
@@ -215,13 +236,17 @@ class StartupTests(unittest.TestCase):
         # Agents start and probe their own dev servers, and T3's injected tools
         # use a loopback port, so the profile adds no localhost deny.
         spec = {
-            "agentDir": "/state", "readable": [], "writable": [], "denied": [],
-            "protected": [], "env": {},
+            "agentDir": "/state",
+            "readable": [],
+            "writable": [],
+            "denied": [],
+            "protected": [],
+            "env": {},
         }
         profile = launcher.make_profile(spec, "/work", "/tmp")
         self.assertNotIn('(remote ip "localhost', profile)
         # UNIX sockets stay closed apart from the delegated ones.
-        self.assertIn('(remote unix-socket)', profile)
+        self.assertIn("(remote unix-socket)", profile)
 
     def test_existing_git_metadata_stays_read_only_but_new_repositories_work(self):
         # `git init` and `git clone` are ordinary sandboxed work, so the blanket
@@ -260,7 +285,7 @@ class StartupTests(unittest.TestCase):
         profile = self.launch(cwd=work, codeRoots=[str(projects), str(worktrees)])["profile"]
         for config in configs:
             self.assertIn(f'(deny file-write* (subpath "{config}"))', profile)
-        self.assertNotIn(r'\.git/config', profile)
+        self.assertNotIn(r"\.git/config", profile)
 
     def test_nix_daemon_socket_is_reachable_without_opening_other_daemons(self):
         # Nix builds run in the daemon outside the sandbox, so the daemon socket
@@ -278,7 +303,7 @@ class StartupTests(unittest.TestCase):
         self.assertIn(f'(require-not (literal "{socket_path}"))', profile)
         # Traversal reaches the socket without reading its directory.
         self.assertIn('(literal "/nix/var/nix/daemon-socket")', profile)
-        self.assertIn('(remote unix-socket)', profile)
+        self.assertIn("(remote unix-socket)", profile)
         plugin_allow = (
             '(allow network-outbound (remote unix-socket (path-regex #"^'
             f'{launcher.regex_path(plugins)}/[^/]+$")))'
@@ -326,8 +351,10 @@ class StartupTests(unittest.TestCase):
                 (launcher.socket_grants, socket_path),
                 (launcher.socket_dir_grants, str(link)),
             ):
-                with self.subTest(call=call.__name__), \
-                        patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err:
+                with (
+                    self.subTest(call=call.__name__),
+                    patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err,
+                ):
                     self.assertEqual(call([value]), [])
                     self.assertIn(value, err.getvalue())
             # The deny's exemptions skip the same path, so nothing stays reachable.
@@ -339,8 +366,10 @@ class StartupTests(unittest.TestCase):
             self.assertIn(launcher.sb_string(outside / "ok.sock"), grants)
             self.assertEqual(err.getvalue(), "")
         for value in ("", "relative.sock"):
-            with self.subTest(value=value), \
-                    patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err:
+            with (
+                self.subTest(value=value),
+                patch.object(launcher.sys, "stderr", new_callable=io.StringIO) as err,
+            ):
                 self.assertEqual(launcher.socket_grants([value]), [])
                 self.assertEqual(launcher.socket_dir_grants([value]), [])
                 self.assertIn("not an absolute path", err.getvalue())
@@ -352,11 +381,19 @@ class StartupTests(unittest.TestCase):
         writable = [str(work), *scratch, "/dev", str(self.agent), str(self.cache)]
         exception = r'\(require-not \(subpath "([^"]+)"\)\)'
         for value in (
-            "", "/", "..", "../scratch", "relative/scratch", str(self.root), str(work / "scratch"),
+            "",
+            "/",
+            "..",
+            "../scratch",
+            "relative/scratch",
+            str(self.root),
+            str(work / "scratch"),
         ):
             with self.subTest(tmpdir=value):
                 profile = self.launch(cwd=work, env={"TMPDIR": value})["profile"]
-                self.assertCountEqual(re.findall(r"^  " + exception, profile, re.MULTILINE), writable)
+                self.assertCountEqual(
+                    re.findall(r"^  " + exception, profile, re.MULTILINE), writable
+                )
                 for pattern in (r"/\.env(", r"\.(pem|key)"):
                     rule = next(line for line in profile.splitlines() if pattern in line)
                     self.assertCountEqual(re.findall(exception, rule), scratch)

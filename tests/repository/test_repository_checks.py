@@ -53,7 +53,8 @@ class RepositoryChecksTest(unittest.TestCase):
         """Drop the secret scans; dedicated tests run the real scanner."""
         real = checks.commands
         return patch.object(
-            checks, "commands",
+            checks,
+            "commands",
             lambda *a, **k: (c for c in real(*a, **k) if c[0] != "betterleaks"),
         )
 
@@ -186,8 +187,12 @@ class RepositoryChecksTest(unittest.TestCase):
         outside = self.root.parent / "outside.py"
         outside.write_text("x =1\n")
         with patch.object(checks, "run_commands") as run:
-            for name in ("ignored.py", "dotfiles/yazi/plugins/vendor.lua", "missing.py",
-                         str(outside)):
+            for name in (
+                "ignored.py",
+                "dotfiles/yazi/plugins/vendor.lua",
+                "missing.py",
+                str(outside),
+            ):
                 self.assertEqual(self.edit(name), {}, name)
             self.assertEqual(self.hook("edit", tool_input={}), {})
             run.assert_not_called()
@@ -230,8 +235,11 @@ class RepositoryChecksTest(unittest.TestCase):
     def test_edit_hook_lints_with_the_commands_used_by_check(self):
         self.write("tool", "#!/usr/bin/env bash\ntrue\n")
         seen = []
-        with patch.object(checks, "run_commands",
-                          side_effect=lambda root, selected, deadline: seen.append(selected) or []):
+        with patch.object(
+            checks,
+            "run_commands",
+            side_effect=lambda root, selected, deadline: seen.append(selected) or [],
+        ):
             self.assertEqual(self.edit("tool"), {})
         self.assertEqual(seen[0], [["shfmt", "-i", "2", "-w", "./tool"]])
         self.assertEqual(seen[1], list(checks.commands(self.root, ["./tool"])))
@@ -243,9 +251,20 @@ class RepositoryChecksTest(unittest.TestCase):
         self.write("a.md", "a\n")
         self.write("b.md", "b\n")
         commands = list(checks.commands(self.root, ["./a.md", "./b.md", "./tracked.py"]))
-        self.assertIn(["lychee", "--offline", "--include-fragments=anchor-only", "--no-progress",
-                       "./a.md", "./b.md"], commands)
-        self.assertFalse(any(c[0] == "lychee" for c in checks.commands(self.root, ["./tracked.py"])))
+        self.assertIn(
+            [
+                "lychee",
+                "--offline",
+                "--include-fragments=anchor-only",
+                "--no-progress",
+                "./a.md",
+                "./b.md",
+            ],
+            commands,
+        )
+        self.assertFalse(
+            any(c[0] == "lychee" for c in checks.commands(self.root, ["./tracked.py"]))
+        )
 
     @unittest.skipUnless(shutil.which("lychee"), "lychee must be installed")
     def test_broken_relative_markdown_link_fails_the_check(self):
@@ -262,8 +281,10 @@ class RepositoryChecksTest(unittest.TestCase):
         self.assertIn("nowhere", checks.check(self.root))
 
     def test_secret_scan_covers_the_changed_files(self):
-        self.assertIn(["betterleaks", "dir", *checks.SCAN, "./tracked.py"],
-                      list(checks.commands(self.root, ["./tracked.py"])))
+        self.assertIn(
+            ["betterleaks", "dir", *checks.SCAN, "./tracked.py"],
+            list(checks.commands(self.root, ["./tracked.py"])),
+        )
         self.assertEqual([c[:2] for c in checks.commands(self.root, [])], [])
 
     def test_checkout_modules_do_not_shadow_the_parsers(self):
@@ -311,8 +332,10 @@ class RepositoryChecksTest(unittest.TestCase):
         for event in ("stop", "edit"):
             data = {"cwd": str(other), "tool_input": {"file_path": str(other / "a.py")}}
             with patch.object(checks.sys, "stdin", io.StringIO(json.dumps(data))):
-                with patch.object(checks, "check", return_value="failure") as check, \
-                        patch.object(checks, "edit_check", return_value="failure") as edit:
+                with (
+                    patch.object(checks, "check", return_value="failure") as check,
+                    patch.object(checks, "edit_check", return_value="failure") as edit,
+                ):
                     self.assertEqual(checks.hook(event, str(self.root)), {})
                     check.assert_not_called()
                     edit.assert_not_called()
@@ -348,9 +371,9 @@ class RepositoryChecksTest(unittest.TestCase):
     def test_syntax_checks_reject_invalid_data_lua_and_javascript(self):
         for name, source in {
             "broken.json": '{"missing":}',
-            "broken.toml": 'key = [',
-            "broken.lua": 'local =',
-            "broken.mjs": 'const =',
+            "broken.toml": "key = [",
+            "broken.lua": "local =",
+            "broken.mjs": "const =",
         }.items():
             self.write(name, source)
         failure = checks.check(self.root)
@@ -359,9 +382,13 @@ class RepositoryChecksTest(unittest.TestCase):
 
     def test_behavior_tests_run_for_code_changes_but_not_documentation(self):
         success = subprocess.CompletedProcess([], 0, stdout="")
-        for names, expected in [(["nix/module.nix"], True), (["flake.nix"], True),
-                                (["justfile"], True), (["docs/usage.md"], False),
-                                (["dotfiles/yazi/plugins/vendor.lua"], False)]:
+        for names, expected in [
+            (["nix/module.nix"], True),
+            (["flake.nix"], True),
+            (["justfile"], True),
+            (["docs/usage.md"], False),
+            (["dotfiles/yazi/plugins/vendor.lua"], False),
+        ]:
             with (
                 patch.object(checks, "changed_names", return_value=names),
                 patch.object(checks, "commands", return_value=iter([])),
@@ -384,9 +411,10 @@ class RepositoryChecksTest(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, stdout="")
             return real_run(command, *args, **kwargs)
 
-        with self.without_scanner(), patch.object(
-            checks.subprocess, "run", side_effect=run
-        ) as mock:
+        with (
+            self.without_scanner(),
+            patch.object(checks.subprocess, "run", side_effect=run) as mock,
+        ):
             self.assertEqual(checks.check(self.root, tests=True), "")
         self.assertIn(suite, [call.args[0] for call in mock.call_args_list])
 
@@ -432,6 +460,7 @@ class RepositoryChecksTest(unittest.TestCase):
         for name, text in files.items():
             self.assertEqual((self.root / name).read_text(), text)
 
+
 @unittest.skipUnless(shutil.which("betterleaks"), "betterleaks must be installed")
 class PreCommitTest(unittest.TestCase):
     """The Git pre-commit hook runs `check-repository.py --git pre-commit`."""
@@ -445,7 +474,10 @@ class PreCommitTest(unittest.TestCase):
     def run_hook(self):
         return subprocess.run(
             [checks.sys.executable, "-B", str(SCRIPT), "--git", "pre-commit"],
-            cwd=self.root, text=True, capture_output=True, check=False,
+            cwd=self.root,
+            text=True,
+            capture_output=True,
+            check=False,
         )
 
     def stage(self, name, text):

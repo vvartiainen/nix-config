@@ -16,7 +16,8 @@ sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location(
     "cleanup",
     os.environ.get("CLEANUP_AGENT_CONFIG")
-    or Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/shared/cleanup-agent-config.py",
+    or Path(__file__).resolve().parents[2]
+    / "nix/modules/home/programs/ai/shared/cleanup-agent-config.py",
 )
 cleanup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cleanup)
@@ -42,7 +43,9 @@ class CleanupTest(unittest.TestCase):
         return job
 
     def test_global_tools_and_unrelated_state(self):
-        codex = self.write(self.home / ".codex/config.toml", '''# keep comment
+        codex = self.write(
+            self.home / ".codex/config.toml",
+            """# keep comment
 model = "test"
 [projects."/project"]
 trust_level = "trusted"
@@ -60,16 +63,30 @@ enabled = true
 model = "keep"
 [profiles.work.mcp_servers.other]
 command = "other"
-''')
-        claude = self.write(self.home / ".claude/settings.json", json.dumps({
-            "enabledPlugins": {"extra@market": True}, "model": "keep",
-        }))
-        copilot = self.write(self.home / ".copilot/config.json", json.dumps({
-            "installedPlugins": [{"name": "extra", "enabled": True}],
-            "loggedInUsers": ["keep"], "trustedFolders": ["keep"],
-        }))
+""",
+        )
+        claude = self.write(
+            self.home / ".claude/settings.json",
+            json.dumps(
+                {
+                    "enabledPlugins": {"extra@market": True},
+                    "model": "keep",
+                }
+            ),
+        )
+        copilot = self.write(
+            self.home / ".copilot/config.json",
+            json.dumps(
+                {
+                    "installedPlugins": [{"name": "extra", "enabled": True}],
+                    "loggedInUsers": ["keep"],
+                    "trustedFolders": ["keep"],
+                }
+            ),
+        )
         mcp_files = [
-            self.home / ".claude.json", self.home / ".pi/agent/mcp.json",
+            self.home / ".claude.json",
+            self.home / ".pi/agent/mcp.json",
             self.home / ".claude/.claude.json",
             self.home / ".copilot/mcp-config.json",
         ]
@@ -79,12 +96,8 @@ command = "other"
         auth = self.write(self.home / ".codex/auth.json", "keep")
         history = self.write(self.home / ".codex/history.jsonl", "keep")
         skill = self.write(self.home / ".agents/skills/tool/SKILL.md", "keep")
-        system = self.write(
-            self.home / ".codex/skills/.system/tool/SKILL.md", "keep"
-        )
-        extension = self.write(
-            self.home / ".pi/agent/extensions/custom.ts", "keep"
-        )
+        system = self.write(self.home / ".codex/skills/.system/tool/SKILL.md", "keep")
+        extension = self.write(self.home / ".pi/agent/extensions/custom.ts", "keep")
         original = codex.read_text()
         self.run_cleanup(dry_run=True)
         self.assertEqual(codex.read_text(), original)
@@ -101,9 +114,7 @@ command = "other"
         self.assertTrue(data["plugins"]["extra@market"]["enabled"])
         self.assertEqual(data["projects"]["/project"]["trust_level"], "trusted")
         self.assertIn("# keep comment", codex.read_text())
-        self.assertTrue(json.loads(claude.read_text())["enabledPlugins"][
-            "extra@market"
-        ])
+        self.assertTrue(json.loads(claude.read_text())["enabledPlugins"]["extra@market"])
         data = json.loads(copilot.read_text())
         self.assertEqual(data["installedPlugins"], [{"name": "extra", "enabled": True}])
         self.assertEqual(data["loggedInUsers"], ["keep"])

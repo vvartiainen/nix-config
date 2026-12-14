@@ -42,10 +42,17 @@ def resolved_path(value):
 def worktree_git_dirs(workdir):
     try:
         common, current = [
-            str(Path(subprocess.check_output(
-                ["git", "rev-parse", "--path-format=absolute", flag],
-                cwd=workdir, text=True, stderr=subprocess.DEVNULL, timeout=5,
-            ).removesuffix("\n")).resolve())
+            str(
+                Path(
+                    subprocess.check_output(
+                        ["git", "rev-parse", "--path-format=absolute", flag],
+                        cwd=workdir,
+                        text=True,
+                        stderr=subprocess.DEVNULL,
+                        timeout=5,
+                    ).removesuffix("\n")
+                ).resolve()
+            )
             for flag in ("--git-common-dir", "--git-dir")
         ]
     except (OSError, subprocess.SubprocessError):
@@ -144,11 +151,13 @@ def socket_dir_grants(dirs):
         if not str(directory) or '"' in str(directory) or "\n" in str(directory):
             continue
         entries = '"^' + regex_path(directory) + '/[^/]+$"'
-        grants.extend([
-            f"(allow network-outbound (remote unix-socket (path-regex #{entries})))",
-            f"(allow network-bind (local unix-socket (path-regex #{entries})))",
-            f"(allow network-inbound (local unix-socket (path-regex #{entries})))",
-        ])
+        grants.extend(
+            [
+                f"(allow network-outbound (remote unix-socket (path-regex #{entries})))",
+                f"(allow network-bind (local unix-socket (path-regex #{entries})))",
+                f"(allow network-inbound (local unix-socket (path-regex #{entries})))",
+            ]
+        )
     return grants
 
 
@@ -182,7 +191,7 @@ def make_profile(spec, workdir, tmpdir):
     writable = [workdir, *scratch, "/dev", *spec["writable"]]
     # Single files, which may not exist yet: Safehouse only grants existing paths.
     files = [f"(literal {sb_string(path)})" for path in spec.get("writableFiles", [])]
-    extensions = f'{spec["agentDir"]}/extensions'
+    extensions = f"{spec['agentDir']}/extensions"
     extension_logs = f"{extensions}/pi-permission-system/logs"
     profile = [
         # nix-darwin's system SSH includes and known-hosts file resolve through
@@ -194,9 +203,7 @@ def make_profile(spec, workdir, tmpdir):
         # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
         # writes to the working directory, scratch and the spec's grants.
         "(deny file-write* (require-all\n"
-        + "\n".join(
-            f"  (require-not {entry})" for entry in [*map(subpath, writable), *files]
-        )
+        + "\n".join(f"  (require-not {entry})" for entry in [*map(subpath, writable), *files])
         + "))",
     ]
     for path in spec["denied"]:
@@ -210,41 +217,44 @@ def make_profile(spec, workdir, tmpdir):
     # These denials also apply when launching in a repository or home directory
     # that would otherwise grant access. Do not let project code rewrite policy
     # or Git config for a later unsandboxed invocation.
-    profile.extend([
-        r'(deny file-write* (require-all (regex #"/\.pi(/|$)") '
-        f'(require-not {subpath(spec["agentDir"])})))',
-        # Extension files are code that loads in later sessions. The permission
-        # extension's review log is the only write this directory needs.
-        "(deny file-write* (require-all "
-        f"{subpath(extensions)} (require-not {subpath(extension_logs)})))",
-        # Test fixtures create key and `.env` files in scratch space, where
-        # they are the agent's own. Workspace and home files stay denied.
-        r'(deny file-read* file-write* (require-all (regex #"/[^/]+\.(pem|key)$")'
-        + "".join(f" (require-not {subpath(path)})" for path in scratch)
-        + "))",
-        r'(deny file-read* file-write* (require-all '
-        r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
-        + "".join(f" (require-not {subpath(path)})" for path in scratch)
-        + "))",
-        # Only sockets the host explicitly delegates are reachable. No SSH
-        # agent is among them: Pi authenticates to the forge with an HTTPS
-        # token and holds no SSH key. The Nix daemon runs builds outside
-        # the sandbox, so `nix build`, `nix develop` and `nix flake check`
-        # work as they do for Claude and Codex.
-        *socket_grants(sockets),
-        # Do not grant access to other host daemons, including other user
-        # terminals, through UNIX sockets. DNS uses Safehouse's separate
-        # resolver grant.
-        "(deny network-outbound (require-all (remote unix-socket) "
-        '(require-not (literal "/private/var/run/mDNSResponder"))'
-        + "".join(
-            f" (require-not (literal {sb_string(path)}))" for path in canonical_paths(sockets, warn=False)
-        )
-        + "))",
-        # Agent plugin sockets live in a directory the sandbox already owns, so
-        # these allows after the blanket deny cover connect, bind and accept.
-        *socket_dir_grants(spec.get("socketDirs") or []),
-    ])
+    profile.extend(
+        [
+            r'(deny file-write* (require-all (regex #"/\.pi(/|$)") '
+            f"(require-not {subpath(spec['agentDir'])})))",
+            # Extension files are code that loads in later sessions. The permission
+            # extension's review log is the only write this directory needs.
+            "(deny file-write* (require-all "
+            f"{subpath(extensions)} (require-not {subpath(extension_logs)})))",
+            # Test fixtures create key and `.env` files in scratch space, where
+            # they are the agent's own. Workspace and home files stay denied.
+            r'(deny file-read* file-write* (require-all (regex #"/[^/]+\.(pem|key)$")'
+            + "".join(f" (require-not {subpath(path)})" for path in scratch)
+            + "))",
+            r"(deny file-read* file-write* (require-all "
+            r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
+            + "".join(f" (require-not {subpath(path)})" for path in scratch)
+            + "))",
+            # Only sockets the host explicitly delegates are reachable. No SSH
+            # agent is among them: Pi authenticates to the forge with an HTTPS
+            # token and holds no SSH key. The Nix daemon runs builds outside
+            # the sandbox, so `nix build`, `nix develop` and `nix flake check`
+            # work as they do for Claude and Codex.
+            *socket_grants(sockets),
+            # Do not grant access to other host daemons, including other user
+            # terminals, through UNIX sockets. DNS uses Safehouse's separate
+            # resolver grant.
+            "(deny network-outbound (require-all (remote unix-socket) "
+            '(require-not (literal "/private/var/run/mDNSResponder"))'
+            + "".join(
+                f" (require-not (literal {sb_string(path)}))"
+                for path in canonical_paths(sockets, warn=False)
+            )
+            + "))",
+            # Agent plugin sockets live in a directory the sandbox already owns, so
+            # these allows after the blanket deny cover connect, bind and accept.
+            *socket_dir_grants(spec.get("socketDirs") or []),
+        ]
+    )
     return "\n".join(profile) + "\n"
 
 
@@ -295,7 +305,8 @@ def main():
     for path in spec["writable"]:
         Path(path).mkdir(parents=True, exist_ok=True)
     env = {
-        key: value for key, value in os.environ.items()
+        key: value
+        for key, value in os.environ.items()
         if not key.startswith("SAFEHOUSE_") and key not in ("BASH_ENV", "ENV", "SSH_AUTH_SOCK")
     }
     env.update(spec["env"])
@@ -305,9 +316,7 @@ def main():
 
 def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     overlay = Path(scratch) / "policy.sb"
-    overlay.write_text(
-        make_profile(spec, workdir, tmpdir)
-    )
+    overlay.write_text(make_profile(spec, workdir, tmpdir))
     # The spec puts sandbox-only commands first, such as the `fj` wrapper that
     # uses the sandbox's own credential store, and agent-installed tools last.
     env["PATH"] = resolved_path(
@@ -347,7 +356,9 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
         "--add-dirs=" + ":".join(spec["writable"]),
         *(["--add-dirs-ro=" + ":".join(readable)] if readable else []),
         "--env-pass=" + ",".join(passed),
-        "--", pi, *args,
+        "--",
+        pi,
+        *args,
     ]
     try:
         return subprocess.call(command, env=env)

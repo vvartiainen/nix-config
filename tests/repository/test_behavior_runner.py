@@ -22,7 +22,9 @@ class BehaviorRunnerTests(unittest.TestCase):
     def test_fast_mode_does_not_run_runtime_or_schema_suites(self):
         with (
             patch.object(runner.sys, "argv", [str(SCRIPT)]),
-            patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run,
+            patch.object(
+                runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)
+            ) as run,
         ):
             self.assertEqual(runner.main(), 0)
         commands = [call.args[0] for call in run.call_args_list]
@@ -40,14 +42,19 @@ class BehaviorRunnerTests(unittest.TestCase):
         for argv, environ in [
             ([], {}),
             (["--full"], {"AI_PERMISSION_FIXTURE": "fixture.json"}),
-            (["--integration"], {name: "/" for name in ("SAFEHOUSE", "PI_SANDBOX_TEST_ROOT", "NVIM_TEST_PLUGINS")}),
+            (
+                ["--integration"],
+                {name: "/" for name in ("SAFEHOUSE", "PI_SANDBOX_TEST_ROOT", "NVIM_TEST_PLUGINS")},
+            ),
         ]:
             with (
                 patch.object(runner.sys, "argv", [str(SCRIPT), *argv]),
                 patch.object(runner.sys, "platform", "darwin"),
                 patch.object(runner.shutil, "which", return_value="/bin/kitty"),
                 patch.dict(os.environ, environ),
-                patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run,
+                patch.object(
+                    runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)
+                ) as run,
             ):
                 self.assertEqual(runner.main(), 0)
             commands += [call.args[0] for call in run.call_args_list]
@@ -80,7 +87,9 @@ class BehaviorRunnerTests(unittest.TestCase):
 
         with (
             patch.object(runner.sys, "argv", [str(SCRIPT)]),
-            patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as passing,
+            patch.object(
+                runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)
+            ) as passing,
         ):
             self.assertEqual(runner.main(), 0)
         with (
@@ -97,7 +106,7 @@ class BehaviorRunnerTests(unittest.TestCase):
             "test_c (darwin.test_y.Class.test_c) ... skipped 'macOS: native service'\n"
             "test_d (darwin.test_y.Class.test_d) ... ok\n"
             # repr() switches quotes for a reason holding a single quote.
-            "test_e (ai.test_x.Class.test_e) [case] ... skipped \"macOS: the app's \\\\ spool\"\n"
+            'test_e (ai.test_x.Class.test_e) [case] ... skipped "macOS: the app\'s \\\\ spool"\n'
         )
 
         def run(command, **kwargs):
@@ -113,11 +122,14 @@ class BehaviorRunnerTests(unittest.TestCase):
             self.assertEqual(runner.main(), 0)
         lines = with_skips.getvalue().splitlines()
         summary = lines[lines.index(f"Skipped 4 tests on {runner.sys.platform}:") + 1 :]
-        self.assertEqual(summary, [
-            "  1x macOS: Seatbelt profile",
-            "  2x macOS: native service",
-            "  1x macOS: the app's \\ spool",
-        ])
+        self.assertEqual(
+            summary,
+            [
+                "  1x macOS: Seatbelt profile",
+                "  2x macOS: native service",
+                "  1x macOS: the app's \\ spool",
+            ],
+        )
 
         without_skips = io.StringIO()
         with (

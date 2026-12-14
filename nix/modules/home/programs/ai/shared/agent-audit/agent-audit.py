@@ -23,41 +23,101 @@ SCRATCH = ("/tmp", "/private/tmp", "/var/folders", "/private/var/folders")
 SKIP_DIRS = {"node_modules", ".git", ".direnv", "target", "result", ".venv"}
 REPO_DEPTH = 3
 LOCK_FILES = {
-    "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock",
-    "bun.lock", "bun.lockb", "Cargo.lock", "go.sum", "uv.lock", "poetry.lock",
-    "Pipfile.lock", "Gemfile.lock", "flake.lock", "Package.resolved",
-    "Podfile.lock", "composer.lock",
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "bun.lock",
+    "bun.lockb",
+    "Cargo.lock",
+    "go.sum",
+    "uv.lock",
+    "poetry.lock",
+    "Pipfile.lock",
+    "Gemfile.lock",
+    "flake.lock",
+    "Package.resolved",
+    "Podfile.lock",
+    "composer.lock",
 }
 DEPENDENCY_FILES = LOCK_FILES | {
-    "package.json", "Cargo.toml", "go.mod", "pyproject.toml", "Pipfile",
-    "Gemfile", "flake.nix", "mise.toml", ".mise.toml", ".tool-versions",
-    "Package.swift", "composer.json", "build.gradle", "build.gradle.kts",
-    "pom.xml", "requirements.txt", "requirements-dev.txt",
+    "package.json",
+    "Cargo.toml",
+    "go.mod",
+    "pyproject.toml",
+    "Pipfile",
+    "Gemfile",
+    "flake.nix",
+    "mise.toml",
+    ".mise.toml",
+    ".tool-versions",
+    "Package.swift",
+    "composer.json",
+    "build.gradle",
+    "build.gradle.kts",
+    "pom.xml",
+    "requirements.txt",
+    "requirements-dev.txt",
 }
 # (command prefix, kind). A kind ending in "?" needs a package argument;
 # without one the command only installs what the project already declares.
 PACKAGE_COMMANDS = [
-    (("npm", "install"), "dependency?"), (("npm", "i"), "dependency?"),
-    (("npm", "add"), "dependency?"), (("pnpm", "add"), "dependency?"),
-    (("yarn", "add"), "dependency?"), (("bun", "add"), "dependency?"),
-    (("yarn", "global", "add"), "tool?"), (("uv", "add"), "dependency?"),
-    (("poetry", "add"), "dependency?"), (("cargo", "add"), "dependency?"),
-    (("go", "get"), "dependency?"), (("pip", "install"), "package?"),
-    (("pip3", "install"), "package?"), (("python", "-m", "pip", "install"), "package?"),
-    (("python3", "-m", "pip", "install"), "package?"), (("uv", "pip", "install"), "package?"),
-    (("uv", "tool", "install"), "tool?"), (("pipx", "install"), "tool?"),
-    (("cargo", "install"), "tool?"), (("go", "install"), "tool?"),
-    (("gem", "install"), "tool?"), (("mise", "use"), "tool?"), (("mise", "install"), "tool"),
-    (("nix", "profile", "install"), "tool?"), (("nix", "profile", "add"), "tool?"),
-    (("brew", "install"), "tool?"), (("npx",), "run?"), (("bunx",), "run?"),
-    (("pnpm", "dlx"), "run?"), (("yarn", "dlx"), "run?"), (("npm", "exec"), "run?"),
-    (("uvx",), "run?"), (("pipx", "run"), "run?"),
+    (("npm", "install"), "dependency?"),
+    (("npm", "i"), "dependency?"),
+    (("npm", "add"), "dependency?"),
+    (("pnpm", "add"), "dependency?"),
+    (("yarn", "add"), "dependency?"),
+    (("bun", "add"), "dependency?"),
+    (("yarn", "global", "add"), "tool?"),
+    (("uv", "add"), "dependency?"),
+    (("poetry", "add"), "dependency?"),
+    (("cargo", "add"), "dependency?"),
+    (("go", "get"), "dependency?"),
+    (("pip", "install"), "package?"),
+    (("pip3", "install"), "package?"),
+    (("python", "-m", "pip", "install"), "package?"),
+    (("python3", "-m", "pip", "install"), "package?"),
+    (("uv", "pip", "install"), "package?"),
+    (("uv", "tool", "install"), "tool?"),
+    (("pipx", "install"), "tool?"),
+    (("cargo", "install"), "tool?"),
+    (("go", "install"), "tool?"),
+    (("gem", "install"), "tool?"),
+    (("mise", "use"), "tool?"),
+    (("mise", "install"), "tool"),
+    (("nix", "profile", "install"), "tool?"),
+    (("nix", "profile", "add"), "tool?"),
+    (("brew", "install"), "tool?"),
+    (("npx",), "run?"),
+    (("bunx",), "run?"),
+    (("pnpm", "dlx"), "run?"),
+    (("yarn", "dlx"), "run?"),
+    (("npm", "exec"), "run?"),
+    (("uvx",), "run?"),
+    (("pipx", "run"), "run?"),
 ]
 KIND_ORDER = {"tool": 0, "package": 1, "dependency": 2, "run": 3}
 VALUE_FLAGS = {
-    "--prefix", "-C", "--dir", "--cwd", "--filter", "-F", "--manifest-path",
-    "--python", "-p", "--index-url", "-i", "--extra-index-url", "--registry",
-    "--package", "--with", "--from", "-r", "--requirement", "-c", "--constraint",
+    "--prefix",
+    "-C",
+    "--dir",
+    "--cwd",
+    "--filter",
+    "-F",
+    "--manifest-path",
+    "--python",
+    "-p",
+    "--index-url",
+    "-i",
+    "--extra-index-url",
+    "--registry",
+    "--package",
+    "--with",
+    "--from",
+    "-r",
+    "--requirement",
+    "-c",
+    "--constraint",
 }
 WRAPPERS = {"sudo", "env", "command", "time", "nohup", "exec"}
 SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", ";;", "|&"}
@@ -67,8 +127,24 @@ HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\s|$)", re.S
 # command, and builtins too common to name the activity.
 LEADING_KEYWORDS = {"if", "then", "else", "elif", "while", "until", "do", "!", "{"}
 NON_COMMANDS = {"for", "select", "case", "function"}
-SHELL_WORDS = {"fi", "done", "esac", "}", "[[", "[", "cd", "echo", "printf", "set",
-               "export", "cat", "true", "false", "sleep", "test"}
+SHELL_WORDS = {
+    "fi",
+    "done",
+    "esac",
+    "}",
+    "[[",
+    "[",
+    "cd",
+    "echo",
+    "printf",
+    "set",
+    "export",
+    "cat",
+    "true",
+    "false",
+    "sleep",
+    "test",
+}
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=.*")
 # Git config keys that make host Git run a program.
 RISKY_GIT_CONFIG = re.compile(
@@ -127,7 +203,7 @@ def within(path, root):
 
 def clip(text, width=140):
     text = " ".join(str(text).split())
-    return text if len(text) <= width else text[:width - 1] + "…"
+    return text if len(text) <= width else text[: width - 1] + "…"
 
 
 def records(path):
@@ -211,7 +287,9 @@ def read_codex(path, since, events):
     session = Session("Codex", path)
     for record in records(path):
         payload = record.get("payload") if isinstance(record.get("payload"), dict) else {}
-        if record.get("type") in ("session_meta", "turn_context") and isinstance(payload.get("cwd"), str):
+        if record.get("type") in ("session_meta", "turn_context") and isinstance(
+            payload.get("cwd"), str
+        ):
             session.cwd = session.cwd or payload["cwd"]
         time = timestamp(record.get("timestamp"))
         if not time or time < since:
@@ -227,7 +305,11 @@ def read_codex(path, since, events):
         if item.get("type") == "CommandExecution" and isinstance(item.get("command"), list):
             command = item["command"]
             # Codex wraps a script as [shell, "-lc", script].
-            text = command[-1] if len(command) == 3 and command[1] in ("-lc", "-c") else shlex.join(command)
+            text = (
+                command[-1]
+                if len(command) == 3 and command[1] in ("-lc", "-c")
+                else shlex.join(command)
+            )
             session.commands += 1
             events.append(Event(time, session, "command", text))
             cwd = item.get("cwd")
@@ -327,9 +409,9 @@ def package_activity(command):
     for tokens in segments(command):
         tokens = [os.path.basename(tokens[0]), *tokens[1:]]
         for prefix, kind in PACKAGE_COMMANDS:
-            if tuple(tokens[:len(prefix)]) != prefix:
+            if tuple(tokens[: len(prefix)]) != prefix:
                 continue
-            args = positional(tokens[len(prefix):])
+            args = positional(tokens[len(prefix) :])
             if kind.endswith("?"):
                 kind = kind[:-1]
                 if not args or (prefix[0] == "go" and all(arg.startswith(".") for arg in args)):
@@ -345,7 +427,7 @@ def split_version(spec):
     """(name, version) for npm, Go and Cargo `name@version` and pip `name==version` specs."""
     at = spec.rfind("@")
     if at > 0 and at > spec.rfind("/"):
-        return spec[:at], spec[at + 1:]
+        return spec[:at], spec[at + 1 :]
     match = re.fullmatch(r"([^=<>!~\[]+)(?:\[[^\]]*\])?((?:==|>=|<=|~=|!=|>|<).+)", spec)
     if match:
         return match.group(1), match.group(2).removeprefix("==")
@@ -369,7 +451,10 @@ def command_name(command):
 def git(repo, *args):
     try:
         result = subprocess.run(
-            ["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=30,
+            ["git", "-C", str(repo), *args],
+            capture_output=True,
+            text=True,
+            timeout=30,
             env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"},
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -400,7 +485,8 @@ def checkouts(roots):
 
 def added_lines(diff):
     return [
-        line[1:].strip() for line in diff.splitlines()
+        line[1:].strip()
+        for line in diff.splitlines()
         if line.startswith("+") and not line.startswith("+++") and line[1:].strip()
     ]
 
@@ -430,7 +516,8 @@ def scan_repositories(roots, since):
             scan_history(repo, common, since, cutoff)
         scan_worktree(repo, checkout, cutoff)
     return [
-        repo for repo in repos.values()
+        repo
+        for repo in repos.values()
         if repo.commits or repo.uncommitted or repo.attention or repo.config_changed
     ]
 
@@ -442,8 +529,17 @@ def note_dependency(repo, name, diff):
 
 
 def scan_history(repo, common, since, cutoff):
-    log = git(repo.path, "log", "--branches", f"--since={since.isoformat()}",
-              "--format=%x00%h%x09%cI%x09%s", "--name-only") or ""
+    log = (
+        git(
+            repo.path,
+            "log",
+            "--branches",
+            f"--since={since.isoformat()}",
+            "--format=%x00%h%x09%cI%x09%s",
+            "--name-only",
+        )
+        or ""
+    )
     for entry in log.split("\0")[1:]:
         header, _, files = entry.partition("\n")
         sha, date, subject = (header.split("\t", 2) + ["", ""])[:3]
@@ -547,7 +643,7 @@ class Report:
 
     def short(self, path):
         text = str(path)
-        return "~" + text[len(self.home):] if text.startswith(self.home + "/") else text
+        return "~" + text[len(self.home) :] if text.startswith(self.home + "/") else text
 
     def add(self, *lines):
         self.lines.extend(lines)
@@ -578,26 +674,36 @@ def render(spec, since, now, details=False, home=None):
     installs = scan_installs(spec.get("installDirs", []), since)
     activity = [
         (event, kind, packages, command)
-        for event in events if event.kind in ("command", "outside")
+        for event in events
+        if event.kind in ("command", "outside")
         for kind, packages, command in package_activity(event.text)
     ]
     edits = [
-        event for event in events if event.kind == "edit"
+        event
+        for event in events
+        if event.kind == "edit"
         and not within(event.text, event.session.cwd)
         and not any(within(event.text, root) for root in (*SCRATCH, *roots))
     ]
     cross_repo = Counter(
-        event.session for event in events if event.kind == "edit"
+        event.session
+        for event in events
+        if event.kind == "edit"
         and not within(event.text, event.session.cwd)
         and any(within(event.text, root) for root in roots)
     )
     out = Report(home)
-    out.add(f"# Agent audit since {since.astimezone():%Y-%m-%d %H:%M}", "",
-            f"Generated {now.astimezone():%Y-%m-%d %H:%M}.", "")
+    out.add(
+        f"# Agent audit since {since.astimezone():%Y-%m-%d %H:%M}",
+        "",
+        f"Generated {now.astimezone():%Y-%m-%d %H:%M}.",
+        "",
+    )
 
     attention = [
         f"Unexplained entry in an install directory: `{out.short(path)}` ({local(when)})"
-        for when, path in installs if not install_cause(path, activity)
+        for when, path in installs
+        if not install_cause(path, activity)
     ]
     attention += [
         f"{event.session.client} edited `{out.short(event.text)}` outside the code roots "
@@ -606,14 +712,17 @@ def render(spec, since, now, details=False, home=None):
     ]
     for repo in repos:
         attention += repo.attention
-    out.section("Attention", "Changes that no transcript explains and edits outside the code roots.")
+    out.section(
+        "Attention", "Changes that no transcript explains and edits outside the code roots."
+    )
     out.add(*([f"- {line}" for line in attention] or ["Nothing found."]), "")
 
     totals = Counter(session.client for session in sessions)
     outside = [event for event in events if event.kind == "outside"]
     out.section("Summary")
     out.add(
-        "- Sessions: " + (", ".join(f"{client} {count}" for client, count in sorted(totals.items())) or "none"),
+        "- Sessions: "
+        + (", ".join(f"{client} {count}" for client, count in sorted(totals.items())) or "none"),
         f"- Commands: {sum(session.commands for session in sessions)}, "
         f"{len(outside)} of them outside the sandbox",
         f"- File edits: {sum(session.edits for session in sessions)}, "
@@ -622,9 +731,11 @@ def render(spec, since, now, details=False, home=None):
         "",
     )
 
-    out.section("Packages",
-                "Dependencies added, tools and packages installed, and packages run without "
-                "installing (npx, uvx and similar).")
+    out.section(
+        "Packages",
+        "Dependencies added, tools and packages installed, and packages run without "
+        "installing (npx, uvx and similar).",
+    )
     # One row per package: versions of the same package merge, and a command
     # that names several packages adds a row for each.
     grouped = {}
@@ -638,47 +749,87 @@ def render(spec, since, now, details=False, home=None):
             entry[3].add(out.short(event.session.cwd))
             entry[4], entry[5] = event.time, command
     rows = [
-        (kind, f"`{clip(name, 60)}`",
-         "—" if versions == {"unpinned"} else clip(", ".join(sorted(versions)), 40),
-         count, ", ".join(sorted(clients)), clip(", ".join(sorted(cwds)), 80), local(last),
-         f"`{clip(command, 80)}`")
-        for (kind, name), (count, versions, clients, cwds, last, command)
-        in sorted(grouped.items(), key=lambda item: (KIND_ORDER.get(item[0][0], 9), item[0][1]))
+        (
+            kind,
+            f"`{clip(name, 60)}`",
+            "—" if versions == {"unpinned"} else clip(", ".join(sorted(versions)), 40),
+            count,
+            ", ".join(sorted(clients)),
+            clip(", ".join(sorted(cwds)), 80),
+            local(last),
+            f"`{clip(command, 80)}`",
+        )
+        for (kind, name), (count, versions, clients, cwds, last, command) in sorted(
+            grouped.items(), key=lambda item: (KIND_ORDER.get(item[0][0], 9), item[0][1])
+        )
     ]
-    out.table(["Kind", "Package", "Versions", "Times", "Clients", "Sessions", "Last", "Last command"],
-              rows, "None.")
+    out.table(
+        ["Kind", "Package", "Versions", "Times", "Clients", "Sessions", "Last", "Last command"],
+        rows,
+        "None.",
+    )
 
-    out.section("Commands outside the sandbox",
-                "Claude commands with the sandbox disabled and Codex escalation requests. "
-                "Forge, fetch and push commands that always run on the host are not included.")
+    out.section(
+        "Commands outside the sandbox",
+        "Claude commands with the sandbox disabled and Codex escalation requests. "
+        "Forge, fetch and push commands that always run on the host are not included.",
+    )
     per_session = defaultdict(Counter)
     for event in outside:
         per_session[event.session.client, event.session.cwd][command_name(event.text)] += 1
     out.table(
         ["Working directory", "Client", "Count", "Commands"],
-        [(f"`{out.short(cwd)}`", client, sum(names.values()),
-          ", ".join(f"{name} ×{count}" if count > 1 else name for name, count in names.most_common(8)))
-         for (client, cwd), names in per_session.items()],
+        [
+            (
+                f"`{out.short(cwd)}`",
+                client,
+                sum(names.values()),
+                ", ".join(
+                    f"{name} ×{count}" if count > 1 else name
+                    for name, count in names.most_common(8)
+                ),
+            )
+            for (client, cwd), names in per_session.items()
+        ],
         "None.",
     )
     if details and outside:
-        out.table(["Time", "Client", "Command"],
-                  [(local(e.time), e.session.client, f"`{clip(e.text, 200)}`") for e in outside], "")
+        out.table(
+            ["Time", "Client", "Command"],
+            [(local(e.time), e.session.client, f"`{clip(e.text, 200)}`") for e in outside],
+            "",
+        )
 
     out.section("Install directories")
-    out.table(["Changed", "Path", "Likely cause"],
-              [(local(when), f"`{out.short(path)}`", install_cause(path, activity) or "**unexplained**")
-               for when, path in installs], "No changes.")
+    out.table(
+        ["Changed", "Path", "Likely cause"],
+        [
+            (
+                local(when),
+                f"`{out.short(path)}`",
+                install_cause(path, activity) or "**unexplained**",
+            )
+            for when, path in installs
+        ],
+        "No changes.",
+    )
 
-    out.section("Repositories",
-                "Commits on local branches, recently changed uncommitted files and dependency files.")
+    out.section(
+        "Repositories",
+        "Commits on local branches, recently changed uncommitted files and dependency files.",
+    )
     if not repos:
         out.add("No changes.", "")
     for repo in sorted(repos, key=lambda repo: str(repo.path)):
         out.add(f"### {out.short(repo.path)}", "")
         if repo.commits:
             out.add(f"- {len(repo.commits)} commits:")
-            out.add(*(f"  - {local(when)} `{sha}` {clip(subject, 100)}" for when, sha, subject in repo.commits[:8]))
+            out.add(
+                *(
+                    f"  - {local(when)} `{sha}` {clip(subject, 100)}"
+                    for when, sha, subject in repo.commits[:8]
+                )
+            )
             if len(repo.commits) > 8:
                 out.add(f"  - … {len(repo.commits) - 8} more")
         for checkout, count in repo.uncommitted:
@@ -693,17 +844,33 @@ def render(spec, since, now, details=False, home=None):
         out.add("")
 
     out.section("Sessions")
-    out.table(["Started", "Client", "Working directory", "Commands", "Edits", "Other repos"],
-              [(local(s.start), s.client, f"`{out.short(s.cwd)}`", s.commands, s.edits, cross_repo[s] or "")
-               for s in sessions], "No sessions.")
+    out.table(
+        ["Started", "Client", "Working directory", "Commands", "Edits", "Other repos"],
+        [
+            (
+                local(s.start),
+                s.client,
+                f"`{out.short(s.cwd)}`",
+                s.commands,
+                s.edits,
+                cross_repo[s] or "",
+            )
+            for s in sessions
+        ],
+        "No sessions.",
+    )
     return "\n".join(out.lines).rstrip() + "\n"
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="agent-audit", description=__doc__.splitlines()[0])
     parser.add_argument("spec", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--since", default="1d", help="window: 1d, 12h, 30m, 2w or an ISO date (default 1d)")
-    parser.add_argument("--details", action="store_true", help="list every command run outside the sandbox")
+    parser.add_argument(
+        "--since", default="1d", help="window: 1d, 12h, 30m, 2w or an ISO date (default 1d)"
+    )
+    parser.add_argument(
+        "--details", action="store_true", help="list every command run outside the sandbox"
+    )
     parser.add_argument("-o", "--output", type=Path, help="write the Markdown report to this file")
     args = parser.parse_args(argv)
     now = datetime.now(timezone.utc)
