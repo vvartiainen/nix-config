@@ -213,7 +213,7 @@ let
           provider = "codex";
         }
         {
-          model = "gpt-6.2-astra";
+          model = "gpt-6.3-astra";
           provider = "codex";
         }
         {
@@ -227,10 +227,6 @@ let
         {
           model = "claude-sonnet-5-5";
           provider = "claudeAgent";
-        }
-        {
-          model = "gpt-6-luna";
-          provider = "codex";
         }
       ];
       idleCompaction = "beforeCacheExpires";
