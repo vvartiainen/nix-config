@@ -270,10 +270,8 @@ let
           config = {
             setupMode = "existing";
             binaryPath = "${codexLauncher}";
-            # T3's legacy sandbox overrides abort macOS shells under profiles
-            # with a `:root` deny (T3 issue #16458), so T3 uses the Codex
-            # module's `t3-workspace` profile, which extends `:workspace`.
-            # The normal CLI keeps its `workspace-only` profile.
+            # Supervised and custom-root turns still use legacy sandbox policies.
+            # A :root deny prevents the macOS sandbox helper from starting there.
             launchArgs = "-c 'default_permissions=\"${codexProfile}\"'";
           };
         };
@@ -321,8 +319,6 @@ in
       '';
 
   home = {
-    # Preserve explicit cache overrides when Home Manager initializes zsh.
-    sessionVariables.XDG_CACHE_HOME = lib.mkForce "\${XDG_CACHE_HOME:-${config.xdg.cacheHome}}";
     sessionVariables.T3CODE_TELEMETRY_ENABLED = "false";
 
     activation.t3CodeConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (

@@ -38,15 +38,28 @@ let
   ];
   quote = s: ''"${s}"'';
   kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
-  # Projects and worktrees, like the other clients, so work in another
-  # repository's worktree reaches its Git metadata. Codex still keeps the
-  # workspace's own linked Git directory read-only; the zsh wrapper adds it.
   toCodexRule =
     decision: cmd:
     ''prefix_rule(pattern = [${lib.concatMapStringsSep ", " quote cmd}], decision = "${decision}")'';
 
-  # Codex sandboxes read the whole disk by default; deny everything outside
-  # the workspace except Codex's runtime set and the shared tool paths.
+  # Both profiles share workspace, cache and credential rules. Terminal Codex
+  # additionally restricts reads to the runtime and selected home directories.
+  workspaceFilesystem = {
+    # The zsh launcher adds linked worktrees' shared Git directories.
+    ":workspace_roots" = {
+      "." = "write";
+      ".git" = "write";
+    }
+    // lib.genAttrs paths.projectHooks (_: "read")
+    // lib.genAttrs paths.workspaceSecrets (_: "deny");
+    # The main checkout's dotfiles are live-linked into the home directory.
+    ${dotfiles} = "read";
+  }
+  // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths ++ codeRoots) (
+    _: "write"
+  )
+  // lib.genAttrs (denied ++ secretPatterns) (_: "deny");
+
   permissionSettings = {
     approval_policy = "on-request";
     approvals_reviewer = "user";
@@ -86,14 +99,6 @@ let
           # `:root` deny.
           ":tmpdir" = "write";
           ":slash_tmp" = "write";
-
-          # Override the built-in read-only Git metadata rule.
-          ":workspace_roots" = {
-            "." = "write";
-            ".git" = "write";
-          }
-          // lib.genAttrs paths.projectHooks (_: "read")
-          // lib.genAttrs paths.workspaceSecrets (_: "deny");
         }
         # Reads.
         // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
@@ -111,19 +116,9 @@ let
           # Nix probes the socket before selecting the daemon store. The
           # network allowlist above permits connecting, not filesystem probes.
           ${paths.nixDaemonSocket} = "read";
-        }
-        # Writes, in the order caches, state, code roots. Later entries win,
-        # so code roots override the reads above.
-        // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
-        // lib.genAttrs codeRoots (_: "write")
-        # Read-only and denied paths inside those writes.
-        // {
-          # Linked live into the home directory; see link-dotfiles.nix.
-          ${dotfiles} = "read";
           ${forge.keystoreDir} = "read";
         }
-        // lib.genAttrs denied (_: "deny")
-        // lib.genAttrs secretPatterns (_: "deny");
+        // workspaceFilesystem;
       };
       host-sockets = {
         extends = permissionSettings.default_permissions;
@@ -137,30 +132,13 @@ let
           };
         };
       };
-      # T3 Code sends a legacy workspace-write sandbox policy with every turn,
-      # which aborts macOS shells under a profile with a `:root` deny (T3 issue
-      # #16458). This profile keeps the built-in whole-disk reads and adds only
-      # writes and denies on top, so the T3 overlay still has a runtime to run.
+      # A :root deny also blocks the macOS helper on T3's legacy Supervised
+      # and extra-root turns. Keep :workspace reads with explicit private denies.
       t3-workspace = {
         extends = ":workspace";
         description = "T3 Code turns: built-in workspace plus caches, code roots and credential denies";
         inherit (permissionSettings.permissions.workspace-only) network;
-        filesystem = {
-          ":workspace_roots" = {
-            "." = "write";
-            ".git" = "write";
-          }
-          // lib.genAttrs paths.projectHooks (_: "read")
-          // lib.genAttrs paths.workspaceSecrets (_: "deny");
-        }
-        // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths) (_: "write")
-        // lib.genAttrs codeRoots (_: "write")
-        // {
-          ${dotfiles} = "read";
-        }
-        // lib.genAttrs denied (_: "deny")
-        // lib.genAttrs privateData (_: "deny")
-        // lib.genAttrs secretPatterns (_: "deny");
+        filesystem = workspaceFilesystem // lib.genAttrs privateData (_: "deny");
       };
     };
   };

@@ -11,7 +11,9 @@ let
   agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
   # Pi and Codex use the agent forge token, through the keystore grant below.
-  denied = builtins.filter (path: path != forge.agentHome) policy.paths.denied;
+  # Pi needs its own login at startup. The path rule below blocks file tools.
+  piAuth = "${agentDir}/auth.json";
+  denied = lib.subtractLists [ forge.agentHome piAuth ] policy.paths.denied;
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);
@@ -106,7 +108,7 @@ let
       # writable state, so keep model tools away from them here.
       path = {
         "*" = "allow";
-        "${agentDir}/auth.json" = "deny";
+        "${piAuth}" = "deny";
       };
     };
   };

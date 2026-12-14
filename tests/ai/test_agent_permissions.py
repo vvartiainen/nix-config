@@ -40,6 +40,20 @@ class AgentPermissionTests(unittest.TestCase):
             (["python3", "-m", "pip", "config", "list"], "prompt"),
             (["brew", "install", "example"], "prompt"),
             (["cargo", "publish"], "prompt"),
+            (["uv", "publish"], "prompt"),
+            (["uv", "sync"], None),
+            (["twine", "upload", "dist/example.whl"], "prompt"),
+            (["python3", "-m", "twine", "upload"], "prompt"),
+            (["docker", "push", "example"], "prompt"),
+            (["docker", "image", "push", "example"], "prompt"),
+            (["docker", "compose", "push"], "prompt"),
+            (["docker", "build", "."], None),
+            (["docker", "stack", "deploy", "example"], "prompt"),
+            (["podman", "push", "example"], "prompt"),
+            (["podman", "build", "."], None),
+            (["yarn", "npm", "publish"], "prompt"),
+            (["gh", "run", "rerun", "42"], "prompt"),
+            (["gh", "run", "view", "42"], "allow"),
             (["npm", "publish"], "prompt"),
             (["nix", "fmt"], None),
             (["nix", "flake", "update", "nixpkgs"], None),
@@ -328,7 +342,8 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("npm *", claude["sandbox"]["excludedCommands"])
         self.assertNotIn("npm exec *", claude["sandbox"]["excludedCommands"])
         self.assertIn("Bash(python3 -m pip config:*)", claude["permissions"]["ask"])
-        self.assertIn("Bash(npm publish:*)", claude["permissions"]["ask"])
+        for command in ("npm publish", "uv publish", "docker push", "podman push", "gh run rerun"):
+            self.assertIn(f"Bash({command}:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(nix build:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(nix build:*)", claude["permissions"]["allow"])
         self.assertIn("Bash(nix store:*)", claude["permissions"]["ask"])
@@ -443,7 +458,7 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("shell(rex:*)", launch)
         self.assertNotIn("shell(rex run", launch)
 
-    def test_session_cache_default_respects_launcher(self):
+    def test_session_cache_respects_explicit_overrides(self):
         for cache in ("", "/tmp/launcher cache"):
             with self.subTest(cache=cache):
                 result = subprocess.check_output(
@@ -652,6 +667,8 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertTrue(Path(settings).exists(), "build the fixture system before settings tests")
         t3 = json.loads(Path(settings).read_text())["permissions"]["t3-workspace"]["filesystem"]
         for path in (
+            ".pi/agent/auth.json",
+            ".local/share/uv/credentials",
             ".config/agent-server/client-token",
             ".config/agent-server/tokens.json",
             ".config/colima/_lima/_config",
@@ -668,6 +685,20 @@ class AgentPermissionTests(unittest.TestCase):
         # that the allowlist profiles never grant.
         for path in ("Documents", "Library/Group Containers", "Library/Messages"):
             self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
+
+    def test_clients_protect_uv_and_pi_credentials_without_blocking_pi_login(self):
+        auth = "/Users/agent/.pi/agent/auth.json"
+        spec = self.pi_spec()
+        claude = self.settings_file("claude", "claude-code-settings")
+        self.assertIn("Read(~/.pi/agent/auth.json)", claude["permissions"]["deny"])
+        self.assertIn("Read(~/.local/share/uv/credentials/**)", claude["permissions"]["deny"])
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")
+        blocked = copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"]
+        self.assertIn(auth, blocked)
+        self.assertIn("/Users/agent/.local/share/uv/credentials", blocked)
+        self.assertNotIn(auth, spec["denied"])
+        self.assertIn("/Users/agent/.local/share/uv/credentials", spec["denied"])
+        self.assertEqual(self.fixture["pi"]["permission"]["path"][auth], "deny")
 
     def test_denied_paths_are_plain_paths(self):
         # Sandboxes that take `denied` match it literally, not as a glob.
@@ -795,7 +826,8 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn("shell(uv tool install:*)", launch)
         self.assertNotIn("shell(python3 -m pip:*)", launch)
         self.assertNotIn("shell(brew:*)", launch)
-        self.assertNotIn("shell(npm publish:*)", launch)
+        for command in ("npm publish", "uv publish", "docker push", "podman push", "gh run rerun"):
+            self.assertNotIn(f"shell({command}:*)", launch)
         self.assertNotIn("shell(just:*)", launch)
         for command in (
             "git checkout",

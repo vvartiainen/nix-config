@@ -57,6 +57,8 @@ rec {
     ".local/share/atuin/**"
     ".local/share/containers/**"
     ".local/share/opencode/**"
+    ".local/share/uv/credentials/**"
+    ".pi/agent/auth.json"
     ".local/state/.copilot/**"
     ".local/state/agent-proxy/**"
     ".local/state/agent-sandbox/**"

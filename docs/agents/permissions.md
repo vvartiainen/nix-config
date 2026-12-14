@@ -11,8 +11,8 @@ clear remembered approvals. See the [client comparison](comparison.md) and
 
 - Agents can work in the projects and worktree roots, scratch space, and their
   usual caches. Credential files, keys, shell history, private host data, and
-  T3 settings and state are protected. Scratch space can hold synthetic
-  environment-file fixtures.
+  T3 settings and state are protected. The deny list includes uv's credential
+  directory. Scratch space can hold synthetic environment-file fixtures.
 - Projects and worktrees can use `.pem` and `.key` fixtures. Those suffixes
   are protected directly under the home directory and throughout the XDG
   config and state directories. The `.env` and `.env.*` restrictions also
@@ -69,7 +69,8 @@ only. Its sandboxed commands are kept out of the named credential paths.
 - Use `gh api -X GET <path>` for GitHub API reads. Use `fj` for Forgejo in Pi.
 - Confirm each external write, including pushes, comments, reviews, issues
   and pull requests. Shared command rules request review for common forge
-  writes. Pi also requests review for T3 issue and pull request writes.
+  writes, workflow reruns, package uploads, container pushes and stack
+  deployments. Pi also requests review for T3 issue and pull request writes.
   Client approval modes can automate these decisions. The rules alone
   cannot guarantee a human prompt while agents hold write credentials.
 - A Git operation that updates protected config, hooks, or client settings
@@ -135,7 +136,11 @@ denies. T3 still selects the approval reviewer.
 
 Supervised and Full access pass through unchanged. So do explicit policies
 such as extra writable roots, which can still leave caches read-only.
-After applying a launcher change, restart T3 and start a fresh thread.
+On macOS, the terminal profile's default read denial stops the sandbox
+helper from starting on Supervised and extra-root turns.
+T3 therefore keeps a separate read policy with explicit credential and
+personal data exclusions. After applying a launcher change, restart T3 and
+start a fresh thread.
 
 ## Worktrees
 
@@ -152,6 +157,9 @@ need an approved Git write when the metadata lives outside the checkout.
 Remove worktrees from your regular terminal when metadata is protected.
 
 ## Pi
+
+Other sandboxed clients block `~/.pi/agent/auth.json`. Pi needs it to sign
+in. Pi's file tools deny access, but its shell commands can still read it.
 
 Start `pi` from the project root. Safehouse confines Pi, its extensions,
 MCP servers, and child commands. Use `/permission-system show` for its
