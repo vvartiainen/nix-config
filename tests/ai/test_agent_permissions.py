@@ -9,6 +9,7 @@ import re
 import shutil
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 
@@ -723,9 +724,53 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertEqual(codex["permissions"]["workspace-only"]["filesystem"][keystore], "read")
         git_config = codex["shell_environment_policy"]["set"]["GIT_CONFIG_GLOBAL"]
         self.assertEqual(git_config, spec["env"]["GIT_CONFIG_GLOBAL"])
-        self.assertIn(
-            "insteadOf = ssh://git@git.lab.vartiainen.io:2222/", Path(git_config).read_text()
-        )
+
+    def test_forge_logins_and_remote_urls(self):
+        claude = self.settings_file("claude", "claude-code-settings")["env"]
+        codex = self.settings_file("codex", "codex")["shell_environment_policy"]["set"]
+        pi = self.pi_spec()
+        host = "git.lab.vartiainen.io"
+        ssh = f"ssh://git@{host}:2222/owner/repo.git"
+        https = f"https://{host}/owner/repo.git"
+        github = "git@github.com:owner/repo.git"
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            for root, account in (
+                (home, "personal.example"),
+                (home / ".local/share/agent-forge", "agent.example"),
+            ):
+                keys = root / "Library/Application Support/forgejo-cli.forgejo-cli/keys.json"
+                keys.parent.mkdir(parents=True)
+                keys.write_text(
+                    json.dumps({"hosts": {account: {"type": "Application", "token": "synthetic"}}})
+                )
+            base = {"HOME": tmp, "PATH": os.environ["PATH"], "GIT_CONFIG_NOSYSTEM": "1"}
+
+            def run(env, *args):
+                return subprocess.check_output(args, cwd=tmp, env=base | env, text=True).strip()
+
+            run({}, "git", "init", "-q")
+            run({}, "git", "remote", "add", "origin", ssh)
+            run({}, "git", "remote", "add", "github", github)
+            fj = self.fixture["fj"]
+            self.assertEqual(run({}, fj, "auth", "list"), "personal.example")
+            self.assertEqual(run({}, "git", "remote", "get-url", "origin"), ssh)
+            for client, env in (("claude", claude), ("codex", codex), ("pi", pi["env"])):
+                with self.subTest(client=client):
+                    self.assertEqual(env["FJ_FALLBACK_HOST"], f"https://{host}")
+                    launcher = Path(pi["pathPrepend"][0]) / "fj" if client == "pi" else fj
+                    self.assertEqual(run(env, launcher, "auth", "list"), "agent.example")
+                    self.assertEqual(run(env, "git", "remote", "get-url", "origin"), https)
+                    self.assertEqual(
+                        run(env, "git", "remote", "get-url", "--push", "origin"),
+                        ssh if client == "claude" else https,
+                    )
+                    self.assertEqual(
+                        run(env, "git", "remote", "get-url", "github"),
+                        github if client == "claude" else "https://github.com/owner/repo.git",
+                    )
+                    helper = run(env, "git", "config", "--get", f"credential.https://{host}.helper")
+                    self.assertTrue(helper.endswith("/bin/git-credential-forgejo"))
 
     def test_system_known_hosts_are_readable_where_reads_are_denied(self):
         # Host verification uses the public system file the private darwin

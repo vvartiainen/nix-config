@@ -59,6 +59,7 @@ in
   piExtensions = config.programs.pi-coding-agent.settings.extensions;
   agentCachesActivation = config.home.activation.agentCaches.data;
   # The agent-only SSH identity.
+  fj = "${config.home.path}/bin/fj";
   agentSshConfig = config.home.file.".ssh/agent-identity.conf".text;
   pi = builtins.fromJSON piPolicy;
   # The Safehouse launcher, which names Pi's generated sandbox spec.

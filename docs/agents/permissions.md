@@ -63,10 +63,12 @@ only. Its sandboxed commands are kept out of the named credential paths.
 ### Git and the forge
 
 - Run Git fetch, pull, ls-remote and push, `gh` and `fj` as standalone
-  commands. Claude runs only an unchained command outside the sandbox, with
-  the host SSH agent and forge credentials. Codex and Pi use the dedicated
-  Forgejo token over HTTPS. Copilot uses its GitHub HTTPS proxy.
-- Use `gh api -X GET <path>` for GitHub API reads. Use `fj` for Forgejo in Pi.
+  commands. Claude, Codex and Pi share the agent Forgejo login for `fj` and
+  Git reads over HTTPS. Your checkout keeps its original remote URLs.
+- Claude runs standalone remote Git and forge commands on the host. Pushes
+  to SSH remotes still use SSH. Codex and Pi push over HTTPS if the agent
+  token allows it. Copilot uses its GitHub HTTPS proxy.
+- Use `gh api -X GET <path>` for GitHub API reads and `fj` for Forgejo.
 - Confirm each external write, including pushes, comments, reviews, issues
   and pull requests. Shared command rules request review for common forge
   writes, workflow reruns, package uploads, container pushes and stack

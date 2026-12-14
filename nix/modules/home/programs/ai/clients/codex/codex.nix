@@ -187,14 +187,15 @@ let
     plan_mode_reasoning_effort = "high";
     model_auto_compact_token_limit = 400000;
     web_search = "live";
-    shell_environment_policy.set = sandboxEnv // {
-      # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
-      # certificate verification and add the same Nix roots used by Go.
-      NODE_USE_SYSTEM_CA = "0";
-      NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-      # Forge SSH remotes switch to HTTPS with the agents' token, as in Pi.
-      GIT_CONFIG_GLOBAL = "${forge.gitConfig}";
-    };
+    shell_environment_policy.set =
+      sandboxEnv
+      // forge.sandboxEnv
+      // {
+        # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
+        # certificate verification and add the same Nix roots used by Go.
+        NODE_USE_SYSTEM_CA = "0";
+        NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+      };
     features = {
       # Keep @ focused on files; plugins and skills remain available through $.
       mentions_v2 = false;

@@ -19,6 +19,7 @@ let
     exec /opt/homebrew/bin/claude "$@"
   '';
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  forge = import ../../shared/forge { inherit config lib pkgs; };
   permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
   inherit (permissions)
     commands
@@ -40,8 +41,7 @@ let
     "fj"
   ];
 
-  # Fetches, pulls and remote ref listings run outside the sandbox without a
-  # prompt.
+  # Host Git reads use the agent token for Forgejo and SSH for other remotes.
   remoteReads = argv [
     "git fetch"
     "git pull"
@@ -239,17 +239,20 @@ let
       "Nix eval, build and develop through the local Nix daemon, and fetches from cache.nixos.org and GitHub for flake inputs, are routine development work."
       "Git worktrees under ~/.t3/worktrees and checkouts under ~/prog are the user's own repositories."
     ];
-    env = sandboxEnv // {
-      # nixpkgs sets CLAUDE_CODE_CERT_STORE=system, which on macOS holds only
-      # keychain certificates, not Apple's roots. Add the Nix bundle, which
-      # follows cacert and nix-darwin distrust updates.
-      NODE_EXTRA_CA_CERTS = "/etc/ssl/certs/ca-certificates.crt";
-      CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "80";
-      # Experimental: Claude writes JavaScript that calls its tools. Each call
-      # still goes through deny/ask rules, PreToolUse hooks and the sandbox.
-      # Interactive terminal sessions only; SDK hosts such as T3 Code ignore it.
-      CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
-    };
+    env =
+      sandboxEnv
+      // forge.hostEnv
+      // {
+        # nixpkgs sets CLAUDE_CODE_CERT_STORE=system, which on macOS holds only
+        # keychain certificates, not Apple's roots. Add the Nix bundle, which
+        # follows cacert and nix-darwin distrust updates.
+        NODE_EXTRA_CA_CERTS = "/etc/ssl/certs/ca-certificates.crt";
+        CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "80";
+        # Experimental: Claude writes JavaScript that calls its tools. Each call
+        # still goes through deny/ask rules, PreToolUse hooks and the sandbox.
+        # Interactive terminal sessions only; SDK hosts such as T3 Code ignore it.
+        CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
+      };
     disableClaudeAiConnectors = true;
     syncClaudeAiPlugins = false;
     syncClaudeAiSkills = false;
@@ -290,7 +293,7 @@ let
       autoAllowBashIfSandboxed = true;
       # Every other command runs sandboxed without a prompt. These run outside
       # it, through the normal permission flow:
-      # - gh and fj need the user's token and their forge APIs. Read-only
+      # - gh uses the host login and fj uses the agent login. Read-only
       #   allow rules run them without a prompt, deny rules still apply and
       #   everything else asks.
       # - Rex talks to the host terminal server, whose socket stays closed

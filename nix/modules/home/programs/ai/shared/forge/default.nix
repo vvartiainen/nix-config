@@ -11,7 +11,9 @@ let
   # `fj` reads its token from a data directory below the home directory and has
   # no override, so sandboxes get their own home with an agent-only token. The
   # user's own login under `~/Library/Application Support` stays untouched.
-  agentHome = "${config.home.homeDirectory}/.local/share/agent-forge";
+  relativeHome = ".local/share/agent-forge";
+  agentHome = "${config.home.homeDirectory}/${relativeHome}";
+  sshPrefix = "ssh://git@${host}:${toString sshPort}/";
   keystore = "${agentHome}/Library/Application Support/forgejo-cli.forgejo-cli/keys.json";
   # Answers git's credential requests from that key file, so sandboxed git needs
   # neither the keychain nor an SSH key.
@@ -27,38 +29,49 @@ let
     ''
     + builtins.readFile ./git-credential-forgejo.sh;
   };
-in
-{
-  inherit agentHome host keystore;
-
-  keystoreDir = builtins.dirOf keystore;
-
-  # Shadows `fj` in a sandbox's PATH: inside a sandbox the command uses the
-  # agent token, outside it keeps the user's own login. A store path keeps the
-  # real binary available, so the wrapper never calls itself.
-  fj = pkgs.writeShellApplication {
-    name = "fj";
-    text = ''
-      HOME=${lib.escapeShellArg agentHome}
-      export HOME
-      exec "${pkgs.forgejo-cli}/bin/fj" "$@"
+  gitConfig =
+    extra:
+    pkgs.writeText "agent-forge.gitconfig" ''
+      [include]
+        path = "${config.home.homeDirectory}/.config/git/config"
+      [credential "https://${host}"]
+        helper =
+        helper = ${lib.getExe credentialHelper}
+      [url "https://${host}/"]
+        insteadOf = ${sshPrefix}
+      ${extra}
     '';
-  };
-
-  # Git configuration for sandboxed agents: keep the user's config, then send
-  # the forge's SSH remotes over HTTPS with the restricted token, and GitHub's
-  # over HTTPS for public fetches, as sandboxes hold no SSH key. The empty
-  # helper resets the keychain helper, which cannot work inside a sandbox.
-  gitConfig = pkgs.writeText "agent-forge.gitconfig" ''
-    [include]
-      path = "${config.home.homeDirectory}/.config/git/config"
-    [credential "https://${host}"]
-      helper =
-      helper = ${lib.getExe credentialHelper}
-    [url "https://${host}/"]
-      insteadOf = ssh://git@${host}:${toString sshPort}/
+  # Claude still runs remote Git commands on the host. Keep SSH pushes
+  # and private GitHub access there while sharing Forgejo reads.
+  hostConfig = gitConfig ''
+    [url "${sshPrefix}"]
+      pushInsteadOf = ${sshPrefix}
+  '';
+  sandboxConfig = gitConfig ''
     [url "https://github.com/"]
       insteadOf = git@github.com:
       insteadOf = ssh://git@github.com/
   '';
+  env = git: {
+    GIT_CONFIG_GLOBAL = "${git}";
+    FJ_FALLBACK_HOST = "https://${host}";
+  };
+in
+{
+  inherit agentHome host keystore;
+  keystoreDir = builtins.dirOf keystore;
+  hostEnv = env hostConfig;
+  sandboxEnv = env sandboxConfig;
+
+  # fj locates its login relative to HOME. Change it only in the child
+  # process so Git and the rest of the session keep their normal home.
+  fj = pkgs.writeShellApplication {
+    name = "fj";
+    text = ''
+      if [[ "''${NIX_CONFIG_AGENT:-}" == 1 ]]; then
+        export HOME="$HOME/${relativeHome}"
+      fi
+      exec "${pkgs.forgejo-cli}/bin/fj" "$@"
+    '';
+  };
 }

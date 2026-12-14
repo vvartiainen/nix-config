@@ -169,15 +169,12 @@ let
         ];
         # Nixpkgs' OpenSSL, which Node uses, has no roots when SSL_CERT_FILE is
         # unreadable. Safehouse can't follow /etc/ssl/certs through /etc/static.
-        env = policy.sandboxEnv // {
-          SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-          # Forge SSH remotes switch to HTTPS with the restricted token, and the
-          # keychain credential helper is dropped. Pi gets no SSH agent or key.
-          GIT_CONFIG_GLOBAL = "${forge.gitConfig}";
-          # `fj` has no configurable default host, so repository arguments can
-          # leave it out.
-          FJ_FALLBACK_HOST = "https://${forge.host}";
-        };
+        env =
+          policy.sandboxEnv
+          // forge.sandboxEnv
+          // {
+            SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+          };
       }
     );
 in
