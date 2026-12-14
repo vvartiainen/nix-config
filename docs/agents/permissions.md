@@ -105,7 +105,14 @@ ssh-keygen -F '[git.example.test]:2222' -f /etc/ssh/ssh_known_hosts
 ```
 
 The recipe saves host keys in the private host directory's
-`ssh-known-hosts.json` and generates the module for `/etc/ssh/ssh_known_hosts`.
+`ssh-known-hosts.json`. The Darwin module reads its `hosts` object directly
+when building `/etc/ssh/ssh_known_hosts`. On hosts that used the old writer,
+keep the JSON, remove the generated `./ssh-known-hosts.nix` entry from
+`darwinModules`, then remove the generated file. Move any hand-written
+settings from that file into a private module first.
+
+The command accepts plain host keys. It stops on marked records such as
+`@revoked` and `@cert-authority` to preserve their trust semantics.
 Use `--key-file` for a trusted public key or `--fingerprint` to verify a fetched
 key. `--apply` also runs the switch.
 

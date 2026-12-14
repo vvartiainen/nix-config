@@ -167,6 +167,7 @@
         modules = [
           home-manager.darwinModules.home-manager
           ./nix/hosts/mbp
+          ./nix/modules/darwin/ssh-known-hosts.nix
           { home-manager.sharedModules = host.homeModules or [ ]; }
         ]
         ++ host.darwinModules or [ ];

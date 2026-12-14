@@ -30,13 +30,20 @@ esac
 
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/atuin-secrets.XXXXXX")
-trap 'rm -rf "$work"' EXIT
+staged=""
+trap 'rm -rf "$work"; [ -z "$staged" ] || rm -f "$staged"' EXIT
 mkdir "$work/scan"
 
-zsh_history="$HOME/.zsh_history"
+# Rewrite the file a symlinked history points to, instead of replacing the
+# link with a regular file and leaving the real history untouched.
+history_file="$HOME/.zsh_history"
+if [ -f "$history_file" ]; then
+  history_file=$(realpath "$history_file")
+fi
+
 atuin history list --cmd-only >"$work/scan/atuin"
-if [ -f "$zsh_history" ]; then
-  cp "$zsh_history" "$work/scan/zsh"
+if [ -f "$history_file" ]; then
+  cp "$history_file" "$work/scan/zsh"
 fi
 
 gitleaks dir "$work/scan" --no-banner --log-level error --exit-code 0 \
@@ -61,7 +68,8 @@ if [ "$delete" = false ]; then
   exit 0
 fi
 
-jq -r '.[].Secret' "$work/report.json" | sort -u >"$work/secrets"
+# An empty pattern in 'grep -f' matches every line, so never carry one over.
+jq -r '.[].Secret | select(length > 0)' "$work/report.json" | sort -u >"$work/secrets"
 
 # Only delete a secret from Atuin when every command the search matches
 # really contains it, since full-text search treats some characters as
@@ -91,9 +99,19 @@ while IFS= read -r secret; do
   atuin_entries=$((atuin_entries + matched))
 done <"$work/secrets"
 
+# grep exits 1 when no line matches, which is a valid result. Anything else
+# means the history could not be read, so nothing is deleted.
 zsh_lines=0
-if [ -f "$zsh_history" ]; then
-  zsh_lines=$(LC_ALL=C grep -c -F -f "$work/secrets" "$zsh_history" || true)
+if [ -f "$history_file" ]; then
+  status=0
+  zsh_lines=$(LC_ALL=C grep -c -F -f "$work/secrets" "$history_file") || status=$?
+  case "$status" in
+    0 | 1) zsh_lines=${zsh_lines:-0} ;;
+    *)
+      echo "Could not read $history_file (grep exit $status); nothing deleted." >&2
+      exit 1
+      ;;
+  esac
 fi
 
 echo "This deletes $atuin_entries Atuin entries and $zsh_lines ~/.zsh_history lines."
@@ -107,15 +125,30 @@ case "$answer" in
     ;;
 esac
 
+if [ "$zsh_lines" -gt 0 ]; then
+  # Filter into a file next to the history, so the replacement is one rename.
+  # It starts as a copy of the history, which keeps the mode, owner and ACLs.
+  # A failed or interrupted filter leaves the old history untouched.
+  staged=$(mktemp "${history_file%/*}/.zsh_history.XXXXXX")
+  cp -p "$history_file" "$staged"
+  exec 3>"$staged"
+  status=0
+  LC_ALL=C grep -v -F -f "$work/secrets" "$history_file" >&3 || status=$?
+  exec 3>&-
+  case "$status" in
+    0 | 1) ;;
+    *)
+      echo "Could not filter $history_file (grep exit $status); nothing deleted." >&2
+      exit 1
+      ;;
+  esac
+  mv "$staged" "$history_file"
+  staged=""
+fi
+
 while IFS= read -r secret; do
   atuin search --filter-mode global --search-mode fulltext --delete -- "$secret"
 done <"$work/atuin-secrets"
-
-if [ "$zsh_lines" -gt 0 ]; then
-  LC_ALL=C grep -v -F -f "$work/secrets" "$zsh_history" >"$work/zsh_history" || true
-  # Overwrite in place to keep the file's permissions.
-  cat "$work/zsh_history" >"$zsh_history"
-fi
 
 echo "Done. Restart open shells so they don't write old history back, and"
 echo "run 'atuin-secrets' again to check."

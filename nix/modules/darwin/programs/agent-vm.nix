@@ -132,6 +132,36 @@ let
       ${lib.getExe' pkgs.lima "limactl"} "$@"
   '';
 
+  # Vite needs a writable project for its local socket bridge and npm dependencies.
+  proxyUi = pkgs.writeShellScriptBin "${name}-proxy-ui" ''
+    set -euo pipefail
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.nodejs
+        pkgs.coreutils
+      ]
+    }:/usr/bin:/bin:/usr/sbin:/sbin
+    src=${inputs.agent-secret-proxy.outPath}/ui
+    cache=''${XDG_CACHE_HOME:-$HOME/Library/Caches}/nix-config/${name}-proxy-ui
+    ui="$cache/${builtins.baseNameOf inputs.agent-secret-proxy.outPath}-${pkgs.nodejs.version}"
+
+    if [ ! -d "$ui" ]; then
+      mkdir -p "$cache"
+      stage=$(mktemp -d "$cache/.install.XXXXXXXX")
+      trap 'rm -rf "$stage"' EXIT
+      cp -R "$src/." "$stage/"
+      chmod -R u+w "$stage"
+      (cd "$stage" && npm ci --no-audit --no-fund)
+      # A concurrent launch can finish installing this revision first.
+      mv -Tn "$stage" "$ui" || test -d "$ui"
+      rm -rf "$stage"
+      trap - EXIT
+    fi
+
+    cd "$ui"
+    exec npm run dev
+  '';
+
   start = pkgs.writeShellScript "${name}-start" ''
     set -euo pipefail
     # Before the VM, so the guest never runs without the fence.
@@ -194,7 +224,10 @@ in
       StandardErrorPath = "/var/log/${name}.log";
     };
 
-    environment.systemPackages = [ limactl ];
+    environment.systemPackages = [
+      limactl
+      proxyUi
+    ];
 
     environment.etc."ssh/ssh_config.d/100-${name}.conf".text = ''
       Host ${name}
