@@ -7,9 +7,8 @@ explains why; the Mac sandboxes are in [agent permissions](permissions.md).
 
 ## Setup
 
-The Mac needs the local `agent-skills` checkout that its flake input names,
-and Forgejo access so that evaluation can fetch the `agent-secret-proxy`
-input. Opt in, then switch:
+The Mac needs read access to the `agent-hub`, `agent-secret-proxy` and
+`agent-skills` repositories on Forgejo over SSH. Opt in, then switch:
 
 ```nix
 # ~/.config/nix-config-host/default.nix
@@ -159,8 +158,7 @@ one.
 ## Skills
 
 The guest installs the `dev-workflow` plugin of the `ville-skills`
-marketplace at the revision the `agent-skills` flake input pins in
-`flake.lock`: Claude Code and Codex through their plugin CLIs at activation,
+marketplace at the revision pinned in `flake.nix`: Claude Code and Codex through their plugin CLIs at activation,
 and Pi by listing the plugin's skill directories in its settings. Only
 `dev-workflow` is installed; the Mac-only `workstation` plugin stays out.
 
@@ -168,7 +166,8 @@ All three read the checkout through `~/.local/share/agent-skills`, a home
 path that does not move when the pin does, so a client's own record or cached
 copy points at the current revision after an update.
 
-Update with `nix flake update agent-skills` and then `just agent-vm-apply`,
+Update the `agent-skills` revision and content hash in `flake.nix`, then run
+`just agent-vm-apply`,
 which gives the guest the skills the Mac's orchestrator reads. An activation
 that cannot install the plugin warns and prints the command to run by hand;
 it never fails.

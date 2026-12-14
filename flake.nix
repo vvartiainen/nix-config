@@ -24,13 +24,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # The ville-skills marketplace for the agent VM, at the revision in
-    # flake.lock. A local checkout, with no nixpkgs of its own.
-    agent-skills = {
-      url = "git+file:///Users/villevartiainen/prog/agent-skills?ref=main";
-      flake = false;
-    };
-
     # Track the preview channel; Nix locks the immutable release URL that it
     # redirects to, so `nix flake update rex` moves to the newest preview.
     # The CLI and the GUI build in nix/modules/darwin/programs/rex.nix share an
@@ -100,6 +93,13 @@
         }
         // nixpkgs.lib.optionalAttrs agentVm {
           agent-secret-proxy = builtins.getFlake "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git?rev=41fce730e3f8ed062432ee5160cea691eb7e602f";
+          agent-skills = builtins.fetchTree {
+            type = "git";
+            url = "ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git";
+            ref = "main";
+            rev = "3bd8e0bfab593542579a9cda0717f86ec2991bf5";
+            narHash = "sha256-GihWcQriPoZ5ECjchaQqIQtaLGr9pUTcUn4aH+BoUQ8=";
+          };
         };
 
       # Nested virtualization needs an M3 or newer and macOS 15+.

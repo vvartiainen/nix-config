@@ -51,8 +51,7 @@ init-host host=host:
       repoRoot = "$repoRoot";
       nestedVirtualization = $nested;
       agentHub = false;
-      # Needs Forgejo access for agent-secret-proxy and agent-hub, and the
-      # agent-skills checkout.
+      # Needs Forgejo access for agent-secret-proxy, agent-hub and agent-skills.
       agentVm = false;
       # Private modules that stay out of the repo.
       darwinModules = [ ];

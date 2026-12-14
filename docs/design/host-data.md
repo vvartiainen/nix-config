@@ -18,8 +18,7 @@ work-specific configuration.
   nestedVirtualization = true; # M3+ and macOS 15+; false on older Macs
   # Enable to install Agent Hub's agentctl and its agent monitoring.
   agentHub = false;
-  # Enable only if the checkout named by the agent-skills input is present,
-  # for the agent VM.
+  # Enable the agent VM and fetch its private sources from Forgejo.
   agentVm = false;
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
@@ -50,15 +49,12 @@ the first switch.
 [agent VM](../agents/agent-vm.md) uses, for private things such as MCP servers
 on a local network. They are evaluated for `aarch64-linux`.
 
-`agentVm` also needs the checkout the `agent-skills` input names, at
-`~/prog/agent-skills`, to evaluate `homeConfigurations.agent-vm` at all: that
-is where the guest's `ville-skills` marketplace comes from. The same is true
-of the public fixture, which sets `agentVm = true`. Both also need read access
-to the Forgejo repositories of the `agent-hub` and `agent-secret-proxy`
-sources. Leave both flags false on a Mac without Forgejo access.
-`agentHub` selects Agent Hub alone. `agentVm` selects both repositories.
-Their revisions are pinned in `flake.nix`. To update either one, change its
-`rev` there and run the fixture checks. Each uses its own flake lock.
+Leave both flags false on a Mac without Forgejo access. `agentHub` selects
+Agent Hub alone. `agentVm` selects Agent Hub, the secret proxy and the skills
+marketplace. The fixture enables both flags. All three sources use SSH and
+are pinned in `flake.nix`. To update one, change its revision (and the
+content hash for skills), then run the fixture checks. Agent Hub and the
+secret proxy use their own flake locks.
 
 ## How it is passed in
 
