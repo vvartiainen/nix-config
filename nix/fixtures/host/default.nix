@@ -10,11 +10,10 @@
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |
-    | Alternative orchestrator | Fixture Codex | `fixture-sol` | Medium |
-    | Routine implementation | Fixture Pi | `fixture/deepseek` | Default |
-    | Specialist implementation | Fixture Claude | `fixture-sonnet` | Medium |
-    | End-to-end testing | Fixture Claude | `fixture-sonnet` | Medium |
-    | Architecture escalation | Fixture Claude | `fixture-opus` | High |
+    | Research and mapping | Pi | `deepseek/deepseek-flash` | High |
+    | Routine implementation | Pi | `deepseek-flash/deepseek-flash` | High |
+    | UI and complex implementation | Claude | `claude-opus-5-5` | High |
+
   '';
   homeModules = [
     {
