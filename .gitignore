@@ -2,17 +2,3 @@
 result*
 __pycache__/
 .ruff_cache/
-
-# Project-local agent configuration, MCP registrations and generated skills.
-/.agents/
-/.claude/*
-/.codex/*
-/.cursor/
-/.opencode/
-/.pi/
-/.mcp.json
-/opencode.json
-/opencode.jsonc
-# Except the repository's agent hooks; see docs/checks.md.
-!/.claude/settings.json
-!/.codex/hooks.json
