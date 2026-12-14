@@ -132,12 +132,13 @@ let
       ${lib.getExe' pkgs.lima "limactl"} "$@"
   '';
 
-  # Vite needs a writable project for its local socket bridge and npm dependencies.
+  # Vite needs a writable project for its local socket bridge and Node dependencies.
   proxyUi = pkgs.writeShellScriptBin "${name}-proxy-ui" ''
     set -euo pipefail
     export PATH=${
       lib.makeBinPath [
         pkgs.nodejs
+        pkgs.pnpm
         pkgs.coreutils
       ]
     }:/usr/bin:/bin:/usr/sbin:/sbin
@@ -151,7 +152,7 @@ let
       trap 'rm -rf "$stage"' EXIT
       cp -R "$src/." "$stage/"
       chmod -R u+w "$stage"
-      (cd "$stage" && npm ci --no-audit --no-fund)
+      (cd "$stage" && pnpm install --frozen-lockfile)
       # A concurrent launch can finish installing this revision first.
       mv -Tn "$stage" "$ui" || test -d "$ui"
       rm -rf "$stage"
@@ -159,7 +160,7 @@ let
     fi
 
     cd "$ui"
-    exec npm run dev
+    exec pnpm run dev
   '';
 
   start = pkgs.writeShellScript "${name}-start" ''

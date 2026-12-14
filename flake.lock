@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797115964,
-        "narHash": "sha256-gUKlzj9tPT4ppZxuITRKdAN0nT9CmfNJ7Y6i7RCZlO8=",
+        "lastModified": 1797276357,
+        "narHash": "sha256-rxDIvw8tNzX9Oqc8JyOxFH+rBFG7a/oS4YW/e+uTKow=",
         "ref": "refs/heads/main",
-        "rev": "50f7f153afe04f021699b851293a54edbe04df65",
-        "revCount": 152,
+        "rev": "8823878ac34edf42f16ddbfbbeb256529821f91d",
+        "revCount": 156,
         "type": "git",
         "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git"
       },
