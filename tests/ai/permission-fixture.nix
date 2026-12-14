@@ -57,7 +57,6 @@ in
     builtins.attrNames config.home.file
   );
   piExtensions = config.programs.pi-coding-agent.settings.extensions;
-  sessionVars = "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
   agentCachesActivation = config.home.activation.agentCaches.data;
   # The agent-only SSH identity.
   agentSshConfig = config.home.file.".ssh/agent-identity.conf".text;

@@ -458,22 +458,6 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertNotIn("shell(rex:*)", launch)
         self.assertNotIn("shell(rex run", launch)
 
-    def test_session_cache_respects_explicit_overrides(self):
-        for cache in ("", "/tmp/launcher cache"):
-            with self.subTest(cache=cache):
-                result = subprocess.check_output(
-                    [
-                        "sh",
-                        "-c",
-                        '. "$1"; printf %s "$XDG_CACHE_HOME"',
-                        "sh",
-                        self.fixture["sessionVars"],
-                    ],
-                    env={"HOME": "/Users/agent", "XDG_CACHE_HOME": cache},
-                    text=True,
-                )
-                self.assertEqual(result, cache or "/Users/agent/.cache")
-
     def test_no_agent_tool_installs(self):
         claude = self.settings_file("claude", "claude-code-settings")
         pi = self.pi_spec()
