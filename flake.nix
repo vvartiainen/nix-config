@@ -24,6 +24,25 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Private Forgejo inputs, fetched over SSH. Nix fetches a locked input only
+    # when evaluation uses it, so only hosts whose data sets `agentHub` or
+    # `agentVm` need access. See docs/design/host-data.md.
+    agent-hub = {
+      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    agent-secret-proxy = {
+      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # The ville-skills marketplace for the agent VM.
+    agent-skills = {
+      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git?ref=main";
+      flake = false;
+    };
+
     # Track the preview channel; Nix locks the immutable release URL that it
     # redirects to, so `nix flake update rex` moves to the newest preview.
     # The CLI and the GUI build in nix/modules/darwin/programs/rex.nix share an
@@ -86,22 +105,6 @@
       agentHub = host.agentHub or false;
       agentVm = host.agentVm or false;
 
-      hostInputs =
-        inputs
-        // nixpkgs.lib.optionalAttrs (agentHub || agentVm) {
-          agent-hub = builtins.getFlake "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git?rev=f652daa514aa9f858a1237c9119bc582e4ef53aa";
-        }
-        // nixpkgs.lib.optionalAttrs agentVm {
-          agent-secret-proxy = builtins.getFlake "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git?rev=41fce730e3f8ed062432ee5160cea691eb7e602f";
-          agent-skills = builtins.fetchTree {
-            type = "git";
-            url = "ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git";
-            ref = "main";
-            rev = "3bd8e0bfab593542579a9cda0717f86ec2991bf5";
-            narHash = "sha256-GihWcQriPoZ5ECjchaQqIQtaLGr9pUTcUn4aH+BoUQ8=";
-          };
-        };
-
       # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
         inherit (host) nestedVirtualization;
@@ -157,7 +160,7 @@
           };
           modules = [ ./nix/hosts/agent-vm ] ++ host.agentVmModules or [ ];
           extraSpecialArgs = {
-            inputs = hostInputs;
+            inherit inputs;
             repoRoot = self.outPath;
           };
         };
@@ -173,8 +176,8 @@
         ++ host.darwinModules or [ ];
 
         specialArgs = {
-          inputs = hostInputs;
           inherit
+            inputs
             self
             hardware
             userName

@@ -155,10 +155,18 @@ rollback:
 rollback-to generation:
     sudo darwin-rebuild switch --switch-generation '{{ generation }}'
 
-# Update flake inputs, all of them when none are given.
+# Update flake inputs. With none given, update all that the host data uses.
 [group('maintenance')]
-up *inputs:
-    nix flake update {{ inputs }}
+up *inputs: require-host
+    #!/usr/bin/env bash
+    set -euo pipefail
+    inputs=({{ inputs }})
+    if [ ${#inputs[@]} -eq 0 ]; then
+      # Input names never contain spaces, so word splitting is safe here.
+      inputs=($(HOST_DIR='{{ host_dir }}' nix eval --raw --impure \
+        --file nix/scripts/update-inputs.nix))
+    fi
+    nix flake update "${inputs[@]}"
 
 # Weekly automatic gc runs as root only and keeps user (Home Manager) generations.
 # Remove system and user generations older than 7 days (keeping at least 3), then collect garbage.

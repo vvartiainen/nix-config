@@ -51,10 +51,11 @@ on a local network. They are evaluated for `aarch64-linux`.
 
 Leave both flags false on a Mac without Forgejo access. `agentHub` selects
 Agent Hub alone. `agentVm` selects Agent Hub, the secret proxy and the skills
-marketplace. The fixture enables both flags. All three sources use SSH and
-are pinned in `flake.nix`. To update one, change its revision (and the
-content hash for skills), then run the fixture checks. Agent Hub and the
-secret proxy use their own flake locks.
+marketplace. The fixture enables both flags. All three are ordinary flake
+inputs fetched over SSH and locked in `flake.lock`. Nix fetches a locked input
+only when evaluation uses it, so a Mac with both flags off never contacts
+Forgejo. A bare `just up` likewise updates only the private inputs that the
+host data selects; naming an input updates it regardless.
 
 ## How it is passed in
 

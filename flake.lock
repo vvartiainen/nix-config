@@ -1,5 +1,62 @@
 {
   "nodes": {
+    "agent-hub": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797246600,
+        "narHash": "sha256-bYIWt7yVxPZ6M6PDfwyDXmy9jxZtYHD83qx9eTcv088=",
+        "ref": "refs/heads/main",
+        "rev": "f4a91d32d55822bd33e40692a7a555a8535dd60e",
+        "revCount": 85,
+        "type": "git",
+        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git"
+      }
+    },
+    "agent-secret-proxy": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796637479,
+        "narHash": "sha256-yuJuAY7Nk09qJLvxAIVkPrRWzq6bgyqNOuLTnckVt/Q=",
+        "ref": "refs/heads/main",
+        "rev": "41fce730e3f8ed062432ee5160cea691eb7e602f",
+        "revCount": 150,
+        "type": "git",
+        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git"
+      }
+    },
+    "agent-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796987505,
+        "narHash": "sha256-GihWcQriPoZ5ECjchaQqIQtaLGr9pUTcUn4aH+BoUQ8=",
+        "ref": "main",
+        "rev": "3bd8e0bfab593542579a9cda0717f86ec2991bf5",
+        "revCount": 135,
+        "type": "git",
+        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git"
+      }
+    },
     "cli-toolbox": {
       "inputs": {
         "nixpkgs": [
@@ -218,6 +275,9 @@
     },
     "root": {
       "inputs": {
+        "agent-hub": "agent-hub",
+        "agent-secret-proxy": "agent-secret-proxy",
+        "agent-skills": "agent-skills",
         "cli-toolbox": "cli-toolbox",
         "home-manager": "home-manager",
         "host": "host",

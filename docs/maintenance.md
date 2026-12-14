@@ -73,7 +73,7 @@ NVIM_TEST_PLUGINS=/absolute/path/to/existing/lazy/plugins just test-integration
 ## Updates and rollback
 
 ```sh
-just up <INPUT>...              # selected inputs, or omit names to update all
+just up <INPUT>...              # selected inputs, or omit names to update all the host uses
 just generations
 just rollback                   # previous nix-darwin system generation
 just rollback-to <GENERATION>
