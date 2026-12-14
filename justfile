@@ -181,6 +181,17 @@ builder-stop:
 clean-go-cache:
     GOCACHE="$HOME/Library/Caches/go-build" go clean -cache
 
+# Delete all local Time Machine snapshots on every disk.
+[group('cleanup')]
+clean-tm-snapshots:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmutil listlocalsnapshotdates |
+      { grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$' || true; } |
+      while read -r date; do
+        sudo tmutil deletelocalsnapshots "$date"
+      done
+
 # Start the agent VM, creating it on first use (docs/agents/agent-vm.md).
 [group('agent-vm')]
 agent-vm-start:

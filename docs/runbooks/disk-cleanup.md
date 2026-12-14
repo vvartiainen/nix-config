@@ -58,3 +58,6 @@ df -h /System/Volumes/Data
 ```
 
 `listlocalsnapshots` should list one snapshot.
+
+To delete every local snapshot on all disks, including the newest, run
+`just clean-tm-snapshots`.
