@@ -55,7 +55,10 @@ on a local network. They are evaluated for `aarch64-linux`.
 is where the guest's `ville-skills` marketplace comes from. The same is true
 of the public fixture, which sets `agentVm = true`. Both also need read access
 to the Forgejo repositories of the `agent-hub` and `agent-secret-proxy`
-inputs, which evaluation fetches.
+sources. Leave both flags false on a Mac without Forgejo access.
+`agentHub` selects Agent Hub alone. `agentVm` selects both repositories.
+Their revisions are pinned in `flake.nix`. To update either one, change its
+`rev` there and run the fixture checks. Each uses its own flake lock.
 
 ## How it is passed in
 

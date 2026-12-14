@@ -24,23 +24,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Agent Hub's agentctl comes from Nix so that agents run the store copy,
-    # which they cannot modify and which its user-step runner accepts. A private
-    # Forgejo repository, fetched over SSH, or over HTTPS with the agent's token
-    # in a sandbox; a sandbox whose token cannot read it cannot update this lock
-    # entry.
-    agent-hub = {
-      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # The credential proxy for the agent VM. Fetched like agent-hub, only where
-    # the host opts in.
-    agent-secret-proxy = {
-      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # The ville-skills marketplace for the agent VM, at the revision in
     # flake.lock. A local checkout, with no nixpkgs of its own.
     agent-skills = {
@@ -107,13 +90,17 @@
 
       agentModelsMarkdown = host.agentModelsMarkdown or null;
 
-      # Agent Hub installs only where the host opts in: its input is a local
-      # checkout that other Macs lack, and Nix fetches an input only when a
-      # module uses it.
       agentHub = host.agentHub or false;
-
-      # The agent VM needs the agent-secret-proxy checkout in the same way.
       agentVm = host.agentVm or false;
+
+      hostInputs =
+        inputs
+        // nixpkgs.lib.optionalAttrs (agentHub || agentVm) {
+          agent-hub = builtins.getFlake "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git?rev=f652daa514aa9f858a1237c9119bc582e4ef53aa";
+        }
+        // nixpkgs.lib.optionalAttrs agentVm {
+          agent-secret-proxy = builtins.getFlake "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git?rev=41fce730e3f8ed062432ee5160cea691eb7e602f";
+        };
 
       # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
@@ -162,15 +149,17 @@
 
       # The dotfile links point into the flake source, so the VM needs no
       # checkout of this repository.
-      homeConfigurations.agent-vm = home-manager.lib.homeManagerConfiguration {
-        pkgs = import nixpkgs {
-          system = "aarch64-linux";
-          config.allowUnfree = true;
-        };
-        modules = [ ./nix/hosts/agent-vm ] ++ host.agentVmModules or [ ];
-        extraSpecialArgs = {
-          inherit inputs;
-          repoRoot = self.outPath;
+      homeConfigurations = nixpkgs.lib.optionalAttrs agentVm {
+        agent-vm = home-manager.lib.homeManagerConfiguration {
+          pkgs = import nixpkgs {
+            system = "aarch64-linux";
+            config.allowUnfree = true;
+          };
+          modules = [ ./nix/hosts/agent-vm ] ++ host.agentVmModules or [ ];
+          extraSpecialArgs = {
+            inputs = hostInputs;
+            repoRoot = self.outPath;
+          };
         };
       };
 
@@ -183,8 +172,8 @@
         ++ host.darwinModules or [ ];
 
         specialArgs = {
+          inputs = hostInputs;
           inherit
-            inputs
             self
             hardware
             userName
