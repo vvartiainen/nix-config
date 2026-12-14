@@ -4,8 +4,8 @@
     "agentStop": [
       {
         "type": "command",
-        "command": "/etc/profiles/per-user/$USER/bin/nix-config-check --hook stop",
-        "timeoutSec": 60
+        "command": "cd \"$(git rev-parse --show-toplevel)\" && just agent-stop",
+        "timeoutSec": 600
       }
     ]
   }
