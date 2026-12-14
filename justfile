@@ -123,7 +123,7 @@ build-fixture:
 
 # Lint nix files and evaluate the darwin system derivation.
 [group('system')]
-check host=host: require-host
+check-host host=host: require-host
     statix check .
     nix eval --raw '.#darwinConfigurations.{{ host }}.system.drvPath' {{ host_flags }}
     just validate-agent-config

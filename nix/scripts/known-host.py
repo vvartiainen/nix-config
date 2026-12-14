@@ -241,7 +241,7 @@ def main(argv=None):
     if not args.apply:
         print("\nNext steps:")
         print(f"  cd {REPO}")
-        print("  just check")
+        print("  just check-host")
         print("  just switch")
         print(f"  ssh-keygen -F '{names[0]}' -f /etc/ssh/ssh_known_hosts")
         return 0

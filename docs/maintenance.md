@@ -3,7 +3,7 @@
 ## Validate and apply
 
 ```sh
-just check <HOSTNAME>      # lint, evaluate, validate installed agent config
+just check-host <HOSTNAME> # lint, evaluate, validate installed agent config
 just build <HOSTNAME>      # build and compare Nix packages with the active system
 just switch <HOSTNAME>     # apply
 just switch <HOSTNAME> 1   # apply without Homebrew bundle

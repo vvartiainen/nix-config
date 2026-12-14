@@ -99,7 +99,7 @@ remote and verify any new host-key fingerprint with the administrator.
 
 ```sh
 just known-host git.example.test --port 2222
-just check
+just check-host
 just switch
 ssh-keygen -F '[git.example.test]:2222' -f /etc/ssh/ssh_known_hosts
 ```

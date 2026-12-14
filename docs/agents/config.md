@@ -140,5 +140,5 @@ and set project-specific overrides in T3.
 ## Configuration validation
 
 Run `just validate-agent-config` to check installed global settings offline.
-`just check` and `just build` also run it. Test models, commands, and servers
+`just check-host` and `just build` also run it. Test models, commands, and servers
 in the client.
