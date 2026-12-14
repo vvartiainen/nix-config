@@ -17,12 +17,13 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 
 - Documentation-only changes: review the diff and run `git diff --check`.
 - Development checks load their pinned Nix tools automatically. `just setup`
-  verifies the installed hooks without applying the system.
-- Run `just lint` for changed files and `just lint --tests` for code changes.
-  Use `just lint --base <revision>` to include committed changes. Formatting
-  checks are opt-in with `--format`. The agent hooks and the Git pre-commit
-  hook lint and scan for secrets but never run tests. See
-  [maintenance](docs/maintenance.md#repository-checks) for larger suites.
+  activates the tracked Git hooks without applying the system.
+- Run `just check` after a change: format (treefmt, which rewrites
+  unformatted files and then fails), lint and the fast behavior tests.
+  `just check changed` runs what the Stop hook runs. Use `just fmt [PATH]...`,
+  `just lint [config|repo|FILE]...` and `just test [config|repo]...` while
+  iterating. [Checks and hooks](docs/checks.md) lists every check, hook and
+  heavier suite.
 - For directly linked dotfiles and scripts, run targeted syntax or behavior
   checks. For Nix module changes, stage new files and run `just check-fixture`
   (Statix and system derivation evaluation). For changes to packages,
@@ -35,5 +36,5 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 - Follow [agent permissions](docs/agents/permissions.md) for the active
   session. If the Nix daemon is unavailable, run the checks that work without
   it and report the fixture steps that remain. Run host runtime tests
-  (`just test-integration`) through the normal approval flow, with synthetic
+  (`just test-runtime`) through the normal approval flow, with synthetic
   test credentials and sockets.

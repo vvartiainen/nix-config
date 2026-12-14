@@ -125,30 +125,9 @@
         };
       };
 
-      devShells = nixpkgs.lib.genAttrs [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ] (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-          checker = import ./nix/validation/repository-checks.nix { inherit pkgs; };
-        in
-        {
-          default = pkgs.mkShellNoCC {
-            # The checker's bare python3 would otherwise shadow the one with libraries.
-            packages = [
-              (import ./nix/validation/python.nix { inherit pkgs; })
-              pkgs.just
-            ]
-            ++ pkgs.lib.remove pkgs.python3 checker.tools;
-            # Kitty sources for Pyright (see pyrightconfig.json); the Homebrew app
-            # only ships compiled modules.
-            shellHook = ''
-              export NIX_CONFIG_DEV_ROOT="$(pwd -P)"
-              mkdir -p .direnv
-              ln -sfn ${pkgs.kitty.src} .direnv/kitty-src
-            '';
-          };
-        }
-      );
+      devShells = nixpkgs.lib.genAttrs [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ] (system: {
+        default = import ./nix/dev-shell.nix nixpkgs.legacyPackages.${system};
+      });
 
       # The dotfile links point into the flake source, so the VM needs no
       # checkout of this repository.

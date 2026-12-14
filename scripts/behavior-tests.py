@@ -51,36 +51,59 @@ def report_skips(outputs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--full", action="store_true", help="also test schemas, policy and Kitty runtime")
-    mode.add_argument("--integration", action="store_true", help="run Safehouse and Neovim runtime tests")
+    mode.add_argument(
+        "--full", action="store_true", help="also test schemas, policy and Kitty runtime"
+    )
+    mode.add_argument(
+        "--integration", action="store_true", help="run Safehouse and Neovim runtime tests"
+    )
     args = parser.parse_args()
     root = Path.cwd()
-    if not (root / "tests/repository/test_repository_checks.py").is_file():
+    if not (root / "tests/repository/test_behavior_runner.py").is_file():
         parser.error("run from the repository root")
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GIT_CONFIG_GLOBAL=os.devnull,
-               GIT_CONFIG_NOSYSTEM="1")
+    env = dict(
+        os.environ,
+        PYTHONDONTWRITEBYTECODE="1",
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_CONFIG_NOSYSTEM="1",
+    )
     commands = []
     # Unit suites run in parallel; runtime suites that launch apps run alone.
     serial = []
 
     def suite(directory, pattern):
-        commands.append([sys.executable, "-B", "-m", "unittest", "discover",
-                         "-s", f"tests/{directory}", "-p", pattern, "-v"])
+        commands.append(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                f"tests/{directory}",
+                "-p",
+                pattern,
+                "-v",
+            ]
+        )
 
     if args.integration:
         commands = serial
         for name in ("SAFEHOUSE", "PI_SANDBOX_TEST_ROOT", "NVIM_TEST_PLUGINS"):
             if not env.get(name) or not Path(env[name]).exists():
-                parser.error(f"{name} must name an existing integration-test path (see docs/maintenance.md)")
+                parser.error(
+                    f"{name} must name an existing integration-test path (see docs/maintenance.md)"
+                )
         if sys.platform != "darwin":
             parser.error("Safehouse integration tests require macOS")
         suite("ai", "test_pi_safehouse.py")
-        commands.append(["nvim", "--headless", "-u", "NONE", "-i", "NONE",
-                         "-l", "tests/neovim/test-tools.lua"])
+        commands.append(
+            ["nvim", "--headless", "-u", "NONE", "-i", "NONE", "-l", "tests/neovim/test-tools.lua"]
+        )
     else:
         if args.full:
             if not env.get("AI_PERMISSION_FIXTURE"):
-                parser.error("full tests require the packaged runner; use just test")
+                parser.error("full tests require the packaged runner; use just integration")
             if not shutil.which("kitty"):
                 parser.error("full tests require the configured Kitty installation on PATH")
         for directory, patterns in FAST.items():
@@ -90,19 +113,35 @@ def main():
         commands.append(["node", "tests/yabai/test_mission_control_space.mjs"])
         commands.append(["node", "tests/zen/test_zen_tab_shortcuts.mjs"])
         if args.full:
-            for pattern in ("test_agent_config_validation.py", "test_cleanup_agent_config.py",
-                            "test_agent_permissions.py", "test_agent_skills.py"):
+            for pattern in (
+                "test_agent_config_validation.py",
+                "test_cleanup_agent_config.py",
+                "test_agent_permissions.py",
+                "test_agent_skills.py",
+            ):
                 suite("ai", pattern)
             for name in ("test_kitty_open_actions.py", "test_kitty_restart.py"):
-                serial.append(["kitty", "+runpy", "import runpy; "
-                                 f"runpy.run_path('tests/kitty/{name}', run_name='__main__')"])
+                serial.append(
+                    [
+                        "kitty",
+                        "+runpy",
+                        f"import runpy; runpy.run_path('tests/kitty/{name}', run_name='__main__')",
+                    ]
+                )
     timeout = 120 if args.integration else 30
 
     def run(command):
         try:
-            result = subprocess.run(command, env=env, timeout=timeout, stdin=subprocess.DEVNULL,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                    text=True, check=False)
+            result = subprocess.run(
+                command,
+                env=env,
+                timeout=timeout,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                check=False,
+            )
             return result.returncode != 0, result.stdout or ""
         except (OSError, subprocess.TimeoutExpired) as error:
             return True, f"{error}\n"

@@ -1,5 +1,7 @@
-# Only development recipes use [script]. Host administration keeps the
+# Only development recipes use [script]: they run in one pinned shell, and
+# nested calls reuse this worktree's shell. Host administration keeps the
 # caller's environment, including when bootstrapping or rolling back.
+set positional-arguments
 set script-interpreter := ["sh", "-c", '''
   set -- bash -euo pipefail "$@"
   if [ "${NIX_CONFIG_DEV_ROOT:-}" != "$(pwd -P)" ]; then
@@ -70,46 +72,82 @@ bootstrap host=host: (init-host host)
 known-host *args:
     python3 nix/scripts/known-host.py --host-dir {{ quote(host_dir) }} {{ args }}
 
-# Prepare the pinned tools and verify the hooks installed by Home Manager.
+# Prepare a worktree: activate the tracked Git hooks.
 [group('setup')]
 [script]
 setup:
-    hook=$(git rev-parse --path-format=absolute --git-path hooks/pre-commit)
-    if [[ $hook != /nix/store/*-nix-config-git-hooks/pre-commit || ! -x $hook ]]; then
-      echo "Expected the Home Manager pre-commit hook, found $hook. See docs/maintenance.md." >&2
-      exit 1
-    fi
-    if [[ ! -x /etc/profiles/per-user/$USER/bin/nix-config-check ]]; then
-      echo "The Home Manager agent checker is missing. See docs/maintenance.md." >&2
-      exit 1
-    fi
-    echo "Development tools and hooks ready"
+    scripts/git-hooks.sh
+    echo "Worktree ready"
 
-# Fast read-only checks; --all includes unchanged files, --format checks style.
-[group('validate')]
+# treefmt.toml lists the formatters.
+[doc('Format in place: the whole tree, or the named files and directories.')]
+[group('check')]
 [script]
-[positional-arguments]
-lint *args:
-    python3 nix/validation/check-repository.py "$@"
+fmt *path:
+    treefmt "$@"
 
-# Fast behavior tests with synthetic data.
-[group('validate')]
+# A part is config or repo.
+[doc('Linters and syntax checks: every part, or the named parts and files.')]
+[group('check')]
 [script]
-test-fast:
-    python3 -B nix/validation/test-repository.py
+lint *target:
+    scripts/lint.sh "$@"
 
-# Full behavior checks with pinned schemas, dependencies and synthetic policy.
-[group('validate')]
-test:
+[doc('Unit tests: every part, or the named ones.')]
+[group('check')]
+[script]
+test *part:
+    scripts/unit.sh "$@"
+
+# The Stop hook runs `just check changed`.
+[doc('Format check, lint and unit tests: every part, the named ones, or `changed`.')]
+[group('check')]
+[script]
+check *part:
+    scripts/check.sh "$@"
+
+[private]
+[script]
+agent-stop:
+    scripts/agent-stop-hook.sh
+
+[private]
+[script]
+agent-edit:
+    scripts/agent-edit-hook.sh
+
+# Whitespace errors, secrets and lint findings in what the commit records.
+[private]
+[script]
+pre-commit:
+    . scripts/lib.sh
+    diff_check --cached || failed=1
+    betterleaks git "${betterleaks_scan[@]}" --pre-commit --staged . || failed=1
+    mapfile -d '' -t staged < <(git diff --cached --name-only --diff-filter=d -z)
+    if ((${#staged[@]})); then
+      # Lint the index, not the worktree. All of it, so relative Markdown
+      # links to unchanged files resolve.
+      snapshot=$(mktemp -d)
+      trap 'rm -rf "$snapshot"' EXIT
+      git checkout-index --all --prefix="$snapshot/"
+      (cd "$snapshot" && scripts/lint.sh "${staged[@]}") || failed=1
+    fi
+    exit "$failed"
+
+# The fast suites plus the schema, policy and Kitty runtime suites.
+[doc('Full behavior suites with pinned schemas, dependencies and synthetic policy; needs Kitty on PATH.')]
+[group('check')]
+integration:
     nix run '.#test-repository' {{ fixture_flags }} -- --full
 
-# Host runtime tests; see maintenance for the synthetic root/plugin prerequisites.
-[group('validate')]
-test-integration:
+# See docs/maintenance.md for the synthetic root and plugin prerequisites.
+[doc('Host runtime tests: Safehouse and Neovim.')]
+[group('check')]
+test-runtime:
     nix run '.#test-repository' {{ fixture_flags }} -- --integration
 
 # Evaluate public modules using synthetic host data, without building/applying.
-[group('validate')]
+[group('check')]
 [script]
 check-fixture:
     statix check .
@@ -117,7 +155,7 @@ check-fixture:
     nix eval --raw '.#homeConfigurations.agent-vm.activationPackage.drvPath' {{ fixture_flags }}
 
 # Build the public fixture without applying it or creating a result symlink.
-[group('validate')]
+[group('check')]
 build-fixture:
     nix build --no-link '.#darwinConfigurations.agent-fixture.system' {{ fixture_flags }}
 

@@ -12,8 +12,8 @@ private modules live outside the repo in `~/.config/nix-config-host/`
 ## Everyday commands
 
 ```sh
-just setup                 # prepare development tools and verify installed hooks
-just lint --tests          # check changes and run fast tests for code changes
+just setup                 # activate the tracked Git hooks
+just check                 # format check, lint and fast tests
 just check-host <HOSTNAME> # lint, evaluate, validate installed agent config
 just build <HOSTNAME>      # build and show package changes
 just switch <HOSTNAME>     # apply
@@ -29,7 +29,9 @@ Agents follow [AGENTS.md](AGENTS.md).
 
 - `flake.nix` / `flake.lock`: entrypoint and pinned inputs
 - `nix/hosts/`: host identity and composition roots
-- `nix/validation/`: repository checks, tests and the agent config validator
+- `scripts/`: format, lint and test tiers, agent and Git hooks (see
+  [checks](docs/checks.md))
+- `nix/validation/`: the packaged test runner and the agent config validator
 - `nix/modules/home/`: Home Manager and CLI program modules; AI tools group clients, agent tools, hooks, and shared tooling
 - `nix/modules/darwin/`: nix-darwin system and program modules, explicitly imported by hosts
 - `nix/modules/home/programs/darwin/`: macOS-only Home Manager program modules

@@ -12,54 +12,29 @@ just switch <HOSTNAME> 1   # apply without Homebrew bundle
 After applying, [reload apps](keybindings.md) as needed and start fresh agent
 sessions.
 
-## Development shell
-
-With Git, Nix flakes and Just installed, run `just setup` in a new worktree
-to load the pinned tools and verify the installed Git and agent checkers.
-Home Manager installs them for the configured checkout and its worktrees.
-Setup reports a missing or custom hook without changing Git configuration.
-A fresh clone can run the checks below before the first system switch.
-
-`just lint`, `just test-fast` and `just check-fixture` enter the Nix development
-shell automatically and reuse it in the same worktree. The packaged suites
-use `nix run` directly. Host administration recipes keep the caller's
-environment. For editor integration, run `direnv allow` and start Neovim
-from the checkout so Pyright can find the development dependencies.
-
 ## Repository checks
 
+With Git, Nix flakes and Just installed, the check recipes load their pinned
+tools themselves. A fresh clone can run them before the first system switch.
+For editor integration, run `direnv allow` and start Neovim from the
+checkout so Pyright can find the development dependencies.
+
 ```sh
-just lint                      # staged, unstaged, and untracked files
-just lint --base HEAD~1        # include changes in the last commit
-just lint --all                 # all owned files
-just lint --format              # include formatting checks
-just lint --tests               # include fast tests after code changes
-just test-fast                  # synthetic behavior tests, needs Python and Node
-just test                       # full suite, needs Kitty on PATH
+just setup                      # activate the tracked Git hooks
+just fmt                        # format the tree in place
+just lint                       # linters on every file
+just test                       # fast behavior suites and hook tests
+just check                      # format check, lint and unit tests
+just check changed              # the same for what the branch changed
+just integration                # full suite, needs Kitty on PATH
 just check-fixture              # lint and evaluate the synthetic macOS host
 just build-fixture              # build the synthetic macOS host without applying
 ```
 
-Lint checks local Markdown links and scans the selected files for secrets.
+[Checks and hooks](checks.md) lists every check, the parts the tiers take,
+and the agent and Git hooks.
 
-`nix-config-check` (`nix/validation/check-repository.py`) runs every check:
-`just lint`, the Git pre-commit hook and the agent hooks. Switch installs it
-in the user profile and the pre-commit hook in the Nix store, and points this
-checkout's `core.hooksPath` at that hook. The hook lints the staged files and
-scans the staged changes for secrets.
-
-The agent hooks are project config in this repository:
-`.claude/settings.json`, `.codex/hooks.json` and
-`.github/hooks/nix-config.json`. They format and lint edits and check changes
-when a turn ends. Each calls the installed checker, so an edited copy in the
-checkout runs only after a switch. No client may write any project hook file
-in any repository (`projectHooks` in
-[filesystem-permissions.nix](../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix)),
-because Claude and Codex run these hooks outside their sandboxes. Codex asks
-to review each new or changed hook once, in `/hooks`. Hooks never run the
-behavior tests, which execute files agents can edit. See
-[repository instructions](../AGENTS.md#validation-commands-no-apply) for the
-checks to run before submitting changes.
+## Runtime tests
 
 The macOS runtime tests need Safehouse, a disposable directory outside
 `/tmp`, and an installed plugin directory containing LazyVim, mason.nvim, and
@@ -67,7 +42,7 @@ conform.nvim. Run them with synthetic data from a regular terminal.
 
 ```sh
 PI_SANDBOX_TEST_ROOT=/absolute/path/to/disposable-test-root \
-NVIM_TEST_PLUGINS=/absolute/path/to/existing/lazy/plugins just test-integration
+NVIM_TEST_PLUGINS=/absolute/path/to/existing/lazy/plugins just test-runtime
 ```
 
 ## Updates and rollback

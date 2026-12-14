@@ -1,0 +1,3 @@
+# Follow `# shellcheck source=` directives, as `shellcheck -x` does, for
+# every caller, including editors and the installed pre-commit hook.
+external-sources=true

@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "nix/validation/test-repository.py"
+SCRIPT = ROOT / "scripts/behavior-tests.py"
 spec = importlib.util.spec_from_file_location("behavior_runner", SCRIPT)
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)

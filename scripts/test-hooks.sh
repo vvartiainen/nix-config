@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Exercise the Git and agent entry points in a disposable checkout, using
+# the same dev shell as the caller. No network needed.
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+repo=$tmp/repo
+mkdir "$repo"
+cp justfile .gitignore ruff.toml treefmt.toml "$repo/"
+cp -R scripts "$repo/"
+cd "$repo"
+NIX_CONFIG_DEV_ROOT="$(pwd -P)"
+export NIX_CONFIG_DEV_ROOT
+git init -q
+git config user.name test
+git config user.email test@example.invalid
+git add .
+git commit -qm initial
+
+scripts/git-hooks.sh
+[[ $(git config --local core.hooksPath) == scripts/git-hooks ]]
+
+# A second worktree runs its own hooks and keeps its own Stop stamp: the
+# hooks path is relative, and the stamp is in the worktree's Git directory.
+git worktree add -q "$tmp/worktree"
+(
+  cd "$tmp/worktree"
+  [[ $(NIX_CONFIG_DEV_ROOT="$(pwd -P)" just agent-stop <<<'{}') == '{}' ]]
+  [[ -s $(git rev-parse --git-path agent-check-ok) ]]
+  printf '#!/bin/sh\necho from-the-worktree\n' >scripts/git-hooks/pre-commit
+  # Git sends a hook's stdout to stderr.
+  [[ $(git hook run pre-commit 2>&1) == from-the-worktree ]]
+)
+[[ ! -e .git/agent-check-ok ]]
+[[ $(git hook run pre-commit 2>&1) != *from-the-worktree* ]]
+
+# Each check below expects the pre-commit hook to fail, naming $1 in its
+# output, which goes to .git/error.
+blocks() {
+  if git hook run pre-commit >.git/error 2>&1; then
+    echo "Expected the pre-commit hook to block: $1" >&2
+    exit 1
+  fi
+  grep -q -- "$1" .git/error
+}
+
+# A staged secret blocks the commit even when the worktree no longer holds
+# it, and the output does not repeat it. Split so no scanner flags this file.
+token="ghp_""aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
+echo "nothing secret" >notes.txt
+git add notes.txt
+git hook run pre-commit 2>.git/error || {
+  cat .git/error >&2; exit 1
+}
+echo "token = $token" >config.txt
+git add config.txt
+echo "unstaged fix" >config.txt
+blocks config.txt
+if grep -qF "$token" .git/error; then
+  echo 'The pre-commit output repeats the staged secret' >&2
+  exit 1
+fi
+git reset -q config.txt
+rm config.txt
+
+# Lint reads the staged content, not the worktree.
+printf '{"missing":}' >broken.json
+git add broken.json
+echo '{}' >broken.json
+blocks broken.json
+git add broken.json
+printf '{"missing":}' >broken.json
+git hook run pre-commit 2>.git/error || {
+  cat .git/error >&2; exit 1
+}
+git checkout -q broken.json
+
+# A whitespace error names its line but does not echo the line's content.
+printf 'hidden-value \n' >spaces.txt
+git add spaces.txt
+blocks 'trailing whitespace'
+if grep -q hidden-value .git/error; then
+  echo 'The whitespace diagnostic echoes the line' >&2
+  exit 1
+fi
+git reset -q spaces.txt
+rm spaces.txt
+git commit -qm fixtures
+
+git config core.hooksPath custom
+if scripts/git-hooks.sh 2>.git/error; then
+  echo 'Expected setup to report the custom hook path' >&2
+  exit 1
+fi
+[[ $(git config core.hooksPath) == custom ]]
+
+[[ $(just agent-stop <<<'{}') == '{}' ]]
+[[ -s .git/agent-check-ok ]]
+printf '# bad whitespace \n' >>treefmt.toml
+status=0
+just agent-stop <<<'{}' 2>.git/error || status=$?
+[[ $status == 2 ]]
+grep -q 'trailing whitespace' .git/error
+just agent-stop <<<'{"stop_hook_active":true}' 2>.git/error | jq -e '.systemMessage != null' >/dev/null
+git checkout -q treefmt.toml
+
+# The edit hook formats the file, then lints it.
+printf '{a=1;}\n' >example.nix
+jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/example.nix" '{tool_input:{file_path:$path}}' |
+  just agent-edit
+nixfmt --check example.nix
+printf '#!/bin/sh\nif then\n' >broken.sh
+status=0
+jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/broken.sh" '{tool_input:{file_path:$path}}' |
+  just agent-edit 2>.git/error || status=$?
+[[ $status == 2 ]]
+grep -q 'broken.sh' .git/error

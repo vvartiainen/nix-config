@@ -208,7 +208,7 @@ def check(root, *, base=None, all_files=False, formatting=False, tests=False):
         )
         for name in names
     ):
-        selected.append([sys.executable, "-B", "nix/validation/test-repository.py"])
+        selected.append([sys.executable, "-B", "scripts/behavior-tests.py"])
     failures = run_commands(root, selected, deadline)
     return "\n".join(failures)
 

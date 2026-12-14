@@ -24,4 +24,4 @@
 
 ## Validation
 
-<!-- Checks run and their results, e.g. just lint, statix check ., fixture nix eval or nix build. -->
+<!-- Checks run and their results, e.g. just check, just check-fixture or just build-fixture. -->

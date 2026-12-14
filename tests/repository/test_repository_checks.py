@@ -375,7 +375,7 @@ class RepositoryChecksTest(unittest.TestCase):
         self.commit()
         (self.root / "tests/test_example.py").unlink()
         self.assertEqual(checks.selected_files(self.root), [])
-        suite = [checks.sys.executable, "-B", "nix/validation/test-repository.py"]
+        suite = [checks.sys.executable, "-B", "scripts/behavior-tests.py"]
         real_run = subprocess.run
 
         def run(command, *args, **kwargs):
