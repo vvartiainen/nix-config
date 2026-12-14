@@ -35,12 +35,6 @@ in
   );
 
   config.agentHooks.commandMarkers = [
-    # The agent hooks live in this repository's project config instead:
-    # .claude/settings.json, .codex/hooks.json and .github/hooks/nix-config.json.
-    # They call the installed nix-config-check, and agents cannot write them
-    # (see filesystem-permissions.nix). This marker removes the hooks that
-    # earlier versions installed in the global client config.
-    "/bin/nix-config-check --hook "
     # Removes hooks left by the retired terminal status reporter; agents now
     # report terminal status natively.
     "/bin/nix-config-terminal-status report "

@@ -796,10 +796,9 @@ class AgentPermissionTests(unittest.TestCase):
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
     def test_repository_checks_are_not_global_hooks(self):
-        # The repository's project hook files call nix-config-check; the global
-        # client config keeps only the marker that removes earlier installs.
+        # The repository's project hook files run its checks; the global
+        # client config must not run them in every repository.
         hooks = self.fixture["hooks"]
-        self.assertIn("/bin/nix-config-check --hook ", hooks["commandMarkers"])
         for client in ("claude", "codex", "copilot"):
             handlers = [
                 handler
@@ -807,7 +806,7 @@ class AgentPermissionTests(unittest.TestCase):
                 for group in groups
                 for handler in group.get("hooks", [group])
             ]
-            self.assertFalse([h for h in handlers if "nix-config-check" in h.get("command", "")])
+            self.assertFalse([h for h in handlers if "just agent-" in h.get("command", "")])
 
     def test_no_client_writes_project_hook_files(self):
         hooks = self.fixture["paths"]["projectHooks"]

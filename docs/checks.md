@@ -88,11 +88,10 @@ HEAD. A failure sends the output back for one corrective turn; a second
 failure only reports. The hooks need Just and Nix on PATH and access to the
 Nix cache and daemon.
 
-Until the project hook files are switched over, `.claude/settings.json`,
-`.codex/hooks.json` and `.github/hooks/nix-config.json` still call the
-`nix-config-check` that Home Manager installs, and Home Manager still points
-this checkout's `core.hooksPath` at its own pre-commit hook in the Nix
-store. Agents may not write project hook files (`projectHooks` in
+`.claude/settings.json`, `.codex/hooks.json` and
+`.github/hooks/nix-config.json` call `just agent-edit` and
+`just agent-stop` from the checkout's root. Agents may not write project
+hook files (`projectHooks` in
 [filesystem-permissions.nix](../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix)),
 because Claude and Codex run these hooks outside their sandboxes. Codex
 asks to review each new or changed hook once, in `/hooks`.

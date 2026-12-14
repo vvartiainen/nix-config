@@ -13,6 +13,6 @@ __pycache__/
 /.mcp.json
 /opencode.json
 /opencode.jsonc
-# Except the repository's agent hooks; see nix/modules/home/programs/nix-config-check.nix.
+# Except the repository's agent hooks; see docs/checks.md.
 !/.claude/settings.json
 !/.codex/hooks.json

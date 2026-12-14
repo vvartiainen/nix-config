@@ -120,9 +120,6 @@
           pkgs = nixpkgs.legacyPackages.aarch64-darwin;
           darwin = self.darwinConfigurations.${hostName};
         };
-        check-repository = import ./nix/validation/repository-checks.nix {
-          pkgs = nixpkgs.legacyPackages.aarch64-darwin;
-        };
       };
 
       devShells = nixpkgs.lib.genAttrs [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ] (system: {

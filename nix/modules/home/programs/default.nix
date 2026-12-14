@@ -14,7 +14,6 @@
     ./lazygit.nix
     ./mise.nix
     ./neovim.nix
-    ./nix-config-check.nix
     ./rex.nix
     ./rust.nix
     ./starship.nix

@@ -6,9 +6,10 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-# The installed checker by absolute path: PATH may hold directories that
-# agents can write, and these hooks run outside the agent sandbox.
-CHECK = "/etc/profiles/per-user/$USER/bin/nix-config-check --hook "
+# Each client starts the hook from the checkout's root, so `just` finds this
+# worktree's justfile and scripts.
+CLAUDE = 'cd "$CLAUDE_PROJECT_DIR" && just '
+GIT_ROOT = 'cd "$(git rev-parse --show-toplevel)" && just '
 
 
 def handlers(path):
@@ -24,17 +25,20 @@ class ProjectHookTest(unittest.TestCase):
         found = handlers(path)
         self.assertEqual(
             {event: [h["command"] for h in hs] for event, hs in found.items()},
-            {event: [CHECK + name] for event, name in expected.items()},
+            {event: [command] for event, command in expected.items()},
         )
 
     def test_claude(self):
-        self.assert_hooks(".claude/settings.json", {"PostToolUse": "edit", "Stop": "stop"})
+        self.assert_hooks(
+            ".claude/settings.json",
+            {"PostToolUse": CLAUDE + "agent-edit", "Stop": CLAUDE + "agent-stop"},
+        )
 
     def test_codex(self):
-        self.assert_hooks(".codex/hooks.json", {"Stop": "stop"})
+        self.assert_hooks(".codex/hooks.json", {"Stop": GIT_ROOT + "agent-stop"})
 
     def test_copilot(self):
-        self.assert_hooks(".github/hooks/nix-config.json", {"agentStop": "stop"})
+        self.assert_hooks(".github/hooks/nix-config.json", {"agentStop": GIT_ROOT + "agent-stop"})
 
 
 if __name__ == "__main__":
