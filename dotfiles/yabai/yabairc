@@ -42,12 +42,14 @@ assign_app() {
 # Start
 assign_app "Slack" "Start"
 assign_app "Safari" "Start"
+assign_app "Zen" "Start"
 
 # Notes
 assign_app "Notion" "Notes"
 assign_app "Obsidian" "Notes"
 assign_app "Linear" "Notes"
 assign_app "Notes" "Notes"
+assign_app "^Rex$" "Notes"
 
 # Mail and calendar
 assign_app "Mail" "Mail"
@@ -57,6 +59,7 @@ assign_app "Calendar" "Mail"
 assign_app "Spotify" "Misc"
 assign_app "Discord" "Misc"
 assign_app "Whatsapp" "Misc"
+assign_app "^T3 Code" "Misc"
 
 yabai -m rule --add label="system_utilities" app="^(Software Update|Dictionary|Photo Booth|Archive Utility|App Store)$" manage=off
 yabai -m rule --add label="Finder" app="^Finder$" title="(Co(py|nnect)|Move|Info|Pref)" manage=off
