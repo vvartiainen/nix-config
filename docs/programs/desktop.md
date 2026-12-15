@@ -46,13 +46,14 @@ launchctl kickstart -k gui/$(id -u)/org.nix-community.home.jankyborders
 `nix/modules/darwin/programs/vicinae.nix` and override GUI settings;
 extensions and sign-ins stay local. Managed commands:
 
-- **Ask AI** shows the answer in Vicinae. Type a question and press Return
-  for Pi (configured for DeepSeek Flash), or press Tab and enter `claude`
-  or `codex` before Return. Each question starts a fresh session using the
-  selected CLI’s existing login. Sign in from the terminal first.
-- **Summarize Clipboard** sends the copied text to DeepSeek by default.
-  Enter `claude` or `codex` to switch providers. The summary appears in
-  Vicinae and leaves the clipboard unchanged. Avoid sending sensitive text.
+- **Ask AI** and **Summarize Clipboard** use the native Local AI Commands
+  extension. Type a question or copy text, then open **Model** and search
+  by provider or model name. Each command remembers its selection. The
+  initial choice uses Pi's DeepSeek default. Choose **CLI default** under
+  Claude or Codex to follow that client's settings. Sign in through the
+  terminal first. Explicit model availability depends on your account.
+  Submit to see the Markdown answer and use **Copy Answer** to copy it.
+  Summarize sends clipboard text only on submission. Avoid sensitive text.
 - **Open T3 Worktree in Kitty** lists local directories under `~/.t3/worktrees`
   by project and branch. Choose one to open a new Kitty window. This works
   across projects without importing a T3 script or copying a path.
@@ -65,7 +66,9 @@ extensions and sign-ins stay local. Managed commands:
 - **Start Time Machine Backup** and **Time Machine Backup Status**
   (`Running = 0` means idle); they need Full Disk Access for Vicinae.
 
-Use **Reload Script Directories** if a command is missing. Restart Vicinae:
+After switching from scripts to the extension, restart Vicinae if the AI
+commands are missing or duplicated. For script changes, use **Reload Script
+Directories**. To restart Vicinae, run
 
 ```sh
 launchctl kickstart -k gui/$(id -u)/org.nix-community.home.vicinae

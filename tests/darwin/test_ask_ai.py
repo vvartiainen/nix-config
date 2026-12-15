@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "dotfiles/vicinae/scripts/ask-ai.sh"
+SCRIPT = Path(__file__).resolve().parents[2] / "dotfiles/vicinae/ai.sh"
 
 
 class AskAITests(unittest.TestCase):
@@ -16,9 +16,6 @@ class AskAITests(unittest.TestCase):
         self.home = Path(scratch.name)
         commands = self.home / ".local/bin"
         commands.mkdir(parents=True)
-        helper = self.home / ".local/libexec/vicinae-ai.sh"
-        helper.parent.mkdir()
-        helper.symlink_to(SCRIPT.parents[1] / "ai.sh")
         paste = commands / "pbpaste"
         paste.write_text('#!/bin/sh\ncat "$HOME/clipboard"\n')
         paste.chmod(0o755)
@@ -31,9 +28,10 @@ class AskAITests(unittest.TestCase):
             )
             command.chmod(0o755)
 
-    def ask(self, *args, status=0, script=SCRIPT):
+    def ask(self, question="", provider="", status=0, mode="ask"):
         return subprocess.run(
-            ["/bin/sh", script, *args],
+            ["/bin/sh", SCRIPT, mode, provider],
+            input=question,
             env={
                 **os.environ,
                 "HOME": str(self.home),
@@ -60,6 +58,7 @@ class AskAITests(unittest.TestCase):
                 args = (self.home / "args").read_text().splitlines()
                 self.assertEqual(args[0], command)
                 self.assertIn(flag, args)
+                self.assertNotIn("--model", args)
                 self.assertNotIn(question, args)
                 self.assertFalse(Path((self.home / "workdir").read_text().strip()).exists())
 
@@ -71,22 +70,32 @@ class AskAITests(unittest.TestCase):
     def test_codex_failure_is_visible(self):
         result = self.ask("question", "codex", status=7)
         self.assertEqual(result.returncode, 7)
-        self.assertIn("diagnostics", result.stdout)
+        self.assertIn("diagnostics", result.stderr)
 
     def test_summarize_clipboard(self):
-        script = SCRIPT.with_name("summarize-clipboard.sh")
         clipboard = self.home / "clipboard"
         clipboard.write_text(" \n\t")
-        self.assertEqual(self.ask(script=script).returncode, 2)
+        self.assertEqual(self.ask(mode="summarize").returncode, 2)
         self.assertFalse((self.home / "args").exists())
 
         text = "Päätös: $(echo hello)\n@file --help\n" + "long paragraph " * 10000
         clipboard.write_text(text)
-        for args, command in (((), "pi"), (("Claude",), "claude"), (("codex",), "codex")):
-            result = self.ask(*args, script=script)
+        for provider, command in (("", "pi"), ("Claude", "claude"), ("codex", "codex")):
+            result = self.ask(provider=provider, mode="summarize")
             self.assertEqual(result.returncode, 0, result.stderr)
             prompt, source = result.stdout.split("\n\n", 1)
             self.assertIn("Summarize", prompt)
             self.assertEqual(source, text + "\n")
             self.assertEqual((self.home / "args").read_text().splitlines()[0], command)
             self.assertEqual(clipboard.read_text(), text)
+
+    def test_explicit_models(self):
+        for selection, expected in (
+            ("deepseek/deepseek-flash", "deepseek/deepseek-flash"),
+            ("claude/claude-sonnet-5-5", "claude-sonnet-5-5"),
+            ("codex/gpt-6.3-astra", "gpt-6.3-astra"),
+        ):
+            result = self.ask("hello", selection)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            args = (self.home / "args").read_text().splitlines()
+            self.assertEqual(args[args.index("--model") + 1], expected)

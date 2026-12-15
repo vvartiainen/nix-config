@@ -1,0 +1,26 @@
+{
+  "name": "local-ai",
+  "title": "Local AI Commands",
+  "description": "Ask questions and summarize clipboard text using your configured AI clients.",
+  "icon": "chat.svg",
+  "author": "local",
+  "license": "MIT",
+  "platforms": ["macOS"],
+  "commands": [
+    {
+      "name": "ask-ai",
+      "title": "Ask AI",
+      "description": "Ask DeepSeek, Claude or Codex a question.",
+      "keywords": ["deepseek", "claude", "codex"],
+      "mode": "view"
+    },
+    {
+      "name": "summarize-clipboard",
+      "title": "Summarize Clipboard",
+      "description": "Send copied text to the selected model for a short summary.",
+      "keywords": ["summary", "summarise", "ai", "tldr"],
+      "mode": "view"
+    }
+  ],
+  "dependencies": { "@vicinae/api": "0.31.0" }
+}
