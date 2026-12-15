@@ -36,6 +36,7 @@ rec {
     # Agent and application credentials, settings and state.
     ".claude/.credentials.json"
     ".codex/auth.json"
+    ".codex/.credentials.json"
     ".config/1Password/**"
     ".config/agent-proxy/**"
     ".config/agent-server/client-token"

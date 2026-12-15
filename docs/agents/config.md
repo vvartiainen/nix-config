@@ -102,6 +102,23 @@ the homelab's `/mcp/machine` route; an older `agentctl` ignores the file.
 Put project-specific MCP servers in the client's project settings, such as
 `.pi/mcp.json`. T3 Code supplies its own session tools separately.
 
+## Codex credentials
+
+On the MacBook, Codex stores CLI login and MCP OAuth tokens in the login
+Keychain (`cli_auth_credentials_store = "keyring"` and
+`mcp_oauth_credentials_store = "keyring"`). The agent VM keeps file storage
+because its credential proxy writes `~/.codex/auth.json`.
+
+Activation does not migrate credentials. Keyring mode requires Keychain
+access. After switching, run `codex login` from a regular terminal if needed
+and sign in to each OAuth server again with `codex mcp login githits` or
+the corresponding server name.
+
+Restart T3 Code, start a fresh Codex thread, and check the account and
+quota in CodexBar. Try the CLI usage source if CodexBar expects a file.
+Once all logins work, remove any obsolete copies of `~/.codex/auth.json`
+and `~/.codex/.credentials.json` that remain. Keep the VM's files intact.
+
 ## Browser and language tools
 
 On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex and Pi

@@ -177,6 +177,10 @@ let
   );
 
   settings = lib.recursiveUpdate permissionSettings {
+    # The Mac keeps Codex credentials in the login Keychain. The agent VM sets
+    # its own Codex config and keeps file storage for its credential proxy.
+    cli_auth_credentials_store = "keyring";
+    mcp_oauth_credentials_store = "keyring";
     mcp_servers =
       lib.mapAttrs (
         _: server: lib.hm.mcp.transformMcpServer { inherit server; }

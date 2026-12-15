@@ -114,6 +114,13 @@ class AgentPermissionTests(unittest.TestCase):
                 )
                 self.assertEqual(json.loads(result.stdout).get("decision"), expected)
 
+    def test_codex_uses_keychain_and_protects_legacy_files(self):
+        config = self.settings_file("codex", "codex-config")
+        self.assertEqual(config["cli_auth_credentials_store"], "keyring")
+        self.assertEqual(config["mcp_oauth_credentials_store"], "keyring")
+        for name in ("auth.json", ".credentials.json"):
+            self.assertIn(f"/Users/agent/.codex/{name}", self.fixture["paths"]["denied"])
+
     def test_codex_network_settings(self):
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         self.assertTrue(Path(settings).exists(), "build the fixture system before settings tests")
