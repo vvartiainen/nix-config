@@ -292,9 +292,11 @@ cleanup-agent-config *args:
     just validate-agent-config
 
 # Update ville-skills and its plugins in Claude Code and Codex.
+# Claude Code applies its settings' env, which points Git at the agents'
+# Forgejo login. Pull its marketplace checkout with your own login instead.
 [group('agents')]
 update-agent-plugins:
-    claude plugin marketplace update ville-skills
+    git -C "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/marketplaces/ville-skills" pull --ff-only
     claude plugin update --scope user dev-workflow@ville-skills
     claude plugin update --scope user workstation@ville-skills
     codex plugin marketplace upgrade ville-skills
