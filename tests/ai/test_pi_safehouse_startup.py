@@ -68,12 +68,14 @@ class StartupTests(unittest.TestCase):
             captured.update(command=command, env=env, profile=profile)
             return 0
 
+        # Start from an empty environment: a test run inside a Pi or T3 session
+        # would otherwise hand its own agent variables to the launcher. Keep
+        # PATH so the launcher still finds git.
+        host = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.root / "home")}
         with (
             patch.object(launcher.sys, "argv", ["launcher", str(path), "safehouse", *args]),
             patch.object(launcher.Path, "cwd", return_value=cwd or self.root),
-            patch.dict(
-                os.environ, {"HOME": str(self.root / "home"), "TMPDIR": str(self.root), **dict(env)}
-            ),
+            patch.dict(os.environ, {**host, "TMPDIR": str(self.root), **dict(env)}, clear=True),
             patch.object(launcher.subprocess, "call", side_effect=call) as run,
         ):
             self.assertEqual(launcher.main(), 0)
@@ -199,10 +201,7 @@ class StartupTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 env = self.launch(env={"T3_PI_RUNTIME_MODE": mode})["env"]
                 self.assertEqual(env["T3_PI_RUNTIME_MODE"], expected)
-        # A T3 Pi session running this test sets the variable itself.
-        with patch.dict(os.environ):
-            os.environ.pop("T3_PI_RUNTIME_MODE", None)
-            self.assertNotIn("T3_PI_RUNTIME_MODE", self.launch()["env"])
+        self.assertNotIn("T3_PI_RUNTIME_MODE", self.launch()["env"])
 
     def test_key_files_are_denied_everywhere_but_scratch_space(self):
         work = self.root / "work"
