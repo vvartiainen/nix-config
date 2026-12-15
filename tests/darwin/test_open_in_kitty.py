@@ -35,7 +35,8 @@ class OpenInKittyTests(unittest.TestCase):
             result = self.launch(path)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(
-                result.stdout.splitlines(), ["-na", "kitty", "--args", "--directory", str(folder)]
+                result.stdout.splitlines(),
+                ["-na", "kitty", "--args", "--session=none", "--directory", str(folder)],
             )
 
     def test_rejects_non_directories(self):

@@ -3,7 +3,7 @@
   "scripts": [
     {
       "name": "Open in Kitty",
-      "command": "/usr/bin/open -na kitty --args --directory \"$PWD\""
+      "command": "/usr/bin/open -na kitty --args --session=none --directory \"$PWD\""
     }
   ]
 }

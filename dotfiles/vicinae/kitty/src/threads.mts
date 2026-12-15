@@ -87,5 +87,5 @@ export async function loadThreads(
 
 export async function openKitty(path: string) {
   if (!(await stat(path)).isDirectory()) throw new Error("Worktree is no longer a directory.");
-  await run("/usr/bin/open", ["-na", "kitty", "--args", "--directory", path]);
+  await run("/usr/bin/open", ["-na", "kitty", "--args", "--session=none", "--directory", path]);
 }

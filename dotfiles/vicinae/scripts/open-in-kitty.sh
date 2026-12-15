@@ -13,7 +13,8 @@ case "$directory" in
 \~/*) directory="$HOME/${directory#\~/}" ;;
 esac
 if [ "${directory#/}" != "$directory" ] && [ -d "$directory" ]; then
-  exec open -na kitty --args --directory "$directory"
+  # A new Kitty instance would otherwise load startup_session and ignore --directory.
+  exec open -na kitty --args --session=none --directory "$directory"
 fi
 printf 'Copy an existing directory path starting with / or ~/ first.\n'
 exit 1
