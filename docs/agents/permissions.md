@@ -46,6 +46,11 @@ are reviewed separately. Claude, terminal Codex, Pi and OpenCode also grant
 the OpenTofu provider socket directory. For Pi and OpenCode, use canonical
 paths for socket grants.
 
+Pi and OpenCode run each session with a private `TMPDIR`, which the launcher
+removes when the session ends. Commands can bind and connect to UNIX sockets
+beneath it, as test servers do, but not elsewhere in `/tmp` or the inherited
+`TMPDIR`, where host daemons keep theirs.
+
 ### Routine shell commands
 
 Use the project's pinned development shell first. Manage persistent tools

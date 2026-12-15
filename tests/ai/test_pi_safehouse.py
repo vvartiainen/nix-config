@@ -468,6 +468,34 @@ class SafehouseTests(unittest.TestCase):
                 for path in (plugin, owned, nested, fresh):
                     Path(path).unlink(missing_ok=True)
 
+    def test_test_servers_bind_sockets_in_the_private_tmpdir(self):
+        # A test that starts its own UNIX socket server in a temporary
+        # directory works: the sandbox's TMPDIR is a fresh directory no host
+        # process uses, not the inherited one.
+        inherited = self.cache / "inherited-tmp"
+        inherited.mkdir()
+        try:
+            result = self.run_probe(
+                "import os, socket, tempfile\n"
+                f"assert not os.environ['TMPDIR'].startswith({str(inherited)!r})\n"
+                "with tempfile.TemporaryDirectory() as scratch:\n"
+                " path = os.path.join(scratch, 'server.sock')\n"
+                " with socket.socket(socket.AF_UNIX) as server:\n"
+                "  server.bind(path)\n"
+                "  server.listen(1)\n"
+                "  with socket.socket(socket.AF_UNIX) as client:\n"
+                "   client.settimeout(2)\n"
+                "   client.connect(path)\n"
+                "   connection, _ = server.accept()\n"
+                "   client.sendall(b'ping')\n"
+                "   assert connection.recv(4) == b'ping'\n"
+                "   connection.close()\n",
+                tmpdir=inherited,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+        finally:
+            shutil.rmtree(inherited, ignore_errors=True)
+
     def test_host_unix_socket_is_blocked(self):
         # macOS limits Unix socket paths to roughly 100 bytes; worktree paths
         # can exceed that before the socket name. File access to /tmp is

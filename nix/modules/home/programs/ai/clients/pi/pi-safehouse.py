@@ -171,18 +171,24 @@ def socket_dir_grants(dirs):
         # A quote would end the raw policy string; skip rather than widen.
         if not str(directory) or '"' in str(directory) or "\n" in str(directory):
             continue
-        entries = '"^' + regex_path(directory) + '/[^/]+$"'
-        grants.extend(
-            [
-                f"(allow network-outbound (remote unix-socket (path-regex #{entries})))",
-                f"(allow network-bind (local unix-socket (path-regex #{entries})))",
-                f"(allow network-inbound (local unix-socket (path-regex #{entries})))",
-            ]
-        )
+        grants.extend(unix_socket_allows("^" + regex_path(directory) + "/[^/]+$"))
     return grants
 
 
-def make_profile(spec, workdir, tmpdir):
+def unix_socket_allows(regex):
+    """Connect, bind and accept for the UNIX socket paths regex matches.
+
+    Append these after the blanket UNIX socket deny; see socket_dir_grants.
+    """
+    entries = f'#"{regex}"'
+    return [
+        f"(allow network-outbound (remote unix-socket (path-regex {entries})))",
+        f"(allow network-bind (local unix-socket (path-regex {entries})))",
+        f"(allow network-inbound (local unix-socket (path-regex {entries})))",
+    ]
+
+
+def make_profile(spec, workdir, tmpdir, session_tmpdir=None):
     nix_socket = spec.get("nixDaemonSocket")
     # Host sockets an approved adapter delegates: the Nix daemon that runs
     # builds outside the sandbox, and the Rex server socket, which the
@@ -292,6 +298,11 @@ def make_profile(spec, workdir, tmpdir):
             # Agent plugin sockets live in a directory the sandbox already owns, so
             # these allows after the blanket deny cover connect, bind and accept.
             *socket_dir_grants(spec.get("socketDirs") or []),
+            # The session's own TMPDIR, which the launcher creates and no host
+            # process uses, so test servers can bind sockets in temporary
+            # directories beneath it. /tmp and the inherited TMPDIR stay
+            # closed: host daemons keep their sockets there.
+            *(unix_socket_allows("^" + regex_path(session_tmpdir) + "/") if session_tmpdir else []),
         ]
     )
     return "\n".join(profile) + "\n"
@@ -356,7 +367,13 @@ def main():
 
 def launch(spec, workdir, tmpdir, env, scratch, safehouse, program, args, readable):
     overlay = Path(scratch) / "policy.sb"
-    overlay.write_text(make_profile(spec, workdir, tmpdir))
+    # A fresh TMPDIR inside the launcher's private directory, kept short for
+    # macOS's 104-byte socket paths. Safehouse hands its own TMPDIR to the
+    # program. The inherited TMPDIR stays writable scratch.
+    session_tmpdir = Path(scratch) / "tmp"
+    session_tmpdir.mkdir()
+    env["TMPDIR"] = str(session_tmpdir)
+    overlay.write_text(make_profile(spec, workdir, tmpdir, session_tmpdir=str(session_tmpdir)))
     # Resolve the sandbox's credential wrapper before the host fj.
     env["PATH"] = resolved_path(":".join([*spec.get("pathPrepend", []), env.get("PATH", "")]))
     if "agentDir" in spec:

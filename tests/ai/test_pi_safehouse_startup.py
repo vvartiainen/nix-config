@@ -95,7 +95,10 @@ class StartupTests(unittest.TestCase):
         def call(command, env):
             # The profile overlay is temporary, so read it during the call.
             profile = Path(option(command, "append-profile")).read_text()
-            captured.update(command=command, env=env, profile=profile)
+            tmpdir_existed = Path(env.get("TMPDIR", "")).is_dir()
+            captured.update(
+                command=command, env=env, profile=profile, tmpdir_existed=tmpdir_existed
+            )
             return 0
 
         # Start from an empty environment: a test run inside a Pi or T3 session
@@ -486,6 +489,46 @@ class StartupTests(unittest.TestCase):
                 self.assertEqual(launcher.socket_grants([value]), [])
                 self.assertEqual(launcher.socket_dir_grants([value]), [])
                 self.assertIn("not an absolute path", err.getvalue())
+
+    def test_sessions_get_a_private_tmpdir_for_their_own_sockets(self):
+        # Test servers bind UNIX sockets in a temporary directory under
+        # $TMPDIR. Host daemons keep theirs in /tmp and the inherited TMPDIR,
+        # so the sandbox gets a fresh directory that no host process uses, and
+        # socket access beneath it only.
+        inherited = self.root / "inherited"
+        inherited.mkdir()
+        launched = self.launch(env={"TMPDIR": str(inherited)})
+        session = launched["env"]["TMPDIR"]
+        self.assertTrue(launched["tmpdir_existed"])
+        self.assertFalse(Path(session).exists(), "removed when the session ends")
+        self.assertFalse(launcher.contains(str(inherited), session))
+        self.assertNotIn(session, ("/tmp", "/private/tmp"))
+        # macOS limits a socket path to 104 bytes; leave room for a
+        # tempfile directory and a descriptive socket name.
+        own = f"{session}/tmpabcdefgh/opencode-agent-hub-12345.sock"
+        self.assertLess(len(own.encode()), 104)
+        profile = launched["profile"]
+        after_deny = profile[
+            profile.index("(deny network-outbound (require-all (remote unix-socket)") :
+        ]
+        host_sockets = [
+            f"{inherited}/server.sock",
+            "/private/tmp/tmux-501/default",
+            "/private/tmp/com.apple.launchd.abc/Listeners",
+        ]
+        for operation, role in (
+            ("network-outbound", "remote"),
+            ("network-bind", "local"),
+            ("network-inbound", "local"),
+        ):
+            with self.subTest(operation=operation):
+                allowed = re.findall(
+                    rf'\(allow {operation} \({role} unix-socket \(path-regex #"([^"]+)"\)\)\)',
+                    after_deny,
+                )
+                self.assertTrue(any(re.search(regex, own) for regex in allowed), allowed)
+                for path in host_sockets:
+                    self.assertFalse(any(re.search(regex, path) for regex in allowed), path)
 
     def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
         work = self.root / "work"
