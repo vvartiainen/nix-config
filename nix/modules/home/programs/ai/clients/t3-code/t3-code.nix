@@ -293,7 +293,9 @@ let
         };
         opencode = {
           driver = "opencode";
-          enabled = false;
+          enabled = true;
+          # The Safehouse launcher; see clients/opencode/opencode.nix.
+          config.binaryPath = "${config.home.profileDirectory}/bin/opencode";
         };
         # Sign in from T3's Antigravity provider settings; see the launcher.
         antigravity = {

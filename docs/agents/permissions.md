@@ -21,7 +21,8 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   `.codex/config.toml`, `.codex/hooks.json`, `.github/hooks/`,
   `.agents/hooks.json`, `.agents/mcp_config.json` and `.agents/plugins/`.
   Claude, Codex and Antigravity run those hooks, and Antigravity those MCP
-  servers and plugins, outside their sandboxes.
+  servers and plugins, outside their sandboxes. OpenCode also cannot write
+  its own project config, `.opencode/` and `opencode.json(c)`.
 - Edit live-linked dotfiles in a worktree. The sandbox protects the main
   checkout's dotfiles because running apps read them directly.
 - Tool install directories on the user's PATH stay read-only. Agent Hub state
@@ -39,9 +40,9 @@ Bind a Mac-only development server to `127.0.0.1`. Readable data can leave the
 sandbox, so keep credentials in protected storage.
 
 Routine Nix builds use the daemon socket. Nix store and profile operations
-are reviewed separately. Claude, terminal Codex, and Pi also grant the
-OpenTofu provider socket directory. For Pi, use canonical paths for socket
-grants.
+are reviewed separately. Claude, terminal Codex, Pi and OpenCode also grant
+the OpenTofu provider socket directory. For Pi and OpenCode, use canonical
+paths for socket grants.
 
 ### Routine shell commands
 
@@ -167,6 +168,8 @@ New threads default to **Auto** unless the project overrides it. T3's mode
 controls tool approvals. Claude's rules, Pi's permission extension, and the
 client's OS sandbox still apply. Pi uses the same permission extension as a
 terminal session, and a Pi subagent's approval requests go to its T3 parent.
+OpenCode's policies hold in every mode, so its denies and review prompts
+apply in Full access too.
 
 Antigravity maps Supervised, Auto-accept edits, Auto and Full access to its
 own modes. Its deny rules apply in every mode.
@@ -211,6 +214,27 @@ Start `pi` from the project root. Safehouse confines Pi, its extensions,
 MCP servers, and child commands. Use `/permission-system show` for its
 command rules. Pi has no host escalation, so use a regular terminal or
 an appropriate client for host operations. Load trusted extensions only.
+
+## OpenCode
+
+`opencode` runs OpenCode inside Safehouse with Pi's launcher, in a terminal
+and as T3 Code's OpenCode provider. Other sandboxed clients block its
+settings, credential database and state. OpenCode reads them, and its
+policies keep its file tools away, but its shell commands can still read
+them.
+
+Its denied commands and paths and the review list are OpenCode policies,
+which project config and T3's session rules cannot lift. A reviewed command
+asks even in T3 Full access, and `opencode run` refuses it because nobody can
+answer. MCP tools ask, except Agent Hub's Forgejo reads. Run
+`convert-claude-hooks` for OpenCode's project plugin from another client.
+
+Activation disables OpenCode's background service in
+`~/.config/opencode/service.json`. Each process then runs a private server in
+its own sandbox and never attaches to a server another process started.
+`opencode service start` still starts one, inside the launcher's sandbox.
+Agent Hub does not record OpenCode sessions, because `agentctl hook` has no
+OpenCode harness.
 
 ## Terminal and VM control
 

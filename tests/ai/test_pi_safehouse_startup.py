@@ -47,18 +47,18 @@ class StartupTests(unittest.TestCase):
     def launch(self, *, cwd=None, env=(), args=("pi",), **spec):
         """Run the launcher with a synthetic spec and return what reached Safehouse."""
         path = self.root / "spec.json"
+        spec = {
+            "agentDir": str(self.agent),
+            "readable": [],
+            "writable": [str(self.agent), str(self.cache)],
+            "denied": [],
+            "protected": [],
+            "env": {},
+            **spec,
+        }
+        # None drops a default key, as for a client without Pi's agent dir.
         path.write_text(
-            json.dumps(
-                {
-                    "agentDir": str(self.agent),
-                    "readable": [],
-                    "writable": [str(self.agent), str(self.cache)],
-                    "denied": [],
-                    "protected": [],
-                    "env": {},
-                    **spec,
-                }
-            )
+            json.dumps({key: value for key, value in spec.items() if value is not None})
         )
         captured = {}
 
@@ -151,6 +151,42 @@ class StartupTests(unittest.TestCase):
         self.assertIn("T3_PI_RUNTIME_MODE", passed)
         self.assertIn("T3_MCP_URL", passed)
         self.assertNotIn("SYNTHETIC_HOST_SECRET", passed)
+
+    def test_other_clients_get_their_own_config_rules_and_variables(self):
+        # OpenCode shares the launcher. It names no agent dir, so none of Pi's
+        # rules or variables apply; its project config is read-only in every
+        # directory, and only the host variables its spec lists pass.
+        host = {
+            "OPENCODE_CONFIG_CONTENT": "{}",
+            "DEEPSEEK_API_KEY": "unset",
+            "SYNTHETIC_HOST_SECRET": "must-not-pass",
+        }
+        launched = self.launch(
+            agentDir=None,
+            name="opencode",
+            projectConfig=[".opencode", "opencode.json"],
+            passEnv=["OPENCODE_CONFIG_CONTENT"],
+            env=host,
+            args=("opencode", "serve", "--port=4096"),
+        )
+        profile, command = launched["profile"], launched["command"]
+        self.assertIn(r'(deny file-write* (regex #"/\.opencode(/|$)"))', profile)
+        self.assertIn(r'(deny file-write* (regex #"/opencode\.json(/|$)"))', profile)
+        self.assertNotIn(r"\.pi(/|$)", profile)
+        self.assertNotIn("/extensions", profile)
+        passed = option(command, "env-pass").split(",")
+        self.assertIn("OPENCODE_CONFIG_CONTENT", passed)
+        for withheld in ("DEEPSEEK_API_KEY", "SYNTHETIC_HOST_SECRET", "PI_CODING_AGENT_DIR"):
+            self.assertNotIn(withheld, passed)
+        self.assertNotIn("PI_CODING_AGENT_DIR", launched["env"])
+        self.assertEqual(command[-3:], ["opencode", "serve", "--port=4096"])
+        # Pi keeps its own rules and variables.
+        pi = self.launch(passEnv=["DEEPSEEK_API_KEY"], env=host)
+        self.assertIn(r"\.pi(/|$)", pi["profile"])
+        self.assertEqual(pi["env"]["PI_CODING_AGENT_DIR"], str(self.agent))
+        pi_passed = option(pi["command"], "env-pass").split(",")
+        self.assertIn("DEEPSEEK_API_KEY", pi_passed)
+        self.assertNotIn("OPENCODE_CONFIG_CONTENT", pi_passed)
 
     def test_t3_bridge_prompts_give_way_to_the_sandbox_rules(self):
         # T3 maps Auto to approval-required, where its bridge asks before every

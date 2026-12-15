@@ -1300,5 +1300,193 @@ echo '{"Authorization":"Bearer fixture"}'
         )
 
 
+def opencode_match(value, pattern):
+    """OpenCode 2.5.0's Wildcard.match (packages/core/src/util/wildcard.ts).
+
+    `*` and `?` also match `/` and spaces, and a trailing ` *` matches the
+    bare command too.
+    """
+    escaped = re.sub(r"[.+^${}()|\[\]\\]", lambda m: "\\" + m.group(0), pattern.replace("\\", "/"))
+    escaped = escaped.replace("*", ".*").replace("?", ".")
+    if escaped.endswith(" .*"):
+        escaped = escaped[:-3] + "( .*)?"
+    return re.fullmatch(escaped, value.replace("\\", "/"), re.S) is not None
+
+
+def opencode_last(rules, action, resource):
+    """The effect of the last matching rule or statement, as OpenCode decides."""
+    effects = [
+        rule["effect"]
+        for rule in rules
+        if opencode_match(action, rule["action"]) and opencode_match(resource, rule["resource"])
+    ]
+    return effects[-1] if effects else None
+
+
+def opencode_policy(policies, action, resource):
+    """ManagedPolicy.toolPolicy for one document: deny, ask or no decision.
+
+    A `tool.use` deny blocks the call; an `experimental.tool.auto` deny asks
+    even when the session allows everything (permission.ts evaluateInput).
+    """
+    target = f"{action}:{resource}"
+    statements = lambda kind: [p for p in policies if p["action"] == kind]  # noqa: E731
+    if opencode_last(statements("tool.use"), "tool.use", target) == "deny":
+        return "deny"
+    if (
+        opencode_last(statements("experimental.tool.auto"), "experimental.tool.auto", target)
+        == "deny"
+    ):
+        return "ask"
+    return None
+
+
+@unittest.skipUnless(os.environ.get("AI_PERMISSION_FIXTURE"), "requires generated fixture policy")
+class OpenCodePermissionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.opencode = json.loads(Path(os.environ["AI_PERMISSION_FIXTURE"]).read_text())["opencode"]
+
+    def spec(self):
+        launcher = Path(self.opencode["launcher"])
+        self.assertTrue(launcher.exists(), "build the fixture system before OpenCode spec tests")
+        path = re.search(r"(/nix/store/[^ ]+-opencode-safehouse\.json)", launcher.read_text())
+        return json.loads(Path(path.group(1)).read_text())
+
+    def test_shell_policies_deny_review_and_allow_like_the_shared_policy(self):
+        policies = self.opencode["policies"]
+        rex = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+        for command, expected in [
+            ("git status", None),
+            ("git push", "ask"),
+            ("git push origin main --force", "ask"),
+            ("gh pr view 13", None),
+            ("gh pr create", "ask"),
+            ("gh api repos/o/r/pulls", "ask"),
+            ("gh api -X GET repos/o/r/pulls", None),
+            ("gh api -X GET repos/o/r/pulls -X POST", "ask"),
+            ("gh api --method=GET repos/o/r --method POST", "ask"),
+            ("fj issue create --help", None),
+            ("fj issue create -r forge.example/o/r", "ask"),
+            ("brew install example", "ask"),
+            ("sudo id", "ask"),
+            ("op whoami", "ask"),
+            ("rex ls", None),
+            ("rex --help", None),
+            ("rex send -b b1 id", "ask"),
+            (f'"{rex}" send -b b1 id', "ask"),
+            ("kitty @ send-text payload", "ask"),
+            ("incus list", None),
+            ("incus exec guest -- id", "ask"),
+            ("op read op://vault/item", "deny"),
+            ("gh auth token", "deny"),
+            ("gh auth status -t", "deny"),
+            ("gh auth status --hostname h --show-token", "deny"),
+            ("git reset --hard", "deny"),
+            ("git reset HEAD~1 --hard", "deny"),
+            ("git clean -fdx", "deny"),
+            ("rm -rf /", "deny"),
+            ("rm -rf /tmp/scratch", None),
+            ("dd if=/dev/zero of=/dev/disk9", "deny"),
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(opencode_policy(policies, "shell", command), expected)
+
+    def test_path_policies_keep_tools_off_secrets_and_protected_files(self):
+        policies = self.opencode["policies"]
+        # Inside the project OpenCode names a path relative to it.
+        for action, path, expected in [
+            ("read", "/Users/agent/.ssh/id_ed25519", "deny"),
+            ("read", "/Users/agent/.codex/auth.json", "deny"),
+            # OpenCode's own secrets, which its sandbox lets it read.
+            ("read", "/Users/agent/.config/opencode/opencode.json", "deny"),
+            ("read", "/Users/agent/.config/opencode/service.json", "deny"),
+            ("read", "/Users/agent/.local/share/opencode/opencode.db", "deny"),
+            ("edit", "/Users/agent/.local/state/opencode/kv.json", "deny"),
+            ("read", ".env", "deny"),
+            ("read", "app/.env.local", "deny"),
+            ("read", "/Users/agent/prog/other/.env", "deny"),
+            ("read", "src/main.py", None),
+            ("read", "/nix/store/example/README.md", None),
+            ("edit", ".git/config", "deny"),
+            ("edit", "/Users/agent/prog/other/.git/config", "deny"),
+            ("edit", ".git/hooks/pre-commit", None),
+            ("edit", ".claude/settings.json", "deny"),
+            ("edit", ".github/hooks/hooks.json", "deny"),
+            ("edit", ".opencode/plugins/example.js", "deny"),
+            ("edit", "opencode.json", "deny"),
+            ("edit", "/Users/agent/prog/nix-config/dotfiles/zsh/zshrc", "deny"),
+            ("edit", "README.md", None),
+        ]:
+            with self.subTest(action=action, path=path):
+                self.assertEqual(opencode_policy(policies, action, path), expected)
+
+    def test_t3_irreversible_tools_ask_and_mcp_tools_ask_except_forge_reads(self):
+        policies = self.opencode["policies"]
+        for server in ("t3-code", "t3_code"):
+            with self.subTest(server=server):
+                self.assertEqual(
+                    opencode_policy(policies, f"{server}_pull_request_merge", "*"), "ask"
+                )
+                self.assertIsNone(opencode_policy(policies, f"{server}_read_issue", "*"))
+        # Rules follow OpenCode's agent defaults, which allow every tool.
+        rules = [{"action": "*", "resource": "*", "effect": "allow"}, *self.opencode["permissions"]]
+        for action, expected in [
+            ("nixos_nix", "ask"),
+            ("githits_search", "ask"),
+            ("agent-hub_forgejo__issue_read", "allow"),
+            ("agent-hub_hub__ask_human", "ask"),
+            ("shell", "allow"),
+            ("edit", "allow"),
+        ]:
+            with self.subTest(action=action):
+                self.assertEqual(opencode_last(rules, action, "*"), expected)
+
+    def test_every_workstation_mcp_server_in_opencode_form(self):
+        servers = self.opencode["servers"]
+        self.assertEqual(sorted(servers), sorted(self.opencode["mcpServers"]))
+        self.assertEqual(
+            servers["agent-hub"],
+            {"type": "local", "command": ["/usr/bin/nc", "-U", "/Users/agent/.agent-hub-mcp.sock"]},
+        )
+        self.assertEqual(servers["githits"], {"type": "remote", "url": "https://mcp.githits.com"})
+        self.assertEqual(servers["playwright"]["type"], "local")
+        self.assertEqual(servers["playwright"]["command"][1:], ["--headless", "--isolated"])
+
+    def test_launcher_spec_grants_own_state_and_loads_the_managed_layer(self):
+        spec = self.spec()
+        own = [
+            "/Users/agent/.config/opencode/opencode.json",
+            "/Users/agent/.config/opencode/service.json",
+            "/Users/agent/.local/share/opencode",
+            "/Users/agent/.local/state/opencode",
+        ]
+        for path in own:
+            with self.subTest(path=path):
+                self.assertNotIn(path, spec["denied"])
+        for path in [
+            "/Users/agent/.ssh",
+            "/Users/agent/.pi/agent/auth.json",
+            "/Users/agent/.config/opencode/opencode.json.pre-cleanup",
+            "/Users/agent/.local/share/atuin",
+        ]:
+            with self.subTest(path=path):
+                self.assertIn(path, spec["denied"])
+        self.assertIn("/Users/agent/.local/share/opencode", spec["writable"])
+        self.assertNotIn("/Users/agent/.config/opencode", spec["writable"])
+        self.assertIn("/Users/agent/.config/opencode", spec["readable"])
+        self.assertEqual(spec["env"]["OPENCODE_CONFIG"], self.opencode["config"])
+        self.assertIn("/Users/agent/.agent-hub-mcp.sock", spec["hostSockets"])
+        self.assertEqual(spec["projectConfig"], [".opencode", "opencode.json", "opencode.jsonc"])
+        self.assertIn("OPENCODE_SERVER_PASSWORD", spec["passEnv"])
+        self.assertNotIn("agentDir", spec)
+
+    def test_background_service_is_disabled_for_every_client(self):
+        service = self.opencode["service"]
+        self.assertIn("/Users/agent/.config/opencode/service.json", service)
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", service).group(1)
+        self.assertEqual(json.loads(Path(settings).read_text()), {"disabled": True})
+
+
 if __name__ == "__main__":
     unittest.main()

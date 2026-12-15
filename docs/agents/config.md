@@ -1,6 +1,6 @@
 # Agent configuration
 
-Claude Code, Codex, Copilot CLI, Pi and Antigravity CLI share the
+Claude Code, Codex, Copilot CLI, Pi, Antigravity CLI and OpenCode share the
 [global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
 Keep them applicable across projects.
 
@@ -92,19 +92,28 @@ without one, Pi sessions are not reported.
 A Claude and Antigravity PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
 denies pipelines such as `pytest | tail` that hide a check's exit status.
+OpenCode runs the same script from a plugin in `~/.config/opencode/plugins/`,
+beside your own plugins.
+
+OpenCode keeps `~/.config/opencode/opencode.json` as your file, since it
+rewrites it itself. Home Manager writes the managed MCP servers, permission
+rules and policies to `home-manager.json` there, and the `opencode` launcher
+loads that layer after your file. Activation removes MCP servers from your
+file, as it does for the other clients.
 
 After running `just switch` on the MacBook, restart your clients. Sign in to
-GitHits with `/mcp` in Claude Code or Pi, `codex mcp login githits` in your shell,
-`/mcp auth githits` in Copilot CLI, or **Authenticate** in Antigravity's `/mcp`.
+GitHits with `/mcp` in Claude Code or Pi, `codex mcp login githits` or
+`opencode mcp auth githits` in your shell, `/mcp auth githits` in Copilot CLI,
+or **Authenticate** in Antigravity's `/mcp`.
 
-With `agentHub` on, the five Mac CLIs and Claude Desktop register
+With `agentHub` on, the six Mac CLIs and Claude Desktop register
 `agent-hub`, the gateway at `https://mcp.lab.vartiainen.io/mcp`. It exposes
 tools as `<server>__<tool>` under this Mac's gateway policy. See the
 [Forgejo runbook](../runbooks/forge-token.md) for a read check.
 
 Claude Code and Codex run `agent-hub-gateway-headers` directly. Pi can run
 a command for one header value, but its process lives inside Safehouse and
-the helper needs the login Keychain. Pi, Copilot CLI, Antigravity and Claude
+the helper needs the login Keychain. Pi, OpenCode, Copilot CLI, Antigravity and Claude
 Desktop instead run macOS `nc` over `~/.agent-hub-mcp.sock`. A user launchd job
 starts a Python MCP bridge on demand. It calls the same helper and forwards
 MCP messages only to the configured endpoint. The clients receive no token.
@@ -154,8 +163,8 @@ and `~/.codex/.credentials.json` that remain. Keep the VM's files intact.
 
 On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex, Pi and
 Antigravity CLI register `playwright` and the `lsp-nix`, `lsp-python` and
-`lsp-typescript` MCP servers. On the MacBook, Copilot CLI and Claude Desktop
-register the same local servers. All six clients also register `nixos` locally. Copilot keeps
+`lsp-typescript` MCP servers. On the MacBook, OpenCode, Copilot CLI and Claude
+Desktop register the same local servers. All seven clients also register `nixos` locally. Copilot keeps
 its native LSP integration. Desktop starts from the Dock, so its language
 servers use the configured nix-config checkout as their workspace. For
 GitHits in Desktop, add `https://mcp.githits.com` as a custom connector and

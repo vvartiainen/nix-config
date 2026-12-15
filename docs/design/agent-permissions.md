@@ -26,8 +26,11 @@ than they are worth under this model:
   pointed at.
 - Broad read grants such as `~/.config` rely on a deny list. Add a path to
   `homeSecrets` when a new tool stores a token there.
-- Pi's own credentials are readable by the commands it runs, because the
-  whole client runs inside its sandbox.
+- Pi's and OpenCode's own credentials are readable by the commands they
+  run, because the whole client runs inside its sandbox.
+- OpenCode's background service is off, so a session ends with its client.
+  A shared service would serve clients from the sandbox and config of
+  whichever process started it.
 - A template such as `.env.example` is blocked along with the real `.env`
   files in Claude and Codex, whose rules cannot exempt one name.
 - Antigravity's rules take exact paths and command prefixes, not globs.
@@ -42,6 +45,8 @@ sets [command rules](../../nix/modules/home/programs/ai/shared/permissions/comma
 and [filesystem rules](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix).
 Each client translates them into its own permission settings. Shell, file-tool,
 and MCP access have separate boundaries. Skills grant no permissions.
+OpenCode takes its denies and review list as policies, the only rules that
+project config and a T3 session's rules cannot override.
 
 ## Projects and worktrees
 

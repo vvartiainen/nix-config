@@ -175,11 +175,41 @@ command = "other"
         self.assertEqual(first.read_text(), "mcp_servers={}")
         self.assertFalse(self.state.exists())
 
-    def test_preserves_opencode_config(self):
-        original = '{"mcp":{"global":{}}}'
-        path = self.write(self.home / ".config/opencode/opencode.jsonc", original)
-        self.assertIsNone(self.run_cleanup().backup)
-        self.assertEqual(path.read_text(), original)
+    def test_opencode_mcp_servers_go_and_user_settings_and_plugins_stay(self):
+        # Home Manager's layer declares the managed servers, so registrations
+        # in the user's file go, in both the current and the legacy form.
+        current = self.write(
+            self.home / ".config/opencode/opencode.jsonc",
+            """{
+// a comment
+"mcp": {"servers": {"global": {"type": "local", "command": ["x"]}},
+        "timeout": {"startup": 5000}},
+"plugins": ["./herdr-opencode"], "model": "test/keep",
+}""",
+        )
+        legacy = self.write(
+            self.home / ".config/opencode/opencode.json",
+            json.dumps({"mcp": {"old": {"type": "local", "command": ["x"]}}, "share": "disabled"}),
+        )
+        plugins = [
+            self.write(self.home / ".config/opencode/plugins/herdr-agent-state.js", "keep"),
+            self.write(self.home / ".config/opencode/herdr-opencode/index.js", "keep"),
+        ]
+        job = self.run_cleanup(activation=True)
+        self.assertEqual(
+            json.loads(current.read_text()),
+            {
+                "mcp": {"timeout": {"startup": 5000}},
+                "plugins": ["./herdr-opencode"],
+                "model": "test/keep",
+            },
+        )
+        self.assertEqual(json.loads(legacy.read_text()), {"share": "disabled"})
+        for plugin in plugins:
+            self.assertEqual(plugin.read_text(), "keep")
+        backup = job.backup / str(current).lstrip("/")
+        self.assertIn("// a comment", backup.read_text())
+        self.assertIsNone(self.run_cleanup(activation=True).backup)
 
     def test_symlinks_preserve_targets(self):
         target = self.write(self.root / "source/config.toml", "mcp_servers={}")

@@ -1,4 +1,8 @@
-"""Launch all of Pi inside Safehouse with the repository's final-deny policy."""
+"""Launch an agent CLI inside Safehouse with the repository's final-deny policy.
+
+Pi and OpenCode share this launcher. A spec with `agentDir` adds Pi's own
+rules; other clients name their project config in `projectConfig`.
+"""
 
 import json
 import os
@@ -80,7 +84,10 @@ def canonical_paths(paths, *, warn=True):
             kept.append(path)
             continue
         if warn:
-            print(f"pi-safehouse: not granting socket path {path!r}: it {reason}", file=sys.stderr)
+            print(
+                f"safehouse launcher: not granting socket path {path!r}: it {reason}",
+                file=sys.stderr,
+            )
     return kept
 
 
@@ -191,8 +198,6 @@ def make_profile(spec, workdir, tmpdir):
     writable = [workdir, *scratch, "/dev", *spec["writable"]]
     # Single files, which may not exist yet: Safehouse only grants existing paths.
     files = [f"(literal {sb_string(path)})" for path in spec.get("writableFiles", [])]
-    extensions = f"{spec['agentDir']}/extensions"
-    extension_logs = f"{extensions}/pi-permission-system/logs"
     profile = [
         # nix-darwin's system SSH includes and known-hosts file resolve through
         # this symlink into the already-readable Nix store. Permit traversal,
@@ -210,21 +215,30 @@ def make_profile(spec, workdir, tmpdir):
         profile.append(f"(deny file-read* file-write* {subpath(path)})")
     for path in spec["protected"]:
         profile.append(f"(deny file-write* {subpath(path)})")
-    # Project hook config in any repository: other clients run these hooks
-    # outside their sandbox.
-    for path in spec.get("projectHooks", []):
+    # Project hook config in any repository, which other clients run outside
+    # their sandbox, and the project config this client loads from any
+    # directory: plugins and permission rules for later sessions.
+    for path in [*spec.get("projectHooks", []), *spec.get("projectConfig", [])]:
         profile.append(f'(deny file-write* (regex #"/{re.escape(path)}(/|$)"))')
-    # These denials also apply when launching in a repository or home directory
-    # that would otherwise grant access. Do not let project code rewrite policy
-    # or Git config for a later unsandboxed invocation.
+    if "agentDir" in spec:
+        extensions = f"{spec['agentDir']}/extensions"
+        extension_logs = f"{extensions}/pi-permission-system/logs"
+        # These denials also apply when launching in a repository or home
+        # directory that would otherwise grant access. Do not let project code
+        # rewrite policy or Git config for a later unsandboxed invocation.
+        profile.extend(
+            [
+                r'(deny file-write* (require-all (regex #"/\.pi(/|$)") '
+                f"(require-not {subpath(spec['agentDir'])})))",
+                # Extension files are code that loads in later sessions. The
+                # permission extension's review log is the only write this
+                # directory needs.
+                "(deny file-write* (require-all "
+                f"{subpath(extensions)} (require-not {subpath(extension_logs)})))",
+            ]
+        )
     profile.extend(
         [
-            r'(deny file-write* (require-all (regex #"/\.pi(/|$)") '
-            f"(require-not {subpath(spec['agentDir'])})))",
-            # Extension files are code that loads in later sessions. The permission
-            # extension's review log is the only write this directory needs.
-            "(deny file-write* (require-all "
-            f"{subpath(extensions)} (require-not {subpath(extension_logs)})))",
             # Test fixtures create key and `.env` files in scratch space, where
             # they are the agent's own. Workspace and home files stay denied.
             r'(deny file-read* file-write* (require-all (regex #"/[^/]+\.(pem|key)$")'
@@ -259,8 +273,9 @@ def make_profile(spec, workdir, tmpdir):
 
 
 def main():
-    spec_path, safehouse, pi, *args = sys.argv[1:]
+    spec_path, safehouse, program, *args = sys.argv[1:]
     spec = json.loads(Path(spec_path).read_text())
+    name = spec.get("name", "pi")
     cwd = Path.cwd().resolve()
     workdir = str(cwd)
     inherited_tmpdir = Path(os.environ.get("TMPDIR", "/tmp"))
@@ -273,11 +288,11 @@ def main():
     # so run with an empty workspace instead of refusing; Pi keeps its own cwd
     # and a real session still starts from a project directory.
     if workdir in ("/", str(Path.home().resolve())):
-        workdir = tempfile.mkdtemp(prefix="pi-safehouse-workspace-", dir=tmpdir)
+        workdir = tempfile.mkdtemp(prefix=f"{name}-safehouse-workspace-", dir=tmpdir)
         if sys.stderr.isatty():
             print(
-                "pi: started in %s, which the sandbox does not grant; "
-                "run Pi in a project directory for file access" % cwd,
+                f"{name}: started in {cwd}, which the sandbox does not grant; "
+                "run it in a project directory for file access",
                 file=sys.stderr,
             )
     # Protect metadata in ordinary checkouts too. Linked worktrees additionally
@@ -310,16 +325,17 @@ def main():
         if not key.startswith("SAFEHOUSE_") and key not in ("BASH_ENV", "ENV", "SSH_AUTH_SOCK")
     }
     env.update(spec["env"])
-    with tempfile.TemporaryDirectory(prefix="pi-safehouse-", dir="/private/tmp") as scratch:
-        return launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable)
+    with tempfile.TemporaryDirectory(prefix=f"{name}-safehouse-", dir="/private/tmp") as scratch:
+        return launch(spec, workdir, tmpdir, env, scratch, safehouse, program, args, readable)
 
 
-def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
+def launch(spec, workdir, tmpdir, env, scratch, safehouse, program, args, readable):
     overlay = Path(scratch) / "policy.sb"
     overlay.write_text(make_profile(spec, workdir, tmpdir))
     # Resolve the sandbox's credential wrapper before the host fj.
     env["PATH"] = resolved_path(":".join([*spec.get("pathPrepend", []), env.get("PATH", "")]))
-    env["PI_CODING_AGENT_DIR"] = spec["agentDir"]
+    if "agentDir" in spec:
+        env["PI_CODING_AGENT_DIR"] = spec["agentDir"]
     # Outside Full access, T3's injected bridge asks before every tool call,
     # and T3 maps Auto to approval-required. A parent in Auto cannot start
     # Full access children, so its Pi subagents prompted for every command.
@@ -328,15 +344,15 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
     # per-call prompt here.
     if env.get("T3_PI_RUNTIME_MODE") in ("approval-required", "auto-accept-edits"):
         env["T3_PI_RUNTIME_MODE"] = "full-access"
-    # Safehouse sanitizes the inherited environment; pass only the selected
-    # API key, the spec's variables and T3's session variables. T3 Code drives
-    # Pi over RPC and hands its MCP endpoint, runtime mode and injected
-    # extension path to the process through T3_* names. Stored Pi credentials
-    # also work.
+    # Safehouse sanitizes the inherited environment; pass only the spec's
+    # selected host variables (such as an API key), its own variables and
+    # T3's session variables. T3 Code drives Pi over RPC and hands its MCP
+    # endpoint, runtime mode and injected extension path to the process
+    # through T3_* names. Stored credentials also work.
     t3_env = sorted(key for key in os.environ if key.startswith("T3_"))
     passed = [
-        "DEEPSEEK_API_KEY",
-        "PI_CODING_AGENT_DIR",
+        *spec.get("passEnv", []),
+        *(["PI_CODING_AGENT_DIR"] if "agentDir" in spec else []),
         *spec["env"],
         *t3_env,
     ]
@@ -354,7 +370,7 @@ def launch(spec, workdir, tmpdir, env, scratch, safehouse, pi, args, readable):
         *(["--add-dirs-ro=" + ":".join(readable)] if readable else []),
         "--env-pass=" + ",".join(passed),
         "--",
-        pi,
+        program,
         *args,
     ]
     try:

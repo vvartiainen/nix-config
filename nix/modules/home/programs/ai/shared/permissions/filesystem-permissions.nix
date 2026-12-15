@@ -52,7 +52,12 @@ rec {
     ".config/github-copilot/**"
     ".config/nix-config-host/**"
     ".config/op/**"
+    # OpenCode's settings can hold provider keys, and its service file the
+    # background server's password.
     ".config/opencode/opencode.json"
+    ".config/opencode/opencode.jsonc"
+    ".config/opencode/opencode.json.pre-cleanup"
+    ".config/opencode/service.json"
     ".config/raycast/**"
     ".config/rclone/**"
     ".gemini/oauth_creds.json"

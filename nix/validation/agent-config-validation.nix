@@ -9,6 +9,8 @@ let
       url = "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/claude-code-settings.json";
       hash = "sha256-H7fVciYosxxgjKXC+GpD/7CSz+4yqbhzv6eAxuC4aT0=";
     };
+    # The schema the installed OpenCode release ships.
+    opencode = pkgs.opencode.passthru.jsonschema.config;
   }
   // builtins.listToAttrs (
     map

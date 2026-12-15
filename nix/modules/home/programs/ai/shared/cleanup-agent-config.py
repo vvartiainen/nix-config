@@ -37,6 +37,20 @@ def clear_mcp_servers(data, key, managed):
         data.pop(key, None)
 
 
+def opencode_tools(data):
+    """Drop OpenCode's MCP servers, in its current and legacy forms.
+
+    Home Manager's layer declares the managed servers; timeouts stay.
+    """
+    mcp = data.get("mcp")
+    if not isinstance(mcp, dict):
+        return
+    for key in [key for key in mcp if key != "timeout"]:
+        del mcp[key]
+    if not mcp:
+        del data["mcp"]
+
+
 class Cleanup:
     def __init__(self, home, state_home, dry_run=False, activation=False):
         self.home = home
@@ -122,6 +136,8 @@ class Cleanup:
                 home / ".gemini/config/mcp_config.json",
                 lambda d: clear_mcp_servers(d, "mcpServers", antigravity),
             ),
+            (home / ".config/opencode/opencode.json", opencode_tools),
+            (home / ".config/opencode/opencode.jsonc", opencode_tools),
         ]
         # Parse and validate every file before making any changes. A malformed
         # config must never be replaced by defaults or silently ignored.

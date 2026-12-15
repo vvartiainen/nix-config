@@ -27,6 +27,22 @@ let
       ${pkgs.nodejs}/bin/node ${./test_pi_permissions.mjs} ${piDir} "$PWD/package" ${pkgs.writeText "pi-permissions.json" piPolicy}
       touch "$out"
     '';
+  opencodeConfig = config.xdg.configFile."opencode/home-manager.json".source;
+  # Load the generated layer with the pinned OpenCode release, in a synthetic
+  # home: the schema check does not prove that OpenCode's loader accepts it.
+  # The check starts OpenCode's private server on loopback.
+  opencodeCheck = pkgs.runCommand "opencode-config-check" { __darwinAllowLocalNetworking = true; } ''
+    export HOME="$TMPDIR/home" XDG_CONFIG_HOME="$TMPDIR/home/.config"
+    mkdir -p "$HOME/project" "$XDG_CONFIG_HOME/opencode"
+    echo '{"disabled": true}' > "$XDG_CONFIG_HOME/opencode/service.json"
+    cd "$HOME/project"
+    OPENCODE_CONFIG=${opencodeConfig} ${pkgs.lib.getExe pkgs.opencode} debug config > config.json
+    ${pkgs.jq}/bin/jq -e --slurpfile layer ${opencodeConfig} '
+      map(select(.path == "${opencodeConfig}")) | length == 1 and
+      (.[0].info.policies | length) == ($layer[0].policies | length)
+    ' config.json
+    touch "$out"
+  '';
 in
 {
   inherit (policy) commands agentSessionMarker;
@@ -78,6 +94,15 @@ in
   # Referencing this output makes the packaged full runner build the native
   # extension loader/schema/policy check before it can run the Python suites.
   piCheckResult = piCheck;
+  opencode = {
+    inherit (config.programs.opencode.settings) permissions policies;
+    inherit (config.programs.opencode.settings.mcp) servers;
+    launcher = pkgs.lib.getExe config.programs.opencode.package;
+    config = "${opencodeConfig}";
+    service = config.home.activation.opencodeService.data;
+    mcpServers = builtins.attrNames config.programs.mcp.servers;
+    checkResult = opencodeCheck;
+  };
   hooks = config.agentHooks;
   launch = config.programs.zsh.initContent;
   codex = config.home.activation.codexMutableConfig.data;

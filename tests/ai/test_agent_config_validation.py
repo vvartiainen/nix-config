@@ -77,6 +77,7 @@ class ValidationTest(unittest.TestCase):
             ("pi-keybindings", {"app.model.select": 12}),
             ("pi-models", {"providers": []}),
             ("pi-theme", {"name": 12}),
+            ("opencode", {"policies": [{"action": "tool.use", "resource": "*", "effect": "ask"}]}),
         ]:
             with self.subTest(schema=schema), self.assertRaises(ValueError):
                 validation.validate(data, schema)
@@ -341,10 +342,26 @@ class ValidationTest(unittest.TestCase):
         self.assertIn("missing:", output.getvalue())
         self.assertFalse(self.state.exists())
 
-    def test_opencode_settings_are_outside_global_validation(self):
-        self.write(self.home / ".config/opencode/opencode.jsonc", "broken {")
+    def test_opencode_user_file_and_layer_are_validated_without_writing(self):
+        # OpenCode loads the user's own file and then Home Manager's layer; a
+        # broken user file fails activation and is left for the user to fix.
+        broken = self.write(self.home / ".config/opencode/opencode.jsonc", "broken {")
+        layer = self.write(
+            self.home / ".config/opencode/home-manager.json", '{"policies": "wrong"}'
+        )
+        valid = self.write(
+            self.home / ".config/opencode/opencode.json",
+            # A key from an older release, which the current schema rejects.
+            '// a comment\n{"plugins": ["./herdr-opencode"], "plugin": ["old"], "bogus": 1}',
+        )
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(validation.check_files(self.home), [])
+            failures = validation.check_files(self.home)
+        self.assertEqual(len(failures), 2)
+        self.assertIn(f"{broken}: invalid jsonc syntax", failures)
+        self.assertTrue(any(failure.startswith(f"{layer} (opencode)") for failure in failures))
+        self.assertFalse(any(failure.startswith(f"{valid}:") for failure in failures))
+        self.assertFalse(any(failure.startswith(f"{valid} (") for failure in failures))
+        self.assertEqual(broken.read_text(), "broken {")
 
     def test_schema_uri_cannot_trigger_network_and_errors_hide_values(self):
         validation.validate({"$schema": "https://invalid.example/schema"}, "claude")

@@ -117,6 +117,16 @@ def config_files(home):
     for name in ["settings", "keybindings", "models"]:
         files.append((home / f".pi/agent/{name}.json", "json", f"pi-{name}"))
     files.append((home / ".pi/agent/themes/catppuccin-mocha.json", "json", "pi-theme"))
+    # OpenCode loads the user's file and then Home Manager's layer. The user's
+    # file is theirs and may predate the installed release, whose schema
+    # rejects unknown keys that OpenCode itself migrates, so only its syntax
+    # is checked.
+    for name, schema in [
+        ("opencode.json", None),
+        ("opencode.jsonc", None),
+        ("home-manager.json", "opencode"),
+    ]:
+        files.append((home / ".config/opencode" / name, "jsonc", schema))
     return files
 
 

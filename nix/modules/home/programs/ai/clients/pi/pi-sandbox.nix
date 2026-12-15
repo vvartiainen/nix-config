@@ -6,9 +6,15 @@
   ...
 }:
 let
-  policy = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
-  forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
-  agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
+  safehouse = import ./safehouse.nix {
+    inherit
+      lib
+      pkgs
+      config
+      repoRoot
+      ;
+  };
+  inherit (safehouse) policy forge;
   agentDir = config.programs.pi-coding-agent.configDir;
   hookSocket = config.agentMcp.piHookSocket;
   # Pi and Codex use the agent forge token, through the keystore grant below.
@@ -18,7 +24,6 @@ let
     "${agentDir}/auth.json"
     "${agentDir}/mcp-auth.json"
   ];
-  denied = lib.subtractLists ([ forge.agentHome ] ++ authFiles) policy.paths.denied;
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);
@@ -33,19 +38,7 @@ let
       "?${exe}?"
       (lib.replaceStrings [ " " ] [ "\\ " ] exe)
     ];
-  mkLauncher =
-    name: spec:
-    pkgs.writeShellApplication {
-      inherit name;
-      runtimeInputs = [
-        pkgs.git
-        pkgs.python3
-      ];
-      text = ''
-        exec python3 -I ${./pi-safehouse.py} ${spec} ${lib.getExe pkgs.agent-safehouse} \
-          ${lib.getExe pkgs.pi-coding-agent} "$@"
-      '';
-    };
+  mkLauncher = name: spec: safehouse.mkLauncher name spec (lib.getExe pkgs.pi-coding-agent);
   permissionSettings = {
     yoloMode = false;
     permissionReviewLog = true;
@@ -129,71 +122,28 @@ let
   # a session-long decision rather than every session's default.
   sandboxSpec =
     name: hostSockets:
-    pkgs.writeText name (
-      builtins.toJSON {
+    safehouse.mkSpec name {
+      ownSecrets = authFiles;
+      hostSockets = lib.optional (hookSocket != null) hookSocket ++ hostSockets;
+      writable = [ agentDir ];
+      protected = [
+        permissionFile
+        "${agentDir}/settings.json"
+        "${agentDir}/models.json"
+        "${agentDir}/keybindings.json"
+        "${agentDir}/agents"
+        # Persisting an MCP server would run its command in later sessions.
+        "${agentDir}/mcp.json"
+      ];
+      env = lib.optionalAttrs (hookSocket != null) {
+        # The Agent Hub extension reports through the host's hook socket.
+        AGENT_HUB_HOOK_SOCKET = hookSocket;
+      };
+      extra = {
         inherit agentDir;
-        hostSockets =
-          config.agentMcp.gatewaySockets ++ lib.optional (hookSocket != null) hookSocket ++ hostSockets;
-        # Nix replies with the daemon's store, so a readable socket path is what
-        # makes evaluation and builds work; the agent never writes the store.
-        nixDaemonSocket = policy.paths.nixDaemonSocket;
-        # OpenTofu and Terraform plugin sockets stay in an agent-owned cache
-        # directory, like the Claude and Codex grants.
-        socketDirs = policy.caches.socketDirs;
-        # System SSH host keys from the private darwin module. Safehouse resolves
-        # the paths it grants, and these are symlinks into the store, so the
-        # launcher grants each spelling by literal instead.
-        inherit (policy.paths) knownHosts;
-        readable =
-          policy.paths.readonly
-          ++ policy.paths.runtime
-          ++ policy.paths.hostShared
-          ++ map (path: "${config.home.homeDirectory}/${path}") [
-            ".cargo"
-            "golang"
-          ]
-          ++ [
-            "${config.home.homeDirectory}/.agents"
-            # The agent-only forge home. The sandbox's `fj` wrapper and git read
-            # the restricted token here instead of relying on the keychain or
-            # SSH authentication.
-            forge.keystoreDir
-            agentSkills.root
-          ];
-        pathPrepend = [ "${forge.fj}/bin" ];
-        # Like the other clients, write the projects and worktrees, so work in
-        # another repository's worktree reaches its Git metadata. Credential,
-        # key and `.env` denies still apply inside, and the launcher protects
-        # the Git config of each repository it finds there.
-        inherit (policy) codeRoots;
-        writable = policy.caches.writePaths ++ policy.state.writePaths ++ [ agentDir ] ++ policy.codeRoots;
-        writableFiles = policy.caches.writeFiles;
-        inherit denied;
-        inherit (policy.paths) projectHooks;
-        protected = [
-          policy.dotfiles
-          permissionFile
-          "${agentDir}/settings.json"
-          "${agentDir}/models.json"
-          "${agentDir}/keybindings.json"
-          "${agentDir}/agents"
-          # Persisting an MCP server would run its command in later sessions.
-          "${agentDir}/mcp.json"
-        ];
-        # Nixpkgs' OpenSSL, which Node uses, has no roots when SSL_CERT_FILE is
-        # unreadable. Safehouse can't follow /etc/ssl/certs through /etc/static.
-        env =
-          policy.sandboxEnv
-          // forge.sandboxEnv
-          // {
-            SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-          }
-          // lib.optionalAttrs (hookSocket != null) {
-            # The Agent Hub extension reports through the host's hook socket.
-            AGENT_HUB_HOOK_SOCKET = hookSocket;
-          };
-      }
-    );
+        passEnv = [ "DEEPSEEK_API_KEY" ];
+      };
+    };
 in
 {
   programs.pi-coding-agent.package = mkLauncher "pi" (sandboxSpec "pi-safehouse.json" [ ]);

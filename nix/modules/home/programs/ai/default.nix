@@ -25,6 +25,7 @@ in
     ./shared/mcp.nix
     ./shared/betterleaks/default.nix
     ./clients/pi/pi-coding-agent.nix
+    ./clients/opencode/opencode.nix
     ./clients/t3-code/t3-code.nix
   ];
 
