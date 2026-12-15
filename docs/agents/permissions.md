@@ -78,7 +78,9 @@ only. Its sandboxed commands are kept out of the named credential paths.
   Limit the gateway's Forgejo upstream to reads. The socket exposes no
   machine endpoint or general HTTP proxy. The isolated VM keeps its own
   network and credential policy.
-- Use `gh api -X GET <path>` for GitHub API reads and `fj` for Forgejo.
+- Use `gh api -X GET <path>` for GitHub API reads. For Forgejo, prefer
+  Agent Hub's MCP reads where they cover the request and use `fj` for the
+  rest. MCP reads do not refresh local Git refs.
 - Confirm each external write, including pushes, comments, reviews, issues
   and pull requests. Shared command rules request review for common forge
   writes, workflow reruns, package uploads, container pushes and stack

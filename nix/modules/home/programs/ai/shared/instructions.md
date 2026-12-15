@@ -162,11 +162,19 @@ available, read its full version in `principles/`, such as
   before cloning anything over 1 GB. Use a shallow clone in scratch space
   (`git clone --depth 1 --filter=blob:none`) and read it locally rather
   than fetching files one at a time through the API.
+- For Forgejo reads that Agent Hub's MCP tools cover, such as files,
+  issues, pull requests, commits and branches, prefer those tools. In Pi,
+  call them through code mode if they are not listed as tools. They read
+  the server and do not refresh local Git refs.
 - Run `git fetch`, `git pull`, `git ls-remote`, `git push`, `gh` and `fj`
   as standalone commands, without `cd`, pipes or chaining. Chained, they
   run in the sandbox without their login and fail, for example with
   `operation not permitted` on the gh config. Rerun them on their own
   instead of switching to another tool.
+- When a standalone command gets the server's refusal, such as HTTP 401,
+  403 or 404, access is genuinely denied, not blocked by the sandbox.
+  Report it instead of retrying with other credentials, tools or policy
+  changes.
 - If a fetch fails, fix that or tell me before you compare, review or branch against possibly stale refs.
 - For GitHub API reads, use `gh api -X GET <path>`
 
@@ -192,7 +200,9 @@ available, read its full version in `principles/`, such as
 - Sessions run in an OS sandbox. Without prompts you can edit, build, test
   and commit in the workspace, other repositories under `~/prog` and T3 and
   Codex worktrees; use scratch space, the normal tool caches and the internet;
-  and run dev servers on local ports, bound to `127.0.0.1`.
+  and run dev servers on local ports, bound to `127.0.0.1`. A commit in a
+  linked worktree also writes Git metadata in the main checkout, which may
+  require approval.
 - Scripts you give to me for running should be easy to read and understand, have short lines and proper line breaks
 - Prefer the repository's Nix shell and pinned tools. Use a temporary
   environment for one-off tools. Manage persistent tools through Nix.
