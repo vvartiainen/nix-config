@@ -5,7 +5,10 @@ From a Git checkout with Nix flakes available, `just fmt`, `just lint`,
 development shell (`nix/dev-shell.nix`) and reuse an active shell for the
 same worktree. Interactive `nix develop` and direnv are optional. Host
 administration recipes keep the caller's environment. `just setup`
-activates the tracked Git hooks. Shell entry starts no services and applies
+activates the tracked Git hooks and runs `pnpm install --frozen-lockfile`.
+Run it once per worktree and again after dependency changes. The first
+install needs registry access unless the packages are already cached.
+Type checking uses the ignored root `node_modules/` and runs offline. Shell entry starts no services and applies
 nothing.
 
 ## Tiers
@@ -15,7 +18,8 @@ nothing.
 | Format | `just fmt [PATH]...` | `treefmt`, configured in `treefmt.toml` | Nothing | The edit hook, for the edited file; a person or agent |
 | Lint | `just lint [PART\|FILE]...` | `scripts/lint.sh` | Nothing | The same |
 | Unit tests | `just test [PART]...` | `scripts/unit.sh` | Nothing | A person or agent while iterating |
-| The three above | `just check [PART]...` | `scripts/check.sh`: format, lint, unit tests; works offline in an agent sandbox | Nothing | A person or agent after an edit |
+| TypeScript | `just typecheck` | `tsc --noEmit` on both Vicinae extensions with strict checks | Nothing | After TypeScript changes |
+| The four above | `just check [PART]...` | `scripts/check.sh`: format, lint, type checking for `config`, unit tests; works offline in an agent sandbox | Nothing | A person or agent after an edit |
 | The three above | `just check changed` | The same for the parts the branch changed (see [Hooks](#hooks)) | Nothing | The Stop hook, behind its cache; by hand in clients without hooks |
 | Integration | `just integration` | `nix run .#test-repository -- --full`: the unit suites plus the schema, policy and Kitty runtime suites, with the synthetic host | Nix, Kitty on PATH | A person or agent, before a pull request |
 | Runtime | `just test-runtime` | `nix run .#test-repository -- --integration`: Safehouse and Neovim runtime tests (see [maintenance](maintenance.md#runtime-tests)) | macOS, Safehouse, synthetic test paths | A person, through the normal approval flow |
@@ -79,7 +83,7 @@ agent.
 
 | `just check changed` selects | When the branch changed |
 | --- | --- |
-| part `config`, lint and unit tests | anything under `dotfiles/` (except the vendored Yazi files), `nix/` or `tests/`, or `flake.nix`, `flake.lock`, `justfile`, `ruff.toml` or `scripts/behavior-tests.py` |
+| part `config`, lint, type checking and unit tests | anything under `dotfiles/` (except the vendored Yazi files), `nix/` or `tests/`, or `flake.nix`, `flake.lock`, `justfile`, `ruff.toml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.json` or `scripts/behavior-tests.py` |
 | part `repo`, lint only | always: it is fast, and its unit tier, the hook tests, runs the Stop hook itself |
 
 A Stop with the same fingerprint as the last passing one skips checks; the

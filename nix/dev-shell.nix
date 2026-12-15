@@ -17,6 +17,7 @@ let
     nodejs
     oxfmt
     oxlint
+    pnpm
     ruff
     shellcheck
     shfmt

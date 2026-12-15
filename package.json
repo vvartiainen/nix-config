@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "19.1.17",
+    "@vicinae/api": "0.31.0",
+    "typescript": "^5.9"
+  }
+}

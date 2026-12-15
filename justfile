@@ -72,11 +72,12 @@ bootstrap host=host: (init-host host)
 known-host *args:
     python3 nix/scripts/known-host.py --host-dir {{ quote(host_dir) }} {{ args }}
 
-# Prepare a worktree: activate the tracked Git hooks.
+# Prepare a worktree: activate Git hooks and install TypeScript dependencies.
 [group('setup')]
 [script]
 setup:
     scripts/git-hooks.sh
+    pnpm install --frozen-lockfile
     echo "Worktree ready"
 
 # treefmt.toml lists the formatters.
@@ -85,6 +86,16 @@ setup:
 [script]
 fmt *path:
     treefmt "$@"
+
+# Check both Vicinae extensions against their SDK.
+[group('check')]
+[script]
+typecheck:
+    if [[ ! -x node_modules/.bin/tsc ]]; then
+      echo "Missing TypeScript dependencies. Run just setup." >&2
+      exit 1
+    fi
+    pnpm run typecheck
 
 # A part is config or repo.
 [doc('Linters and syntax checks: every part, or the named parts and files.')]
@@ -100,7 +111,7 @@ test *part:
     scripts/unit.sh "$@"
 
 # The Stop hook runs `just check changed`.
-[doc('Format check, lint and unit tests: every part, the named ones, or `changed`.')]
+[doc('Format check, lint, type checking and unit tests: every part, the named ones, or `changed`.')]
 [group('check')]
 [script]
 check *part:

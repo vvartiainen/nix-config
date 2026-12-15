@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check.sh [config|repo]...
-# The offline tiers in order: format, lint, unit tests. Lint and unit tests
+# The offline tiers in order: format, lint, type checking, unit tests. Lint and unit tests
 # take every part, or the named ones. The format tier is treefmt over the
 # whole tree, which its cache makes cheap: it formats in place and fails if
 # that changed a file.
@@ -20,7 +20,7 @@ if [[ ${1:-} == changed ]]; then
   # The behavior suites test the configuration and read the justfile and
   # ruff.toml; vendored Yazi files have no tests.
   if grep -v -E '^dotfiles/yazi/(flavors|plugins)/' <<<"$changed" |
-    grep -q -E '^(dotfiles|nix|tests)/|^(flake\.nix|flake\.lock|justfile|ruff\.toml|scripts/behavior-tests\.py)$'; then
+    grep -q -E '^(dotfiles|nix|tests)/|^(flake\.nix|flake\.lock|justfile|ruff\.toml|package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.json|scripts/behavior-tests\.py)$'; then
     tested+=(config)
   fi
   # The repository-wide linters are fast, so they always run. The hook tests
@@ -44,6 +44,10 @@ fi
 ((! failed)) || broken+=(format)
 echo "== lint: ${linted[*]}" >&2
 scripts/lint.sh "${linted[@]}" >&2 || broken+=(lint)
+if [[ " ${linted[*]} " == *" config "* ]]; then
+  echo "== typecheck" >&2
+  just typecheck >&2 || broken+=(typecheck)
+fi
 if ((${#tested[@]})); then
   echo "== unit: ${tested[*]}" >&2
   scripts/unit.sh "${tested[@]}" >&2 || broken+=(unit)
