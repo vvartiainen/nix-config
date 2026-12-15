@@ -72,8 +72,9 @@ Use `mise exec` with existing tools. Changes to mise installs or project trust
 may need approval or a regular terminal.
 
 Agent shells that run zsh pass an unmatched glob through unchanged, as bash
-does, instead of failing with "no matches found". The zsh config turns off
-`nomatch` when `NIX_CONFIG_AGENT` is set, so interactive shells keep it.
+does, instead of failing with "no matches found". `.zshenv` turns off
+`nomatch` when `NIX_CONFIG_AGENT` is set, so it reaches `zsh -c` and
+`zsh -lc` too, and your own shells keep it.
 
 #### Copilot limits
 

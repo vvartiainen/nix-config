@@ -49,6 +49,16 @@ in
       sudops = "ps -axww -o pid,ppid,tty,command | rg '[s]udo'";
       ginit = "git init && touch .gitignore && touch README.md && git add . && git commit -m 'chore: initial commit'";
     };
+    # Agent sessions set NIX_CONFIG_AGENT (see agentSessionMarker in
+    # ai/shared/permissions). Agents write bash-style commands, so pass an
+    # unmatched glob such as `--include=*.nix` through as bash does instead
+    # of failing with "no matches found". .zshenv reaches every zsh,
+    # including the `zsh -c` and `zsh -lc` shells that skip .zshrc.
+    envExtra = ''
+      if [[ -n $NIX_CONFIG_AGENT ]]; then
+        setopt no_nomatch
+      fi
+    '';
     initContent = lib.mkMerge [
       (lib.mkOrder 550 ''
         if [[ -n "$ZSH_PROFILE" ]]; then
@@ -56,14 +66,6 @@ in
         fi
       '')
       ''
-
-        # Agent sessions set NIX_CONFIG_AGENT (see agentSessionMarker in
-        # ai/shared/permissions). Agents write bash-style commands, so pass an
-        # unmatched glob such as `--include=*.nix` through as bash does instead
-        # of failing with "no matches found".
-        if [[ -n $NIX_CONFIG_AGENT ]]; then
-          setopt no_nomatch
-        fi
 
         # Functions rather than aliases: kitty session restore evals the saved
         # command with no_aliases set.
