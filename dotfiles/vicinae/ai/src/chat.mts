@@ -188,11 +188,15 @@ export function streamAnswer(options: StreamOptions): Promise<string> {
       }
       if (record.type !== "result") return;
       if (record.is_error === true) {
+        // Success results carry the API error in `result`; error_* subtypes
+        // carry loop errors in `errors` and have no `result`.
         const subtype = typeof record.subtype === "string" ? record.subtype : "unknown";
+        const errors = Array.isArray(record.errors)
+          ? record.errors.filter((error: unknown) => typeof error === "string").join("\n")
+          : "";
+        const result = typeof record.result === "string" ? record.result : "";
         const reason =
-          typeof record.result === "string" && record.result.trim()
-            ? record.result
-            : `The provider reported an error: ${subtype}.`;
+          result.trim() || errors.trim() || `The provider reported an error: ${subtype}.`;
         rejectOnce(reason, true);
         return;
       }

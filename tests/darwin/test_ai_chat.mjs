@@ -333,13 +333,21 @@ printf '%s\\n' '${record}'`,
     });
   }
 
-  // Claude result errors report the result text, or the subtype when absent.
+  // Claude reports API errors in `result` on success results, loop errors in
+  // `errors` on error_* results, and the subtype is the last resort.
   {
     const { helper } = await helperScript(
       `cat >/dev/null
-printf '%s\\n' '{"type":"result","is_error":true,"subtype":"error_during_execution","result":"Credit balance too low"}'`,
+printf '%s\\n' '{"type":"result","is_error":true,"subtype":"success","result":"Credit balance too low"}'`,
     );
     await assert.rejects(answerFrom("claude", helper), { message: "Credit balance too low" });
+  }
+  {
+    const { helper } = await helperScript(
+      `cat >/dev/null
+printf '%s\\n' '{"type":"result","is_error":true,"subtype":"error_during_execution","errors":["Model not found"]}'`,
+    );
+    await assert.rejects(answerFrom("claude", helper), { message: "Model not found" });
   }
   {
     const { helper } = await helperScript(
