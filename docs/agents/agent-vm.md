@@ -182,6 +182,12 @@ it never fails.
 - `/var/log/agent-vm.log` holds the daemon output, including the provision
   script. The VM belongs to the service account `_agentvm`, so use
   `agent-vm-limactl` rather than `limactl`.
+- If `just agent-vm-start` hangs, check
+  `sudo launchctl print system/org.nixos.agent-vm`. A state of
+  `spawn scheduled` with last exit code 78 means launchd marked the program
+  missing, as it did at boot before the daemon waited for the Nix volume.
+  Reload the daemon with `sudo launchctl bootout system/org.nixos.agent-vm`
+  and `sudo launchctl bootstrap system /Library/LaunchDaemons/org.nixos.agent-vm.plist`.
 - A recreated VM has a new host key. `just agent-vm-destroy` removes
   `~/.ssh/known_hosts.agent-vm`, and the SSH block accepts a new key.
 - A failed `just agent-vm-check` means the fence is gone, for example after

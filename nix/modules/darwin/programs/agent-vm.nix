@@ -218,11 +218,15 @@ in
       };
     };
 
-    launchd.daemons.${name}.serviceConfig = {
-      ProgramArguments = [ "${start}" ];
-      RunAtLoad = true;
-      StandardOutPath = "/var/log/${name}.log";
-      StandardErrorPath = "/var/log/${name}.log";
+    launchd.daemons.${name} = {
+      # `command` waits for the Nix volume. At boot launchd can load the
+      # daemon first, mark the store path missing and never run it.
+      command = "${start}";
+      serviceConfig = {
+        RunAtLoad = true;
+        StandardOutPath = "/var/log/${name}.log";
+        StandardErrorPath = "/var/log/${name}.log";
+      };
     };
 
     environment.systemPackages = [
