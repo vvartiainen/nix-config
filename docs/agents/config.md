@@ -77,9 +77,10 @@ host data). Codex takes the same hooks from the system config
 `/etc/codex/config.toml` instead, which
 [codex-agent-hub-hooks.nix](../../nix/modules/darwin/programs/codex-agent-hub-hooks.nix)
 writes. Codex runs those managed hooks without asking you to trust them,
-while plugin hooks ask again after every plugin change. Remove the plugin
-from Codex (`codex plugin remove agent-hub@ville-skills`), or each event is
-reported twice. Pi has no hooks, so
+while plugin hooks ask again after every plugin change. Uninstall the plugin
+from Codex on this Mac (`codex plugin remove agent-hub@ville-skills`), or
+each event is reported twice. It stays in the marketplace for other machines
+and for Claude Code. Pi has no hooks, so
 `pi-skills.nix` also lists the plugin's extension in Pi's `extensions`
 setting. The extension runs inside Safehouse, where the hub's headers
 helper cannot read the Keychain. Pi's launchers grant it

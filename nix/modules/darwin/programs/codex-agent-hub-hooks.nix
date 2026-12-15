@@ -1,8 +1,9 @@
 # Codex's Agent Hub hooks, from the system config instead of the agent-hub
 # plugin. Codex treats hooks in /etc/codex/config.toml as managed: they run
 # without the trust prompt that plugin hooks need again after every plugin
-# change, and agents cannot edit this root-owned file. Remove the plugin from
-# Codex, or each event is reported twice. See docs/agents/config.md.
+# change, and agents cannot edit this root-owned file. Uninstall the plugin
+# from Codex on this Mac, or each event is reported twice; it stays in the
+# marketplace for other machines. See docs/agents/config.md.
 {
   inputs,
   lib,
