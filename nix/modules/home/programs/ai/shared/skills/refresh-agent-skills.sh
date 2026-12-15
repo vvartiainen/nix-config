@@ -27,7 +27,7 @@ refresh_codex() {
 }
 
 claude_warning() {
-  printf 'Warning: Claude Code failed to %s while refreshing %s during activation (exit %s).\n' \
+  printf 'Warning: failed to %s while refreshing %s for Claude Code during activation (exit %s).\n' \
     "$1" "$marketplace" "$2" >&2
 }
 
@@ -41,10 +41,11 @@ refresh_claude() {
     }
   [[ $registered == true ]] || return 0
 
-  CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE=1 \
-    client "$claude" plugin marketplace update "$marketplace" >/dev/null ||
+  # Claude Code applies its settings' env, which points Git at the agents'
+  # Forgejo login. Pull its checkout with the user's own login instead.
+  client git -C "$CLAUDE_CONFIG_DIR/plugins/marketplaces/$marketplace" pull --ff-only --quiet ||
     {
-      claude_warning "update the marketplace" "$?"; return
+      claude_warning "pull the marketplace checkout" "$?"; return
     }
   plugins=$(client "$claude" plugin list --json |
     jq -r --arg suffix "@$marketplace" \

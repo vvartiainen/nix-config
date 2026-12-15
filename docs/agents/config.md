@@ -49,9 +49,9 @@ Install skills through the agent client. Register the `ville-skills`
 marketplace once in Claude Code and Codex and choose the user plugins to
 install. Activation refreshes the registered Git-backed `ville-skills`
 marketplace in both clients. Run `just update-agent-plugins` to refresh it
-manually, then start fresh sessions. The recipe pulls Claude Code's
-checkout with your own Git login, because `claude` commands use the agents'
-Forgejo login from Claude Code's settings.
+manually, then start fresh sessions. Both pull Claude Code's checkout with
+your own Git login, because `claude` commands use the agents' Forgejo login
+from Claude Code's settings.
 
 Pi uses the Claude Code marketplace checkout,
 `~/.claude/plugins/marketplaces/ville-skills/plugins`. Add its skills in
