@@ -308,6 +308,20 @@ class StartupTests(unittest.TestCase):
         # the nix-darwin symlink target keeps its traversal through /etc/static.
         self.assertIn('(allow file-read-metadata (literal "/private/etc/static"))', profile)
 
+    def test_symlinked_readable_files_are_granted_by_literal(self):
+        # Home Manager links files such as the Agent Hub config into the store.
+        # Safehouse resolves what it grants, so the link itself needs a literal.
+        target = self.root / "store-config.json"
+        target.write_text("{}")
+        link = self.root / "home/.config/agent-hub/config.json"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(target)
+        plain = self.root / "home/.config/plain.json"
+        plain.write_text("{}")
+        profile = self.launch(readable=[str(link), str(plain)])["profile"]
+        self.assertIn(f'(allow file-read* (literal "{link}"))', profile)
+        self.assertNotIn(f'(literal "{plain}")', profile)
+
     def test_no_known_hosts_paths_grants_nothing_extra(self):
         # A host without the private module has no system file to verify against.
         self.assertNotIn("ssh_known_hosts", self.launch()["profile"])

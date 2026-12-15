@@ -113,13 +113,14 @@ def socket_grants(paths):
     ]
 
 
-def known_hosts_grants(paths):
-    """Read grants for the system known-hosts file, by literal path.
+def literal_read_grants(paths):
+    """Read grants for symlinked files, by literal path.
 
     Safehouse resolves the paths it grants with realpath, so naming
-    /etc/ssh/ssh_known_hosts there grants only the store file it links to and
-    leaves the links themselves unreadable. Grant every spelling instead; the
-    store target already sits under Safehouse's Nix store read.
+    /etc/ssh/ssh_known_hosts or a Home Manager file such as
+    ~/.config/agent-hub/config.json there grants only the store file it links
+    to and leaves the link itself unreadable. Grant every spelling instead;
+    the store target already sits under Safehouse's Nix store read.
     """
     return [f"(allow file-read* (literal {sb_string(path)}))" for path in paths or []]
 
@@ -224,7 +225,8 @@ def make_profile(spec, workdir, tmpdirs, session_tmpdir=None):
         # this symlink into the already-readable Nix store. Permit traversal,
         # not its contents.
         '(allow file-read-metadata (literal "/private/etc/static"))',
-        *known_hosts_grants(spec.get("knownHosts")),
+        *literal_read_grants(spec.get("knownHosts")),
+        *literal_read_grants(path for path in spec.get("readable", []) if os.path.islink(path)),
         *[f"(allow file-write* {entry})" for entry in files],
         # Safehouse's toolchain profiles permit normal user-cache writes. Narrow
         # writes to the working directory, scratch and the spec's grants.
