@@ -16,6 +16,12 @@ class AskAITests(unittest.TestCase):
         self.home = Path(scratch.name)
         commands = self.home / ".local/bin"
         commands.mkdir(parents=True)
+        helper = self.home / ".local/libexec/vicinae-ai.sh"
+        helper.parent.mkdir()
+        helper.symlink_to(SCRIPT.parents[1] / "ai.sh")
+        paste = commands / "pbpaste"
+        paste.write_text('#!/bin/sh\ncat "$HOME/clipboard"\n')
+        paste.chmod(0o755)
         for name in ("pi", "claude", "codex"):
             command = commands / name
             command.write_text(
@@ -25,10 +31,15 @@ class AskAITests(unittest.TestCase):
             )
             command.chmod(0o755)
 
-    def ask(self, *args, status=0):
+    def ask(self, *args, status=0, script=SCRIPT):
         return subprocess.run(
-            ["/bin/sh", SCRIPT, *args],
-            env={**os.environ, "HOME": str(self.home), "STATUS": str(status)},
+            ["/bin/sh", script, *args],
+            env={
+                **os.environ,
+                "HOME": str(self.home),
+                "STATUS": str(status),
+                "PATH": f"{self.home}/.local/bin:/usr/bin:/bin",
+            },
             capture_output=True,
             text=True,
             check=False,
@@ -61,3 +72,21 @@ class AskAITests(unittest.TestCase):
         result = self.ask("question", "codex", status=7)
         self.assertEqual(result.returncode, 7)
         self.assertIn("diagnostics", result.stdout)
+
+    def test_summarize_clipboard(self):
+        script = SCRIPT.with_name("summarize-clipboard.sh")
+        clipboard = self.home / "clipboard"
+        clipboard.write_text(" \n\t")
+        self.assertEqual(self.ask(script=script).returncode, 2)
+        self.assertFalse((self.home / "args").exists())
+
+        text = "Päätös: $(echo hello)\n@file --help\n" + "long paragraph " * 10000
+        clipboard.write_text(text)
+        for args, command in (((), "pi"), (("Claude",), "claude"), (("codex",), "codex")):
+            result = self.ask(*args, script=script)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            prompt, source = result.stdout.split("\n\n", 1)
+            self.assertIn("Summarize", prompt)
+            self.assertEqual(source, text + "\n")
+            self.assertEqual((self.home / "args").read_text().splitlines()[0], command)
+            self.assertEqual(clipboard.read_text(), text)

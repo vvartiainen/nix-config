@@ -50,6 +50,9 @@ extensions and sign-ins stay local. Managed commands:
   for Pi (configured for DeepSeek Flash), or press Tab and enter `claude`
   or `codex` before Return. Each question starts a fresh session using the
   selected CLI’s existing login. Sign in from the terminal first.
+- **Summarize Clipboard** sends the copied text to DeepSeek by default.
+  Enter `claude` or `codex` to switch providers. The summary appears in
+  Vicinae and leaves the clipboard unchanged. Avoid sending sensitive text.
 - **Open T3 Worktree in Kitty** lists local directories under `~/.t3/worktrees`
   by project and branch. Choose one to open a new Kitty window. This works
   across projects without importing a T3 script or copying a path.

@@ -35,6 +35,8 @@
     {
       xdg.dataFile = {
         "vicinae/scripts/ask-ai.sh".source = ../../../../dotfiles/vicinae/scripts/ask-ai.sh;
+        "vicinae/scripts/summarize-clipboard.sh".source =
+          ../../../../dotfiles/vicinae/scripts/summarize-clipboard.sh;
         "vicinae/scripts/open-in-kitty.sh".source = ../../../../dotfiles/vicinae/scripts/open-in-kitty.sh;
         "vicinae/scripts/open-t3-in-kitty.sh".source =
           ../../../../dotfiles/vicinae/scripts/open-t3-in-kitty.sh;
@@ -47,12 +49,16 @@
           ../../../../dotfiles/vicinae/scripts/time-machine-backup-status.sh;
       };
 
-      # Vicinae registers itself as a login item unless this marker exists. That
-      # would start a second server beside the launchd agent, and the two steal
-      # keyboard focus from each other. The path ignores XDG_STATE_HOME on macOS.
-      home.file.".local/state/vicinae/login-item-registered" = {
-        text = "";
-        force = true;
+      home.file = {
+        ".local/libexec/vicinae-ai.sh".source = ../../../../dotfiles/vicinae/ai.sh;
+
+        # Vicinae registers itself as a login item unless this marker exists. That
+        # would start a second server beside the launchd agent, and the two steal
+        # keyboard focus from each other. The path ignores XDG_STATE_HOME on macOS.
+        ".local/state/vicinae/login-item-registered" = {
+          text = "";
+          force = true;
+        };
       };
 
       # Declared settings take precedence over the writable settings.json.
