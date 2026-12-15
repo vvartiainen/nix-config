@@ -120,6 +120,7 @@ def main():
         if args.full:
             for pattern in (
                 "test_agent_config_validation.py",
+                "test_agent_hub_gateway.py",
                 "test_cleanup_agent_config.py",
                 "test_agent_permissions.py",
                 "test_agent_skills.py",
