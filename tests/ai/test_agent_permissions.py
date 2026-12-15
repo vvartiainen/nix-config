@@ -1292,12 +1292,45 @@ echo '{"Authorization":"Bearer fixture"}'
 
     def test_antigravity_runs_the_pipeline_check(self):
         groups = self.fixture["hooks"]["antigravity"]["PreToolUse"]
-        self.assertEqual(groups[0]["matcher"], "run_command")
-        command = groups[0]["hooks"][0]["command"]
-        self.assertTrue(command.endswith("-nix-config-pipeline-status-antigravity"))
+        pipeline = [
+            group
+            for group in groups
+            if group["hooks"][0]["command"].endswith("-nix-config-pipeline-status-antigravity")
+        ]
+        self.assertEqual(len(pipeline), 1)
+        self.assertEqual(pipeline[0]["matcher"], "run_command")
         self.assertIn(
             "nix-config-pipeline-status-antigravity", self.fixture["hooks"]["commandMarkers"]
         )
+
+    def test_antigravity_reports_sessions_and_commands_to_agent_hub(self):
+        # Antigravity has hook commands but no plugin, and its hooks run on
+        # the host, outside its sandbox: the store agentctl reports directly.
+        hooks = self.fixture["hooks"]["antigravity"]
+        self.assertIn("/bin/agentctl hook antigravity", self.fixture["hooks"]["commandMarkers"])
+        for event, matcher in [
+            ("SessionStart", None),
+            ("PreInvocation", None),
+            ("Stop", None),
+            ("PreToolUse", "run_command"),
+            ("PostToolUse", "run_command"),
+        ]:
+            with self.subTest(event=event):
+                groups = [
+                    group
+                    for group in hooks[event]
+                    if group["hooks"][0]["command"].endswith("agentctl hook antigravity")
+                ]
+                self.assertEqual(len(groups), 1)
+                group = groups[0]
+                self.assertEqual(group.get("matcher"), matcher)
+                [handler] = group["hooks"]
+                self.assertEqual(handler["type"], "command")
+                self.assertRegex(
+                    handler["command"],
+                    r"^/nix/store/[^/]+-agent-hub-[^/]+/bin/agentctl hook antigravity$",
+                )
+                self.assertLessEqual(handler["timeout"], 10)
 
 
 def opencode_match(value, pattern):
@@ -1345,13 +1378,38 @@ def opencode_policy(policies, action, resource):
 class OpenCodePermissionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.opencode = json.loads(Path(os.environ["AI_PERMISSION_FIXTURE"]).read_text())["opencode"]
+        cls.fixture = json.loads(Path(os.environ["AI_PERMISSION_FIXTURE"]).read_text())
+        cls.opencode = cls.fixture["opencode"]
 
     def spec(self):
         launcher = Path(self.opencode["launcher"])
         self.assertTrue(launcher.exists(), "build the fixture system before OpenCode spec tests")
         path = re.search(r"(/nix/store/[^ ]+-opencode-safehouse\.json)", launcher.read_text())
         return json.loads(Path(path.group(1)).read_text())
+
+    def test_opencode_hook_socket_reports_only_opencode_events(self):
+        # The Agent Hub plugin runs inside Safehouse, so it sends its events
+        # to the host's socket instead of running agentctl there.
+        hook = self.fixture["opencodeHook"]
+        program = hook["ProgramArguments"]
+        self.assertRegex(program[0], r"^/nix/store/[^/]+-agent-hub-[^/]+/bin/agentctl$")
+        self.assertEqual(program[1:], ["hook", "opencode"])
+        self.assertEqual(
+            hook["EnvironmentVariables"],
+            {"AGENT_HUB_CONFIG": "/Users/agent/.config/agent-hub/config.json"},
+        )
+        self.assertFalse(hook["inetdCompatibility"]["Wait"])
+        listener = hook["Sockets"]["listener"]
+        self.assertEqual(listener["SockPathMode"], 0o600)
+        socket = listener["SockPathName"]
+        self.assertEqual(socket, "/Users/agent/.agent-hub-opencode-hook.sock")
+        spec = self.spec()
+        self.assertEqual(spec["env"]["AGENT_HUB_HOOK_SOCKET"], socket)
+        self.assertIn(socket, spec["hostSockets"])
+        self.assertIn("/Users/agent/.agent-hub-mcp.sock", spec["hostSockets"])
+        self.assertRegex(self.opencode["plugin"], r"-agent-hub\.js$")
+        # Each socket runs only its own harness, not the other client's.
+        self.assertEqual(self.fixture["piHook"]["ProgramArguments"][1:], ["hook", "pi"])
 
     def test_shell_policies_deny_review_and_allow_like_the_shared_policy(self):
         policies = self.opencode["policies"]

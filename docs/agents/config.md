@@ -89,6 +89,17 @@ launchd job runs `agentctl hook pi` on the host for each connection. The
 extension needs a version of the plugin that reads `AGENT_HUB_HOOK_SOCKET`;
 without one, Pi sessions are not reported.
 
+OpenCode has no hook commands either, so with `agentHub` on its launcher also
+loads an `agent-hub` plugin that `opencode.nix` installs. It reports through
+its own socket, `~/.agent-hub-opencode-hook.sock`, which a user launchd job
+answers with `agentctl hook opencode`, and it adds the session context to the
+system prompt. Antigravity CLI runs the host `agentctl hook antigravity` from
+the managed hooks activation writes into its `hooks.json`; its subagents
+report their commands on the top-level session. Antigravity has no session
+end event, so a finished session stays idle in the hub until it is pruned.
+These harnesses need an `agent-hub` input whose `agentctl` has them; update
+the lock before the hooks reach a running client.
+
 A Claude and Antigravity PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
 denies pipelines such as `pytest | tail` that hide a check's exit status.
@@ -205,8 +216,8 @@ into `~/.gemini/config/hooks.json`. Rules saved from "always allow" prompts
 stay. The global instructions are linked to `~/.gemini/AGENTS.md`, and the
 CLI reads the shared skills from `~/.agents/skills`.
 
-Agent Hub does not record Antigravity sessions or commands: `agentctl hook`
-has no Antigravity harness yet.
+Activation also installs the Agent Hub hooks described [above](#skills-plugins-and-project-tools),
+which run on the host outside Antigravity's sandbox.
 
 T3 runs `agy acp` from its own profile. Its provider uses a
 [launcher](../../nix/modules/home/programs/ai/clients/antigravity/t3-launcher.nix)

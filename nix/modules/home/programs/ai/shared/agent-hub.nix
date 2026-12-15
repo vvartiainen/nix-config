@@ -32,6 +32,24 @@ let
     helper = lib.getExe gatewayHeaders;
     url = gatewayUrl;
   };
+  # Sandboxed clients whose Agent Hub plugin reports through a host socket,
+  # with the socket each one is granted.
+  hookSockets = {
+    pi = hookSocket;
+    opencode = "${config.home.homeDirectory}/.agent-hub-opencode-hook.sock";
+  };
+  # Antigravity runs its hooks on the host, outside its sandbox, with the
+  # profile's agentctl. Only shell commands are recorded.
+  antigravityHook = timeout: {
+    hooks = [
+      {
+        type = "command";
+        command = "${lib.getExe' agentctl "agentctl"} hook antigravity";
+        inherit timeout;
+      }
+    ];
+  };
+  antigravityCommand = timeout: antigravityHook timeout // { matcher = "run_command"; };
   # The hosted hub's endpoint for this machine's agentctl: its hooks and
   # `agentctl step run`. Agents use the hub__ tools on gatewayUrl instead.
   machineUrl = "${gatewayUrl}/machine";
@@ -50,44 +68,52 @@ lib.mkIf agentHub {
 
   # launchd hands each connection to a separate stdio session. Only this
   # host process needs the Keychain. No TCP listener or client-supplied URL.
-  launchd.agents.agent-hub-mcp = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-    enable = true;
-    config = {
-      ProgramArguments = [
-        "${python}/bin/python3"
-        "-I"
-        "${bridge}"
-      ];
-      inetdCompatibility.Wait = false;
-      Sockets.listener = {
-        SockPathName = gatewaySocket;
-        SockPathMode = 384; # 0600
+  launchd.agents = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+    {
+      agent-hub-mcp = {
+        enable = true;
+        config = {
+          ProgramArguments = [
+            "${python}/bin/python3"
+            "-I"
+            "${bridge}"
+          ];
+          inetdCompatibility.Wait = false;
+          Sockets.listener = {
+            SockPathName = gatewaySocket;
+            SockPathMode = 384; # 0600
+          };
+          StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agent-hub-mcp.log";
+        };
       };
-      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agent-hub-mcp.log";
-    };
-  };
-  # Pi's Agent Hub extension runs inside Safehouse, which hides the Keychain
-  # that the headers helper reads. It sends each event to this socket instead, and
-  # launchd runs one `agentctl hook pi` per connection with the event on
-  # stdin. The fixed arguments allow only Pi's session, activity and command
-  # reports: no `--agent`, step runs or dashboard reads.
-  launchd.agents.agent-hub-pi-hook = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-    enable = true;
-    config = {
-      ProgramArguments = [
-        (lib.getExe' agentctl "agentctl")
-        "hook"
-        "pi"
-      ];
-      EnvironmentVariables.AGENT_HUB_CONFIG = hubConfig;
-      inetdCompatibility.Wait = false;
-      Sockets.listener = {
-        SockPathName = hookSocket;
-        SockPathMode = 384; # 0600
-      };
-      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agent-hub-pi-hook.log";
-    };
-  };
+    }
+    # Pi's extension and OpenCode's plugin run inside Safehouse, which hides
+    # the Keychain that the headers helper reads. Each sends its events to
+    # its own socket instead, and launchd runs one `agentctl hook <harness>`
+    # per connection with the event on stdin. The fixed arguments allow only
+    # that harness's session, activity and command reports: no `--agent`,
+    # step runs or dashboard reads.
+    // lib.mapAttrs' (
+      harness: socket:
+      lib.nameValuePair "agent-hub-${harness}-hook" {
+        enable = true;
+        config = {
+          ProgramArguments = [
+            (lib.getExe' agentctl "agentctl")
+            "hook"
+            harness
+          ];
+          EnvironmentVariables.AGENT_HUB_CONFIG = hubConfig;
+          inetdCompatibility.Wait = false;
+          Sockets.listener = {
+            SockPathName = socket;
+            SockPathMode = 384; # 0600
+          };
+          StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agent-hub-${harness}-hook.log";
+        };
+      }
+    ) hookSockets
+  );
   programs.mcp.servers.agent-hub = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     command = "/usr/bin/nc";
     args = [
@@ -98,7 +124,7 @@ lib.mkIf agentHub {
 
   agentMcp = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     gatewaySockets = [ gatewaySocket ];
-    piHookSocket = hookSocket;
+    inherit hookSockets;
     claudeOnlyServers.agent-hub = {
       type = "http";
       url = gatewayUrl;
@@ -133,5 +159,17 @@ lib.mkIf agentHub {
     "/bin/agentctl agent end --claude-hook"
     "/bin/agentctl agent activity working --claude-hook"
     "/bin/agentctl agent activity idle --claude-hook"
+    # Antigravity's hooks, below.
+    "/bin/agentctl hook antigravity"
   ];
+
+  # Antigravity has no plugin to carry these hooks, and no session end event:
+  # its sessions end when the hub prunes them.
+  agentHooks.antigravity = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    SessionStart = [ (antigravityHook 5) ];
+    PreInvocation = [ (antigravityHook 3) ];
+    Stop = [ (antigravityHook 3) ];
+    PreToolUse = [ (antigravityCommand 3) ];
+    PostToolUse = [ (antigravityCommand 3) ];
+  };
 }

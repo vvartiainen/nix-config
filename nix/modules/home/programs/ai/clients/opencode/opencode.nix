@@ -17,6 +17,9 @@ let
   };
   inherit (safehouse) policy forge;
   inherit (policy) commands paths;
+  # The Agent Hub plugin reports through the host's hook socket, as Pi's
+  # extension does; null when Agent Hub is off.
+  hookSocket = config.agentMcp.hookSockets.opencode or null;
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   home = config.home.homeDirectory;
@@ -174,6 +177,7 @@ let
 
   spec = safehouse.mkSpec "opencode-safehouse.json" {
     inherit ownSecrets;
+    hostSockets = lib.optional (hookSocket != null) hookSocket;
     writable = [
       "${home}/.local/share/opencode"
       "${home}/.local/state/opencode"
@@ -183,6 +187,10 @@ let
     readable = [ configDir ];
     env = {
       OPENCODE_CONFIG = "${managedConfig}";
+    }
+    // lib.optionalAttrs (hookSocket != null) {
+      # The Agent Hub plugin reports through the host's hook socket.
+      AGENT_HUB_HOOK_SOCKET = hookSocket;
     };
     extra = {
       name = "opencode";
@@ -201,6 +209,12 @@ let
 in
 {
   imports = [ ./pipeline-status.nix ];
+
+  # OpenCode loads plugins from this directory beside the user's own. The
+  # Agent Hub plugin is installed only when the launcher grants its socket.
+  xdg.configFile = lib.mkIf (hookSocket != null) {
+    "opencode/plugins/nix-config-agent-hub.js".source = ./agent-hub.js;
+  };
 
   assertions = [
     {

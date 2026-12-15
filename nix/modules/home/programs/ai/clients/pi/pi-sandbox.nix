@@ -16,7 +16,7 @@ let
   };
   inherit (safehouse) policy forge;
   agentDir = config.programs.pi-coding-agent.configDir;
-  hookSocket = config.agentMcp.piHookSocket;
+  hookSocket = config.agentMcp.hookSockets.pi or null;
   # Pi and Codex use the agent forge token, through the keystore grant below.
   # Pi needs its own login and MCP sign-in state at startup and refreshes them
   # while running. The path rules below block file tools.

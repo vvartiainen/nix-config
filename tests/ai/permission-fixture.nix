@@ -99,6 +99,7 @@ in
     inherit (config.programs.opencode.settings.mcp) servers;
     launcher = pkgs.lib.getExe config.programs.opencode.package;
     config = "${opencodeConfig}";
+    plugin = config.xdg.configFile."opencode/plugins/nix-config-agent-hub.js".source;
     service = config.home.activation.opencodeService.data;
     mcpServers = builtins.attrNames config.programs.mcp.servers;
     checkResult = opencodeCheck;
@@ -110,6 +111,7 @@ in
   mcp = config.home.activation.developerMcp.data;
   gateway = config.launchd.agents.agent-hub-mcp.config;
   piHook = config.launchd.agents.agent-hub-pi-hook.config;
+  opencodeHook = config.launchd.agents.agent-hub-opencode-hook.config;
   codexSystemConfig = "${darwin.config.environment.etc."codex/config.toml".source}";
   desktop = config.home.activation.claudeDesktopConfig.data;
   copilot = config.home.activation.githubCopilotCliSettings.data;

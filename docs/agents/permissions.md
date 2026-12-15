@@ -102,10 +102,11 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
   Limit the gateway's Forgejo upstream to reads. The socket exposes no
   machine endpoint or general HTTP proxy. The isolated VM keeps its own
   network and credential policy.
-- Pi also gets the Agent Hub hook socket, which runs only
-  `agentctl hook pi`. Any process in the sandbox can report or end `pi-*`
-  sessions and commands on it, and read a Pi session's start context. It
-  cannot name other agents, run steps or read the token.
+- Pi and OpenCode also get their Agent Hub hook sockets, which run only
+  `agentctl hook pi` and `agentctl hook opencode`. Any process in the
+  sandbox can report or end `pi-*` or `opencode-*` sessions and commands on
+  the matching socket, and read that session's start context. It cannot name
+  other agents, run steps or read the token.
 - Use `gh api -X GET <path>` for GitHub API reads. For Forgejo, prefer
   Agent Hub's MCP reads where they cover the request and use `fj` for the
   rest. MCP reads do not refresh local Git refs.
@@ -233,8 +234,10 @@ Activation disables OpenCode's background service in
 `~/.config/opencode/service.json`. Each process then runs a private server in
 its own sandbox and never attaches to a server another process started.
 `opencode service start` still starts one, inside the launcher's sandbox.
-Agent Hub does not record OpenCode sessions, because `agentctl hook` has no
-OpenCode harness.
+Agent Hub records OpenCode sessions and shell commands through the `agent-hub`
+plugin, which reports over `~/.agent-hub-opencode-hook.sock`; subagent
+commands are recorded on the root session. The plugin needs an `agent-hub`
+input whose `agentctl` has the `opencode` harness.
 
 ## Terminal and VM control
 
