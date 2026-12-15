@@ -2,6 +2,7 @@
   lib,
   pkgs,
   config,
+  repoRoot,
   ...
 }:
 let
@@ -17,6 +18,14 @@ let
     fi
     exec /opt/homebrew/bin/codex "$@"
   '';
+  antigravityLauncher = import ../antigravity/t3-launcher.nix {
+    inherit
+      lib
+      pkgs
+      config
+      repoRoot
+      ;
+  };
   keybindings = jsonFormat.generate "t3-code-keybindings.json" (
     map (binding: binding // { when = "!terminalFocus && !previewFocus"; }) [
       {
@@ -285,6 +294,12 @@ let
         opencode = {
           driver = "opencode";
           enabled = false;
+        };
+        # Sign in from T3's Antigravity provider settings; see the launcher.
+        antigravity = {
+          enabled = true;
+          driver = "antigravity";
+          config.binaryPath = lib.getExe antigravityLauncher;
         };
         cursor = {
           displayName = "Cursor";

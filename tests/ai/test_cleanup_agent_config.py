@@ -141,6 +141,7 @@ command = "other"
             (".claude/.claude.json", "claude-code-mcp", "mcpServers"),
             (".pi/agent/mcp.json", "pi-mcp", "mcpServers"),
             (".copilot/mcp-config.json", "github-copilot-cli-mcp", "mcpServers"),
+            (".gemini/config/mcp_config.json", "antigravity-mcp", "mcpServers"),
         ]
         configs = []
         for path, state_name, key in cases:

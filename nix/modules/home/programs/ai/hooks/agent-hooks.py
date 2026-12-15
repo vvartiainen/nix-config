@@ -1,13 +1,18 @@
 """Merge registered agent hooks while preserving unrelated settings and handlers."""
 
+import argparse
 import json
 import os
 from pathlib import Path
-import sys
 import tempfile
 
 
-def install(source, destination, *markers):
+def install(source, destination, *markers, table="hooks"):
+    """Merge the source's events into the destination's `table` key.
+
+    Claude, Codex and Copilot keep events under "hooks". Antigravity keys its
+    hooks.json by hook name, so its events go under one named entry.
+    """
     if not markers or any(not marker for marker in markers):
         raise ValueError("managed hook command markers are required")
     path = Path(destination)
@@ -15,7 +20,7 @@ def install(source, destination, *markers):
     desired = json.loads(Path(source).read_text())
     if "version" in desired:
         current.setdefault("version", desired["version"])
-    hooks = current.setdefault("hooks", {})
+    hooks = current.setdefault(table, {})
     # Store paths change on upgrades; identify our commands by stable fragments.
     for event, groups in hooks.items():
         kept = []
@@ -34,7 +39,7 @@ def install(source, destination, *markers):
     for event, groups in desired["hooks"].items():
         hooks.setdefault(event, []).extend(groups)
     # Drop events left without handlers, such as one whose hooks were retired.
-    current["hooks"] = {event: groups for event, groups in hooks.items() if groups}
+    current[table] = {event: groups for event, groups in hooks.items() if groups}
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".agent-hooks-")
     try:
@@ -48,4 +53,10 @@ def install(source, destination, *markers):
 
 
 if __name__ == "__main__":
-    install(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--table", default="hooks", help="key that holds the events")
+    parser.add_argument("source")
+    parser.add_argument("destination")
+    parser.add_argument("markers", nargs="+")
+    args = parser.parse_args()
+    install(args.source, args.destination, *args.markers, table=args.table)

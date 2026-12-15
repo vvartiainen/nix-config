@@ -156,11 +156,19 @@ def hidden_check(command):
     return None
 
 
-def main():
+def main(argv=None):
+    # Antigravity sends camelCase fields and reads a decision from stdout.
+    # It treats empty or invalid output as an error and fails open.
+    antigravity = (sys.argv[1:] if argv is None else argv) == ["--antigravity"]
     event = json.load(sys.stdin)
-    command = event.get("tool_input", {}).get("command", "")
+    if antigravity:
+        command = event.get("toolCall", {}).get("args", {}).get("CommandLine", "")
+    else:
+        command = event.get("tool_input", {}).get("command", "")
     found = hidden_check(command)
     if not found:
+        if antigravity:
+            json.dump({}, sys.stdout)
         return
     reason = (
         f"`{found}` runs in a pipeline, which reports the exit status of its "
@@ -168,6 +176,9 @@ def main():
         "`set -o pipefail;` before the pipeline, or write the output to a "
         "file and read it separately, and rerun."
     )
+    if antigravity:
+        json.dump({"decision": "deny", "reason": reason}, sys.stdout)
+        return
     json.dump(
         {
             "hookSpecificOutput": {

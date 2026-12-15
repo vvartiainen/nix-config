@@ -57,6 +57,7 @@
       "claude"
       "claude-code"
       "codex"
+      "antigravity-cli"
       "drawio"
       "android-platform-tools"
       "android-studio"

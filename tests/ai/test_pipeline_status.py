@@ -76,5 +76,31 @@ class HookProtocolTests(unittest.TestCase):
         self.assertEqual(self.run_hook("pytest -q"), "")
 
 
+class AntigravityProtocolTests(unittest.TestCase):
+    # https://antigravity.google/docs/hooks: camelCase input; a PreToolUse
+    # hook blocks with exit 0 and {"decision": "deny"}.
+    def run_hook(self, command):
+        event = {
+            "hookEventName": "PreToolUse",
+            "toolCall": {"id": "1", "name": "run_command", "args": {"CommandLine": command}},
+        }
+        return subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), "--antigravity"],
+            input=json.dumps(event),
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+
+    def test_denies_with_a_reason(self):
+        output = json.loads(self.run_hook("pytest | tail"))
+        self.assertEqual(output["decision"], "deny")
+        self.assertIn("pipefail", output["reason"])
+
+    def test_allows_with_an_empty_decision(self):
+        # Empty output counts as a hook failure; {} allows the call.
+        self.assertEqual(json.loads(self.run_hook("set -o pipefail; pytest | tail")), {})
+
+
 if __name__ == "__main__":
     unittest.main()

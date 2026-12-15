@@ -1,6 +1,6 @@
 # Agent configuration
 
-Claude Code, Codex, Copilot CLI, and Pi share the
+Claude Code, Codex, Copilot CLI, Pi and Antigravity CLI share the
 [global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
 Keep them applicable across projects.
 
@@ -89,23 +89,23 @@ launchd job runs `agentctl hook pi` on the host for each connection. The
 extension needs a version of the plugin that reads `AGENT_HUB_HOOK_SOCKET`;
 without one, Pi sessions are not reported.
 
-A Claude PreToolUse hook,
+A Claude and Antigravity PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
 denies pipelines such as `pytest | tail` that hide a check's exit status.
 
 After running `just switch` on the MacBook, restart your clients. Sign in to
 GitHits with `/mcp` in Claude Code or Pi, `codex mcp login githits` in your shell,
-or `/mcp auth githits` in Copilot CLI.
+`/mcp auth githits` in Copilot CLI, or **Authenticate** in Antigravity's `/mcp`.
 
-With `agentHub` on, the four Mac CLIs and Claude Desktop register
+With `agentHub` on, the five Mac CLIs and Claude Desktop register
 `agent-hub`, the gateway at `https://mcp.lab.vartiainen.io/mcp`. It exposes
 tools as `<server>__<tool>` under this Mac's gateway policy. See the
 [Forgejo runbook](../runbooks/forge-token.md) for a read check.
 
 Claude Code and Codex run `agent-hub-gateway-headers` directly. Pi can run
 a command for one header value, but its process lives inside Safehouse and
-the helper needs the login Keychain. Pi, Copilot CLI and Claude Desktop
-instead run macOS `nc` over `~/.agent-hub-mcp.sock`. A user launchd job
+the helper needs the login Keychain. Pi, Copilot CLI, Antigravity and Claude
+Desktop instead run macOS `nc` over `~/.agent-hub-mcp.sock`. A user launchd job
 starts a Python MCP bridge on demand. It calls the same helper and forwards
 MCP messages only to the configured endpoint. The clients receive no token.
 See [socket access](permissions.md#git-and-the-forge) for the trust boundary.
@@ -154,8 +154,8 @@ and `~/.codex/.credentials.json` that remain. Keep the VM's files intact.
 
 On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex and Pi
 register `playwright` and the `lsp-nix`, `lsp-python` and `lsp-typescript`
-MCP servers. On the MacBook, Copilot CLI and Claude Desktop register the same
-local servers. All five clients also register `nixos` locally. Copilot keeps
+MCP servers. On the MacBook, Copilot CLI, Antigravity CLI and Claude Desktop
+register the same local servers. All six clients also register `nixos` locally. Copilot keeps
 its native LSP integration. Desktop starts from the Dock, so its language
 servers use the configured nix-config checkout as their workspace. For
 GitHits in Desktop, add `https://mcp.githits.com` as a custom connector and
@@ -184,6 +184,26 @@ just cleanup-agent-config
 ```
 
 The latest backup is under `~/.local/state/nix-config/agent-config-backup/`.
+
+## Antigravity CLI
+
+The Homebrew cask installs `agy`. Sign in with `agy login`, which keeps the
+token in the Keychain. Activation merges the
+[declared settings](../../nix/modules/home/programs/ai/clients/antigravity/settings.nix)
+into `~/.gemini/antigravity-cli/settings.json`, the MCP servers into
+`~/.gemini/config/mcp_config.json` and the managed hook entry `nix-config`
+into `~/.gemini/config/hooks.json`. Rules saved from "always allow" prompts
+stay. The global instructions are linked to `~/.gemini/AGENTS.md`, and the
+CLI reads the shared skills from `~/.agents/skills`.
+
+Agent Hub does not record Antigravity sessions or commands: `agentctl hook`
+has no Antigravity harness yet.
+
+T3 runs `agy acp` from its own profile. Its provider uses a
+[launcher](../../nix/modules/home/programs/ai/clients/antigravity/t3-launcher.nix)
+that links the managed hooks and adds the sandbox and permission rules to
+that profile, then starts the Homebrew `agy`. Sign in from T3's Antigravity
+provider settings; T3 keeps that token in its profile.
 
 ## T3 Code settings
 

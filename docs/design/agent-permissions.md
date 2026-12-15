@@ -30,6 +30,10 @@ than they are worth under this model:
   whole client runs inside its sandbox.
 - A template such as `.env.example` is blocked along with the real `.env`
   files in Claude and Codex, whose rules cannot exempt one name.
+- Antigravity's rules take exact paths and command prefixes, not globs.
+  Git config, project hook files and `.env` are protected only at the
+  workspace root, and Agent Hub does not record its sessions. See
+  [Antigravity limits](../agents/permissions.md#antigravity-limits).
 
 ## One policy, one adapter per client
 

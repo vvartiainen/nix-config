@@ -305,8 +305,9 @@ class AgentPermissionTests(unittest.TestCase):
         pi = self.settings_file("mcp", "pi-mcp")["mcpServers"]
         copilot = self.settings_file("copilot", "github-copilot-cli-mcp")["mcpServers"]
         desktop = self.settings_file("desktop", "claude-desktop-config")["mcpServers"]
+        antigravity = self.settings_file("antigravity", "antigravity-mcp")["mcpServers"]
         for name in ("playwright", "lsp-nix", "lsp-python", "lsp-typescript", "nixos"):
-            for client in (claude, codex, copilot, desktop):
+            for client in (claude, codex, copilot, desktop, antigravity):
                 self.assertEqual(client[name]["command"], pi[name]["command"])
             self.assertEqual(copilot[name]["type"], "local")
             self.assertEqual(copilot[name]["tools"], ["*"])
@@ -314,16 +315,18 @@ class AgentPermissionTests(unittest.TestCase):
                 self.assertEqual(
                     desktop[name]["args"][:2], ["--workspace", "/Users/agent/prog/nix-config"]
                 )
-                for client in (claude, codex, pi, copilot):
+                for client in (claude, codex, pi, copilot, antigravity):
                     self.assertEqual(client[name]["args"][:2], ["--workspace", "."])
         for client in (claude, codex, pi, copilot):
             self.assertEqual(client["githits"]["url"], "https://mcp.githits.com")
         self.assertEqual(copilot["githits"]["type"], "http")
+        # Antigravity names a Streamable HTTP endpoint `serverUrl`.
+        self.assertEqual(antigravity["githits"], {"serverUrl": "https://mcp.githits.com"})
         listener = self.fixture["gateway"]["Sockets"]["listener"]
         self.assertEqual(listener["SockPathMode"], 0o600)
         self.assertFalse(self.fixture["gateway"]["inetdCompatibility"]["Wait"])
         socket = listener["SockPathName"]
-        for client in (pi, copilot, desktop):
+        for client in (pi, copilot, desktop, antigravity):
             self.assertEqual(client["agent-hub"]["command"], "/usr/bin/nc")
             self.assertEqual(client["agent-hub"]["args"], ["-U", socket])
         sandbox = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]
@@ -1155,7 +1158,7 @@ echo '{"Authorization":"Bearer fixture"}'
         # The repository's project hook files run its checks; the global
         # client config must not run them in every repository.
         hooks = self.fixture["hooks"]
-        for client in ("claude", "codex", "copilot"):
+        for client in ("claude", "codex", "copilot", "antigravity"):
             handlers = [
                 handler
                 for groups in hooks[client].values()
@@ -1171,6 +1174,9 @@ echo '{"Authorization":"Bearer fixture"}'
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         codex = json.loads(Path(settings).read_text())["permissions"]
+        antigravity = self.settings_file("antigravity", "antigravity-cli-settings")["permissions"]
+        for name in (".agents/hooks.json", ".agents/mcp_config.json", ".agents/plugins"):
+            self.assertIn(name, hooks)
         for path in hooks:
             with self.subTest(path=path):
                 self.assertIn(f"**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
@@ -1181,9 +1187,117 @@ echo '{"Authorization":"Bearer fixture"}'
                 # Other checkouts, such as sibling worktrees, too.
                 self.assertIn(f"Edit(//Users/agent/prog/**/{path})", claude["permissions"]["deny"])
                 self.assertIn(f"write(**/{path})", copilot)
+                self.assertIn(f"write_file({path})", antigravity["deny"])
                 for profile in ("workspace-only", "t3-workspace"):
                     self.assertEqual(codex[profile]["filesystem"][":workspace_roots"][path], "read")
         self.assertEqual(self.pi_spec()["projectHooks"], hooks)
+
+    def test_antigravity_translates_the_shared_policy(self):
+        settings = self.settings_file("antigravity", "antigravity-cli-settings")
+        self.assertTrue(settings["enableTerminalSandbox"])
+        self.assertEqual(settings["agentMode"], "accept-edits")
+        self.assertEqual(settings["toolPermission"], "proceed-in-sandbox")
+        rules = settings["permissions"]
+        # Only documented actions, as action(target) with no space before "(".
+        grammar = re.compile(r"(command|read_file|write_file|read_url|mcp)\([^\s(].*\)")
+        for rule in rules["allow"] + rules["ask"] + rules["deny"]:
+            with self.subTest(rule=rule):
+                self.assertRegex(rule, grammar)
+        for rule in (
+            "command(git push)",
+            "command(just switch)",
+            "command(sudo)",
+            "command(gh api)",
+        ):
+            self.assertIn(rule, rules["ask"])
+        for rule in (
+            "command(git reset --hard)",
+            "command(security find-generic-password)",
+            "command(rm -rf ~)",
+            "read_file(/Users/agent/.ssh)",
+            "write_file(/Users/agent/prog/nix-config/dotfiles)",
+            "write_file(.git/config)",
+        ):
+            self.assertIn(rule, rules["deny"])
+        # T3's Antigravity sessions work inside their own profile, which the
+        # other clients may not read.
+        profile = "/Users/agent/.t3/userdata/providers/antigravity"
+        self.assertNotIn(f"read_file({profile})", rules["deny"])
+        self.assertIn(profile, self.fixture["paths"]["denied"])
+        # Unverified against the binary: shared `*` globs become regexes.
+        for rule in (
+            "command(regex:git reset .* --hard)",
+            "command(regex:git clean .*-f.*)",
+            "command(regex:dd .*of=/dev/.*)",
+        ):
+            self.assertIn(rule, rules["deny"])
+        for rule in (
+            "read_url(*)",
+            "write_file(/Users/agent/prog)",
+            "write_file(/Users/agent/.t3/worktrees)",
+            "write_file(/Users/agent/.local/share/agent-hub)",
+            "read_file(/nix/store)",
+            "command(gh pr view)",
+            "mcp(agent-hub/forgejo__issue_read)",
+        ):
+            self.assertIn(rule, rules["allow"])
+        # An allow rule runs a command outside the sandbox without a prompt.
+        self.assertNotIn("command(gh api -X GET)", rules["allow"])
+        self.assertFalse([rule for rule in rules["allow"] if rule.startswith("command(rex")])
+
+    def t3_settings(self):
+        path = re.search(r"--settings (/nix/store/[^ ]+-t3-code\.json)", self.fixture["t3"]).group(
+            1
+        )
+        return json.loads(Path(path).read_text())
+
+    def test_t3_launches_antigravity_with_the_managed_profile(self):
+        instance = self.t3_settings()["providerInstances"]["antigravity"]
+        self.assertEqual(instance["driver"], "antigravity")
+        self.assertTrue(instance["enabled"])
+        launcher = Path(instance["config"]["binaryPath"])
+        # T3 accepts a custom executable only when it is named agy.
+        self.assertEqual(launcher.name, "agy")
+        expected = self.settings_file("antigravity", "antigravity-cli-settings")["permissions"]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            real = tmp / "real-agy"
+            real.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$(dirname "$0")/args"\n')
+            real.chmod(0o755)
+            script = tmp / "agy"
+            script.write_text(
+                launcher.read_text()
+                .replace("/opt/homebrew/bin/agy", str(real))
+                .replace("/Users/agent", str(tmp))
+            )
+            script.chmod(0o755)
+            profile = tmp / "profile"
+            settings = profile / "antigravity-acp/settings.json"
+            settings.parent.mkdir(parents=True)
+            # T3 writes its sign-in method here before each launch.
+            settings.write_text('{"auth": {"type": "oauth-personal"}}\n')
+            args = ["acp", "--gemini-dir", str(profile), "--app-data-dir", "antigravity-acp"]
+            subprocess.run([str(script), *args], check=True)
+            self.assertEqual((tmp / "args").read_text().split(), args)
+            merged = json.loads(settings.read_text())
+            self.assertEqual(merged["auth"], {"type": "oauth-personal"})
+            self.assertTrue(merged["enableTerminalSandbox"])
+            self.assertEqual(merged["permissions"], expected)
+            # T3 sets the mode per session.
+            self.assertNotIn("agentMode", merged)
+            self.assertEqual(
+                (profile / "config/hooks.json").readlink(),
+                tmp / ".gemini/config/hooks.json",
+            )
+
+    def test_antigravity_runs_the_pipeline_check(self):
+        groups = self.fixture["hooks"]["antigravity"]["PreToolUse"]
+        self.assertEqual(groups[0]["matcher"], "run_command")
+        command = groups[0]["hooks"][0]["command"]
+        self.assertTrue(command.endswith("-nix-config-pipeline-status-antigravity"))
+        self.assertIn(
+            "nix-config-pipeline-status-antigravity", self.fixture["hooks"]["commandMarkers"]
+        )
 
 
 if __name__ == "__main__":

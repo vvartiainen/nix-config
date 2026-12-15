@@ -21,6 +21,7 @@ in
           "developerMcp"
           "codexMutableConfig"
           "githubCopilotCliSettings"
+          "antigravityConfig"
           "rexAgentHooks"
           "agentHooks"
         ]

@@ -107,6 +107,9 @@ def config_files(home):
         (home / ".copilot/lsp-config.json", "json", None),
         (home / ".copilot/permissions-config.json", "json", None),
         (home / "Library/Application Support/Claude/claude_desktop_config.json", "json", None),
+        (home / ".gemini/antigravity-cli/settings.json", "json", None),
+        (home / ".gemini/config/mcp_config.json", "json", None),
+        (home / ".gemini/config/hooks.json", "json", None),
     ]
     for base in [home / ".pi/agent", home / ".copilot"]:
         name = "mcp-config.json" if base.name == ".copilot" else "mcp.json"

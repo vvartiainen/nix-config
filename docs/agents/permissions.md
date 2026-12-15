@@ -18,8 +18,10 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   config and state directories. The `.env` and `.env.*` restrictions also
   apply inside worktrees.
 - Project hook config is read-only in every repository: `.claude/settings*.json`,
-  `.codex/config.toml`, `.codex/hooks.json` and `.github/hooks/`. Claude and
-  Codex run those hooks outside their sandboxes.
+  `.codex/config.toml`, `.codex/hooks.json`, `.github/hooks/`,
+  `.agents/hooks.json`, `.agents/mcp_config.json` and `.agents/plugins/`.
+  Claude, Codex and Antigravity run those hooks, and Antigravity those MCP
+  servers and plugins, outside their sandboxes.
 - Edit live-linked dotfiles in a worktree. The sandbox protects the main
   checkout's dotfiles because running apps read them directly.
 - Tool install directories on the user's PATH stay read-only. Agent Hub state
@@ -60,6 +62,27 @@ access. Use Agent Hub's Forgejo MCP tools for repository reads. Filesystem
 and file-tool rules differ, so a restriction in one tool may not apply to
 another. The `.pem` and `.key` suffix rules apply to Copilot's file tools
 only. Its sandboxed commands are kept out of the named credential paths.
+
+#### Antigravity limits
+
+Antigravity runs commands in its Seatbelt sandbox and asks before running one
+outside it, unless a rule covers the command. Host reads such as `gh pr view`,
+`git fetch` and `git pull` run outside without a prompt; every `gh api` call
+asks. Its rules have no globs, so:
+
+- `.git/config`, the project hook files and `.env` are protected only at the
+  workspace root, and the sandbox may ignore those relative rules. Nested
+  repositories and other checkouts under the projects and worktree roots are
+  not covered. The sandbox's own defaults block `.env` files.
+- The `.pem` and `.key` suffix rules are not applied.
+- The shared command patterns with `*`, such as `git reset * --hard`, are
+  translated to `regex:` rules that are unverified against the CLI.
+- No rule grants the Nix daemon or OpenTofu sockets, so sandboxed `nix build`
+  may need an approved run outside the sandbox.
+- PreToolUse hooks fail open: a crashing hook does not block the command.
+
+In T3, the launcher applies the same rules in T3's profile; T3 sets the mode
+per session. Verify a launcher change with a fresh T3 Antigravity thread.
 
 ### Git and the forge
 
@@ -144,6 +167,9 @@ New threads default to **Auto** unless the project overrides it. T3's mode
 controls tool approvals. Claude's rules, Pi's permission extension, and the
 client's OS sandbox still apply. Pi uses the same permission extension as a
 terminal session, and a Pi subagent's approval requests go to its T3 parent.
+
+Antigravity maps Supervised, Auto-accept edits, Auto and Full access to its
+own modes. Its deny rules apply in every mode.
 
 T3 sends a sandbox policy on each Codex turn. Its default `workspaceWrite`
 policy drops the configured cache grants. For Auto and Auto-accept edits,

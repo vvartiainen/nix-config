@@ -26,6 +26,7 @@ in
         "claudeCodeConfig"
         "codexMutableConfig"
         "githubCopilotCliSettings"
+        "antigravityConfig"
       ]
       [ "writeBoundary" ]
       ''

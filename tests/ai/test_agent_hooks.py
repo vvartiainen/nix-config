@@ -3,6 +3,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -96,6 +98,55 @@ class AgentHooksTests(unittest.TestCase):
         self.target.write_text(json.dumps({"hooks": {"Stop": [foreign]}}))
         hooks.install(self.source, self.target, CHECK)
         self.assertEqual(json.loads(self.target.read_text())["hooks"]["Stop"][0], foreign)
+
+    def test_named_table_keeps_other_hook_entries_and_user_handlers(self):
+        # Antigravity's hooks.json maps hook names to events.
+        user = {"type": "command", "command": "user-lint"}
+        rulesync = {"PreToolUse": [{"matcher": "run_command", "hooks": [user]}]}
+        old = {"type": "command", "command": "/old" + CHECK + "pre"}
+        new = {"type": "command", "command": "/new" + CHECK + "pre"}
+        self.target.write_text(
+            json.dumps(
+                {
+                    "rulesync": rulesync,
+                    "nix-config": {
+                        "PreToolUse": [{"matcher": "run_command", "hooks": [old, user]}],
+                        "Stop": [old],
+                    },
+                }
+            )
+        )
+        self.source.write_text(
+            json.dumps({"hooks": {"PreToolUse": [{"matcher": "run_command", "hooks": [new]}]}})
+        )
+        hooks.install(self.source, self.target, CHECK, table="nix-config")
+        first = self.target.read_text()
+        hooks.install(self.source, self.target, CHECK, table="nix-config")
+        self.assertEqual(self.target.read_text(), first)
+        self.assertEqual(
+            json.loads(first),
+            {
+                "rulesync": rulesync,
+                "nix-config": {
+                    "PreToolUse": [
+                        {"matcher": "run_command", "hooks": [user]},
+                        {"matcher": "run_command", "hooks": [new]},
+                    ]
+                },
+            },
+        )
+
+    def test_command_line_selects_the_table(self):
+        self.source.write_text(json.dumps({"hooks": {"Stop": [{"command": "/new" + CHECK}]}}))
+        subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), "--table", "nix-config"]
+            + [str(self.source), str(self.target), CHECK],
+            check=True,
+        )
+        self.assertEqual(
+            json.loads(self.target.read_text()),
+            {"nix-config": {"Stop": [{"command": "/new" + CHECK}]}},
+        )
 
     def test_invalid_source_or_empty_marker_does_not_overwrite_config(self):
         self.target.write_text('{"model": "fixture"}')

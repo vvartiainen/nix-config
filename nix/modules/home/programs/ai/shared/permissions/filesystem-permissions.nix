@@ -24,6 +24,8 @@ rec {
     ".t3/userdata/statev2.sqlite-journal"
     ".t3/userdata/statev2.sqlite-shm"
     ".t3/userdata/statev2.sqlite-wal"
+    # T3's Antigravity profiles, which hold the ACP sign-in token.
+    ".t3/userdata/providers/antigravity/**"
 
     # Keychains and browser sessions.
     "Library/Application Support/BraveSoftware/**"
@@ -163,10 +165,14 @@ rec {
   # run them. Relative to any repository root.
   gitProtected = [ ".git/config" ];
 
-  # Project hook config: Claude and Codex run these hooks outside the agent
-  # sandbox, so no client may write any client's hook files. Relative to any
-  # repository root.
+  # Project hook config: Claude, Codex and Antigravity run these hooks outside
+  # the agent sandbox, so no client may write any client's hook files.
+  # Antigravity also starts workspace MCP servers and plugins on the host.
+  # Relative to any repository root.
   projectHooks = [
+    ".agents/hooks.json"
+    ".agents/mcp_config.json"
+    ".agents/plugins"
     ".claude/settings.json"
     ".claude/settings.local.json"
     ".codex/config.toml"

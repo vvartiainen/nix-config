@@ -108,6 +108,7 @@ class Cleanup:
         claude = self.managed_servers("claude-code-mcp", "mcpServers")
         pi = self.managed_servers("pi-mcp", "mcpServers")
         copilot = self.managed_servers("github-copilot-cli-mcp", "mcpServers")
+        antigravity = self.managed_servers("antigravity-mcp", "mcpServers")
         edits = [
             (home / ".codex/config.toml", lambda d: codex_tools(d, codex)),
             (home / ".claude.json", lambda d: clear_keys(d, ["mcpServers"])),
@@ -116,6 +117,10 @@ class Cleanup:
             (
                 home / ".copilot/mcp-config.json",
                 lambda d: clear_mcp_servers(d, "mcpServers", copilot),
+            ),
+            (
+                home / ".gemini/config/mcp_config.json",
+                lambda d: clear_mcp_servers(d, "mcpServers", antigravity),
             ),
         ]
         # Parse and validate every file before making any changes. A malformed

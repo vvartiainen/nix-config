@@ -88,4 +88,6 @@ in
   codexSystemConfig = "${darwin.config.environment.etc."codex/config.toml".source}";
   desktop = config.home.activation.claudeDesktopConfig.data;
   copilot = config.home.activation.githubCopilotCliSettings.data;
+  antigravity = config.home.activation.antigravityConfig.data;
+  t3 = config.home.activation.t3CodeConfig.data;
 }

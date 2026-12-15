@@ -11,9 +11,16 @@ let
     exec ${pkgs.python3}/bin/python3 ${./agent-hooks.py} "$@"
   '';
   generate = agent: json.generate "${agent}-hooks.json" { hooks = cfg.${agent}; };
-  install = agent: destination: ''
-    run ${lib.getExe installer} ${generate agent} ${
-      lib.escapeShellArgs ([ destination ] ++ cfg.commandMarkers)
+  install = agent: destination: options: ''
+    run ${lib.getExe installer} ${
+      lib.escapeShellArgs (
+        options
+        ++ [
+          "${generate agent}"
+          destination
+        ]
+        ++ cfg.commandMarkers
+      )
     }
   '';
 in
@@ -25,7 +32,7 @@ in
       description = "Stable command fragments identifying hooks managed by this configuration.";
     };
   }
-  // lib.genAttrs [ "codex" "claude" "copilot" ] (
+  // lib.genAttrs [ "codex" "claude" "copilot" "antigravity" ] (
     _:
     lib.mkOption {
       type = lib.types.attrsOf (lib.types.listOf lib.types.attrs);
@@ -58,10 +65,16 @@ in
           "claudeCodeConfig"
           "codexMutableConfig"
           "rexAgentHooks"
+          "antigravityConfig"
         ]
         (
-          install "claude" "${config.programs.claude-code.configDir}/settings.json"
-          + install "codex" "${config.home.homeDirectory}/.codex/hooks.json"
+          install "claude" "${config.programs.claude-code.configDir}/settings.json" [ ]
+          + install "codex" "${config.home.homeDirectory}/.codex/hooks.json" [ ]
+          # Antigravity keys hooks.json by hook name; ours is one named entry.
+          + install "antigravity" "${config.home.homeDirectory}/.gemini/config/hooks.json" [
+            "--table"
+            "nix-config"
+          ]
         );
   };
 }
