@@ -7,6 +7,23 @@ Keep them applicable across projects.
 [Client comparison](comparison.md) · [Permissions](permissions.md) ·
 [Keybindings](keybindings.md) · [Quotas and session history](sessions.md)
 
+## Convert project hooks
+
+On Apple Silicon Macs, run this from the target repository root. Adjust the
+path to your nix-config checkout. Omit `--dry-run` to write the files.
+
+```sh
+nix run ~/prog/nix-config#convert-claude-hooks -- --dry-run
+```
+
+The command imports hooks from `.claude/settings.json` into a temporary
+directory with [Rulesync](https://github.com/dyoshikawa/rulesync). It generates
+`.pi/extensions/rulesync-hooks.ts`, `.opencode/plugins/rulesync-hooks.js`,
+`.codex/hooks.json` and `.agents/hooks.json` (Antigravity CLI and IDE).
+Rerun after changing Claude hooks. Review the diff for overwritten hooks and
+check event payloads and blocking behavior in each client. The converter
+does not port the scripts themselves or install global hooks.
+
 ## Model and effort policy
 
 Set the role table in `agentModelsMarkdown` in your

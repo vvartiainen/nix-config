@@ -114,6 +114,9 @@
     in
     {
       packages.aarch64-darwin = {
+        convert-claude-hooks = import ./nix/packages/convert-claude-hooks.nix {
+          pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+        };
         validate-agent-config =
           (import ./nix/validation/agent-config-validation.nix {
             pkgs = nixpkgs.legacyPackages.aarch64-darwin;
