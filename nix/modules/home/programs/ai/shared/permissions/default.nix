@@ -46,6 +46,9 @@ in
       "${home}/.cargo/registry"
       "${home}/.cargo/git"
       "${home}/.npm"
+      # pnpm uses the XDG store where XDG_DATA_HOME is set, and the macOS
+      # default below where it is not.
+      "${config.xdg.dataHome}/pnpm/store"
       "${home}/Library/pnpm/store"
     ];
     # Cargo's cache locks and last-use database sit beside its `bin`, so they
