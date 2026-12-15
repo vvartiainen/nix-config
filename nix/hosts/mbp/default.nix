@@ -34,6 +34,7 @@
     ../../modules/darwin/programs/xcode.nix
     ../../modules/darwin/programs/yabai.nix
   ]
+  ++ lib.optional agentHub ../../modules/darwin/programs/codex-agent-hub-hooks.nix
   ++ lib.optional agentVm ../../modules/darwin/programs/agent-vm.nix;
 
   networking = {

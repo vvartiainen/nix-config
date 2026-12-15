@@ -1016,6 +1016,40 @@ echo '{"Authorization":"Bearer fixture"}'
             [gateway, hook, rex_socket],
         )
 
+    def test_codex_agent_hub_hooks_are_managed_system_hooks(self):
+        # Hooks in /etc/codex/config.toml are managed, so Codex runs them
+        # without a trust prompt. They run the store agentctl, which agents
+        # cannot replace, and record only shell commands.
+        path = Path(self.fixture["codexSystemConfig"])
+        self.assertTrue(path.exists(), "build the fixture system before settings tests")
+        hooks = tomllib.loads(path.read_text())["hooks"]
+        self.assertEqual(
+            set(hooks),
+            {
+                "SessionStart",
+                "SessionEnd",
+                "UserPromptSubmit",
+                "Stop",
+                "Interrupt",
+                "PreToolUse",
+                "PostToolUse",
+            },
+        )
+        for event, groups in hooks.items():
+            with self.subTest(event=event):
+                [group] = groups
+                [handler] = group["hooks"]
+                self.assertEqual(handler["type"], "command")
+                self.assertRegex(
+                    handler["command"],
+                    r"^/nix/store/[^/ ]+-agent-hub-[^/ ]+/bin/agentctl hook codex$",
+                )
+                self.assertLessEqual(handler["timeout"], 10)
+                if event.endswith("ToolUse"):
+                    self.assertEqual(group["matcher"], "^Bash$")
+                else:
+                    self.assertNotIn("matcher", group)
+
     def test_pi_hook_socket_reports_only_pi_events(self):
         # The Agent Hub extension runs inside Safehouse, which hides the
         # Keychain that the hub's headers helper reads. The host answers its socket with a fixed

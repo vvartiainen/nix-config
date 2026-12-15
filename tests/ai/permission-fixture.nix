@@ -85,6 +85,7 @@ in
   mcp = config.home.activation.developerMcp.data;
   gateway = config.launchd.agents.agent-hub-mcp.config;
   piHook = config.launchd.agents.agent-hub-pi-hook.config;
+  codexSystemConfig = "${darwin.config.environment.etc."codex/config.toml".source}";
   desktop = config.home.activation.claudeDesktopConfig.data;
   copilot = config.home.activation.githubCopilotCliSettings.data;
 }
