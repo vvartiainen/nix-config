@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 from pathlib import Path
@@ -249,6 +250,27 @@ class AgentPermissionTests(unittest.TestCase):
         )
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
+
+    def test_docker_keychain_preserves_registry_settings(self):
+        self.assertTrue(os.access(self.fixture["dockerHelper"], os.X_OK))
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            config = home / ".docker/config.json"
+            config.parent.mkdir()
+            existing = {
+                "auths": {"old.example": {"auth": "fixture"}},
+                "credHelpers": {"other.example": "custom"},
+                "currentContext": "colima",
+            }
+            config.write_text(json.dumps(existing))
+            command = shlex.split(self.fixture["dockerConfig"].replace("/Users/agent", tmp))
+            self.assertEqual(command[0], "run")
+            subprocess.run(command[1:], check=True)
+            self.assertEqual(
+                json.loads(config.read_text()), existing | {"credsStore": "osxkeychain"}
+            )
+            state = home / ".local/state/nix-config/merged/docker.json"
+            self.assertEqual(json.loads(state.read_text()), {"credsStore": "osxkeychain"})
 
     def test_workstation_mcp_servers(self):
         claude = self.settings_file("mcp", "claude-code-mcp")["mcpServers"]
