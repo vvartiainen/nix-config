@@ -2,30 +2,30 @@
   lib,
   stdenv,
   fetchurl,
-  zig_0_16,
+  zig_0_17,
   apple-sdk,
   writeShellScriptBin,
   versionCheckHook,
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "skhd-zig";
-  version = "0.2.0";
+  version = "0.2.4";
 
   src = fetchurl {
     url = "https://github.com/jackielii/skhd.zig/archive/refs/tags/v${finalAttrs.version}.tar.gz";
-    hash = "sha256-3yZnlGmeaz38mJdo6rZLoRXlooumd5WSzjqk8gK4gV4=";
+    hash = "sha256-dAKWDumL5XJylObmTBqhjK8Nbb6v52nRxtpRfzfl+Ts=";
   };
 
   # Reset visual mode state on startup/reload without a launchd shell wrapper.
   patches = [ ../../../../../patches/skhd-default-mode.patch ];
 
-  zigDeps = zig_0_16.fetchDeps {
+  zigDeps = zig_0_17.fetchDeps {
     inherit (finalAttrs) pname version src;
-    hash = "sha256-7xU/H+Sdo/ir4nCFxddKpDB5ADGvcJhJTiugYno1NYo=";
+    hash = "sha256-7OmEKGbMmtUaxgsY0IDHC7yUQWY1umMEmVhg/KWGvUc=";
   };
 
   nativeBuildInputs = [
-    zig_0_16.hook
+    zig_0_17.hook
     (writeShellScriptBin "xcrun" ''
       echo "${apple-sdk.sdkroot}"
     '')
