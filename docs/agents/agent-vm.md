@@ -127,7 +127,8 @@ exports none of it, and the guest has direct internet and no logins.
 The placeholders stand in for the Claude subscription token (Claude Code and
 Pi), the DeepSeek and Gemini API keys and the GitHub token; Codex fetches a
 stand-in `auth.json`. Each works once `just agent-vm-proxy` grants its
-service.
+service. OpenCode uses the DeepSeek key and `deepseek/deepseek-flash`, as Pi
+does, and Antigravity CLI uses the Gemini key.
 
 The proxy reaches the guest over a reverse SSH tunnel from the Mac, so it stays
 on the Mac's loopback. `agent-proxy client rm agent-vm` deletes the client and
@@ -135,7 +136,7 @@ its token; the next `just agent-vm-proxy` issues a new one.
 
 ## MCP servers
 
-Claude Code, Codex, Pi and Antigravity CLI share the workstation's
+Claude Code, Codex, Pi, OpenCode and Antigravity CLI share the workstation's
 [Playwright and language servers](config.md#browser-and-language-tools).
 Playwright runs in the guest and can reach a development server on the
 guest's loopback interface. The guest also registers GitHits, a hosted server
@@ -180,7 +181,7 @@ one.
 The guest installs the `dev-workflow` plugin of the `ville-skills`
 marketplace at the revision that `flake.lock` pins for the `agent-skills`
 input: Claude Code and Codex through their plugin CLIs at activation.
-Antigravity CLI and Pi read the plugin's skills from links in
+Antigravity CLI, OpenCode and Pi read the plugin's skills from links in
 `~/.agents/skills`; Codex reads that directory too, so its config turns those
 copies off. Only `dev-workflow` is installed; the Mac-only `workstation`
 plugin stays out.

@@ -66,6 +66,7 @@ let
 in
 {
   imports = [
+    ../clients/opencode/pipeline-status.nix
     ../hooks/agent-hooks.nix
     ../shared/mcp-servers.nix
     ./skills.nix
@@ -205,6 +206,36 @@ in
   };
 
   programs = {
+    # OpenCode rewrites opencode.json, so its settings load after it from
+    # home-manager.json through OPENCODE_CONFIG. Its background service stays
+    # on: the Mac turns it off so each sandbox runs its own server, and the
+    # VM has no sandbox.
+    opencode = {
+      enable = true;
+      context = instructions;
+      mutableSettings = true;
+      validateFiles.config = true;
+      settings = {
+        # The proxy serves DeepSeek, as Pi's defaults use.
+        model = "deepseek/deepseek-flash";
+        # OpenCode's agents allow every tool but ask before reading .env
+        # files. These rules come after each agent's own, so the subagents
+        # keep their limits.
+        permissions =
+          map
+            (resource: {
+              action = "read";
+              inherit resource;
+              effect = "allow";
+            })
+            [
+              "*.env"
+              "*.env.*"
+            ];
+        mcp.servers = import ../clients/opencode/mcp-servers.nix { inherit lib config; };
+      };
+    };
+
     mcp.servers.nixos.url = "https://${lab.mcpNixos}/mcp";
 
     # The guest holds no SSH key, so SSH remotes go over HTTPS, where the

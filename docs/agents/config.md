@@ -161,10 +161,10 @@ and `~/.codex/.credentials.json` that remain. Keep the VM's files intact.
 
 ## Browser and language tools
 
-On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex, Pi and
-Antigravity CLI register `playwright` and the `lsp-nix`, `lsp-python` and
-`lsp-typescript` MCP servers. On the MacBook, OpenCode, Copilot CLI and Claude
-Desktop register the same local servers. All seven clients also register `nixos` locally. Copilot keeps
+On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex, Pi,
+Antigravity CLI and OpenCode register `playwright` and the `lsp-nix`,
+`lsp-python` and `lsp-typescript` MCP servers. On the MacBook, Copilot CLI and
+Claude Desktop register the same local servers. All seven clients also register `nixos` locally. Copilot keeps
 its native LSP integration. Desktop starts from the Dock, so its language
 servers use the configured nix-config checkout as their workspace. For
 GitHits in Desktop, add `https://mcp.githits.com` as a custom connector and

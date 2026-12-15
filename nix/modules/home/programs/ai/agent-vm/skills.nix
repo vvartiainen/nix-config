@@ -16,7 +16,7 @@ let
   plugin = "dev-workflow";
   pluginId = "${plugin}@ville-skills";
   skills = builtins.attrNames (builtins.readDir "${root}/plugins/${plugin}/skills");
-  # Antigravity CLI and Pi read these. Codex reads them too, so its config
+  # Antigravity CLI, OpenCode and Pi read these. Codex reads them too, so its config
   # turns them off in favour of the plugin's copies.
   userSkills = map (name: ".agents/skills/${name}") skills;
 

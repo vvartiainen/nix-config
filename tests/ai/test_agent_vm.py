@@ -50,7 +50,13 @@ class AgentVmTests(unittest.TestCase):
         texts = self.vm["instructions"]
         self.assertEqual(
             set(texts),
-            {".claude/CLAUDE.md", ".codex/AGENTS.md", ".pi/agent/AGENTS.md", ".gemini/AGENTS.md"},
+            {
+                ".claude/CLAUDE.md",
+                ".codex/AGENTS.md",
+                ".pi/agent/AGENTS.md",
+                ".gemini/AGENTS.md",
+                "/home/agent/.config/opencode/AGENTS.md",
+            },
         )
         self.assertEqual(len(set(texts.values())), 1)
         text = next(iter(texts.values()))
@@ -146,6 +152,40 @@ class AgentVmTests(unittest.TestCase):
         [group] = self.read_json(".gemini/config/hooks.json")["nix-config"]["PreToolUse"]
         self.assertEqual(group["matcher"], "run_command")
         self.assertIn("pipeline-status-antigravity", group["hooks"][0]["command"])
+
+    def test_opencode_uses_the_proxy_model_and_shared_servers_without_prompts(self):
+        self.assertIn("opencode", self.vm["packages"])
+        opencode = self.vm["opencode"]
+        self.assertEqual(
+            opencode["OPENCODE_CONFIG"], "/home/agent/.config/opencode/home-manager.json"
+        )
+        files = opencode["files"]
+        # The then-absent user file leaves Home Manager's layer to load through
+        # OPENCODE_CONFIG, with the shared instructions and pipeline hook.
+        self.assertEqual(
+            Path(files["opencode/AGENTS.md"]).read_text(),
+            next(iter(self.vm["instructions"].values())),
+        )
+        self.assertIn("opencode/plugins/nix-config-pipeline-status.js", files)
+        config = json.loads(Path(files["opencode/home-manager.json"]).read_text())
+        self.assertEqual(config["model"], "deepseek/deepseek-flash")
+        # The guest has no sandbox, so its agents run without prompts; only
+        # OpenCode's own .env questions are answered up front.
+        self.assertEqual(
+            config["permissions"],
+            [
+                {"action": "read", "resource": "*.env", "effect": "allow"},
+                {"action": "read", "resource": "*.env.*", "effect": "allow"},
+            ],
+        )
+        self.assertNotIn("policies", config)
+        servers = config["mcp"]["servers"]
+        for name in ("githits", "nixos", "playwright", "lsp-nix", "lsp-python", "lsp-typescript"):
+            self.assertIn(name, servers)
+            self.assertIn(servers[name]["type"], ("local", "remote"), name)
+        self.assertNotIn("agent-hub", servers)
+        self.assertEqual(servers["githits"], {"type": "remote", "url": "https://mcp.githits.com"})
+        self.assertEqual(servers["playwright"]["command"][1:], ["--headless", "--isolated"])
 
     def test_dev_workflow_skills_reach_every_client_once(self):
         skills = sorted(

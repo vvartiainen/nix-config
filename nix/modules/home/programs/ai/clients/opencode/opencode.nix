@@ -161,28 +161,7 @@ let
       map (tool: rule "agent-hub_${tool}" "*" "allow") forge.mcpReads
     );
 
-  # Every server of programs.mcp.servers in OpenCode 2's form.
-  mcpServers = lib.mapAttrs (
-    _: server:
-    let
-      s = lib.hm.mcp.transformMcpServer { inherit server; };
-    in
-    lib.optionalAttrs ((s.enabled or true) == false) { disabled = true; }
-    // (
-      if s ? url then
-        {
-          type = "remote";
-          inherit (s) url;
-        }
-        // lib.optionalAttrs (s ? headers) { inherit (s) headers; }
-      else
-        {
-          type = "local";
-          command = [ s.command ] ++ s.args or [ ];
-        }
-        // lib.optionalAttrs (s ? env) { environment = s.env; }
-    )
-  ) config.programs.mcp.servers;
+  mcpServers = import ./mcp-servers.nix { inherit lib config; };
 
   settings = {
     inherit permissions policies;
@@ -221,6 +200,8 @@ let
   launcher = safehouse.mkLauncher "opencode" spec (lib.getExe pkgs.opencode);
 in
 {
+  imports = [ ./pipeline-status.nix ];
+
   assertions = [
     {
       assertion = lib.all (path: lib.elem path paths.denied) ownSecrets;
@@ -243,14 +224,6 @@ in
     inherit settings;
     validateFiles.config = true;
   };
-
-  # Hooks: OpenCode loads plugins from this directory beside the user's own.
-  xdg.configFile."opencode/plugins/nix-config-pipeline-status.js".source =
-    pkgs.replaceVars ./pipeline-status.js
-      {
-        python = "${pkgs.python3}/bin/python3";
-        script = ../../hooks/pipeline-status.py;
-      };
 
   # The first OpenCode process starts a background service that later ones
   # attach to, whatever sandbox or config they run with. With the service

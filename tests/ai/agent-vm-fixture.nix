@@ -43,6 +43,19 @@ in
       )
     )
   );
+  # OpenCode's generated files by path under XDG_CONFIG_HOME, its package
+  # and the variable that names its managed settings.
+  opencode = {
+    files = builtins.mapAttrs (name: _: "${config.xdg.configFile.${name}.source}") (
+      builtins.removeAttrs config.xdg.configFile (
+        builtins.filter (name: builtins.match "opencode/.*" name == null) (
+          builtins.attrNames config.xdg.configFile
+        )
+      )
+    );
+    package = "${config.programs.opencode.package}";
+    inherit (config.home.sessionVariables) OPENCODE_CONFIG;
+  };
   activation = {
     inherit (activation)
       agentHooks
