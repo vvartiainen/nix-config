@@ -10,6 +10,7 @@ let
   jsonFormat = pkgs.formats.json { };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
+  defaults = (import ../../shared/client-defaults.nix).claude;
   # Keep Homebrew's release, but make config discovery independent of the
   # launching app's environment. Preserve explicit per-provider overrides.
   claudeLauncher = pkgs.writeShellScriptBin "claude" ''
@@ -207,14 +208,8 @@ let
     };
   };
 
-  pipelineStatus = pkgs.writeShellScript "nix-config-pipeline-status-claude" ''
-    exec ${pkgs.python3}/bin/python3 -I ${../../hooks/pipeline-status.py}
-  '';
-
-  settings = {
+  settings = defaults // {
     "$schema" = "https://json.schemastore.org/claude-code-settings.json";
-    model = "opus";
-    effortLevel = "medium";
     autoMemoryEnabled = false;
     theme = "custom:catppuccin-mocha";
     statusLine = {
@@ -226,7 +221,6 @@ let
       pr = "";
     };
     cleanupPeriodDays = 365;
-    autoCompactEnabled = true;
     # Start EnterWorktree and `claude --worktree` checkouts from local HEAD,
     # like codex-worktree, rather than origin's default branch.
     worktree.baseRef = "head";
@@ -243,14 +237,14 @@ let
       "Git worktrees under ~/.t3/worktrees and checkouts under ~/prog are the user's own repositories."
     ];
     env =
-      sandboxEnv
+      defaults.env
+      // sandboxEnv
       // forge.hostEnv
       // {
         # nixpkgs sets CLAUDE_CODE_CERT_STORE=system, which on macOS holds only
         # keychain certificates, not Apple's roots. Add the Nix bundle, which
         # follows cacert and nix-darwin distrust updates.
         NODE_EXTRA_CA_CERTS = "/etc/ssl/certs/ca-certificates.crt";
-        CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "80";
         # Experimental: Claude writes JavaScript that calls its tools. Each call
         # still goes through deny/ask rules, PreToolUse hooks and the sandbox.
         # Interactive terminal sessions only; SDK hosts such as T3 Code ignore it.
@@ -370,27 +364,12 @@ let
   };
 in
 {
-  agentHooks = {
-    commandMarkers = [
-      "nix-config-pipeline-status-claude"
-      # Retired; kept so installs remove the old handlers.
-      "nix-config-web-approve-claude"
-      "nix-config-shell-review-claude"
-      "nix-config-fetch-review-claude"
-    ];
-    claude.PreToolUse = [
-      {
-        matcher = "Bash";
-        hooks = [
-          {
-            type = "command";
-            command = "${pipelineStatus}";
-            timeout = 5;
-          }
-        ];
-      }
-    ];
-  };
+  # Retired; kept so installs remove the old handlers.
+  agentHooks.commandMarkers = [
+    "nix-config-web-approve-claude"
+    "nix-config-shell-review-claude"
+    "nix-config-fetch-review-claude"
+  ];
 
   programs.claude-code = {
     enable = true;

@@ -15,6 +15,7 @@ let
   # goes over HTTPS with the agents' restricted token instead.
   denied = builtins.filter (path: path != forge.agentHome) paths.denied;
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
+  defaults = (import ../../shared/client-defaults.nix).codex;
   inherit (permissions)
     commands
     dotfiles
@@ -186,10 +187,6 @@ let
         _: server: lib.hm.mcp.transformMcpServer { inherit server; }
       ) config.programs.mcp.servers
       // config.agentMcp.codexOnlyServers;
-    model = "gpt-6.2-sol";
-    model_reasoning_effort = "medium";
-    plan_mode_reasoning_effort = "high";
-    model_auto_compact_token_limit = 400000;
     web_search = "live";
     shell_environment_policy.set =
       sandboxEnv
@@ -325,7 +322,7 @@ in
       path = "${config.home.homeDirectory}/.codex/config.toml";
       format = "toml";
       schema = "codex";
-      inherit settings;
+      settings = defaults // settings;
     }
     + mergeConfig {
       name = "codex-host-sockets";

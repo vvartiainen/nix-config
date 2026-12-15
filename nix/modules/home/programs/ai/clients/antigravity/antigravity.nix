@@ -23,27 +23,8 @@ let
       ;
   };
   gemini = "${config.home.homeDirectory}/.gemini";
-  pipelineStatus = pkgs.writeShellScript "nix-config-pipeline-status-antigravity" ''
-    exec ${pkgs.python3}/bin/python3 -I ${../../hooks/pipeline-status.py} --antigravity
-  '';
 in
 {
-  agentHooks = {
-    commandMarkers = [ "nix-config-pipeline-status-antigravity" ];
-    antigravity.PreToolUse = [
-      {
-        matcher = "run_command";
-        hooks = [
-          {
-            type = "command";
-            command = "${pipelineStatus}";
-            timeout = 5;
-          }
-        ];
-      }
-    ];
-  };
-
   # Global rules; the CLI and T3's profile both read this file. Skills come
   # from ~/.agents/skills, which the CLI reads natively.
   home.file.".gemini/AGENTS.md".text = instructions.text;

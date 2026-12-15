@@ -25,6 +25,8 @@ let
   '';
 in
 {
+  imports = [ ./pipeline-status.nix ];
+
   options.agentHooks = {
     commandMarkers = lib.mkOption {
       type = lib.types.listOf lib.types.str;

@@ -197,12 +197,7 @@ available, read its full version in `principles/`, such as
 
 ## Workstation tools and permissions
 
-- Sessions run in an OS sandbox. Without prompts you can edit, build, test
-  and commit in the workspace, other repositories under `~/prog` and T3 and
-  Codex worktrees; use scratch space, the normal tool caches and the internet;
-  and run dev servers on local ports, bound to `127.0.0.1`. A commit in a
-  linked worktree also writes Git metadata in the main checkout, which may
-  require approval.
+<!-- environment -->
 - Scripts you give to me for running should be easy to read and understand, have short lines and proper line breaks
 - Prefer the repository's Nix shell and pinned tools. Use a temporary
   environment for one-off tools. Manage persistent tools through Nix.
@@ -212,9 +207,3 @@ available, read its full version in `principles/`, such as
   around denied operations.
 - If blocked, report what worked, the specific blocker, and any command the
   user needs to run with its working directory and expected result.
-
-## MCPs
-
-- If have access to various MCPs over MCP gateway agent-hub, use them when relevant
-- Use native T3Code wait tools for things
-- Use Agent Hub's own MCP to update your status and ask user for input using inbox

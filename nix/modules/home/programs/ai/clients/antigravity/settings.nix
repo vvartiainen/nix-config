@@ -105,19 +105,5 @@ in
     toolPermission = "proceed-in-sandbox";
   };
 
-  # https://antigravity.google/docs/mcp: `command` for stdio servers and
-  # `serverUrl` for Streamable HTTP; `disabled` keeps a server configured.
-  mcpServers = lib.mapAttrs (
-    _: server:
-    lib.hm.mcp.transformMcpServer {
-      inherit server;
-      exclude = [
-        "enabled"
-        "type"
-        "url"
-      ];
-    }
-    // lib.optionalAttrs ((server.url or null) != null) { serverUrl = server.url; }
-    // lib.optionalAttrs (lib.hm.mcp.resolveEnabled server == false) { disabled = true; }
-  ) config.programs.mcp.servers;
+  mcpServers = import ./mcp-servers.nix { inherit lib config; };
 }

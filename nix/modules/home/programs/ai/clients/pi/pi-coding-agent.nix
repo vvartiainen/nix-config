@@ -9,6 +9,7 @@ let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
+  defaults = (import ../../shared/client-defaults.nix).pi;
 in
 {
   imports = [ ./pi-sandbox.nix ];
@@ -22,27 +23,13 @@ in
     extraPackages = [ pkgs.nodejs ];
 
     # MCP is built in. Projects list their servers in .pi/mcp.json.
-    settings = {
+    settings = defaults.settings // {
       theme = "catppuccin-mocha";
-      defaultProvider = "deepseek";
-      defaultModel = "deepseek-flash";
-      defaultThinkingLevel = "medium";
-      # Compact at 80% of the default model's 1M-token window, like the
-      # other CLIs: Pi compacts when fewer than reserveTokens remain.
-      compaction = {
-        enabled = true;
-        modelOverrides."deepseek/deepseek-flash".reserveTokens = 200000;
-        modelOverrides."openai-codex/gpt-6.2-sol".reserveTokens = 100000;
-      };
 
       skills = agentSkills.paths;
       inherit (agentSkills) extensions;
 
-      packages = [
-        "npm:@gotgenes/pi-permission-system@42.0.0"
-        "npm:pi-web-access@0.40.0"
-        "npm:@narumitw/pi-usage@0.64.1"
-      ];
+      packages = [ "npm:@gotgenes/pi-permission-system@42.0.0" ] ++ defaults.packages;
     };
 
     keybindings = {
@@ -57,15 +44,11 @@ in
   };
 
   # Preserve provider keys and other user settings in the extension's mutable
-  # config, while avoiding a second review UI and automatic browser launches.
+  # config.
   home.activation.piWebSearchConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
     name = "pi-web-search";
     path = "${config.programs.pi-coding-agent.configDir}/web-search.json";
-    settings = {
-      workflow = "none";
-      autoOpenBrowser = false;
-      allowBrowserCookies = false;
-    };
+    settings = defaults.webSearch;
   });
 
   home.file.".pi/agent/themes/catppuccin-mocha.json".source =
