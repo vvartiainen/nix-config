@@ -89,7 +89,7 @@ let
   # The home-manager `settings` option still writes config.json, which the CLI
   # now treats as runtime state (auth, plugins) and must remain writable.
   settings = {
-    model = "claude-opus-5.5";
+    model = "gemini-4-neon";
     effortLevel = "medium";
     memory = false;
     # Local sandboxing is experimental. PATH dirs are auto-granted read-only,
