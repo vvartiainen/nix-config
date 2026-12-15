@@ -313,7 +313,15 @@ let
         # Projects and worktrees, so commits in another repository's worktree
         # reach its Git metadata. Claude keeps the session repository's other
         # worktrees, hooks and config read-only regardless.
-        allowWrite = caches.writePaths ++ caches.writeFiles ++ state.writePaths ++ codeRoots ++ paths.tmp;
+        # Claude sets TMPDIR to its own directory under /tmp; the per-user
+        # temp directory is for tools that ignore it.
+        allowWrite =
+          caches.writePaths
+          ++ caches.writeFiles
+          ++ state.writePaths
+          ++ codeRoots
+          ++ paths.userTmp
+          ++ paths.tmp;
         # Git config can run commands outside the sandbox. A leading `**/`
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.

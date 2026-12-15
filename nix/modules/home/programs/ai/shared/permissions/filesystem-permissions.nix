@@ -299,6 +299,18 @@ rec {
     "/private/tmp"
   ];
 
+  # The macOS per-user temp directory, `getconf DARWIN_USER_TEMP_DIR`.
+  # BSD `mktemp` without a template or with `-t`, and xcrun, create files
+  # there before they read TMPDIR, so a sandbox that sets its own TMPDIR
+  # must grant it too. Its name derives from the user's UUID, so these are
+  # patterns for clients that take globs; launchers resolve it at runtime.
+  # The C and 0 siblings hold caches and system state and stay closed, and
+  # other users' directories are private to them.
+  userTmp = [
+    "/var/folders/*/*/T"
+    "/private/var/folders/*/*/T"
+  ];
+
   nixDaemonSocket = "/nix/var/nix/daemon-socket/socket";
 
   # Rex serves reads and terminal input on one socket, so a client grants it

@@ -21,6 +21,22 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def sandbox_path_covers(entries, path):
+    """Whether a Claude sandbox path list covers path, as on macOS.
+
+    `*` matches within one name, `**` across names, and an entry also covers
+    everything beneath what it matches.
+    """
+    wildcards = {"**": ".*", "*": "[^/]*"}
+    for entry in entries:
+        regex = "".join(
+            wildcards.get(part, re.escape(part)) for part in re.split(r"(\*\*|\*)", entry)
+        )
+        if re.fullmatch(f"{regex}(/.*)?", path):
+            return True
+    return False
+
+
 @unittest.skipUnless(os.environ.get("AI_PERMISSION_FIXTURE"), "requires generated fixture policy")
 class AgentPermissionTests(unittest.TestCase):
     @classmethod
@@ -450,6 +466,26 @@ echo '{"Authorization":"Bearer fixture"}'
             for rule in permissions[action]:
                 with self.subTest(action=action, rule=rule):
                     self.assertIsNone(re.search(r"\*.*:\*\)$", rule))
+
+    def test_claude_writes_the_per_user_temp_directory(self):
+        # Bare `mktemp`, `mktemp -t` and xcrun create files in the macOS
+        # per-user temp directory (`getconf DARWIN_USER_TEMP_DIR`) before they
+        # read TMPDIR, which Claude points elsewhere. Its caches (C) and
+        # system state (0) beside it stay closed.
+        allow_write = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"][
+            "allowWrite"
+        ]
+        user = "/var/folders/d8/synthetic0000gn"
+        for path, writable in (
+            (f"{user}/T/tmp.AbC123", True),
+            (f"/private{user}/T/tmp.AbC123/file", True),
+            (f"/private{user}/C/com.apple.cache", False),
+            (f"/private{user}/0/com.apple.state", False),
+            ("/private/var/folders/d8/file", False),
+            ("/private/var/db/file", False),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(sandbox_path_covers(allow_write, path), writable)
 
     def test_sandbox_sockets_match_codex(self):
         socket = self.fixture["paths"]["nixDaemonSocket"]

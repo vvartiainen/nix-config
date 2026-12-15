@@ -25,6 +25,13 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   its own project config, `.opencode/` and `opencode.json(c)`. Pi and
   OpenCode can write these files in scratch space, as the pre-commit hook's
   index snapshot and tests with fake homes do.
+- Bare `mktemp`, `mktemp -t` and `xcrun` write in the macOS per-user temp
+  directory (`getconf DARWIN_USER_TEMP_DIR`) before they read `TMPDIR`, so
+  it is scratch space too. Claude grants it with a `/var/folders/*/*/T`
+  pattern and the Pi and OpenCode launcher at start. Codex and Copilot grant
+  the inherited `TMPDIR`, which is that directory when they start from a
+  shell or T3. Every app shares it, so agents can read and replace other
+  apps' temporary files there. Its `C` and `0` siblings stay closed.
 - Edit live-linked dotfiles in a worktree. The sandbox protects the main
   checkout's dotfiles because running apps read them directly.
 - Tool install directories on the user's PATH stay read-only. Agent Hub state
@@ -90,6 +97,9 @@ asks. Its rules have no globs, so:
   translated to `regex:` rules that are unverified against the CLI.
 - No rule grants the Nix daemon or OpenTofu sockets, so sandboxed `nix build`
   may need an approved run outside the sandbox.
+- No rule grants the per-user temp directory, whose path differs per user.
+  Whether bare `mktemp` works depends on the sandbox's own temp grants,
+  which are unverified.
 - PreToolUse hooks fail open: a crashing hook does not block the command.
 
 In T3, the launcher applies the same rules in T3's profile; T3 sets the mode

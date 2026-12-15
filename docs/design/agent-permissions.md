@@ -26,6 +26,9 @@ than they are worth under this model:
   pointed at.
 - Broad read grants such as `~/.config` rely on a deny list. Add a path to
   `homeSecrets` when a new tool stores a token there.
+- The macOS per-user temp directory is writable, as it is for every app the
+  user runs, because `mktemp` without a template writes there whatever
+  `TMPDIR` says.
 - Pi's and OpenCode's own credentials are readable by the commands they
   run, because the whole client runs inside its sandbox.
 - OpenCode's background service is off, so a session ends with its client.
