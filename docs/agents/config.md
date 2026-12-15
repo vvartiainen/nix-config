@@ -9,11 +9,11 @@ Keep them applicable across projects.
 
 ## Convert project hooks
 
-On Apple Silicon Macs, run this from the target repository root. Adjust the
-path to your nix-config checkout. Omit `--dry-run` to write the files.
+Home Manager installs `convert-claude-hooks` on Apple Silicon Macs.
+Run it from the target repository root. Omit `--dry-run` to write the files.
 
 ```sh
-nix run ~/prog/nix-config#convert-claude-hooks -- --dry-run
+convert-claude-hooks --dry-run
 ```
 
 The command imports hooks from `.claude/settings.json` into a temporary

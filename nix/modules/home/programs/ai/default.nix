@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   config,
   repoRoot,
   ...
@@ -25,6 +26,8 @@ in
     ./clients/pi/pi-coding-agent.nix
     ./clients/t3-code/t3-code.nix
   ];
+
+  home.packages = [ (import ../../../../packages/convert-claude-hooks.nix { inherit pkgs; }) ];
 
   home.activation.agentCaches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run mkdir -p ${lib.escapeShellArgs (permissions.caches.writePaths ++ permissions.caches.socketDirs)}
