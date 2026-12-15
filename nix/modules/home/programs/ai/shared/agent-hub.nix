@@ -25,6 +25,8 @@ let
   };
   gatewayUrl = "https://mcp.lab.vartiainen.io/mcp";
   gatewaySocket = "${config.home.homeDirectory}/.agent-hub-mcp.sock";
+  hookSocket = "${config.home.homeDirectory}/.agent-hub-hook.sock";
+  hubConfig = "${config.xdg.configHome}/agent-hub/config.json";
   python = pkgs.python3.withPackages (ps: [ ps.mcp_1 ]);
   bridge = pkgs.replaceVars ./gateway.py {
     helper = lib.getExe gatewayHeaders;
@@ -64,6 +66,28 @@ lib.mkIf agentHub {
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agent-hub-mcp.log";
     };
   };
+  # Pi's Agent Hub extension runs inside Safehouse, which hides the Keychain
+  # that the headers helper reads. It sends each event to this socket instead, and
+  # launchd runs one `agentctl hook pi` per connection with the event on
+  # stdin. The fixed arguments allow only Pi's session, activity and command
+  # reports: no `--agent`, step runs or dashboard reads.
+  launchd.agents.agent-hub-pi-hook = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        (lib.getExe' agentctl "agentctl")
+        "hook"
+        "pi"
+      ];
+      EnvironmentVariables.AGENT_HUB_CONFIG = hubConfig;
+      inetdCompatibility.Wait = false;
+      Sockets.listener = {
+        SockPathName = hookSocket;
+        SockPathMode = 384; # 0600
+      };
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agent-hub-pi-hook.log";
+    };
+  };
   programs.mcp.servers.agent-hub = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     command = "/usr/bin/nc";
     args = [
@@ -74,6 +98,7 @@ lib.mkIf agentHub {
 
   agentMcp = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     gatewaySockets = [ gatewaySocket ];
+    piHookSocket = hookSocket;
     claudeOnlyServers.agent-hub = {
       type = "http";
       url = gatewayUrl;

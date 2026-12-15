@@ -57,7 +57,12 @@ like the other plugins; it runs the profile's `agentctl` (so enable
 `agentHub` in the host data). Codex asks you to approve its hooks once and
 again whenever the plugin's files change. Pi has no hooks, so
 `pi-skills.nix` also lists the plugin's extension in Pi's `extensions`
-setting.
+setting. The extension runs inside Safehouse, where the hub's headers
+helper cannot read the Keychain. Pi's launchers grant it
+`~/.agent-hub-hook.sock` and name it in `AGENT_HUB_HOOK_SOCKET`. A user
+launchd job runs `agentctl hook pi` on the host for each connection. The
+extension needs a version of the plugin that reads `AGENT_HUB_HOOK_SOCKET`;
+without one, Pi sessions are not reported.
 
 A Claude PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),

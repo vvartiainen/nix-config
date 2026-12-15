@@ -1009,10 +1009,40 @@ echo '{"Authorization":"Bearer fixture"}'
         # read-only ones asking.
         rex_socket = self.fixture["paths"]["rexSocket"]
         gateway = self.fixture["gateway"]["Sockets"]["listener"]["SockPathName"]
-        self.assertEqual(self.pi_spec()["hostSockets"], [gateway])
+        hook = self.fixture["piHook"]["Sockets"]["listener"]["SockPathName"]
+        self.assertEqual(self.pi_spec()["hostSockets"], [gateway, hook])
         self.assertEqual(
-            self.pi_spec(self.fixture["piRexLauncher"])["hostSockets"], [gateway, rex_socket]
+            self.pi_spec(self.fixture["piRexLauncher"])["hostSockets"],
+            [gateway, hook, rex_socket],
         )
+
+    def test_pi_hook_socket_reports_only_pi_events(self):
+        # The Agent Hub extension runs inside Safehouse, which hides the
+        # Keychain that the hub's headers helper reads. The host answers its socket with a fixed
+        # `agentctl hook pi`: a sandboxed caller cannot name another agent,
+        # run a step or read the dashboard, and never sees the credential.
+        hook = self.fixture["piHook"]
+        program = hook["ProgramArguments"]
+        self.assertRegex(program[0], r"^/nix/store/[^/]+-agent-hub-[^/]+/bin/agentctl$")
+        self.assertEqual(program[1:], ["hook", "pi"])
+        self.assertEqual(
+            hook["EnvironmentVariables"],
+            {"AGENT_HUB_CONFIG": "/Users/agent/.config/agent-hub/config.json"},
+        )
+        self.assertFalse(hook["inetdCompatibility"]["Wait"])
+        listener = hook["Sockets"]["listener"]
+        self.assertEqual(listener["SockPathMode"], 0o600)
+        socket = listener["SockPathName"]
+        for launcher in (None, self.fixture["piRexLauncher"]):
+            spec = self.pi_spec(launcher)
+            with self.subTest(launcher=launcher):
+                self.assertEqual(spec["env"]["AGENT_HUB_HOOK_SOCKET"], socket)
+                self.assertIn(socket, spec["hostSockets"])
+                # The headers helper reads the token from here.
+                self.assertIn("/Users/agent/Library/Keychains", spec["denied"])
+        # Clients whose hooks run on the host never get it.
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]
+        self.assertNotIn(socket, copilot["userPolicy"]["filesystem"]["readwritePaths"])
 
     def test_generated_adapter_boundaries(self):
         launch = self.fixture["launch"]

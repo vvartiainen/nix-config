@@ -10,6 +10,7 @@ let
   forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
   agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
+  hookSocket = config.agentMcp.piHookSocket;
   # Pi and Codex use the agent forge token, through the keystore grant below.
   # Pi needs its own login and MCP sign-in state at startup and refreshes them
   # while running. The path rules below block file tools.
@@ -131,7 +132,8 @@ let
     pkgs.writeText name (
       builtins.toJSON {
         inherit agentDir;
-        hostSockets = config.agentMcp.gatewaySockets ++ hostSockets;
+        hostSockets =
+          config.agentMcp.gatewaySockets ++ lib.optional (hookSocket != null) hookSocket ++ hostSockets;
         # Nix replies with the daemon's store, so a readable socket path is what
         # makes evaluation and builds work; the agent never writes the store.
         nixDaemonSocket = policy.paths.nixDaemonSocket;
@@ -185,6 +187,10 @@ let
           // forge.sandboxEnv
           // {
             SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+          }
+          // lib.optionalAttrs (hookSocket != null) {
+            # The Agent Hub extension reports through the host's hook socket.
+            AGENT_HUB_HOOK_SOCKET = hookSocket;
           };
       }
     );

@@ -24,6 +24,12 @@ in
       description = "Agent Hub socket granted to sandboxed MCP clients.";
     };
 
+    piHookSocket = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Agent Hub socket that runs `agentctl hook pi` for Pi's sandboxed extension.";
+    };
+
     # For servers in Claude Code's own format that the other clients cannot
     # read, such as one that takes its headers from a `headersHelper`.
     claudeOnlyServers = lib.mkOption {

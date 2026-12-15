@@ -78,6 +78,10 @@ only. Its sandboxed commands are kept out of the named credential paths.
   Limit the gateway's Forgejo upstream to reads. The socket exposes no
   machine endpoint or general HTTP proxy. The isolated VM keeps its own
   network and credential policy.
+- Pi also gets the Agent Hub hook socket, which runs only
+  `agentctl hook pi`. Any process in the sandbox can report or end `pi-*`
+  sessions and commands on it, and read a Pi session's start context. It
+  cannot name other agents, run steps or read the token.
 - Use `gh api -X GET <path>` for GitHub API reads. For Forgejo, prefer
   Agent Hub's MCP reads where they cover the request and use `fj` for the
   rest. MCP reads do not refresh local Git refs.

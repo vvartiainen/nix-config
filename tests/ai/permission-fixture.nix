@@ -84,6 +84,7 @@ in
   claude = config.home.activation.claudeCodeConfig.data;
   mcp = config.home.activation.developerMcp.data;
   gateway = config.launchd.agents.agent-hub-mcp.config;
+  piHook = config.launchd.agents.agent-hub-pi-hook.config;
   desktop = config.home.activation.claudeDesktopConfig.data;
   copilot = config.home.activation.githubCopilotCliSettings.data;
 }
