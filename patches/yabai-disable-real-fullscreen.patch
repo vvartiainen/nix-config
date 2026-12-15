@@ -1,0 +1,22 @@
+diff --git a/src/sa.m b/src/sa.m
+--- a/src/sa.m
++++ b/src/sa.m
+@@ -138,5 +138,2 @@ static void scripting_addition_prepare_binaries(void)
+     system(cmd);
+-
+-    snprintf(cmd, sizeof(cmd), "%s %s %s", "codesign -f -s -", osax_bin_rfs, "2>/dev/null");
+-    system(cmd);
+ }
+@@ -232,6 +229,2 @@ static int scripting_addition_install(void)
+         goto cleanup;
+-    }
+-
+-    if (!scripting_addition_write_file((char *) __src_osax_rfs_payload, __src_osax_rfs_payload_len, osax_bin_rfs, "wb")) {
+-        goto cleanup;
+     }
+@@ -380,2 +373,5 @@ int scripting_addition_load_rfs(pid_t pid)
+ {
++    warn("yabai: real-fullscreen is disabled in this build!\n");
++    return 1;
++
+     if (!is_root()) {

@@ -70,10 +70,12 @@
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
-    # asmvik/yabai fork with macOS 27.0-27.2 support. Pinned to a release tag:
-    # the scripting addition from this source is injected into Dock as root.
+    # asmvik/yabai fork with macOS 27 support. Pinned to a reviewed commit: the
+    # scripting addition from this source is injected into Dock as root.
+    # v7.11.0 plus 0003c8f, which fixes holes in BSP layouts with stacks
+    # (Christian-SC26/yabai#30).
     yabai-src = {
-      url = "github:Christian-SC26/yabai/v7.4.0";
+      url = "github:Christian-SC26/yabai/0003c8ffa06ff7c2bd52d054a61fe401dbe65a09";
       flake = false;
     };
 

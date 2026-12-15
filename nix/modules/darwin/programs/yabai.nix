@@ -24,6 +24,9 @@ in
           in
           "${part "MAJOR"}.${part "MINOR"}.${part "PATCH"}";
         src = inputs.yabai-src;
+        # Real fullscreen injects a library into apps as root. Keep it out of
+        # the scripting addition and refuse `--load-rfs`.
+        patches = (old.patches or [ ]) ++ [ ../../../../patches/yabai-disable-real-fullscreen.patch ];
         meta = old.meta // {
           homepage = "https://github.com/Christian-SC26/yabai";
         };
