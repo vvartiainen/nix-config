@@ -58,7 +58,9 @@ rec {
     ".local/share/containers/**"
     ".local/share/opencode/**"
     ".local/share/uv/credentials/**"
+    # Pi's provider login and MCP OAuth tokens. Pi refreshes both while running.
     ".pi/agent/auth.json"
+    ".pi/agent/mcp-auth.json"
     ".local/state/.copilot/**"
     ".local/state/agent-proxy/**"
     ".local/state/agent-sandbox/**"

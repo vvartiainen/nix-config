@@ -182,8 +182,10 @@ try {
     assert.equal(manager.getToolPermission(tool), "allow", tool);
   }
   for (const surface of ["path_read", "path_write"]) {
-    assert.equal(manager.check({ kind: "path-values", surface, values: ["/Users/agent/.pi/agent/auth.json"] }).state,
-      "deny", surface);
+    for (const path of ["/Users/agent/.pi/agent/auth.json", "/Users/agent/.pi/agent/mcp-auth.json"]) {
+      assert.equal(manager.check({ kind: "path-values", surface, values: [path] }).state,
+        "deny", `${surface} ${path}`);
+    }
     assert.equal(manager.check({ kind: "path-values", surface, values: ["/project/client.env.ts"] }).state,
       "allow", surface);
   }

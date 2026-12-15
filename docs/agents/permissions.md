@@ -170,8 +170,10 @@ Remove worktrees from your regular terminal when metadata is protected.
 
 ## Pi
 
-Other sandboxed clients block `~/.pi/agent/auth.json`. Pi needs it to sign
-in. Pi's file tools deny access, but its shell commands can still read it.
+Other sandboxed clients block `~/.pi/agent/auth.json` and
+`~/.pi/agent/mcp-auth.json`. Pi needs them to sign in, refresh its login and
+keep its MCP OAuth tokens current. Pi's file tools deny access, but its shell
+commands can still read them.
 
 Start `pi` from the project root. Safehouse confines Pi, its extensions,
 MCP servers, and child commands. Use `/permission-system show` for its

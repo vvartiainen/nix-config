@@ -11,9 +11,13 @@ let
   agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
   agentDir = config.programs.pi-coding-agent.configDir;
   # Pi and Codex use the agent forge token, through the keystore grant below.
-  # Pi needs its own login at startup. The path rule below blocks file tools.
-  piAuth = "${agentDir}/auth.json";
-  denied = lib.subtractLists [ forge.agentHome piAuth ] policy.paths.denied;
+  # Pi needs its own login and MCP sign-in state at startup and refreshes them
+  # while running. The path rules below block file tools.
+  authFiles = [
+    "${agentDir}/auth.json"
+    "${agentDir}/mcp-auth.json"
+  ];
+  denied = lib.subtractLists ([ forge.agentHome ] ++ authFiles) policy.paths.denied;
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
   commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);
@@ -114,8 +118,8 @@ let
       # writable state, so keep model tools away from them here.
       path = {
         "*" = "allow";
-        "${piAuth}" = "deny";
-      };
+      }
+      // lib.genAttrs authFiles (_: "deny");
     };
   };
   # One launcher per socket set: the plain `pi` reaches no host control

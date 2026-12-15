@@ -751,6 +751,7 @@ echo '{"Authorization":"Bearer fixture"}'
         t3 = json.loads(Path(settings).read_text())["permissions"]["t3-workspace"]["filesystem"]
         for path in (
             ".pi/agent/auth.json",
+            ".pi/agent/mcp-auth.json",
             ".local/share/uv/credentials",
             ".config/agent-server/client-token",
             ".config/agent-server/tokens.json",
@@ -770,18 +771,22 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
 
     def test_clients_protect_uv_and_pi_credentials_without_blocking_pi_login(self):
-        auth = "/Users/agent/.pi/agent/auth.json"
         spec = self.pi_spec()
         claude = self.settings_file("claude", "claude-code-settings")
-        self.assertIn("Read(~/.pi/agent/auth.json)", claude["permissions"]["deny"])
-        self.assertIn("Read(~/.local/share/uv/credentials/**)", claude["permissions"]["deny"])
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         blocked = copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"]
-        self.assertIn(auth, blocked)
+        self.assertIn("Read(~/.local/share/uv/credentials/**)", claude["permissions"]["deny"])
         self.assertIn("/Users/agent/.local/share/uv/credentials", blocked)
-        self.assertNotIn(auth, spec["denied"])
         self.assertIn("/Users/agent/.local/share/uv/credentials", spec["denied"])
-        self.assertEqual(self.fixture["pi"]["permission"]["path"][auth], "deny")
+        for name in ("auth.json", "mcp-auth.json"):
+            auth = f"/Users/agent/.pi/agent/{name}"
+            with self.subTest(name=name):
+                self.assertIn(f"Read(~/.pi/agent/{name})", claude["permissions"]["deny"])
+                self.assertIn(auth, blocked)
+                # Pi reads and refreshes both while it runs; its file tools
+                # still deny them through the permission extension.
+                self.assertNotIn(auth, spec["denied"])
+                self.assertEqual(self.fixture["pi"]["permission"]["path"][auth], "deny")
 
     def test_denied_paths_are_plain_paths(self):
         # Sandboxes that take `denied` match it literally, not as a glob.
