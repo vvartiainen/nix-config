@@ -35,7 +35,7 @@ esac
 
 # Keep project instructions out of the conversation and pass questions as
 # stdin so leading flags and @file references stay literal.
-workdir=$(mktemp -d)
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/ask-ai.XXXXXX")
 trap 'rm -rf "$workdir"' EXIT
 cd "$workdir"
 
