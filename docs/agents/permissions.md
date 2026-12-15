@@ -30,6 +30,9 @@ clear remembered approvals. See the [client comparison](comparison.md) and
 - Tool install directories on the user's PATH stay read-only. Agent Hub state
   stays writable so agents can record steps and questions across sessions
   where the sandbox grants that path.
+- Package caches include pnpm's store under `~/.local/share/pnpm/store`,
+  which pnpm uses when `XDG_DATA_HOME` is set. Pi can also read the Agent Hub
+  config, which holds no token, and direnv's allow list.
 - T3 Codex shares the normal development caches with terminal Codex on
   default Auto and Auto-accept edits turns. See [T3 modes](#t3-code-permission-modes).
 

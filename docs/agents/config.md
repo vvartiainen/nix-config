@@ -128,6 +128,8 @@ the helper needs the login Keychain. Pi, OpenCode, Copilot CLI, Antigravity and 
 Desktop instead run macOS `nc` over `~/.agent-hub-mcp.sock`. A user launchd job
 starts a Python MCP bridge on demand. It calls the same helper and forwards
 MCP messages only to the configured endpoint. The clients receive no token.
+When the gateway drops an idle session, the bridge opens a new one, replays
+the client's handshake and resends the request, so the client keeps working.
 See [socket access](permissions.md#git-and-the-forge) for the trust boundary.
 
 Keep the token in 1Password. Copy it into the Keychain on setup and after
