@@ -1,7 +1,13 @@
-{ pkgs, darwin }:
+{
+  pkgs,
+  darwin,
+  agentVmHome,
+}:
 let
   python = import ./python.nix { inherit pkgs; };
-  fixture = import ../../tests/ai/permission-fixture.nix darwin;
+  fixture = import ../../tests/ai/permission-fixture.nix darwin // {
+    agentVm = import ../../tests/ai/agent-vm-fixture.nix agentVmHome;
+  };
   policy = pkgs.writeText "repository-permission-fixture.json" (builtins.toJSON fixture);
   devShell = import ../dev-shell.nix pkgs;
 in

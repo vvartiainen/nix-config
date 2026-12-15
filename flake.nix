@@ -107,6 +107,25 @@
       agentHub = host.agentHub or false;
       agentVm = host.agentVm or false;
 
+      # The agent VM's home. The tests evaluate it for the Mac, where they can
+      # build its generated files.
+      agentVmHome =
+        {
+          system,
+          modules ? [ ],
+        }:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfree = true;
+          };
+          modules = [ ./nix/hosts/agent-vm ] ++ host.agentVmModules or [ ] ++ modules;
+          extraSpecialArgs = {
+            inherit inputs agentModelsMarkdown;
+            repoRoot = self.outPath;
+          };
+        };
+
       # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
         inherit (host) nestedVirtualization;
@@ -124,6 +143,7 @@
         test-repository = import ./nix/validation/repository-tests.nix {
           pkgs = nixpkgs.legacyPackages.aarch64-darwin;
           darwin = self.darwinConfigurations.${hostName};
+          inherit agentVmHome;
         };
       };
 
@@ -134,17 +154,7 @@
       # The dotfile links point into the flake source, so the VM needs no
       # checkout of this repository.
       homeConfigurations = nixpkgs.lib.optionalAttrs agentVm {
-        agent-vm = home-manager.lib.homeManagerConfiguration {
-          pkgs = import nixpkgs {
-            system = "aarch64-linux";
-            config.allowUnfree = true;
-          };
-          modules = [ ./nix/hosts/agent-vm ] ++ host.agentVmModules or [ ];
-          extraSpecialArgs = {
-            inherit inputs;
-            repoRoot = self.outPath;
-          };
-        };
+        agent-vm = agentVmHome { system = "aarch64-linux"; };
       };
 
       darwinConfigurations.${hostName} = nix-darwin.lib.darwinSystem {

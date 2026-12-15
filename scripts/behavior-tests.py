@@ -121,6 +121,7 @@ def main():
                 "test_cleanup_agent_config.py",
                 "test_agent_permissions.py",
                 "test_agent_skills.py",
+                "test_agent_vm.py",
             ):
                 suite("ai", pattern)
             for name in ("test_kitty_open_actions.py", "test_kitty_restart.py"):

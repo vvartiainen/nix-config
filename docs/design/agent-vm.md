@@ -71,3 +71,18 @@ each request.
 A dedicated client key at `~/.ssh/agent-vm` and no agent forwarding, so the
 guest never holds the owner's keys. The host block is system-wide in
 `/etc/ssh/ssh_config.d`, and the daemon creates the key when it is missing.
+
+## Agent tooling shared with the Mac
+
+The guest's clients get the Mac's instructions, model and effort defaults,
+MCP servers, pipeline-status hook and `dev-workflow` skills from the same
+modules, with prompts off instead of the Mac's sandboxes. These stay on the
+Mac:
+
+- Agent Hub reporting and its MCP server: the hub is on the lab network,
+  which the guest cannot reach by design, and its token lives in the Mac's
+  Keychain.
+- Configuration validation, the global cleanup, betterleaks and agent-audit:
+  they guard the Mac's long-lived client state and sandbox policy. The guest
+  has neither; it is rebuilt instead.
+- Copilot CLI, the Claude statusline, themes and keybindings: not added yet.

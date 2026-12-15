@@ -1,0 +1,128 @@
+"""Apply the agent VM's generated configuration to a scratch home.
+
+Set AI_PERMISSION_FIXTURE to the JSON from repository-tests.nix; its
+`agentVm` key holds the guest's configuration, evaluated for the Mac.
+"""
+
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import tempfile
+import tomllib
+import unittest
+
+
+@unittest.skipUnless(os.environ.get("AI_PERMISSION_FIXTURE"), "requires generated fixture policy")
+class AgentVmTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fixture = json.loads(Path(os.environ["AI_PERMISSION_FIXTURE"]).read_text())
+        cls.vm = cls.fixture["agentVm"]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+
+    def apply(self, name):
+        """Run one activation step with the guest's home moved to scratch."""
+        script = self.vm["activation"][name].replace(self.vm["homeDirectory"], str(self.home))
+        for line in filter(str.strip, script.splitlines()):
+            command = shlex.split(line)
+            self.assertEqual(command[0], "run")
+            subprocess.run(command[1:], check=True, capture_output=True)
+
+    def read_json(self, path):
+        return json.loads((self.home / path).read_text())
+
+    def write_json(self, path, value):
+        (self.home / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.home / path).write_text(json.dumps(value))
+
+    def mac_settings(self, client, name):
+        path = re.search(rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client])
+        return json.loads(Path(path.group(1)).read_text())
+
+    def test_instructions_are_the_shared_policy_with_the_vm_environment(self):
+        texts = self.vm["instructions"]
+        self.assertEqual(
+            set(texts), {".claude/CLAUDE.md", ".codex/AGENTS.md", ".pi/agent/AGENTS.md"}
+        )
+        self.assertEqual(len(set(texts.values())), 1)
+        text = next(iter(texts.values()))
+        for shared in ("## Writing and replies", "## Git", "## Code and docs"):
+            self.assertIn(shared, text)
+        self.assertIn(self.fixture["agentModelsMarkdown"], text)
+        self.assertIn("disposable Linux VM", text)
+        # The Mac's sandbox and its Agent Hub and T3 sections stay out.
+        self.assertNotIn("Sessions run in an OS sandbox", text)
+        self.assertNotIn("## MCPs", text)
+        for marker in ("<!-- agent-models -->", "<!-- environment -->"):
+            self.assertNotIn(marker, text)
+
+    def test_claude_runs_without_prompts_with_the_mac_defaults_and_hook(self):
+        self.write_json(".claude/settings.json", {"theme": "dark"})
+        # Either order leaves both the settings and the hook in place.
+        self.apply("agentHooks")
+        self.apply("claudeCodeSettings")
+        settings = self.read_json(".claude/settings.json")
+        self.assertEqual(settings["theme"], "dark")
+        self.assertEqual(settings["permissions"]["defaultMode"], "bypassPermissions")
+        mac = self.mac_settings("claude", "claude-code-settings")
+        for key in ("model", "effortLevel", "autoCompactEnabled"):
+            self.assertEqual(settings[key], mac[key])
+        self.assertEqual(
+            settings["env"]["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"],
+            mac["env"]["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"],
+        )
+        [group] = settings["hooks"]["PreToolUse"]
+        self.assertEqual(group["matcher"], "Bash")
+        self.assert_denies_hidden_pipeline(group["hooks"][0]["command"])
+
+    def assert_denies_hidden_pipeline(self, command):
+        result = subprocess.run(
+            [command],
+            input=json.dumps({"tool_input": {"command": "pytest | tail"}}),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        decision = json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"]
+        self.assertEqual(decision, "deny")
+
+    def test_codex_runs_without_prompts_with_the_mac_defaults(self):
+        self.apply("codexConfig")
+        settings = tomllib.loads((self.home / ".codex/config.toml").read_text())
+        self.assertEqual(settings["approval_policy"], "never")
+        self.assertEqual(settings["sandbox_mode"], "danger-full-access")
+        mac = self.mac_settings("codex", "codex-config")
+        for key in (
+            "model",
+            "model_reasoning_effort",
+            "plan_mode_reasoning_effort",
+            "model_auto_compact_token_limit",
+        ):
+            self.assertEqual(settings[key], mac[key])
+
+    def test_pi_has_the_mac_defaults_and_extensions_but_no_permission_prompts(self):
+        self.write_json(".pi/agent/settings.json", {"lastChangelogVersion": "1"})
+        self.apply("piSettings")
+        self.apply("piWebSearch")
+        settings = self.read_json(".pi/agent/settings.json")
+        self.assertEqual(settings["lastChangelogVersion"], "1")
+        mac = self.fixture["piSettings"]
+        self.assertEqual(settings["defaultProvider"], mac["defaultProvider"])
+        self.assertEqual(settings["defaultModel"], mac["defaultModel"])
+        self.assertEqual(set(settings["compaction"]["modelOverrides"]), set(mac["models"]))
+        packages = [package.rsplit("@", 1)[0] for package in settings["packages"]]
+        self.assertIn("npm:pi-web-access", packages)
+        self.assertIn("npm:@narumitw/pi-usage", packages)
+        self.assertNotIn("npm:@gotgenes/pi-permission-system", packages)
+        self.assertFalse(self.read_json(".pi/agent/web-search.json")["autoOpenBrowser"])
+
+
+if __name__ == "__main__":
+    unittest.main()

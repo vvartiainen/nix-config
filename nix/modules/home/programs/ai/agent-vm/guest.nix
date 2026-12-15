@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  agentModelsMarkdown,
   ...
 }:
 let
@@ -44,28 +45,12 @@ let
       lib.mapAttrsToList (name: value: "export ${name}=${lib.escapeShellArg value}") vars
     );
 
-  # Global instructions for every CLI; a repository's AGENTS.md adds to them.
-  instructions = ''
-    # agent-vm
-
-    You are `agent` in a disposable Linux VM on the user's Mac. You run without
-    permission prompts and `sudo` needs no password.
-
-    - The VM can be rebuilt at any time. Push work you want to keep.
-    - Docker and Compose are available for services, databases, builds and
-      end-to-end tests.
-    - Install tools with `nix shell nixpkgs#<package>`, `nix profile add
-      nixpkgs#<package>`, a project's `nix develop`, or `mise`. `npm -g`, `uv
-      tool`, `go install` and `cargo install` install into the home directory.
-      The home configuration comes from the nix-config repository on the Mac
-      (`homeConfigurations.agent-vm`), so do not edit files it manages.
-    - The public internet is reachable. The Mac, its local network and the
-      tailnet are not.
-    - When `HTTPS_PROXY` is set, a credential proxy on the Mac adds the real
-      tokens on the wire and logs each request. The tokens in the environment
-      are placeholders, so do not log in to the CLIs. Clone and push over HTTPS.
-    - Never add trailers such as Co-Authored-By to commits or pull requests.
-  '';
+  # The shared instructions, with this VM as the environment; a repository's
+  # AGENTS.md adds to them.
+  instructions = (import ../shared/instructions.nix { inherit agentModelsMarkdown; }).render {
+    environment = builtins.readFile ./instructions.md;
+  };
+  defaults = import ../shared/client-defaults.nix;
 
   mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
 
@@ -80,6 +65,7 @@ let
 in
 {
   imports = [
+    ../hooks/agent-hooks.nix
     ../shared/mcp-servers.nix
     ./skills.nix
   ];
@@ -142,7 +128,7 @@ in
         name = "agent-vm-claude-code-settings";
         schema = "claude";
         path = "${home}/.claude/settings.json";
-        settings = {
+        settings = defaults.claude // {
           permissions.defaultMode = "bypassPermissions";
           skipDangerousModePermissionPrompt = true;
           attribution = {
@@ -165,11 +151,15 @@ in
         name = "agent-vm-pi-settings";
         schema = "pi-settings";
         path = "${home}/.pi/agent/settings.json";
-        settings = {
+        settings = defaults.pi.settings // {
           defaultProjectTrust = "always";
-          defaultProvider = "deepseek";
-          defaultModel = "deepseek-flash";
+          inherit (defaults.pi) packages;
         };
+      });
+      piWebSearch = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
+        name = "agent-vm-pi-web-search";
+        path = "${home}/.pi/agent/web-search.json";
+        settings = defaults.pi.webSearch;
       });
       piMcp = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
         name = "agent-vm-pi-mcp";
@@ -181,7 +171,7 @@ in
         schema = "codex";
         format = "toml";
         path = "${home}/.codex/config.toml";
-        settings = {
+        settings = defaults.codex // {
           approval_policy = "never";
           sandbox_mode = "danger-full-access";
           projects.${home}.trust_level = "trusted";

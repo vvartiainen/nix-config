@@ -21,7 +21,7 @@ nothing.
 | TypeScript | `just typecheck` | `tsc --noEmit` on both Vicinae extensions with strict checks | Nothing | After TypeScript changes |
 | The four above | `just check [PART]...` | `scripts/check.sh`: format, lint, type checking for `config`, unit tests; works offline in an agent sandbox | Nothing | A person or agent after an edit |
 | The three above | `just check changed` | The same for the parts the branch changed (see [Hooks](#hooks)) | Nothing | The Stop hook, behind its cache; by hand in clients without hooks |
-| Integration | `just integration` | `nix run .#test-repository -- --full`: the unit suites plus the schema, policy and Kitty runtime suites, with the synthetic host | Nix, Kitty on PATH | A person or agent, before a pull request |
+| Integration | `just integration` | `nix run .#test-repository -- --full`: the unit suites plus the schema, policy and Kitty runtime suites, with the synthetic host and the agent VM's configuration evaluated for the Mac | Nix, Kitty on PATH | A person or agent, before a pull request |
 | Runtime | `just test-runtime` | `nix run .#test-repository -- --integration`: Safehouse and Neovim runtime tests (see [maintenance](maintenance.md#runtime-tests)) | macOS, Safehouse, synthetic test paths | A person, through the normal approval flow |
 | Evaluation | `just check-fixture` | `statix`, then the synthetic host's system and agent VM derivations | Nix | A person or agent, after a Nix module change |
 | Build | `just build-fixture` | The synthetic host's system, built without applying | Nix | The same, after a change to packages, dependencies, activation or builds |
