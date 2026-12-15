@@ -163,7 +163,10 @@ available, read its full version in `principles/`, such as
   (`git clone --depth 1 --filter=blob:none`) and read it locally rather
   than fetching files one at a time through the API.
 - Run `git fetch`, `git pull`, `git ls-remote`, `git push`, `gh` and `fj`
-  as standalone commands, without `cd`, pipes or chaining
+  as standalone commands, without `cd`, pipes or chaining. Chained, they
+  run in the sandbox without their login and fail, for example with
+  `operation not permitted` on the gh config. Rerun them on their own
+  instead of switching to another tool.
 - If a fetch fails, fix that or tell me before you compare, review or branch against possibly stale refs.
 - For GitHub API reads, use `gh api -X GET <path>`
 
