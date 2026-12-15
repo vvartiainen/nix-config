@@ -24,7 +24,8 @@ nothing.
 
 The format tier is [treefmt](https://treefmt.com): `treefmt.toml` maps Nix
 files to `nixfmt`, Python to `ruff format` (`ruff.toml`), Lua to `stylua`
-(Neovim's files read `dotfiles/nvim/stylua.toml`) and shell scripts to
+(Neovim's files read `dotfiles/nvim/stylua.toml`), JavaScript and
+TypeScript to `oxfmt` (`.oxfmtrc.jsonc`) and shell scripts to
 `shfmt -i 2`. zsh has no formatter. A shell script without an extension is
 formatted only when `treefmt.toml` names it. The vendored Yazi flavours and
 plugins are excluded. treefmt takes files and directories, not parts, and
@@ -54,7 +55,8 @@ Yazi files, symbolic links, keys and environment files:
 | `*.nix` | `statix check`, `deadnix --fail` |
 | `*.py` | `ruff check` |
 | `*.lua` | `luajit -b` (syntax) |
-| `*.js`, `*.mjs` | `node --check` |
+| `*.js`, `*.mjs`, `*.cjs` | `node --check`, `oxlint --deny-warnings` |
+| `*.ts`, `*.tsx`, `*.mts`, `*.cts` | `oxlint --deny-warnings` (`.oxlintrc.jsonc`, with the React plugin) |
 | `*.json`, `*.toml` | Python's parsers |
 | `*.yaml`, `*.yml` | `yamllint` with duplicate keys enabled |
 | `*.md` | `lychee --offline`: relative links and anchors |

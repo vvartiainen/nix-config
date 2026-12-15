@@ -32,7 +32,7 @@ shell_kind() {
 # The linters for each kind of file; other files pass.
 lint_files() {
   local f kind
-  local -a nix=() python=() lua=() js=() data=() yaml=() markdown=() zsh=() shell=()
+  local -a nix=() python=() lua=() js=() ecma=() data=() yaml=() markdown=() zsh=() shell=()
   for f; do
     case ${f##*/} in
     # Keys and environment files may hold secrets and are not ours to lint.
@@ -40,7 +40,8 @@ lint_files() {
     *.nix) nix+=("$f") ;;
     *.py) python+=("$f") ;;
     *.lua) lua+=("$f") ;;
-    *.js | *.mjs) js+=("$f") ;;
+    *.js | *.mjs | *.cjs) js+=("$f") ecma+=("$f") ;;
+    *.ts | *.tsx | *.mts | *.cts) ecma+=("$f") ;;
     *.json | *.toml) data+=("$f") ;;
     *.yaml | *.yml) yaml+=("$f") ;;
     *.md) markdown+=("$f") ;;
@@ -70,6 +71,10 @@ lint_files() {
     for f in "${js[@]}"; do
       run node --check "$f"
     done
+  fi
+  # .oxlintrc.jsonc configures the rules. A warning fails the check too.
+  if ((${#ecma[@]})) && need oxlint; then
+    run oxlint --deny-warnings "${ecma[@]}"
   fi
   # -I: a json.py in the checkout must not shadow the standard library.
   if ((${#data[@]})) && need python3; then

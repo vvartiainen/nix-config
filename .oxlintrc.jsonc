@@ -1,0 +1,13 @@
+{
+  // Oxlint's default plugins, plus React's rules for the Vicinae extensions.
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react"],
+  "overrides": [
+    {
+      // JXA scripts: osascript calls their run(argv) entry point.
+      "files": ["dotfiles/kitty/*.js", "dotfiles/yabai/*.js"],
+      "rules": {
+        "no-unused-vars": ["error", { "varsIgnorePattern": "^run$" }]
+      }
+    }
+  ]
+}

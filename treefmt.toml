@@ -17,6 +17,11 @@ command = "ruff"
 options = ["format", "--no-cache"]
 includes = ["*.py"]
 
+# JavaScript and TypeScript. Configured in .oxfmtrc.jsonc.
+[formatter.oxfmt]
+command = "oxfmt"
+includes = ["*.js", "*.mjs", "*.cjs", "*.ts", "*.tsx", "*.mts", "*.cts"]
+
 # Neovim's files read dotfiles/nvim/stylua.toml.
 [formatter.stylua]
 command = "stylua"

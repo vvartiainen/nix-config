@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 repo=$tmp/repo
 mkdir "$repo"
-cp justfile .gitignore ruff.toml treefmt.toml "$repo/"
+cp justfile .gitignore .oxfmtrc.jsonc .oxlintrc.jsonc ruff.toml treefmt.toml "$repo/"
 cp -R scripts "$repo/"
 cd "$repo"
 NIX_CONFIG_DEV_ROOT="$(pwd -P)"
@@ -116,3 +116,15 @@ jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/broken.sh" '{tool_input:{file_path:$path
   just agent-edit 2>.git/error || status=$?
 [[ $status == 2 ]]
 grep -q 'broken.sh' .git/error
+
+# TypeScript goes through oxfmt, then oxlint, whose warnings fail the edit.
+printf 'export const answer = {a:1}\n' >example.ts
+jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/example.ts" '{tool_input:{file_path:$path}}' |
+  just agent-edit
+oxfmt --check example.ts
+printf 'const unused = 1;\n' >unused.ts
+status=0
+jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/unused.ts" '{tool_input:{file_path:$path}}' |
+  just agent-edit 2>.git/error || status=$?
+[[ $status == 2 ]]
+grep -q 'unused' .git/error

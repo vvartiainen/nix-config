@@ -1,0 +1,3 @@
+// Oxfmt's Prettier-compatible defaults. This file also stops oxfmt's
+// missing-config notice in treefmt's output.
+{}

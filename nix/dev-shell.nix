@@ -15,6 +15,8 @@ let
     lychee
     nixfmt
     nodejs
+    oxfmt
+    oxlint
     ruff
     shellcheck
     shfmt
