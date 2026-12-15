@@ -14,6 +14,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import threading
+import tomllib
 import unittest
 
 
@@ -258,6 +259,27 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
 
+    def apply_config(self, name, tmp):
+        command = shlex.split(self.fixture[name].replace("/Users/agent", tmp))
+        self.assertEqual(command[0], "run")
+        subprocess.run(command[1:], check=True)
+
+    def test_cargo_keychain_has_priority_and_keeps_registry_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / ".cargo/config.toml"
+            config.parent.mkdir()
+            config.write_text(
+                'registry.global-credential-providers = ["cargo:macos-keychain"]\n'
+                'registries.example.credential-provider = "custom"\n'
+            )
+            self.apply_config("cargoConfig", tmp)
+            settings = tomllib.loads(config.read_text())
+            self.assertEqual(
+                settings["registry"]["global-credential-providers"],
+                ["cargo:token", "cargo:macos-keychain"],
+            )
+            self.assertEqual(settings["registries"]["example"]["credential-provider"], "custom")
+
     def test_docker_keychain_preserves_registry_settings(self):
         self.assertTrue(os.access(self.fixture["dockerHelper"], os.X_OK))
         with tempfile.TemporaryDirectory() as tmp:
@@ -270,9 +292,7 @@ class AgentPermissionTests(unittest.TestCase):
                 "currentContext": "colima",
             }
             config.write_text(json.dumps(existing))
-            command = shlex.split(self.fixture["dockerConfig"].replace("/Users/agent", tmp))
-            self.assertEqual(command[0], "run")
-            subprocess.run(command[1:], check=True)
+            self.apply_config("dockerConfig", tmp)
             self.assertEqual(
                 json.loads(config.read_text()), existing | {"credsStore": "osxkeychain"}
             )

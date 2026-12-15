@@ -58,6 +58,7 @@ in
   );
   piExtensions = config.programs.pi-coding-agent.settings.extensions;
   agentCachesActivation = config.home.activation.agentCaches.data;
+  cargoConfig = config.home.activation.cargoCredentialProviders.data;
   dockerConfig = config.home.activation.dockerConfig.data;
   dockerHelper = "${config.home.path}/bin/docker-credential-osxkeychain";
   fj = "${config.home.path}/bin/fj";
