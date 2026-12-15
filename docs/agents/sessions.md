@@ -50,6 +50,12 @@ Restart the server to pick up the change. Other providers use the same
 
 After [setup](../runbooks/agent-transcript-uploads.md), uploads send Claude,
 Codex and Pi sessions hourly. Copilot sessions stay in the local archive.
+With the [agent VM](agent-vm.md) enabled, the archive job also pulls its
+sessions over `ssh agent-vm` into `~/.local/share/agent-transcripts/agent-vm/`
+and uploads them as a separate machine when
+`~/.ssh/agent-transcripts-agent-vm` exists
+([setup](../runbooks/agent-transcript-uploads.md#add-the-agent-vm)). A stopped
+VM is skipped.
 Uploads preserve remote files and skip unreachable servers. Check
 `~/Library/Logs/agent-transcripts-archive.log` and
 `~/Library/Logs/agent-transcripts-upload.log` for errors.

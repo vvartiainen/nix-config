@@ -43,3 +43,30 @@
 
 Check the machine's sessions in AgentsView. See
 [session history](../agents/sessions.md#session-history) for logs.
+
+## Add the agent VM
+
+Skip this unless the [agent VM](../agents/agent-vm.md) is enabled. The hourly
+archive job pulls its Claude, Codex and Pi sessions over `ssh agent-vm` into
+`~/.local/share/agent-transcripts/agent-vm/`, and skips a stopped VM quietly.
+The upload job sends that directory with a separate key, so AgentsView lists
+the VM as its own machine.
+
+1. Create a key with an empty passphrase, as for the Mac.
+
+   ```sh
+   ssh-keygen -t ed25519 -f ~/.ssh/agent-transcripts-agent-vm -C transcripts@agent-vm
+   ```
+
+2. In the homelab checkout, add a machine to `agent_transcript_machines` in
+   `incus/agentsview.tf` with this public key, and deploy it as above. Use
+   the name `agent-vm`; the receiver names the machine's directory by it.
+3. Preview the upload. Without the key file the VM upload is skipped, and the
+   Mac upload is unaffected.
+
+   ```sh
+   agent-transcripts-upload --dry-run
+   ```
+
+   Lines for `claude/`, `codex/` or `pi/` files from the VM's archive show
+   what will be sent. A stopped VM has nothing new to list.

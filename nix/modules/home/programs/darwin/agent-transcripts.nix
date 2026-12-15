@@ -2,6 +2,7 @@
   lib,
   pkgs,
   config,
+  osConfig ? { },
   ...
 }:
 let
@@ -15,6 +16,8 @@ let
       # Apple's ssh is exempt from the Local Network privacy restriction that
       # affects unsigned binaries such as Nix's openssh in launchd jobs.
       sshProgram = "/usr/bin/ssh";
+      # The darwin module defines this option only when the VM is enabled.
+      agentVm = osConfig ? agentVm;
     })
     archive
     upload
