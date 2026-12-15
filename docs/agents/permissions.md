@@ -27,7 +27,7 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   index snapshot and tests with fake homes do.
 - Bare `mktemp`, `mktemp -t` and `xcrun` write in the macOS per-user temp
   directory (`getconf DARWIN_USER_TEMP_DIR`) before they read `TMPDIR`, so
-  it is scratch space too. Claude grants it with a `/var/folders/*/*/T`
+  it is scratch space too. Claude grants it with a `/var/folders/*/*/T/**`
   pattern and the Pi and OpenCode launcher at start. Codex and Copilot grant
   the inherited `TMPDIR`, which is that directory when they start from a
   shell or T3. Every app shares it, so agents can read and replace other

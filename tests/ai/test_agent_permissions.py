@@ -22,17 +22,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def sandbox_path_covers(entries, path):
-    """Whether a Claude sandbox path list covers path, as on macOS.
+    """Whether a Claude sandbox allow list covers path, as on macOS.
 
-    `*` matches within one name, `**` across names, and an entry also covers
-    everything beneath what it matches.
+    A literal entry covers itself and everything beneath it. A glob entry
+    matches exactly: `*` within one name and `**` across names, so `dir/*`
+    covers a child of dir but not a grandchild.
     """
     wildcards = {"**": ".*", "*": "[^/]*"}
     for entry in entries:
-        regex = "".join(
-            wildcards.get(part, re.escape(part)) for part in re.split(r"(\*\*|\*)", entry)
-        )
-        if re.fullmatch(f"{regex}(/.*)?", path):
+        parts = re.split(r"(\*\*|\*)", entry)
+        regex = "".join(wildcards.get(part, re.escape(part)) for part in parts)
+        beneath = "" if len(parts) > 1 else "(/.*)?"
+        if re.fullmatch(f"{regex}{beneath}", path):
             return True
     return False
 
@@ -479,6 +480,7 @@ echo '{"Authorization":"Bearer fixture"}'
         for path, writable in (
             (f"{user}/T/tmp.AbC123", True),
             (f"/private{user}/T/tmp.AbC123/file", True),
+            (f"{user}/T/xcrun_db-Q4RQ2XXs", True),
             (f"/private{user}/C/com.apple.cache", False),
             (f"/private{user}/0/com.apple.state", False),
             ("/private/var/folders/d8/file", False),
