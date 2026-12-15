@@ -35,6 +35,16 @@ def granted(command):
     return grants
 
 
+def rule_matching(profile, fragment):
+    """Return the one-line profile rule that contains fragment."""
+    return next(line for line in profile.splitlines() if fragment in line)
+
+
+def exemptions(rule):
+    """Return the directories a rule exempts with (require-not (subpath ...))."""
+    return re.findall(r'\(require-not \(subpath "([^"]+)"\)\)', rule)
+
+
 @unittest.skipUnless(sys.platform == "darwin", "macOS: Seatbelt sandbox profile under /private/tmp")
 class StartupTests(unittest.TestCase):
     def setUp(self):
@@ -172,8 +182,8 @@ class StartupTests(unittest.TestCase):
             args=("opencode", "serve", "--port=4096"),
         )
         profile, command = launched["profile"], launched["command"]
-        self.assertIn(r'(deny file-write* (regex #"/\.opencode(/|$)"))', profile)
-        self.assertIn(r'(deny file-write* (regex #"/opencode\.json(/|$)"))', profile)
+        for regex in (r"/\.opencode(/|$)", r"/opencode\.json(/|$)"):
+            self.assertTrue(rule_matching(profile, regex).startswith("(deny file-write* "))
         self.assertNotIn(r"\.pi(/|$)", profile)
         self.assertNotIn("/extensions", profile)
         passed = option(command, "env-pass").split(",")
@@ -253,19 +263,29 @@ class StartupTests(unittest.TestCase):
         )["env"]
         self.assertEqual(env["PATH"], f"{store_bin}:{plain}")
 
-    def test_project_hook_files_are_read_only_in_every_repository(self):
-        spec = {
-            "agentDir": "/state",
-            "readable": [],
-            "writable": [],
-            "denied": [],
-            "protected": [],
-            "env": {},
-            "projectHooks": [".claude/settings.json", ".github/hooks"],
-        }
-        profile = launcher.make_profile(spec, "/work", "/tmp")
-        self.assertIn(r'(deny file-write* (regex #"/\.claude/settings\.json(/|$)"))', profile)
-        self.assertIn(r'(deny file-write* (regex #"/\.github/hooks(/|$)"))', profile)
+    def test_project_hook_files_are_read_only_in_every_repository_but_scratch(self):
+        # Other clients run these hooks outside their sandbox, so the workspace
+        # and the code roots keep them read-only. Scratch copies are the
+        # agent's own: the pre-commit hook checks out the index there, and
+        # tests write fake homes with hook settings.
+        work = self.root / "work"
+        work.mkdir()
+        scratch = self.root / "scratch"
+        scratch.mkdir()
+        worktrees = self.root / "worktrees"
+        profile = self.launch(
+            cwd=work,
+            env={"TMPDIR": str(scratch)},
+            codeRoots=[str(worktrees)],
+            projectHooks=[".claude/settings.json", ".github/hooks"],
+        )["profile"]
+        for regex in (r"/\.claude/settings\.json(/|$)", r"/\.github/hooks(/|$)"):
+            with self.subTest(regex=regex):
+                rule = rule_matching(profile, regex)
+                self.assertTrue(rule.startswith("(deny file-write* "), rule)
+                # Worktree roots stay denied: `git worktree add` there writes
+                # the checkout's hook files too.
+                self.assertCountEqual(exemptions(rule), [str(scratch), "/tmp", "/private/tmp"])
 
     def test_host_loopback_stays_open_for_dev_servers(self):
         # Agents start and probe their own dev servers, and T3's injected tools
@@ -425,11 +445,13 @@ class StartupTests(unittest.TestCase):
             str(work / "scratch"),
         ):
             with self.subTest(tmpdir=value):
-                profile = self.launch(cwd=work, env={"TMPDIR": value})["profile"]
+                profile = self.launch(
+                    cwd=work, env={"TMPDIR": value}, projectHooks=[".github/hooks"]
+                )["profile"]
                 self.assertCountEqual(
                     re.findall(r"^  " + exception, profile, re.MULTILINE), writable
                 )
-                for pattern in (r"/\.env(", r"\.(pem|key)"):
+                for pattern in (r"/\.env(", r"\.(pem|key)", r"/\.github/hooks("):
                     rule = next(line for line in profile.splitlines() if pattern in line)
                     self.assertCountEqual(re.findall(exception, rule), scratch)
 

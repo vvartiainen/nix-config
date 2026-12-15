@@ -100,6 +100,7 @@ class SafehouseTests(unittest.TestCase):
                     "socketDirs": [str(cls.plugin_dir)],
                     "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
                     "protected": [str(cls.policy)],
+                    "projectHooks": [".claude/settings.json", ".github/hooks"],
                     "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
                 }
             )
@@ -219,6 +220,33 @@ class SafehouseTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(target.read_text(), "fixture")
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+    def test_project_hook_files_are_writable_only_in_scratch(self):
+        # The pre-commit hook checks out the index into scratch, and tests write
+        # fake homes there. The workspace's own hook files stay read-only.
+        scratch = self.cache / "hook-scratch"
+        scratch.mkdir()
+        targets = [scratch / ".claude/settings.json", scratch / ".github/hooks/pre-commit"]
+        denied = [self.work / ".claude/settings.json", self.work / ".github/hooks/pre-commit"]
+        try:
+            result = self.run_probe(
+                "from pathlib import Path\n"
+                f"for name in {list(map(str, targets))!r}:\n"
+                " Path(name).parent.mkdir(parents=True, exist_ok=True)\n"
+                " Path(name).write_text('fixture')\n"
+                f"for name in {list(map(str, denied))!r}:\n"
+                " try:\n"
+                "  Path(name).parent.mkdir(parents=True, exist_ok=True)\n"
+                "  Path(name).write_text('must fail')\n"
+                " except PermissionError: pass\n"
+                " else: raise AssertionError(name)\n",
+                tmpdir=scratch,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for target in targets:
+                self.assertEqual(target.read_text(), "fixture")
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
 

@@ -217,9 +217,16 @@ def make_profile(spec, workdir, tmpdir):
         profile.append(f"(deny file-write* {subpath(path)})")
     # Project hook config in any repository, which other clients run outside
     # their sandbox, and the project config this client loads from any
-    # directory: plugins and permission rules for later sessions.
+    # directory: plugins and permission rules for later sessions. Copies in
+    # scratch space are the agent's own, such as the index snapshot the
+    # pre-commit hook lints and the fake homes tests write. Worktree roots
+    # keep the deny, so `git worktree add` there fails.
     for path in [*spec.get("projectHooks", []), *spec.get("projectConfig", [])]:
-        profile.append(f'(deny file-write* (regex #"/{re.escape(path)}(/|$)"))')
+        profile.append(
+            f'(deny file-write* (require-all (regex #"/{re.escape(path)}(/|$)")'
+            + "".join(f" (require-not {subpath(root)})" for root in scratch)
+            + "))"
+        )
     if "agentDir" in spec:
         extensions = f"{spec['agentDir']}/extensions"
         extension_logs = f"{extensions}/pi-permission-system/logs"

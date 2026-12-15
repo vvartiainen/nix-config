@@ -22,7 +22,9 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   `.agents/hooks.json`, `.agents/mcp_config.json` and `.agents/plugins/`.
   Claude, Codex and Antigravity run those hooks, and Antigravity those MCP
   servers and plugins, outside their sandboxes. OpenCode also cannot write
-  its own project config, `.opencode/` and `opencode.json(c)`.
+  its own project config, `.opencode/` and `opencode.json(c)`. Pi and
+  OpenCode can write these files in scratch space, as the pre-commit hook's
+  index snapshot and tests with fake homes do.
 - Edit live-linked dotfiles in a worktree. The sandbox protects the main
   checkout's dotfiles because running apps read them directly.
 - Tool install directories on the user's PATH stay read-only. Agent Hub state
@@ -215,6 +217,10 @@ Start `pi` from the project root. Safehouse confines Pi, its extensions,
 MCP servers, and child commands. Use `/permission-system show` for its
 command rules. Pi has no host escalation, so use a regular terminal or
 an appropriate client for host operations. Load trusted extensions only.
+
+`git worktree add` fails in Pi when the new checkout contains project hook
+files, because the worktree roots keep them read-only. Create worktrees from
+T3 or a regular terminal.
 
 ## OpenCode
 
