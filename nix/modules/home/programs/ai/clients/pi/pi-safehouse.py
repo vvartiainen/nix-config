@@ -188,7 +188,7 @@ def unix_socket_allows(regex):
     ]
 
 
-def make_profile(spec, workdir, tmpdir, session_tmpdir=None):
+def make_profile(spec, workdir, tmpdirs, session_tmpdir=None):
     nix_socket = spec.get("nixDaemonSocket")
     # Host sockets an approved adapter delegates: the Nix daemon that runs
     # builds outside the sandbox, and the Rex server socket, which the
@@ -200,14 +200,15 @@ def make_profile(spec, workdir, tmpdir, session_tmpdir=None):
         *[path for path in spec.get("hostSockets") or [] if Path(path).exists()],
     ]
     # An inherited TMPDIR may be empty, relative, `/` or an ancestor of the
-    # workspace. None of those may widen the writable grants, the scratch
-    # exceptions or the `.env` deny beyond the workspace already granted.
-    # The literal scratch roots stay, as every sandbox grants them.
+    # workspace, and a workspace may lie in the per-user temp directory. None
+    # of those may widen the writable grants, the scratch exceptions or the
+    # `.env` deny beyond the workspace already granted. The literal scratch
+    # roots stay, as every sandbox grants them.
     scratch = list(
         dict.fromkeys(
             [
                 path
-                for path in (tmpdir,)
+                for path in tmpdirs
                 if Path(path).is_absolute()
                 and not contains(path, workdir)
                 and not contains(workdir, path)
@@ -318,6 +319,11 @@ def main():
     tmpdir = str(inherited_tmpdir.resolve()) if inherited_tmpdir.is_absolute() else "/private/tmp"
     if tmpdir == "/":
         tmpdir = "/private/tmp"
+    # BSD mktemp without a template or with -t, and xcrun, create files in the
+    # per-user temp directory before they read TMPDIR, which the session
+    # replaces. Python has no name for _CS_DARWIN_USER_TEMP_DIR.
+    user_tmpdir = Path(os.confstr(65537) or "")
+    tmpdirs = [tmpdir, *([str(user_tmpdir.resolve())] if user_tmpdir.is_absolute() else [])]
     # Starting at / or $HOME would make the workspace grant unreasonably broad,
     # so keep those ungranted. Host apps probe the CLI from $HOME
     # (`pi --version`, provider status discovery) and have no project at hand,
@@ -362,18 +368,19 @@ def main():
     }
     env.update(spec["env"])
     with tempfile.TemporaryDirectory(prefix=f"{name}-safehouse-", dir="/private/tmp") as scratch:
-        return launch(spec, workdir, tmpdir, env, scratch, safehouse, program, args, readable)
+        return launch(spec, workdir, tmpdirs, env, scratch, safehouse, program, args, readable)
 
 
-def launch(spec, workdir, tmpdir, env, scratch, safehouse, program, args, readable):
+def launch(spec, workdir, tmpdirs, env, scratch, safehouse, program, args, readable):
     overlay = Path(scratch) / "policy.sb"
     # A fresh TMPDIR inside the launcher's private directory, kept short for
     # macOS's 104-byte socket paths. Safehouse hands its own TMPDIR to the
-    # program. The inherited TMPDIR stays writable scratch.
+    # program. The inherited and per-user temp directories stay writable
+    # scratch.
     session_tmpdir = Path(scratch) / "tmp"
     session_tmpdir.mkdir()
     env["TMPDIR"] = str(session_tmpdir)
-    overlay.write_text(make_profile(spec, workdir, tmpdir, session_tmpdir=str(session_tmpdir)))
+    overlay.write_text(make_profile(spec, workdir, tmpdirs, session_tmpdir=str(session_tmpdir)))
     # Resolve the sandbox's credential wrapper before the host fj.
     env["PATH"] = resolved_path(":".join([*spec.get("pathPrepend", []), env.get("PATH", "")]))
     if "agentDir" in spec:

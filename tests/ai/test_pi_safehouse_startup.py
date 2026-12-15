@@ -73,8 +73,11 @@ class StartupTests(unittest.TestCase):
         self.root = Path(scratch.name).resolve()
         self.agent = self.root / "state"
         self.cache = self.root / "cache"
+        # The macOS per-user temp directory, as confstr reports it: outside
+        # the workspace, like the real one under /var/folders.
+        self.user_tmp = self.root / "folders" / "T"
 
-    def launch(self, *, cwd=None, env=(), args=("pi",), **spec):
+    def launch(self, *, cwd=None, env=(), args=("pi",), user_tmp=None, **spec):
         """Run the launcher with a synthetic spec and return what reached Safehouse."""
         path = self.root / "spec.json"
         spec = {
@@ -110,6 +113,7 @@ class StartupTests(unittest.TestCase):
             patch.object(launcher.Path, "cwd", return_value=cwd or self.root),
             patch.dict(os.environ, {**host, "TMPDIR": str(self.root), **dict(env)}, clear=True),
             patch.object(launcher.subprocess, "call", side_effect=call) as run,
+            patch.object(launcher.os, "confstr", return_value=f"{user_tmp or self.user_tmp}/"),
         ):
             self.assertEqual(launcher.main(), 0)
         run.assert_called_once()
@@ -117,7 +121,7 @@ class StartupTests(unittest.TestCase):
 
     def test_generated_policy_expressions_are_balanced(self):
         spec = {"agentDir": "/tmp/agent", "writable": [], "denied": [], "protected": []}
-        profile = launcher.make_profile(spec, "/tmp/project", "/tmp")
+        profile = launcher.make_profile(spec, "/tmp/project", ["/tmp"])
         # Ignore quoted strings (including regexes): paths may
         # contain parentheses and escaped quotes.
         depth = 0
@@ -346,7 +350,9 @@ class StartupTests(unittest.TestCase):
                 self.assertTrue(rule.startswith("(deny file-write* "), rule)
                 # Worktree roots stay denied: `git worktree add` there writes
                 # the checkout's hook files too.
-                self.assertCountEqual(exemptions(rule), [str(scratch), "/tmp", "/private/tmp"])
+                self.assertCountEqual(
+                    exemptions(rule), [str(scratch), str(self.user_tmp), "/tmp", "/private/tmp"]
+                )
 
     def test_host_loopback_stays_open_for_dev_servers(self):
         # Agents start and probe their own dev servers, and T3's injected tools
@@ -359,7 +365,7 @@ class StartupTests(unittest.TestCase):
             "protected": [],
             "env": {},
         }
-        profile = launcher.make_profile(spec, "/work", "/tmp")
+        profile = launcher.make_profile(spec, "/work", ["/tmp"])
         self.assertNotIn('(remote ip "localhost', profile)
         # UNIX sockets stay closed apart from the delegated ones.
         self.assertIn("(remote unix-socket)", profile)
@@ -533,7 +539,7 @@ class StartupTests(unittest.TestCase):
     def test_unusable_tmpdir_does_not_widen_the_sandbox(self):
         work = self.root / "work"
         work.mkdir()
-        scratch = ["/tmp", "/private/tmp"]
+        scratch = ["/tmp", "/private/tmp", str(self.user_tmp)]
         writable = [str(work), *scratch, "/dev", str(self.agent), str(self.cache)]
         exception = r'\(require-not \(subpath "([^"]+)"\)\)'
         for value in (
@@ -555,6 +561,34 @@ class StartupTests(unittest.TestCase):
                 for pattern in (r"/\.env(", r"/\.github/hooks("):
                     rule = next(line for line in profile.splitlines() if pattern in line)
                     self.assertCountEqual(re.findall(exception, rule), scratch)
+
+    def test_bare_mktemp_directory_is_writable_scratch(self):
+        # BSD mktemp without a template or with -t, and xcrun, create files
+        # in the per-user temp directory before they read TMPDIR, which the
+        # session replaces. macOS reports it through the /var -> /private/var
+        # link, and Seatbelt matches the resolved path.
+        real = self.root / "private" / "folders" / "T"
+        real.mkdir(parents=True)
+        (self.root / "var").symlink_to(self.root / "private")
+        inherited = self.root / "inherited"
+        inherited.mkdir()
+        work = self.root / "work"
+        work.mkdir()
+        profile = self.launch(
+            cwd=work,
+            env={"TMPDIR": str(inherited)},
+            user_tmp=self.root / "var" / "folders" / "T",
+            projectHooks=[".github/hooks"],
+        )["profile"]
+        exception = r'\(require-not \(subpath "([^"]+)"\)\)'
+        self.assertIn(str(real), re.findall(r"^  " + exception, profile, re.MULTILINE))
+        self.assertNotIn(str(self.root / "var"), profile)
+        # The same scratch exceptions as the inherited TMPDIR.
+        for pattern in (r"/\.env(", r"/\.github/hooks("):
+            self.assertIn(str(real), exemptions(rule_matching(profile, pattern)))
+        # A per-user temp directory that holds the workspace adds nothing.
+        profile = self.launch(cwd=work, user_tmp=self.root)["profile"]
+        self.assertNotIn(str(self.root), re.findall(r"^  " + exception, profile, re.MULTILINE))
 
     def test_environment_files_are_denied_everywhere_but_scratch_space(self):
         # Test fixtures write `.env` in their own scratch directories. Workspace
