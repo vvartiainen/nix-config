@@ -46,6 +46,12 @@ launchctl kickstart -k gui/$(id -u)/org.nix-community.home.jankyborders
 `nix/modules/darwin/programs/vicinae.nix` and override GUI settings;
 extensions and sign-ins stay local. Managed commands:
 
+- **Ask AI** shows the answer in Vicinae. Type a question and press Return
+  for Pi (configured for DeepSeek Flash), or press Tab and enter `claude`
+  or `codex` before Return. Each question starts a fresh session using the
+  selected CLI’s existing login. Sign in from the terminal first.
+- **Open Clipboard Directory in Kitty** opens a new window at the copied
+  path. Copy the plain path starting with `/` or `~/`, without shell quotes.
 - **Eject All Disks**: asks Finder to eject non-busy disks; check Finder
   before unplugging.
 - **Toggle Function Keys**: flips standard F1–F12 keys; applying restores the

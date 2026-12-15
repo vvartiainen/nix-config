@@ -14,7 +14,7 @@ import sys
 
 FAST = {
     "repository": ["test_*.py"],
-    "darwin": ["test_default_apps.py"],
+    "darwin": ["test_ask_ai.py", "test_default_apps.py", "test_open_in_kitty.py"],
     "kitty": ["test_kitty_tab_bar.py"],
     "ai": [
         "test_agent_audit.py",

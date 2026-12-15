@@ -11,6 +11,8 @@
     run ${pkgs.coreutils}/bin/install -d -m 700 ${lib.escapeShellArg "${config.home.homeDirectory}/.local/state/kitty"}
   '';
 
+  programs.zsh.shellAliases.kitty-here = ''/usr/bin/open -na kitty --args --directory "$PWD"'';
+
   # kitten ssh brings kitty shell integration to the remote: edit-in-kitty,
   # hyperlinked remote files and kitten transfer. Only in kitty itself; tmux
   # and other terminals keep plain ssh.
