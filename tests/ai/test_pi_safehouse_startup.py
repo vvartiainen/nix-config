@@ -45,6 +45,26 @@ def exemptions(rule):
     return re.findall(r'\(require-not \(subpath "([^"]+)"\)\)', rule)
 
 
+def read_denied(rule, path):
+    """Evaluate a one-line regex deny rule, with its exemptions, for path.
+
+    Covers the forms the launcher writes: `(regex #"...")` conditions,
+    `(require-not (regex #"..."))` and `(require-not (subpath "..."))`.
+    Seatbelt regexes are POSIX extended; the launcher's use Python's syntax too.
+    """
+    negated = re.findall(r'\(require-not \(regex #"([^"]+)"\)\)', rule)
+    required = re.findall(r'(?<!require-not )\(regex #"([^"]+)"\)', rule)
+    return (
+        all(re.search(regex, path) for regex in required)
+        and not any(re.search(regex, path) for regex in negated)
+        and not any(contains(root, path) for root in exemptions(rule))
+    )
+
+
+def contains(root, path):
+    return path == root or path.startswith(root.rstrip("/") + "/")
+
+
 @unittest.skipUnless(sys.platform == "darwin", "macOS: Seatbelt sandbox profile under /private/tmp")
 class StartupTests(unittest.TestCase):
     def setUp(self):
@@ -213,16 +233,54 @@ class StartupTests(unittest.TestCase):
                 self.assertEqual(env["T3_PI_RUNTIME_MODE"], expected)
         self.assertNotIn("T3_PI_RUNTIME_MODE", self.launch()["env"])
 
-    def test_key_files_are_denied_everywhere_but_scratch_space(self):
+    def test_key_files_are_denied_only_in_personal_directories(self):
+        # The shared policy protects `.pem` and `.key` files directly in the
+        # home directory and anywhere under XDG config and state. Projects,
+        # worktrees, scratch and the Nix store hold certificate and key
+        # fixtures that evaluation and tests read, such as nixpkgs' ACME test
+        # certificates.
+        home = self.root / "home"
+        config, state = home / ".config", home / ".local/state"
+        patterns = [
+            f"{home}/*.key",
+            f"{config}/**/*.key",
+            f"{state}/**/*.key",
+            f"{home}/*.pem",
+            f"{config}/**/*.pem",
+            f"{state}/**/*.pem",
+        ]
         work = self.root / "work"
         work.mkdir()
-        scratch = self.root / "scratch"
-        scratch.mkdir()
-        profile = self.launch(cwd=work, env={"TMPDIR": str(scratch)})["profile"]
-        rule = next(line for line in profile.splitlines() if "(pem|key)" in line)
-        for path in (scratch, "/tmp", "/private/tmp"):
-            self.assertIn(f'(require-not (subpath "{path}"))', rule)
-        self.assertNotIn(f'(require-not (subpath "{work}"))', rule)
+        profile = self.launch(cwd=work, personalKeyPatterns=patterns)["profile"]
+        rules = [
+            line
+            for line in profile.splitlines()
+            if line.startswith("(deny file-read* file-write* ") and "regex" in line
+        ]
+
+        def is_denied(path):
+            return any(read_denied(rule, str(path)) for rule in rules)
+
+        for path in (
+            home / "personal.key",
+            home / "server.pem",
+            config / "service.key",
+            config / "app/nested/client.pem",
+            state / "tool/token.key",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(is_denied(path))
+        for path in (
+            work / "tests/fixtures/server.pem",
+            work / "root.key",
+            Path("/nix/store/abc-source/nixos/tests/common/acme/server/acme.test.cert.pem"),
+            Path("/nix/store/abc-source/pkgs/by-name/dn/dns-root-data/root.key"),
+            self.root / "scratch/fixture.key",
+            home / "project/fixture.pem",
+            home / ".config.key.bak",
+        ):
+            with self.subTest(path=path):
+                self.assertFalse(is_denied(path))
 
     def test_system_known_hosts_are_granted_by_literal(self):
         # The system file the private darwin module writes is a symlink into the
@@ -451,7 +509,7 @@ class StartupTests(unittest.TestCase):
                 self.assertCountEqual(
                     re.findall(r"^  " + exception, profile, re.MULTILINE), writable
                 )
-                for pattern in (r"/\.env(", r"\.(pem|key)", r"/\.github/hooks("):
+                for pattern in (r"/\.env(", r"/\.github/hooks("):
                     rule = next(line for line in profile.splitlines() if pattern in line)
                     self.assertCountEqual(re.findall(exception, rule), scratch)
 
@@ -519,6 +577,11 @@ class RegexPathTests(unittest.TestCase):
     def test_regex_path_matches_literally(self):
         self.assertEqual(launcher.regex_path("/a.b+c(d)[e]"), r"/a\.b\+c\(d\)\[e\]")
         self.assertEqual(launcher.regex_path("/plain/path"), "/plain/path")
+
+    def test_unquotable_key_pattern_fails_closed(self):
+        # Dropping the pattern would leave those keys readable.
+        with self.assertRaises(ValueError):
+            launcher.glob_regex('/Users/a"b/*.key')
 
 
 if __name__ == "__main__":

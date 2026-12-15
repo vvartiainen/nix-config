@@ -86,6 +86,9 @@ in
           # above.
           denied = lib.subtractLists ([ forge.agentHome ] ++ ownSecrets) policy.paths.denied;
           inherit (policy.paths) projectHooks;
+          # Personal key and certificate files, as globs. Fixtures elsewhere,
+          # including the Nix store's, stay readable for evaluation and tests.
+          inherit (policy.paths) personalKeyPatterns;
           protected = [ policy.dotfiles ] ++ protected;
           # Nixpkgs' OpenSSL, which Node uses, has no roots when SSL_CERT_FILE is
           # unreadable. Safehouse can't follow /etc/ssl/certs through /etc/static.

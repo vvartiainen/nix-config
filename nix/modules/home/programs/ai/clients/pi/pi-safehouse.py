@@ -135,6 +135,20 @@ def regex_path(value):
     return "".join("\\" + char if char in special else char for char in str(value))
 
 
+def glob_regex(pattern):
+    """A shared-policy glob as an anchored POSIX regex.
+
+    `*` matches within one path segment and `**/` any number of directories,
+    as in the patterns the other clients take.
+    """
+    if '"' in pattern or "\n" in pattern:
+        # A quote would end the raw policy string; refuse rather than drop a deny.
+        raise ValueError(f"unsupported character in path pattern {pattern!r}")
+    tokens = re.split(r"(\*\*/|\*)", pattern)
+    special = {"**/": "(.*/)?", "*": "[^/]*"}
+    return "^" + "".join(special.get(token) or regex_path(token) for token in tokens) + "$"
+
+
 def socket_dir_grants(dirs):
     """Network grants for agent-owned directories that hold plugin sockets.
 
@@ -246,11 +260,15 @@ def make_profile(spec, workdir, tmpdir):
         )
     profile.extend(
         [
-            # Test fixtures create key and `.env` files in scratch space, where
-            # they are the agent's own. Workspace and home files stay denied.
-            r'(deny file-read* file-write* (require-all (regex #"/[^/]+\.(pem|key)$")'
-            + "".join(f" (require-not {subpath(path)})" for path in scratch)
-            + "))",
+            # Personal keys and certificates: directly in the home directory
+            # and anywhere in XDG config and state. Projects, scratch and the
+            # Nix store keep their fixtures readable, which evaluation needs.
+            *[
+                f'(deny file-read* file-write* (regex #"{glob_regex(pattern)}"))'
+                for pattern in spec.get("personalKeyPatterns", [])
+            ],
+            # Test fixtures create `.env` files in scratch space, where they
+            # are the agent's own. Workspace and home files stay denied.
             r"(deny file-read* file-write* (require-all "
             r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
             + "".join(f" (require-not {subpath(path)})" for path in scratch)

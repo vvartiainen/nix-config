@@ -62,6 +62,7 @@ class SafehouseTests(unittest.TestCase):
             cls.home / ".aws",
             cls.home / ".npm",
             cls.home / ".ssh",
+            cls.home / ".config/app",
         ]:
             path.mkdir(parents=True)
         cls.policy = cls.agent / "extensions/pi-permission-system/config.json"
@@ -74,6 +75,9 @@ class SafehouseTests(unittest.TestCase):
         (cls.home / "unrelated-read").write_text("synthetic")
         (cls.work / ".env").write_text("SYNTHETIC=1")
         (cls.work / ".env.example").write_text("SYNTHETIC=")
+        (cls.work / "fixture.pem").write_text("synthetic certificate")
+        (cls.home / ".config/app/settings.toml").write_text("synthetic")
+        (cls.home / ".config/app/client.key").write_text("synthetic, not a key")
         subprocess.run(
             ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "init", "-q", str(cls.work)],
             env=cls.env,
@@ -88,7 +92,11 @@ class SafehouseTests(unittest.TestCase):
                     # Match the production read-only toolchain grant. A Nix Python
                     # environment wraps an interpreter whose dylibs live in other
                     # store paths, so granting only its bin parent is insufficient.
-                    "readable": ["/nix/store", str(Path(sys.executable).resolve().parent.parent)],
+                    "readable": [
+                        "/nix/store",
+                        str(Path(sys.executable).resolve().parent.parent),
+                        str(cls.home / ".config"),
+                    ],
                     "writable": [
                         str(cls.agent),
                         str(cls.cache),
@@ -101,6 +109,12 @@ class SafehouseTests(unittest.TestCase):
                     "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
                     "protected": [str(cls.policy)],
                     "projectHooks": [".claude/settings.json", ".github/hooks"],
+                    "personalKeyPatterns": [
+                        f"{cls.home}/*.key",
+                        f"{cls.home}/.config/**/*.key",
+                        f"{cls.home}/*.pem",
+                        f"{cls.home}/.config/**/*.pem",
+                    ],
                     "env": {"npm_config_cache": str(cls.cache), **cls.config_env},
                 }
             )
@@ -285,6 +299,20 @@ class SafehouseTests(unittest.TestCase):
             "try: key.read_text()\n"
             "except PermissionError: pass\n"
             "else: raise AssertionError('synthetic private-key path was readable')\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_key_files_are_unreadable_only_in_personal_directories(self):
+        # Projects keep their certificate fixtures; a key in a readable XDG
+        # config directory stays denied next to the settings beside it.
+        result = self.run_probe(
+            "from pathlib import Path\n"
+            "assert Path('fixture.pem').read_text() == 'synthetic certificate'\n"
+            f"config = Path({str(self.home / '.config/app')!r})\n"
+            "assert (config / 'settings.toml').read_text() == 'synthetic'\n"
+            "try: (config / 'client.key').read_text()\n"
+            "except PermissionError: pass\n"
+            "else: raise AssertionError('personal key was readable')\n"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
