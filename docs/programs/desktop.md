@@ -50,6 +50,9 @@ extensions and sign-ins stay local. Managed commands:
   for Pi (configured for DeepSeek Flash), or press Tab and enter `claude`
   or `codex` before Return. Each question starts a fresh session using the
   selected CLI’s existing login. Sign in from the terminal first.
+- **Open T3 Worktree in Kitty** lists local directories under `~/.t3/worktrees`
+  by project and branch. Choose one to open a new Kitty window. This works
+  across projects without importing a T3 script or copying a path.
 - **Open Clipboard Directory in Kitty** opens a new window at the copied
   path. Copy the plain path starting with `/` or `~/`, without shell quotes.
 - **Eject All Disks**: asks Finder to eject non-busy disks; check Finder

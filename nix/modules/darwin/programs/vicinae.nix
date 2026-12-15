@@ -36,6 +36,8 @@
       xdg.dataFile = {
         "vicinae/scripts/ask-ai.sh".source = ../../../../dotfiles/vicinae/scripts/ask-ai.sh;
         "vicinae/scripts/open-in-kitty.sh".source = ../../../../dotfiles/vicinae/scripts/open-in-kitty.sh;
+        "vicinae/scripts/open-t3-in-kitty.sh".source =
+          ../../../../dotfiles/vicinae/scripts/open-t3-in-kitty.sh;
         "vicinae/scripts/eject-all-disks.sh".source =
           ../../../../dotfiles/vicinae/scripts/eject-all-disks.sh;
         "vicinae/scripts/toggle-fn-keys.sh".source = ../../../../dotfiles/vicinae/scripts/toggle-fn-keys.sh;
