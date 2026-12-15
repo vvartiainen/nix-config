@@ -8,6 +8,20 @@
   home-manager.users.${userName} =
     { pkgs, ... }:
     let
+      buildExtension =
+        src:
+        let
+          manifest = builtins.fromJSON (builtins.readFile (src + "/package.json"));
+          entries = map (command: "src/${command.name}.tsx") manifest.commands;
+        in
+        pkgs.runCommandLocal "vicinae-${manifest.name}" { } ''
+          cd ${src}
+          # Vicinae supplies React and its API at runtime, as in vici build.
+          ${pkgs.esbuild}/bin/esbuild ${pkgs.lib.escapeShellArgs entries} \
+            --bundle --platform=node --format=cjs --jsx=automatic \
+            --external:react --external:@vicinae/api --outdir="$out"
+          cp -R package.json assets "$out/"
+        '';
       settings = (pkgs.formats.json { }).generate "vicinae-settings.json" {
         "$schema" = "https://vicinae.com/schemas/config.json";
         close_on_focus_loss = true;
@@ -34,17 +48,9 @@
     in
     {
       xdg.dataFile = {
-        "vicinae/extensions/local-ai".source = pkgs.runCommandLocal "vicinae-local-ai" { } ''
-          cd ${../../../../dotfiles/vicinae/ai}
-          # Vicinae supplies React and its API at runtime, as in vici build.
-          ${pkgs.esbuild}/bin/esbuild src/ask-ai.tsx src/summarize-clipboard.tsx \
-            --bundle --platform=node --format=cjs --jsx=automatic \
-            --external:react --external:@vicinae/api --outdir="$out"
-          cp -R package.json assets "$out/"
-        '';
+        "vicinae/extensions/local-ai".source = buildExtension ../../../../dotfiles/vicinae/ai;
+        "vicinae/extensions/kitty-worktrees".source = buildExtension ../../../../dotfiles/vicinae/kitty;
         "vicinae/scripts/open-in-kitty.sh".source = ../../../../dotfiles/vicinae/scripts/open-in-kitty.sh;
-        "vicinae/scripts/open-t3-in-kitty.sh".source =
-          ../../../../dotfiles/vicinae/scripts/open-t3-in-kitty.sh;
         "vicinae/scripts/eject-all-disks.sh".source =
           ../../../../dotfiles/vicinae/scripts/eject-all-disks.sh;
         "vicinae/scripts/toggle-fn-keys.sh".source = ../../../../dotfiles/vicinae/scripts/toggle-fn-keys.sh;

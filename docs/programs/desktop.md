@@ -54,9 +54,13 @@ extensions and sign-ins stay local. Managed commands:
   terminal first. Explicit model availability depends on your account.
   Submit to see the Markdown answer and use **Copy Answer** to copy it.
   Summarize sends clipboard text only on submission. Avoid sensitive text.
-- **Open T3 Worktree in Kitty** lists local directories under `~/.t3/worktrees`
-  by project and branch. Choose one to open a new Kitty window. This works
-  across projects without importing a T3 script or copying a path.
+- **Open T3 Worktree in Kitty** searches unsettled T3 Code threads by
+  title, project or branch. Use the project dropdown to narrow the list.
+  Press Return to open a new Kitty window or choose **Copy Worktree Path**
+  or **Refresh Threads** from the action menu. Completed turns stay visible
+  until settled. The picker needs T3 Code running and its CLI installed at
+  `~/.local/bin/t3`. It only lists local checkouts in `~/.t3/worktrees`
+  and skips archived threads and subagents.
 - **Open Clipboard Directory in Kitty** opens a new window at the copied
   path. Copy the plain path starting with `/` or `~/`, without shell quotes.
 - **Eject All Disks**: asks Finder to eject non-busy disks; check Finder
@@ -66,8 +70,8 @@ extensions and sign-ins stay local. Managed commands:
 - **Start Time Machine Backup** and **Time Machine Backup Status**
   (`Running = 0` means idle); they need Full Disk Access for Vicinae.
 
-After switching from scripts to the extension, restart Vicinae if the AI
-commands are missing or duplicated. For script changes, use **Reload Script
+Restart Vicinae if extension commands are missing or duplicated.
+For script changes, use **Reload Script
 Directories**. To restart Vicinae, run
 
 ```sh

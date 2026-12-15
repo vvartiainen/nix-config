@@ -1,0 +1,19 @@
+{
+  "name": "kitty-worktrees",
+  "title": "Kitty Worktrees",
+  "description": "Open local T3 Code worktrees in Kitty.",
+  "icon": "terminal.svg",
+  "author": "local",
+  "license": "MIT",
+  "platforms": ["macOS"],
+  "commands": [
+    {
+      "name": "open-t3-in-kitty",
+      "title": "Open T3 Worktree in Kitty",
+      "description": "Search unsettled T3 Code threads by title, project or branch.",
+      "keywords": ["terminal", "thread", "branch", "project", "t3 code"],
+      "mode": "view"
+    }
+  ],
+  "dependencies": { "@vicinae/api": "0.31.0" }
+}

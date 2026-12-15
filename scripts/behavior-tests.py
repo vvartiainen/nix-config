@@ -110,6 +110,7 @@ def main():
         for directory, patterns in FAST.items():
             for pattern in patterns:
                 suite(directory, pattern)
+        commands.append(["node", "tests/darwin/test_t3_picker.mjs"])
         # Synthetic System Events objects; never sends Apple Events.
         commands.append(["node", "tests/yabai/test_mission_control_space.mjs"])
         commands.append(["node", "tests/zen/test_zen_tab_shortcuts.mjs"])
