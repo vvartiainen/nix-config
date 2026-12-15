@@ -1,4 +1,4 @@
-"""Exercise the Vicinae command without provider logins or network calls."""
+"""Exercise the Vicinae provider router without logins or network calls."""
 
 import os
 from pathlib import Path
@@ -16,9 +16,6 @@ class AskAITests(unittest.TestCase):
         self.home = Path(scratch.name)
         commands = self.home / ".local/bin"
         commands.mkdir(parents=True)
-        paste = commands / "pbpaste"
-        paste.write_text('#!/bin/sh\ncat "$HOME/clipboard"\n')
-        paste.chmod(0o755)
         for name in ("pi", "claude", "codex"):
             command = commands / name
             command.write_text(
@@ -28,9 +25,12 @@ class AskAITests(unittest.TestCase):
             )
             command.chmod(0o755)
 
-    def ask(self, question="", provider="", status=0, mode="ask"):
+    def ask(self, question="", provider="", status=0):
+        argv = ["/bin/sh", SCRIPT]
+        if provider is not None:
+            argv.append(provider)
         return subprocess.run(
-            ["/bin/sh", SCRIPT, mode, provider],
+            argv,
             input=question,
             env={
                 **os.environ,
@@ -43,51 +43,93 @@ class AskAITests(unittest.TestCase):
             check=False,
         )
 
-    def test_routes_literal_questions_and_cleans_up(self):
+    def test_routes_literal_stdin_and_cleans_up(self):
         question = "--help @file $(echo hello)\n'quoted'"
-        for provider, command, flag in (
-            ("", "pi", "--no-tools"),
-            ("DeepSeek", "pi", "--no-session"),
-            ("Claude", "claude", "--no-session-persistence"),
-            ("codex", "codex", "--ephemeral"),
-        ):
+        for provider in ("", None, "DeepSeek", "Claude", "codex"):
             with self.subTest(provider=provider):
                 result = self.ask(question, provider)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, question + "\n")
                 args = (self.home / "args").read_text().splitlines()
-                self.assertEqual(args[0], command)
-                self.assertIn(flag, args)
+                self.assertIn(args[0], ("pi", "claude", "codex"))
                 self.assertNotIn("--model", args)
                 self.assertNotIn(question, args)
                 self.assertFalse(Path((self.home / "workdir").read_text().strip()).exists())
 
-    def test_rejects_invalid_input_before_contacting_provider(self):
-        for args in ((), ("  ",), ("question", "unknown")):
-            self.assertEqual(self.ask(*args).returncode, 2)
-        self.assertFalse((self.home / "args").exists())
+    def test_provider_flags(self):
+        for provider, command, required, forbidden in (
+            (
+                "",
+                "pi",
+                (
+                    "--mode",
+                    "json",
+                    "--no-session",
+                    "--no-tools",
+                    "--no-extensions",
+                    "--no-mcp",
+                    "--no-context-files",
+                ),
+                ("--print",),
+            ),
+            (
+                "Claude",
+                "claude",
+                (
+                    "--print",
+                    "--no-session-persistence",
+                    "--tools",
+                    "--strict-mcp-config",
+                    "--output-format",
+                    "stream-json",
+                    "--verbose",
+                    "--include-partial-messages",
+                ),
+                (),
+            ),
+            (
+                "codex",
+                "codex",
+                ("exec", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only"),
+                ("--output-format", "stream-json"),
+            ),
+        ):
+            with self.subTest(provider=provider):
+                result = self.ask("hello", provider)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                args = (self.home / "args").read_text().splitlines()
+                self.assertEqual(args[0], command)
+                for flag in required:
+                    self.assertIn(flag, args)
+                for flag in forbidden:
+                    self.assertNotIn(flag, args)
+                if command == "pi":
+                    self.assertEqual(args[args.index("--mode") + 1], "json")
+                if command == "claude":
+                    self.assertEqual(args[args.index("--output-format") + 1], "stream-json")
+                    self.assertEqual(args[args.index("--tools") + 1], "")
+
+    def test_rejects_empty_input_before_contacting_provider(self):
+        for provider in ("", "claude", "codex"):
+            for question in ("", " \n\t"):
+                with self.subTest(provider=provider, question=question):
+                    result = self.ask(question, provider)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("Enter a question.", result.stderr)
+                    self.assertFalse((self.home / "args").exists())
+
+    def test_rejects_unknown_provider_before_contacting_provider(self):
+        for provider in ("unknown", "unknown/model"):
+            with self.subTest(provider=provider):
+                result = self.ask("question", provider)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("Choose deepseek, claude or codex.", result.stderr)
+                self.assertFalse((self.home / "args").exists())
 
     def test_codex_failure_is_visible(self):
         result = self.ask("question", "codex", status=7)
         self.assertEqual(result.returncode, 7)
         self.assertIn("diagnostics", result.stderr)
-
-    def test_summarize_clipboard(self):
-        clipboard = self.home / "clipboard"
-        clipboard.write_text(" \n\t")
-        self.assertEqual(self.ask(mode="summarize").returncode, 2)
-        self.assertFalse((self.home / "args").exists())
-
-        text = "Päätös: $(echo hello)\n@file --help\n" + "long paragraph " * 10000
-        clipboard.write_text(text)
-        for provider, command in (("", "pi"), ("Claude", "claude"), ("codex", "codex")):
-            result = self.ask(provider=provider, mode="summarize")
-            self.assertEqual(result.returncode, 0, result.stderr)
-            prompt, source = result.stdout.split("\n\n", 1)
-            self.assertIn("Summarize", prompt)
-            self.assertEqual(source, text + "\n")
-            self.assertEqual((self.home / "args").read_text().splitlines()[0], command)
-            self.assertEqual(clipboard.read_text(), text)
 
     def test_explicit_models(self):
         for selection, expected in (
@@ -95,7 +137,8 @@ class AskAITests(unittest.TestCase):
             ("claude/claude-sonnet-5-5", "claude-sonnet-5-5"),
             ("codex/gpt-6.3-astra", "gpt-6.3-astra"),
         ):
-            result = self.ask("hello", selection)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            args = (self.home / "args").read_text().splitlines()
-            self.assertEqual(args[args.index("--model") + 1], expected)
+            with self.subTest(selection=selection):
+                result = self.ask("hello", selection)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                args = (self.home / "args").read_text().splitlines()
+                self.assertEqual(args[args.index("--model") + 1], expected)

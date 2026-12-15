@@ -1,7 +1,7 @@
 {
   "name": "local-ai",
   "title": "Local AI Commands",
-  "description": "Ask questions and summarize clipboard text using your configured AI clients.",
+  "description": "Ask questions and query clipboard text with streaming answers and follow-ups from your configured AI clients.",
   "icon": "chat.svg",
   "author": "local",
   "license": "MIT",
@@ -12,6 +12,13 @@
       "title": "Ask AI",
       "description": "Ask DeepSeek, Claude or Codex a question.",
       "keywords": ["deepseek", "claude", "codex"],
+      "mode": "view"
+    },
+    {
+      "name": "ask-clipboard",
+      "title": "Ask About Clipboard",
+      "description": "Ask the selected model a question about the copied text.",
+      "keywords": ["clipboard", "explain", "review", "translate", "ai"],
       "mode": "view"
     },
     {

@@ -111,6 +111,7 @@ def main():
             for pattern in patterns:
                 suite(directory, pattern)
         commands.append(["node", "tests/darwin/test_t3_picker.mjs"])
+        commands.append(["node", "tests/darwin/test_ai_chat.mjs"])
         # Synthetic System Events objects; never sends Apple Events.
         commands.append(["node", "tests/yabai/test_mission_control_space.mjs"])
         commands.append(["node", "tests/zen/test_zen_tab_shortcuts.mjs"])
