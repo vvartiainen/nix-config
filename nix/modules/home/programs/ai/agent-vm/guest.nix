@@ -40,6 +40,10 @@ let
     GITHUB_TOKEN = "github_pat_proxy-managed";
   };
 
+  # `fj` without a stored login sends no credentials, and the proxy adds the
+  # forge token. It needs the host only outside a repository with a forge remote.
+  forgeEnv.FJ_FALLBACK_HOST = "https://${lab.forge.host}";
+
   exports =
     vars:
     lib.concatStringsSep "\n  " (
@@ -79,6 +83,7 @@ in
       pi-coding-agent
       antigravity-cli
       gh
+      forgejo-cli
       mcp-nixos
       mise
       jq
@@ -121,7 +126,7 @@ in
         export HTTP_PROXY="$agent_vm_proxy" HTTPS_PROXY="$agent_vm_proxy"
         export http_proxy="$agent_vm_proxy" https_proxy="$agent_vm_proxy"
         export NO_PROXY="${noProxy}" no_proxy="${noProxy}"
-        ${exports (trustEnv // placeholders)}
+        ${exports (trustEnv // placeholders // forgeEnv)}
         unset agent_vm_proxy
       fi
     '';

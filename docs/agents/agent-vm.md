@@ -32,10 +32,13 @@ copies the derivation over SSH and builds it in the guest. The first run takes
 3 to 10 minutes and about 9 GB of Nix store.
 
 `just agent-vm-proxy` grants credential proxy services. It defaults to
-`claude-code,codex` and takes a comma-separated list for more such as
-`deepseek` or `github`. Each needs its secret in agent-proxy on the Mac; add
+`claude-code,codex` and takes a comma-separated list. Each run replaces the
+client's whole service list, so name every service the guest needs, for
+example `just agent-vm-proxy claude-code,codex,deepseek,forgejo`. Leaving one
+out revokes it. Each service needs its secret in agent-proxy on the Mac; add
 one with `agent-proxy setup --services NAME`. Pi defaults to DeepSeek, so it
-needs the `deepseek` service.
+needs the `deepseek` service; the forge needs `forgejo` and `github` needs
+`github`.
 
 Antigravity CLI (`agy`) uses a Gemini API key through the `gemini` service
 instead of a Google sign-in, which would need a keyring and keep a real token
@@ -44,7 +47,7 @@ the service:
 
 ```sh
 agent-proxy setup --services gemini
-just agent-vm-proxy claude-code,codex,deepseek,gemini
+just agent-vm-proxy claude-code,codex,deepseek,forgejo,gemini
 ```
 
 Run `just agent-vm-proxy-ui` on the Mac and open the full URL printed in the
@@ -170,7 +173,30 @@ token to those requests. Store a token once and grant the service:
 
 ```sh
 agent-proxy secret set forgejo
-just agent-vm-proxy claude-code,codex,forgejo
+just agent-vm-proxy claude-code,codex,deepseek,forgejo
+```
+
+The proxy sends the token only on the REST API (`/api/v1/*`) and on git smart
+HTTP. It leaves the package registry (`/api/packages/*`) alone, which allows
+anonymous reads: Forgejo answers 401 to a token without `read:package` instead
+of treating the request as anonymous. So `pnpm install` of a package from the
+registry needs no token and works whether or not `forgejo` is granted. The rule is in
+[proxy.nix](../../nix/modules/home/programs/ai/agent-vm/proxy.nix) and replaces
+the proxy's built-in `forgejo` rules, which cover all of `/api/*`. A private
+package would need `read:package` on the token and a rule that sends it.
+
+`fj` is installed in the guest with no stored login. Without one it sends no
+credentials, and the proxy adds the token, so `fj` works as the token's
+account. The guest sets `FJ_FALLBACK_HOST` for use outside a repository;
+inside one, `fj` takes the host from the remote. Do not run `fj auth login`
+there: it would store a real token in the guest.
+
+To check from the guest after `just agent-vm-apply` and a new shell:
+
+```sh
+fj whoami
+fj repo view OWNER/REPO
+pnpm view @platform/ui version   # with the project's registry settings
 ```
 
 The token decides what agents in the VM can do on the forge, so use a scoped

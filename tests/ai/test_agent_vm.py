@@ -4,6 +4,7 @@ Set AI_PERMISSION_FIXTURE to the JSON from repository-tests.nix; its
 `agentVm` key holds the guest's configuration, evaluated for the Mac.
 """
 
+import fnmatch
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,30 @@ class AgentVmTests(unittest.TestCase):
     def mac_settings(self, client, name):
         path = re.search(rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client])
         return json.loads(Path(path.group(1)).read_text())
+
+    def test_forge_token_is_not_sent_to_the_package_registry(self):
+        # The registry allows anonymous reads, but Forgejo answers 401 to a
+        # token that lacks `read:package`.
+        forgejo = self.vm["proxy"]["services"]["forgejo"]
+
+        def injected(path):
+            return [
+                rule["action"]
+                for rule in forgejo["inject"]
+                if any(fnmatch.fnmatchcase(path, glob) for glob in rule["paths"])
+            ]
+
+        self.assertEqual(injected("/api/packages/platform/npm/@platform%2Fui"), [])
+        self.assertEqual(injected("/api/v1/repos/ville/nix-config/issues"), ["header"])
+        self.assertEqual(injected("/ville/nix-config.git/info/refs"), ["basic"])
+        self.assertEqual(injected("/ville/nix-config.git/git-upload-pack"), ["basic"])
+        self.assertEqual(forgejo["hosts"], ["git.lab.vartiainen.io"])
+
+    def test_fj_reaches_the_forge_without_a_stored_login(self):
+        self.assertIn("forgejo-cli", self.vm["packages"])
+        self.assertIn(
+            "export FJ_FALLBACK_HOST=https://git.lab.vartiainen.io\n", self.vm["sessionVariables"]
+        )
 
     def test_instructions_are_the_shared_policy_with_the_vm_environment(self):
         texts = self.vm["instructions"]
