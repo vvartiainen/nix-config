@@ -93,7 +93,10 @@ try {
     "Final question $(date)",
   ].map((part) => askFollowUp.indexOf(part));
   assert.ok(askOrder.every((index) => index >= 0));
-  assert.deepEqual(askOrder, [...askOrder].sort((a, b) => a - b));
+  assert.deepEqual(
+    askOrder,
+    [...askOrder].sort((a, b) => a - b),
+  );
 
   const summarizeSource = "Source $(rm -rf /) --flag @file\nline two";
   const summarizeFollowUp = buildPrompt(
@@ -108,11 +111,14 @@ try {
   assert.match(summarizeFollowUp, /continue the conversation/i);
   assert.match(summarizeFollowUp, /final message/i);
   assert.equal(summarizeFollowUp.split(summarizeSource).length - 1, 1);
-  const summarizeOrder = [SUMMARIZE, summarizeSource, "Summary answer", "Any risks?"].map(
-    (part) => summarizeFollowUp.indexOf(part),
+  const summarizeOrder = [SUMMARIZE, summarizeSource, "Summary answer", "Any risks?"].map((part) =>
+    summarizeFollowUp.indexOf(part),
   );
   assert.ok(summarizeOrder.every((index) => index >= 0));
-  assert.deepEqual(summarizeOrder, [...summarizeOrder].sort((a, b) => a - b));
+  assert.deepEqual(
+    summarizeOrder,
+    [...summarizeOrder].sort((a, b) => a - b),
+  );
 
   const clipboardFollowUp = buildPrompt(
     {
@@ -137,7 +143,10 @@ try {
     "Q2",
   ].map((part) => clipboardFollowUp.indexOf(part));
   assert.ok(clipboardOrder.every((index) => index >= 0));
-  assert.deepEqual(clipboardOrder, [...clipboardOrder].sort((a, b) => a - b));
+  assert.deepEqual(
+    clipboardOrder,
+    [...clipboardOrder].sort((a, b) => a - b),
+  );
 
   // The prompt travels on stdin, not in the process arguments.
   {

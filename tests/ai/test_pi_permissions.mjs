@@ -13,29 +13,49 @@ process.env.PI_CODING_AGENT_DIR = scratch;
 try {
   // Nix ships Pi's CLI as a bundle. Test its real extension loader through RPC;
   // its unbundled SDK files are not a supported runtime entry point here.
-  const loaded = spawnSync(process.execPath, [
-    join(piDir, "dist/bundle/cli.js"), "--mode", "rpc", "--no-session",
-    "--no-extensions", "-e", join(extensionDir, "src/index.ts"),
-  ], {
-    cwd: scratch,
-    env: { ...process.env, PI_SKIP_VERSION_CHECK: "1", PI_TELEMETRY: "0" },
-    input: '{"id":"smoke","type":"get_state"}\n',
-    encoding: "utf8", timeout: 30000,
-  });
+  const loaded = spawnSync(
+    process.execPath,
+    [
+      join(piDir, "dist/bundle/cli.js"),
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--no-extensions",
+      "-e",
+      join(extensionDir, "src/index.ts"),
+    ],
+    {
+      cwd: scratch,
+      env: { ...process.env, PI_SKIP_VERSION_CHECK: "1", PI_TELEMETRY: "0" },
+      input: '{"id":"smoke","type":"get_state"}\n',
+      encoding: "utf8",
+      timeout: 30000,
+    },
+  );
   assert.equal(loaded.status, 0, loaded.stderr);
   assert.doesNotMatch(loaded.stderr + loaded.stdout, /Failed to load extension/);
   assert.match(loaded.stdout, /"id":"smoke".*"success":true/);
 
-  const { createJiti } = await import(pathToFileURL(join(piDir, "dist/core/extensions/jiti-loader.js")));
+  const { createJiti } = await import(
+    pathToFileURL(join(piDir, "dist/core/extensions/jiti-loader.js"))
+  );
   const jiti = createJiti(import.meta.url, {
     fsCache: false,
     // The policy module only imports getAgentDir. Use Pi's actual config module
     // to avoid importing the unsupported unbundled SDK entry point.
     alias: { "@earendil-works/pi-coding-agent": join(piDir, "dist/config.js") },
   });
-  const { loadUnifiedConfig } = await jiti.import(join(extensionDir, "src/config/config-loader.ts"));
-  assert.deepEqual(loadUnifiedConfig(policyFile).issues, [], "generated policy must match the pinned schema");
-  const { PermissionManager } = await jiti.import(join(extensionDir, "src/policy/permission-manager.ts"));
+  const { loadUnifiedConfig } = await jiti.import(
+    join(extensionDir, "src/config/config-loader.ts"),
+  );
+  assert.deepEqual(
+    loadUnifiedConfig(policyFile).issues,
+    [],
+    "generated policy must match the pinned schema",
+  );
+  const { PermissionManager } = await jiti.import(
+    join(extensionDir, "src/policy/permission-manager.ts"),
+  );
   const manager = new PermissionManager({ globalConfigPath: policyFile, agentsDir: scratch });
   for (const [command, expected] of [
     ["git status", "allow"],
@@ -109,7 +129,7 @@ try {
     ["/etc/profiles/per-user/agent/bin/rex run -- id", "ask"],
     ["'/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex' run -- id", "ask"],
     ["/Applications/Rex.app/Contents/Helpers/Rex\\ Server.rex/Contents/MacOS/rex run -- id", "ask"],
-    ["\"/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex\" run -- id", "ask"],
+    ['"/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" run -- id', "ask"],
     ["kitty --version", "allow"],
     ["kitty @ send-text payload", "ask"],
     ["incus list", "allow"],
@@ -152,8 +172,11 @@ try {
     ["just switch host", "ask"],
     ["git push --force origin main", "ask"],
   ]) {
-    assert.equal(manager.check({ kind: "tool", surface: "bash", input: { command } }).state,
-      expected, command);
+    assert.equal(
+      manager.check({ kind: "tool", surface: "bash", input: { command } }).state,
+      expected,
+      command,
+    );
   }
   assert.equal(manager.getToolPermission("mcp__rex__run"), "ask");
   for (const server of ["agent-hub", "agent_hub"]) {
@@ -169,25 +192,50 @@ try {
   for (const server of ["t3-code", "t3_code"]) {
     assert.equal(manager.getToolPermission(`mcp__${server}__t3_thread_read`), "allow", server);
     for (const tool of [
-      "create_issue", "comment_on_issue", "set_issue_state", "pull_request_create",
-      "pull_request_update", "pull_request_review", "pull_request_respond",
-      "pull_request_merge", "t3_project_delete",
+      "create_issue",
+      "comment_on_issue",
+      "set_issue_state",
+      "pull_request_create",
+      "pull_request_update",
+      "pull_request_review",
+      "pull_request_respond",
+      "pull_request_merge",
+      "t3_project_delete",
     ]) {
-      assert.equal(manager.getToolPermission(`mcp__${server}__${tool}`), "ask", `${server} ${tool}`);
+      assert.equal(
+        manager.getToolPermission(`mcp__${server}__${tool}`),
+        "ask",
+        `${server} ${tool}`,
+      );
     }
   }
   // Tools run inside Safehouse, which denies secret files; only Pi's own
   // credentials, in its writable state, need a rule here.
-  for (const tool of ["read", "tool_search", "web_search", "fetch_content", "unknown_extension_tool"]) {
+  for (const tool of [
+    "read",
+    "tool_search",
+    "web_search",
+    "fetch_content",
+    "unknown_extension_tool",
+  ]) {
     assert.equal(manager.getToolPermission(tool), "allow", tool);
   }
   for (const surface of ["path_read", "path_write"]) {
-    for (const path of ["/Users/agent/.pi/agent/auth.json", "/Users/agent/.pi/agent/mcp-auth.json"]) {
-      assert.equal(manager.check({ kind: "path-values", surface, values: [path] }).state,
-        "deny", `${surface} ${path}`);
+    for (const path of [
+      "/Users/agent/.pi/agent/auth.json",
+      "/Users/agent/.pi/agent/mcp-auth.json",
+    ]) {
+      assert.equal(
+        manager.check({ kind: "path-values", surface, values: [path] }).state,
+        "deny",
+        `${surface} ${path}`,
+      );
     }
-    assert.equal(manager.check({ kind: "path-values", surface, values: ["/project/client.env.ts"] }).state,
-      "allow", surface);
+    assert.equal(
+      manager.check({ kind: "path-values", surface, values: ["/project/client.env.ts"] }).state,
+      "allow",
+      surface,
+    );
   }
   console.log("Pi extension loading, schema and approval-policy checks passed");
 } finally {

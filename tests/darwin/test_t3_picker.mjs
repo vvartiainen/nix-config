@@ -10,8 +10,12 @@ const root = join(home, ".t3/worktrees");
 const path = join(root, "beta project/t3-2");
 const threads = [];
 const failures = [];
-const load = signal => loadThreads(signal, thread => threads.push(thread),
-  (project, error) => failures.push({ project, error }));
+const load = (signal) =>
+  loadThreads(
+    signal,
+    (thread) => threads.push(thread),
+    (project, error) => failures.push({ project, error }),
+  );
 
 // The fixture only accepts metadata requests, never conversation history.
 function fakeT3() {
@@ -22,12 +26,20 @@ function fakeT3() {
     const project = require("node:path").basename(require("node:path").dirname(args[1]));
     assert.deepEqual(args, ["--project", args[1], "--json"]);
     if (project === "offline") process.exit(1);
-    const ids = project === "alpha" ? ["running"] :
-      ["completed", "settled", "agent", "gone", "archived", "local", "changed"];
-    console.log(JSON.stringify(ids.map(threadId => ({
-      threadId, settled: threadId === "settled", status: threadId,
-      relationshipToParent: threadId === "agent" ? "subagent" : null,
-    }))));
+    const ids =
+      project === "alpha"
+        ? ["running"]
+        : ["completed", "settled", "agent", "gone", "archived", "local", "changed"];
+    console.log(
+      JSON.stringify(
+        ids.map((threadId) => ({
+          threadId,
+          settled: threadId === "settled",
+          status: threadId,
+          relationshipToParent: threadId === "agent" ? "subagent" : null,
+        })),
+      ),
+    );
     return;
   }
   assert.equal(method, "show");
@@ -35,10 +47,19 @@ function fakeT3() {
   assert.deepEqual(args, [id, "--messages", "0", "--json"]);
   assert(!["settled", "agent"].includes(id));
   const folder = { running: "alpha/t3-1", gone: "beta project/deleted" }[id] ?? "beta project/t3-2";
-  console.log(JSON.stringify({ thread: {
-    archived: id === "archived", settled: id === "changed", branch: "feature/test",
-    worktreePath: id === "local" ? null : require("node:path").join(process.env.HOME, ".t3/worktrees", folder),
-  }}));
+  console.log(
+    JSON.stringify({
+      thread: {
+        archived: id === "archived",
+        settled: id === "changed",
+        branch: "feature/test",
+        worktreePath:
+          id === "local"
+            ? null
+            : require("node:path").join(process.env.HOME, ".t3/worktrees", folder),
+      },
+    }),
+  );
 }
 
 try {
@@ -49,11 +70,16 @@ try {
     await mkdir(join(root, dir), { recursive: true });
   }
   await mkdir(join(home, ".local/bin"), { recursive: true });
-  await writeFile(join(home, ".local/bin/t3"), "#!" + process.execPath + "\n(" + fakeT3 + ")()", { mode: 0o755 });
+  await writeFile(join(home, ".local/bin/t3"), "#!" + process.execPath + "\n(" + fakeT3 + ")()", {
+    mode: 0o755,
+  });
   await load(controller.signal);
-  assert.deepEqual(threads.map(t => t.threadId).sort(), ["completed", "running"]);
-  assert.equal(threads.find(t => t.status === "completed").path, path);
-  assert.deepEqual(failures.map(f => f.project), ["offline"]);
+  assert.deepEqual(threads.map((t) => t.threadId).sort(), ["completed", "running"]);
+  assert.equal(threads.find((t) => t.status === "completed").path, path);
+  assert.deepEqual(
+    failures.map((f) => f.project),
+    ["offline"],
+  );
   controller.abort();
   await load(controller.signal);
   assert.equal(threads.length, 2);

@@ -1,8 +1,8 @@
 // Auth prompts (1Password unlock/sudo, Touch ID, keychain) live above the
 // normal window layer, where yabai does not track them, so find them through
 // the window server and activate the owning app instead.
-ObjC.import('AppKit');
-ObjC.import('CoreGraphics');
+ObjC.import("AppKit");
+ObjC.import("CoreGraphics");
 
 const owners = /^(1Password.*|coreautha|SecurityAgent)$/;
 const windows = ObjC.castRefToObject(
@@ -14,7 +14,7 @@ const prompt = windows.find((w) => {
 });
 
 if (prompt) {
-  $.NSRunningApplication
-    .runningApplicationWithProcessIdentifier(prompt.js.kCGWindowOwnerPID.js)
-    .activateWithOptions($.NSApplicationActivateIgnoringOtherApps);
+  $.NSRunningApplication.runningApplicationWithProcessIdentifier(
+    prompt.js.kCGWindowOwnerPID.js,
+  ).activateWithOptions($.NSApplicationActivateIgnoringOtherApps);
 }

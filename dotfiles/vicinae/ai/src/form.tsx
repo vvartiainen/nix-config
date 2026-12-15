@@ -39,13 +39,15 @@ export function AIForm({ mode }: { mode: Mode }) {
       return false;
     }
     // Reading the clipboard is async; keep the form open until it resolves.
-    readClipboard().then(text => {
-      // Send the text as copied; indentation matters for code and logs.
-      if (text.trim()) open(text);
-      else setClipboardError("Copy some text first.");
-    }).catch(failure => {
-      setClipboardError(failure instanceof Error ? failure.message : String(failure));
-    });
+    readClipboard()
+      .then((text) => {
+        // Send the text as copied; indentation matters for code and logs.
+        if (text.trim()) open(text);
+        else setClipboardError("Copy some text first.");
+      })
+      .catch((failure) => {
+        setClipboardError(failure instanceof Error ? failure.message : String(failure));
+      });
     return false;
   }
 
@@ -59,24 +61,42 @@ export function AIForm({ mode }: { mode: Mode }) {
       }
     >
       {needsQuestion && (
-        <Form.TextField id="question" title="Question" autoFocus error={error}
-          placeholder={mode === "ask"
-            ? "What would you like to know?"
-            : "Explain, review or translate the copied text…"}
-          onChange={() => setError(undefined)} />
+        <Form.TextField
+          id="question"
+          title="Question"
+          autoFocus
+          error={error}
+          placeholder={
+            mode === "ask"
+              ? "What would you like to know?"
+              : "Explain, review or translate the copied text…"
+          }
+          onChange={() => setError(undefined)}
+        />
       )}
       {needsClipboard && (
         <Form.Description text="Submitting sends the current clipboard text to the selected provider." />
       )}
       {clipboardError && <Form.Description title="Clipboard" text={clipboardError} />}
-      <Form.Dropdown id="model" title="Model" defaultValue="deepseek" filtering storeValue
-        onChange={() => setClipboardError(undefined)}>
+      <Form.Dropdown
+        id="model"
+        title="Model"
+        defaultValue="deepseek"
+        filtering
+        storeValue
+        onChange={() => setClipboardError(undefined)}
+      >
         {Object.entries(providers).flatMap(([provider, models]) =>
-          ["", ...models].map(model => {
+          ["", ...models].map((model) => {
             const value = [provider.toLowerCase(), model].filter(Boolean).join("/");
-            return <Form.Dropdown.Item key={value} value={value}
-              title={provider + " · " + (model || "CLI default")} />;
-          })
+            return (
+              <Form.Dropdown.Item
+                key={value}
+                value={value}
+                title={provider + " · " + (model || "CLI default")}
+              />
+            );
+          }),
         )}
       </Form.Dropdown>
     </Form>

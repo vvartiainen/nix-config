@@ -27,7 +27,7 @@ export type Worktree = Summary & { project: string; path: string; branch: string
 
 async function directories(root: string) {
   try {
-    return (await readdir(root, { withFileTypes: true })).filter(entry => entry.isDirectory());
+    return (await readdir(root, { withFileTypes: true })).filter((entry) => entry.isDirectory());
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
@@ -58,7 +58,7 @@ export async function loadThreads(
       if (signal.aborted) return;
       try {
         const base = join(root, project);
-        const paths = (await directories(base)).map(entry => join(base, entry.name));
+        const paths = (await directories(base)).map((entry) => join(base, entry.name));
         if (!paths.length) continue;
         // T3 resolves a linked checkout to its project. The list omits paths.
         const threads: Summary[] = await t3(["list", "--project", paths[0]], signal);
@@ -67,7 +67,8 @@ export async function loadThreads(
           if (thread.settled !== false || thread.relationshipToParent === "subagent") continue;
           try {
             const { thread: detail }: { thread: Detail } = await t3(
-              ["show", thread.threadId, "--messages", "0"], signal,
+              ["show", thread.threadId, "--messages", "0"],
+              signal,
             );
             const path = detail.worktreePath;
             if (detail.archived || detail.settled || !path || !paths.includes(path)) continue;

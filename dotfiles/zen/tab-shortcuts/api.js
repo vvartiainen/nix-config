@@ -10,7 +10,7 @@ async function moveTabsToAdjacentSpace(window, offset) {
 
   const spaces = workspaces.getWorkspaces();
   const currentId = workspaces.activeWorkspace;
-  const index = spaces.findIndex(space => space.uuid === currentId);
+  const index = spaces.findIndex((space) => space.uuid === currentId);
   if (index === -1 || spaces.length < 2) {
     return;
   }
@@ -31,11 +31,11 @@ async function moveTabsToAdjacentSpace(window, offset) {
 
   const selectedTabs = activeTab.multiselected ? browser.selectedTabs : [activeTab];
   const tabs = selectedTabs.filter(
-    tab =>
+    (tab) =>
       !tab.closing &&
       !tab.hasAttribute("zen-essential") &&
       !tab.hasAttribute("zen-empty-tab") &&
-      tab.getAttribute("zen-workspace-id") === currentId
+      tab.getAttribute("zen-workspace-id") === currentId,
   );
   const tabToFocus = tabs.includes(activeTab) ? activeTab : tabs[0];
   if (!tabToFocus) {
@@ -51,7 +51,7 @@ async function moveTabsToAdjacentSpace(window, offset) {
 this.zenTabShortcuts = class extends ExtensionAPI {
   onStartup() {
     const { ExtensionParent } = ChromeUtils.importESModule(
-      "resource://gre/modules/ExtensionParent.sys.mjs"
+      "resource://gre/modules/ExtensionParent.sys.mjs",
     );
     if (ExtensionParent.PlatformInfo.os !== "mac") {
       return;
@@ -60,7 +60,7 @@ this.zenTabShortcuts = class extends ExtensionAPI {
     // WebExtension commands accept at most two modifiers.
     const { windowTracker } = ExtensionParent.apiManager.global;
     const keysets = new WeakMap();
-    const register = window => {
+    const register = (window) => {
       if (keysets.has(window)) {
         return;
       }
@@ -124,7 +124,7 @@ this.zenTabShortcuts = class extends ExtensionAPI {
 
           toggling.add(window);
           try {
-            if (folders.activeSpaceFolders.some(folder => !folder.collapsed)) {
+            if (folders.activeSpaceFolders.some((folder) => !folder.collapsed)) {
               await folders.collapseAllFolders();
             } else {
               await folders.expandAllFolders();
@@ -146,10 +146,10 @@ this.zenTabShortcuts = class extends ExtensionAPI {
           const { window } = windowManager.get(windowId, context);
           const browser = window.gBrowser;
           const first = browser.visibleTabs.find(
-            tab =>
+            (tab) =>
               !tab.pinned &&
               !tab.hasAttribute("zen-essential") &&
-              !tab.hasAttribute("zen-empty-tab")
+              !tab.hasAttribute("zen-empty-tab"),
           );
           if (first) {
             browser.selectedTab = first;
