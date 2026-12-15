@@ -71,6 +71,10 @@ environment for pip. Homebrew, host shell setup and publishing require review.
 Use `mise exec` with existing tools. Changes to mise installs or project trust
 may need approval or a regular terminal.
 
+Agent shells that run zsh pass an unmatched glob through unchanged, as bash
+does, instead of failing with "no matches found". The zsh config turns off
+`nomatch` when `NIX_CONFIG_AGENT` is set, so interactive shells keep it.
+
 #### Copilot limits
 
 Run Copilot from zsh to load the command rules. Commands outside the allowed

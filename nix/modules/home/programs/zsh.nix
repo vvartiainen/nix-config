@@ -57,6 +57,14 @@ in
       '')
       ''
 
+        # Agent sessions set NIX_CONFIG_AGENT (see agentSessionMarker in
+        # ai/shared/permissions). Agents write bash-style commands, so pass an
+        # unmatched glob such as `--include=*.nix` through as bash does instead
+        # of failing with "no matches found".
+        if [[ -n $NIX_CONFIG_AGENT ]]; then
+          setopt no_nomatch
+        fi
+
         # Functions rather than aliases: kitty session restore evals the saved
         # command with no_aliases set.
         if (( $+commands[nvim] )); then
