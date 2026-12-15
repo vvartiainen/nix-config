@@ -200,7 +200,8 @@ export function streamAnswer(options: StreamOptions): Promise<string> {
         rejectOnce(reason, true);
         return;
       }
-      if (typeof record.result === "string") setAnswer(record.result);
+      // Some CLI versions send an empty result; keep the streamed text then.
+      if (typeof record.result === "string" && record.result) setAnswer(record.result);
     }
 
     function handleLine(line: string) {

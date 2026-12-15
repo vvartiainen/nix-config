@@ -283,6 +283,15 @@ printf '%s\\n' '{"type":"result","is_error":false,"subtype":"success","result":"
     assert.equal(answer, "Final answer");
     assert.deepEqual(texts, ["draft", "Final answer"]);
   }
+  // An empty final result keeps the streamed text.
+  {
+    const { helper } = await helperScript(
+      `cat >/dev/null
+printf '%s\\n' '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Streamed"}}}'
+printf '%s\\n' '{"type":"result","is_error":false,"subtype":"success","result":""}'`,
+    );
+    assert.equal(await answerFrom("claude", helper), "Streamed");
+  }
 
   // A UTF-8 character split across stdout chunks survives decoding.
   {
