@@ -212,3 +212,9 @@ available, read its full version in `principles/`, such as
   around denied operations.
 - If blocked, report what worked, the specific blocker, and any command the
   user needs to run with its working directory and expected result.
+
+## MCPs
+
+- If have access to various MCPs over MCP gateway agent-hub, use them when relevant
+- Use native T3Code wait tools for things
+- Use Agent Hub's own MCP to update your status and ask user for input using inbox
