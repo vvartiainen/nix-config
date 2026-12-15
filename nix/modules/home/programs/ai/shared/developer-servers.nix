@@ -1,4 +1,8 @@
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  workspace ? ".",
+}:
 let
   lspServers = {
     nix = {
@@ -49,7 +53,7 @@ in
       # Use the session's project directory, including linked worktrees.
       args = [
         "--workspace"
-        "."
+        workspace
         "--lsp"
         server.command
       ]

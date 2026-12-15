@@ -58,6 +58,26 @@ let
   };
 in
 {
+  # Exact gateway tool names. New operations need review before auto-approval.
+  mcpReads = map (name: "forgejo__${name}") [
+    "branch_read"
+    "commit_read"
+    "get_dir_contents"
+    "get_file_contents"
+    "get_gitea_mcp_server_version"
+    "get_repository_tree"
+    "issue_read"
+    "label_read"
+    "list_issues"
+    "list_pull_requests"
+    "milestone_read"
+    "repo_read"
+    "search_issues"
+    "search_repos"
+    "tag_read"
+    "wiki_read"
+  ];
+
   inherit agentHome host keystore;
   keystoreDir = builtins.dirOf keystore;
   hostEnv = env hostConfig;

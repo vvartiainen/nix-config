@@ -89,6 +89,9 @@ let
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
       ++ map (cmd: "Bash(${commandString cmd}:*)") remoteReads
+      ++ lib.optionals (config.agentMcp.claudeOnlyServers ? agent-hub) (
+        map (tool: "mcp__agent-hub__${tool}") forge.mcpReads
+      )
       ++ [
         "Read(//nix/store/**)"
         # The sandbox allows every domain, so web research needs no prompt.

@@ -74,5 +74,8 @@ in
   launch = config.programs.zsh.initContent;
   codex = config.home.activation.codexMutableConfig.data;
   claude = config.home.activation.claudeCodeConfig.data;
+  mcp = config.home.activation.developerMcp.data;
+  gateway = config.launchd.agents.agent-hub-mcp.config;
+  desktop = config.home.activation.claudeDesktopConfig.data;
   copilot = config.home.activation.githubCopilotCliSettings.data;
 }

@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   agentHub,
   lib,
@@ -23,6 +24,12 @@ let
     '';
   };
   gatewayUrl = "https://mcp.lab.vartiainen.io/mcp";
+  gatewaySocket = "${config.home.homeDirectory}/.agent-hub-mcp.sock";
+  python = pkgs.python3.withPackages (ps: [ ps.mcp_1 ]);
+  bridge = pkgs.replaceVars ./gateway.py {
+    helper = lib.getExe gatewayHeaders;
+    url = gatewayUrl;
+  };
   # The hosted hub's endpoint for this machine's agentctl: its hooks and
   # `agentctl step run`. Agents use the hub__ tools on gatewayUrl instead.
   machineUrl = "${gatewayUrl}/machine";
@@ -39,22 +46,40 @@ lib.mkIf agentHub {
     source = "${inputs.agent-hub}/skills/agent-hub";
   });
 
-  # The hooks that register agents and record their commands come from the
-  # `agent-hub` plugin of the ville-skills marketplace (install it in Claude
-  # Code and Codex), and the Pi extension from the same checkout (see
-  # shared/skills/pi-skills.nix). This marker removes the handlers that
-  # earlier versions installed in the global Claude config.
-  # The homelab's MCP gateway (agent-hub's docs/gateway.md), with this
-  # Mac's client token in the Keychain item `agent-hub-gateway`.
-  agentMcp.claudeOnlyServers = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-    agent-hub = {
+  # launchd hands each connection to a separate stdio session. Only this
+  # host process needs the Keychain. No TCP listener or client-supplied URL.
+  launchd.agents.agent-hub-mcp = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "${python}/bin/python3"
+        "-I"
+        "${bridge}"
+      ];
+      inetdCompatibility.Wait = false;
+      Sockets.listener = {
+        SockPathName = gatewaySocket;
+        SockPathMode = 384; # 0600
+      };
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agent-hub-mcp.log";
+    };
+  };
+  programs.mcp.servers.agent-hub = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    command = "/usr/bin/nc";
+    args = [
+      "-U"
+      gatewaySocket
+    ];
+  };
+
+  agentMcp = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    gatewaySockets = [ gatewaySocket ];
+    claudeOnlyServers.agent-hub = {
       type = "http";
       url = gatewayUrl;
       headersHelper = lib.getExe gatewayHeaders;
     };
-  };
-  agentMcp.codexOnlyServers = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-    agent-hub = {
+    codexOnlyServers.agent-hub = {
       url = gatewayUrl;
       http_headers_helper = lib.getExe gatewayHeaders;
     };
@@ -73,6 +98,11 @@ lib.mkIf agentHub {
     };
   };
 
+  # The hooks that register agents and record their commands come from the
+  # `agent-hub` plugin of the ville-skills marketplace (install it in Claude
+  # Code and Codex), and the Pi extension from the same checkout (see
+  # shared/skills/pi-skills.nix). This marker removes the handlers that
+  # earlier versions installed in the global Claude config.
   agentHooks.commandMarkers = [
     "/bin/agentctl prime --format claude-hook"
     "/bin/agentctl agent end --claude-hook"

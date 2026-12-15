@@ -67,13 +67,21 @@ After running `just switch` on the MacBook, restart your clients. Sign in to
 GitHits with `/mcp` in Claude Code or Pi, `codex mcp login githits` in your shell,
 or `/mcp auth githits` in Copilot CLI.
 
-With `agentHub` on, Claude Code and Codex on the MacBook register `agent-hub`,
-the homelab's MCP gateway at `https://mcp.lab.vartiainen.io/mcp`. Its tools
-are the lab's MCP servers as `<server>__<tool>`, under this Mac's rules in
-the gateway. Both clients get the token from the login Keychain
-through `agent-hub-gateway-headers`, which the command rules deny to agents. Keep the
-token in 1Password and copy it into the Keychain once, and again after a
-rotation:
+With `agentHub` on, the four Mac CLIs and Claude Desktop register
+`agent-hub`, the gateway at `https://mcp.lab.vartiainen.io/mcp`. It exposes
+tools as `<server>__<tool>` under this Mac's gateway policy. See the
+[Forgejo runbook](../runbooks/forge-token.md) for a read check.
+
+Claude Code and Codex run `agent-hub-gateway-headers` directly. Pi can run
+a command for one header value, but its process lives inside Safehouse and
+the helper needs the login Keychain. Pi, Copilot CLI and Claude Desktop
+instead run macOS `nc` over `~/.agent-hub-mcp.sock`. A user launchd job
+starts a Python MCP bridge on demand. It calls the same helper and forwards
+MCP messages only to the configured endpoint. The clients receive no token.
+See [socket access](permissions.md#git-and-the-forge) for the trust boundary.
+
+Keep the token in 1Password. Copy it into the Keychain on setup and after
+each rotation.
 
 ```sh
 security add-generic-password -U -s agent-hub-gateway -a "$USER" -w
@@ -92,14 +100,19 @@ the session. The local database and TUI remain available with
 the homelab's `/mcp/machine` route; an older `agentctl` ignores the file.
 
 Put project-specific MCP servers in the client's project settings, such as
-`.pi/mcp.json`. The workstation registers `mcp-nixos` with Claude Desktop.
+`.pi/mcp.json`. T3 Code supplies its own session tools separately.
 
 ## Browser and language tools
 
 On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex and Pi
 register `playwright` and the `lsp-nix`, `lsp-python` and `lsp-typescript`
-MCP servers. On the MacBook, Copilot CLI registers the same Playwright server
-and uses its native LSP integration for Nix, Python, TypeScript and JavaScript.
+MCP servers. On the MacBook, Copilot CLI and Claude Desktop register the same
+local servers. All five clients also register `nixos` locally. Copilot keeps
+its native LSP integration. Desktop starts from the Dock, so its language
+servers use the configured nix-config checkout as their workspace. For
+GitHits in Desktop, add `https://mcp.githits.com` as a custom connector and
+sign in.
+
 The [language tool packages](../../nix/modules/home/programs/language-tools.nix)
 also remain available from the shell.
 

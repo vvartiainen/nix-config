@@ -2,9 +2,16 @@
   lib,
   pkgs,
   config,
+  repoRoot,
   ...
 }:
 let
+  # Dock launches have no project working directory. Scope language tools
+  # to the configuration checkout instead of indexing the home directory.
+  developerServers = import ../../shared/developer-servers.nix {
+    inherit lib pkgs;
+    workspace = repoRoot;
+  };
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
 in
 {
@@ -14,6 +21,10 @@ in
     name = "claude-desktop-config";
     path = "${config.home.homeDirectory}/Library/Application Support/Claude/claude_desktop_config.json";
     # Apps launched from the Dock get no Nix PATH, so name the store path.
-    settings.mcpServers.nixos.command = lib.getExe pkgs.mcp-nixos;
+    settings.mcpServers =
+      lib.mapAttrs (_: server: lib.hm.mcp.transformMcpServer { inherit server; }) (
+        lib.filterAttrs (_: server: server.command != null) config.programs.mcp.servers
+      )
+      // developerServers.mcpServers;
   });
 }

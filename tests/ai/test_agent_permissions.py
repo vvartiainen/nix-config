@@ -3,13 +3,16 @@
 Set AI_PERMISSION_FIXTURE to the JSON from permission-fixture.nix.
 """
 
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 import re
 import shutil
+import socket
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import unittest
 
 
@@ -246,6 +249,101 @@ class AgentPermissionTests(unittest.TestCase):
         )
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         return json.loads(path.read_text())
+
+    def test_workstation_mcp_servers(self):
+        claude = self.settings_file("mcp", "claude-code-mcp")["mcpServers"]
+        codex = self.settings_file("codex", "codex-config")["mcp_servers"]
+        pi = self.settings_file("mcp", "pi-mcp")["mcpServers"]
+        copilot = self.settings_file("copilot", "github-copilot-cli-mcp")["mcpServers"]
+        desktop = self.settings_file("desktop", "claude-desktop-config")["mcpServers"]
+        for name in ("playwright", "lsp-nix", "lsp-python", "lsp-typescript", "nixos"):
+            for client in (claude, codex, copilot, desktop):
+                self.assertEqual(client[name]["command"], pi[name]["command"])
+            self.assertEqual(copilot[name]["type"], "local")
+            self.assertEqual(copilot[name]["tools"], ["*"])
+            if name.startswith("lsp-"):
+                self.assertEqual(
+                    desktop[name]["args"][:2], ["--workspace", "/Users/agent/prog/nix-config"]
+                )
+                for client in (claude, codex, pi, copilot):
+                    self.assertEqual(client[name]["args"][:2], ["--workspace", "."])
+        for client in (claude, codex, pi, copilot):
+            self.assertEqual(client["githits"]["url"], "https://mcp.githits.com")
+        self.assertEqual(copilot["githits"]["type"], "http")
+        listener = self.fixture["gateway"]["Sockets"]["listener"]
+        self.assertEqual(listener["SockPathMode"], 0o600)
+        self.assertFalse(self.fixture["gateway"]["inetdCompatibility"]["Wait"])
+        socket = listener["SockPathName"]
+        for client in (pi, copilot, desktop):
+            self.assertEqual(client["agent-hub"]["command"], "/usr/bin/nc")
+            self.assertEqual(client["agent-hub"]["args"], ["-U", socket])
+        sandbox = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]
+        self.assertIn(socket, sandbox["userPolicy"]["filesystem"]["readwritePaths"])
+        for client, helper in ((claude, "headersHelper"), (codex, "http_headers_helper")):
+            gateway = client["agent-hub"]
+            self.assertEqual(gateway["url"], "https://mcp.lab.vartiainen.io/mcp")
+            self.assertTrue(gateway[helper].endswith("/bin/agent-hub-gateway-headers"))
+
+    def test_gateway_stdio_round_trip(self):
+        requests = []
+
+        class Gateway(BaseHTTPRequestHandler):
+            def do_POST(self):
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                requests.append((self.path, self.headers["Authorization"], request["method"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(
+                    json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": {}}).encode()
+                )
+
+        python, isolated, script = self.fixture["gateway"]["ProgramArguments"]
+        template = (ROOT / "nix/modules/home/programs/ai/shared/gateway.py").read_text()
+        self.assertIn("https://mcp.lab.vartiainen.io/mcp", Path(script).read_text())
+        with HTTPServer(("127.0.0.1", 0), Gateway) as server, tempfile.TemporaryDirectory() as tmp:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.shutdown)
+            helper = Path(tmp) / "helper"
+            helper.write_text("""#!/bin/sh
+echo '{"Authorization":"Bearer fixture"}'
+""")
+            helper.chmod(0o700)
+            bridge = Path(tmp) / "bridge.py"
+            url = f"http://127.0.0.1:{server.server_port}/mcp"
+            bridge.write_text(template.replace("@helper@", str(helper)).replace("@url@", url))
+            client, host = socket.socketpair()
+            with (
+                client,
+                host,
+                subprocess.Popen(
+                    [python, isolated, bridge], stdin=host, stdout=host, stderr=subprocess.PIPE
+                ) as process,
+            ):
+                host.close()
+                client.settimeout(15)
+                try:
+                    client.sendall(b'{"jsonrpc":"2.0","id":7,"method":"ping"}\n')
+                    with client.makefile("rb") as stream:
+                        reply = stream.readline()
+                    client.shutdown(socket.SHUT_WR)
+                    self.assertEqual(process.wait(timeout=10), 0, process.stderr.read())
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                self.assertEqual(json.loads(reply), {"jsonrpc": "2.0", "id": 7, "result": {}})
+                self.assertEqual(requests, [("/mcp", "Bearer fixture", "ping")])
+
+    def test_claude_gateway_reads(self):
+        permissions = self.settings_file("claude", "claude-code-settings")["permissions"]
+        prefix = "mcp__agent-hub__"
+        rules = [rule for rule in permissions["allow"] if rule.startswith(prefix)]
+        for tool in ("repo_read", "issue_read", "get_file_contents", "list_pull_requests"):
+            self.assertIn(f"{prefix}forgejo__{tool}", rules)
+        self.assertTrue(
+            all(rule.startswith(f"{prefix}forgejo__") and "*" not in rule for rule in rules)
+        )
+        self.assertNotIn(f"{prefix}forgejo__issue_write", rules)
 
     def pi_spec(self, launcher=None):
         """Pi's generated Safehouse spec, whose path its launcher embeds."""
@@ -817,8 +915,11 @@ class AgentPermissionTests(unittest.TestCase):
         # whole session, and the rules keep every Rex command but the
         # read-only ones asking.
         rex_socket = self.fixture["paths"]["rexSocket"]
-        self.assertFalse(self.pi_spec()["hostSockets"])
-        self.assertEqual(self.pi_spec(self.fixture["piRexLauncher"])["hostSockets"], [rex_socket])
+        gateway = self.fixture["gateway"]["Sockets"]["listener"]["SockPathName"]
+        self.assertEqual(self.pi_spec()["hostSockets"], [gateway])
+        self.assertEqual(
+            self.pi_spec(self.fixture["piRexLauncher"])["hostSockets"], [gateway, rex_socket]
+        )
 
     def test_generated_adapter_boundaries(self):
         launch = self.fixture["launch"]

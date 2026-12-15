@@ -55,7 +55,8 @@ may need approval or a regular terminal.
 
 Run Copilot from zsh to load the command rules. Commands outside the allowed
 prefixes ask. Every `gh api` call asks. Copilot proxies HTTP(S) and does not
-provide host SSH, Forgejo, or Rex, Kitty, and Incus socket access. Filesystem
+provide host SSH, direct Forgejo credentials, or Rex, Kitty, and Incus socket
+access. Use Agent Hub's Forgejo MCP tools for repository reads. Filesystem
 and file-tool rules differ, so a restriction in one tool may not apply to
 another. The `.pem` and `.key` suffix rules apply to Copilot's file tools
 only. Its sandboxed commands are kept out of the named credential paths.
@@ -64,10 +65,19 @@ only. Its sandboxed commands are kept out of the named credential paths.
 
 - Run Git fetch, pull, ls-remote and push, `gh` and `fj` as standalone
   commands. Claude, Codex and Pi share the agent Forgejo login for `fj` and
-  Git reads over HTTPS. Your checkout keeps its original remote URLs.
+  Git reads over HTTPS. The [owner runbook](../runbooks/forge-token.md)
+  covers every `ville` repository and the two read scopes. New private repos
+  need a grant. Your checkout keeps its original remote URLs.
 - Claude runs standalone remote Git and forge commands on the host. Pushes
   to SSH remotes still use SSH. Codex and Pi push over HTTPS if the agent
   token allows it. Copilot uses its GitHub HTTPS proxy.
+- With `agentHub` enabled, Claude Code and Pi allow the listed Forgejo MCP
+  reads without prompting. Pi asks for other gateway operations. Copilot
+  and Pi grant the gateway socket to the whole sandbox. Any process with
+  access can invoke tools allowed by the gateway, bypassing client prompts.
+  Limit the gateway's Forgejo upstream to reads. The socket exposes no
+  machine endpoint or general HTTP proxy. The isolated VM keeps its own
+  network and credential policy.
 - Use `gh api -X GET <path>` for GitHub API reads and `fj` for Forgejo.
 - Confirm each external write, including pushes, comments, reviews, issues
   and pull requests. Shared command rules request review for common forge

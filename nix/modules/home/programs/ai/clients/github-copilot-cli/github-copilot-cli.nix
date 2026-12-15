@@ -115,6 +115,7 @@ let
         readwritePaths = [
           paths.nixDaemonSocket
         ]
+        ++ config.agentMcp.gatewaySockets
         ++ codeRoots
         # allowDevToolAccess grants a moved cache instead of its default
         # location, but only to its own ecosystem; mise has none.
@@ -249,17 +250,14 @@ in
     + mergeConfig {
       name = "github-copilot-cli-mcp";
       path = "${config.programs.github-copilot-cli.configDir}/mcp-config.json";
-      settings.mcpServers = {
-        playwright = developerServers.mcpServers.playwright // {
-          type = "local";
+      settings.mcpServers = lib.mapAttrs (
+        _: server:
+        lib.hm.mcp.transformMcpServer { inherit server; }
+        // {
+          type = if server.command != null then "local" else "http";
           tools = [ "*" ];
-        };
-        githits = {
-          inherit (config.programs.mcp.servers.githits) url;
-          type = "http";
-          tools = [ "*" ];
-        };
-      };
+        }
+      ) config.programs.mcp.servers;
     }
     + mergeConfig {
       name = "github-copilot-cli-permissions";

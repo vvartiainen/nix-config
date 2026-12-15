@@ -53,7 +53,7 @@ let
       # Built-in and extension tools run inside Safehouse like bash.
       "*" = "allow";
       external_directory = "allow";
-      # Other MCP servers can act on services outside Safehouse, so they ask.
+      # Outside T3, allow only named gateway reads. Unknown MCP tools ask.
       # T3 Code injects its own server over its loopback endpoint; both
       # spellings come from the bridge's public and hidden tool names. The
       # launcher turns off T3's per-call bridge, so keep a review for its
@@ -69,6 +69,12 @@ let
         {
           "*" = "ask";
         }
+        // lib.optionalAttrs (config.programs.mcp.servers ? agent-hub) (
+          lib.genAttrs (lib.concatMap (tool: [
+            "agent-hub:${tool}"
+            "agent_hub:${tool}"
+          ]) forge.mcpReads) (_: "allow")
+        )
         // lib.genAttrs t3Servers (_: "allow")
         // lib.genAttrs (lib.concatMap (server: [
           "${server}:create_issue"
@@ -120,7 +126,8 @@ let
     name: hostSockets:
     pkgs.writeText name (
       builtins.toJSON {
-        inherit agentDir hostSockets;
+        inherit agentDir;
+        hostSockets = config.agentMcp.gatewaySockets ++ hostSockets;
         # Nix replies with the daemon's store, so a readable socket path is what
         # makes evaluation and builds work; the agent never writes the store.
         nixDaemonSocket = policy.paths.nixDaemonSocket;
