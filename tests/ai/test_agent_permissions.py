@@ -819,6 +819,28 @@ echo '{"Authorization":"Bearer fixture"}'
         for path in ("Documents", "Library/Group Containers", "Library/Messages"):
             self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
 
+    def test_clients_protect_both_cargo_credential_files(self):
+        # Every sandbox can read ~/.cargo for its caches, and Cargo still
+        # reads plaintext tokens from either file name.
+        spec = self.pi_spec()
+        claude = self.settings_file("claude", "claude-code-settings")
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")
+        codex = json.loads(
+            Path(
+                re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+            ).read_text()
+        )
+        self.assertIn("/Users/agent/.cargo", spec["readable"])
+        for name in ("credentials", "credentials.toml"):
+            path = f"/Users/agent/.cargo/{name}"
+            with self.subTest(name=name):
+                # Claude Code adds its Read deny rules to the sandbox.
+                self.assertIn(f"Read(~/.cargo/{name})", claude["permissions"]["deny"])
+                self.assertIn(path, copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"])
+                self.assertIn(path, spec["denied"])
+                for profile in ("workspace-only", "t3-workspace"):
+                    self.assertEqual(codex["permissions"][profile]["filesystem"][path], "deny")
+
     def test_clients_protect_uv_and_pi_credentials_without_blocking_pi_login(self):
         spec = self.pi_spec()
         claude = self.settings_file("claude", "claude-code-settings")

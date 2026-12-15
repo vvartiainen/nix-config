@@ -93,6 +93,8 @@ rec {
     ".android/**"
     ".aws/**"
     ".azure/**"
+    # Cargo reads the legacy name too, and prefers it when both exist.
+    ".cargo/credentials"
     ".cargo/credentials.toml"
     ".config/age/**"
     # Lima's SSH key for the Colima VM, which has no key suffix.
