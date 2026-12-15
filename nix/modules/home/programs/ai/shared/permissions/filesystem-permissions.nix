@@ -274,6 +274,12 @@ rec {
     "/private/var/run/current-system"
     "/nix/var/nix/profiles"
     "/etc/nix"
+
+    # Startup reads that Pi's narrow grant misses: `agentctl` reads the hub
+    # config, which holds only the hub URL and a helper path, and direnv
+    # checks its allow list.
+    "${config.xdg.configHome}/agent-hub/config.json"
+    "${config.xdg.dataHome}/direnv/allow"
   ];
 
   # Worktree roots that the clients write besides the projects directory.
