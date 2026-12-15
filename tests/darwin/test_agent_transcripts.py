@@ -140,6 +140,34 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.assertEqual(self.archived("mac"), ["claude/p/mac.jsonl"])
         self.assertFalse((self.home / ".local/share/agent-transcripts/agent-vm").exists())
 
+    def test_archive_copies_no_links_from_the_guest(self):
+        secret = self.home / "secret.jsonl"
+        secret.write_text("host secret")
+        (self.vm_home / ".claude/projects/p/link.jsonl").symlink_to(secret)
+        result = self.run_script(self.archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        base = self.home / ".local/share/agent-transcripts/agent-vm"
+        self.assertEqual([p for p in base.rglob("*") if p.is_symlink()], [])
+        self.assertEqual(self.archived("agent-vm"), ["claude/p/vm.jsonl", "codex/2026/vm.jsonl"])
+
+    def test_failed_vm_pull_still_uploads_everything_else(self):
+        for name in ("agent-transcripts", "agent-transcripts-agent-vm"):
+            (self.home / ".ssh" / name).write_text("key")
+        self.write(self.vm_home / ".pi/agent/sessions/vm.jsonl", "vm-pi")
+        unreadable = self.vm_home / ".codex/sessions/2026"
+        unreadable.chmod(0)
+        self.addCleanup(unreadable.chmod, 0o700)
+        result = self.run_script(self.upload)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(
+            sorted(str(p.relative_to(self.uploads)) for p in self.uploads.rglob("*.jsonl")),
+            [
+                "agent-transcripts-agent-vm/claude/p/vm.jsonl",
+                "agent-transcripts-agent-vm/pi/vm.jsonl",
+                "agent-transcripts/claude/p/mac.jsonl",
+            ],
+        )
+
     def test_each_archive_uploads_with_its_own_key(self):
         for name in ("agent-transcripts", "agent-transcripts-agent-vm"):
             (self.home / ".ssh" / name).write_text("key")

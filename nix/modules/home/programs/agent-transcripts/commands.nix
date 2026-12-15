@@ -47,21 +47,27 @@ let
     + lib.optionalString agentVm ''
 
       # The guest cannot reach the Mac, so the Mac pulls. A stopped VM is a
-      # quiet skip; transfer errors after the probe stay visible.
+      # quiet skip; transfer errors after the probe stay visible in the exit
+      # status, and one failed pull does not stop the others.
       vm="${archiveDir}/${vmMachine}"
       ${vmSsh} ${vmMachine} true >/dev/null 2>&1 || exit 0
 
+      # The guest is less trusted than the Mac: copy regular files only,
+      # without its links, devices, owners or modes.
       pull() {
         ${vmSsh} ${vmMachine} test -d "$2" >/dev/null 2>&1 || return 0
         mkdir -p "$vm/$1"
-        rsync -a --prune-empty-dirs --timeout=300 -e ${vmSsh} \
+        rsync -rt --prune-empty-dirs --timeout=300 --chmod=D700,F600 \
+          -e ${vmSsh} \
           --include='*/' --include='*.jsonl' --exclude='*' \
           "${vmMachine}:$2/" "$vm/$1/"
       }
 
-      pull claude .claude/projects
-      pull codex .codex/sessions
-      pull pi .pi/agent/sessions
+      status=0
+      pull claude .claude/projects || status=$?
+      pull codex .codex/sessions || status=$?
+      pull pi .pi/agent/sessions || status=$?
+      exit "$status"
     '';
   };
 
@@ -101,7 +107,10 @@ let
       # Authentication and transfer errors after this check remain visible.
       ${probeHost} "$upload_host" 2223 >/dev/null 2>&1 || exit 0
 
-      ${lib.getExe archive}
+      # A failed archive, such as a VM pull cut off mid-transfer, still
+      # uploads what is archived and fails the run afterwards.
+      status=0
+      ${lib.getExe archive} || status=$?
 
       # The homelab names a machine by the key that uploads. Match its
       # supported providers; never send symlinks or propagate local deletions.
@@ -116,7 +125,6 @@ let
           -e ${uploadSsh} "''${args[@]}" "$1/" "upload@$upload_host:."
       }
 
-      status=0
       send "${archiveDir}/$(${localHostName})" ${lib.escapeShellArg "${home}/.ssh/agent-transcripts"} \
         || status=$?
     ''

@@ -49,7 +49,8 @@ Check the machine's sessions in AgentsView. See
 Skip this unless the [agent VM](../agents/agent-vm.md) is enabled. The hourly
 archive job pulls its Claude, Codex and Pi sessions over `ssh agent-vm` into
 `~/.local/share/agent-transcripts/agent-vm/`, and skips a stopped VM quietly.
-The upload job sends that directory with a separate key, so AgentsView lists
+It copies regular `.jsonl` files only, not the guest's symlinks. A pull that
+fails partway is logged and still lets the Mac's sessions upload. The upload job sends that directory with a separate key, so AgentsView lists
 the VM as its own machine.
 
 1. Create a key with an empty passphrase, as for the Mac.
