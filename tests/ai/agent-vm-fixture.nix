@@ -33,9 +33,22 @@ in
   );
   # Shell code that sets the proxy and its placeholders.
   sessionVariables = config.home.sessionVariablesExtra;
+  packages = map (package: package.pname or package.name) config.home.packages;
+  # The skill checkout, and the skill links by home-relative path.
+  skills = config.home.file.".local/share/agent-skills".source;
+  skillLinks = builtins.mapAttrs (name: _: "${config.home.file.${name}.source}") (
+    builtins.removeAttrs config.home.file (
+      builtins.filter (name: builtins.match "\\.agents/skills/.*" name == null) (
+        builtins.attrNames config.home.file
+      )
+    )
+  );
   activation = {
     inherit (activation)
       agentHooks
+      agentSkillsCodex
+      agentSkillsPi
+      antigravityConfig
       claudeCodeSettings
       codexConfig
       piSettings

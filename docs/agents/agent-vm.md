@@ -37,6 +37,16 @@ copies the derivation over SSH and builds it in the guest. The first run takes
 one with `agent-proxy setup --services NAME`. Pi defaults to DeepSeek, so it
 needs the `deepseek` service.
 
+Antigravity CLI (`agy`) uses a Gemini API key through the `gemini` service
+instead of a Google sign-in, which would need a keyring and keep a real token
+in the guest. Create a key in Google AI Studio, store it on the Mac and grant
+the service:
+
+```sh
+agent-proxy setup --services gemini
+just agent-vm-proxy claude-code,codex,deepseek,gemini
+```
+
 Run `just agent-vm-proxy-ui` on the Mac and open the full URL printed in the
 terminal, including `#token=…`. The UI connects to the Mac's running proxy.
 Look for `agent-vm` in **Clients** or inspect its traffic in **Requests**.
@@ -114,13 +124,18 @@ tokens into the matching requests and logs each one. The guest trusts the
 proxy CA because the proxy intercepts TLS. Without the token file its shell
 exports none of it, and the guest has direct internet and no logins.
 
+The placeholders stand in for the Claude subscription token (Claude Code and
+Pi), the DeepSeek and Gemini API keys and the GitHub token; Codex fetches a
+stand-in `auth.json`. Each works once `just agent-vm-proxy` grants its
+service.
+
 The proxy reaches the guest over a reverse SSH tunnel from the Mac, so it stays
 on the Mac's loopback. `agent-proxy client rm agent-vm` deletes the client and
 its token; the next `just agent-vm-proxy` issues a new one.
 
 ## MCP servers
 
-Claude Code, Codex and Pi share the workstation's
+Claude Code, Codex, Pi and Antigravity CLI share the workstation's
 [Playwright and language servers](config.md#browser-and-language-tools).
 Playwright runs in the guest and can reach a development server on the
 guest's loopback interface. The guest also registers GitHits, a hosted server
@@ -164,13 +179,16 @@ one.
 
 The guest installs the `dev-workflow` plugin of the `ville-skills`
 marketplace at the revision that `flake.lock` pins for the `agent-skills`
-input: Claude Code and Codex through their plugin CLIs at activation,
-and Pi by listing the plugin's skill directories in its settings. Only
-`dev-workflow` is installed; the Mac-only `workstation` plugin stays out.
+input: Claude Code and Codex through their plugin CLIs at activation.
+Antigravity CLI and Pi read the plugin's skills from links in
+`~/.agents/skills`; Codex reads that directory too, so its config turns those
+copies off. Only `dev-workflow` is installed; the Mac-only `workstation`
+plugin stays out.
 
-All three read the checkout through `~/.local/share/agent-skills`, a home
-path that does not move when the pin does, so a client's own record or cached
-copy points at the current revision after an update.
+Claude Code and Codex read the checkout through
+`~/.local/share/agent-skills`, a home path that does not move when the pin
+does, so their own record or cached copy points at the current revision after
+an update.
 
 Update with `just up agent-skills` and then `just agent-vm-apply`,
 which gives the guest the skills the Mac's orchestrator reads. An activation

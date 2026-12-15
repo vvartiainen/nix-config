@@ -30,11 +30,12 @@ let
   };
 
   # The proxy replaces these on the wire. Claude Code reads the first, Pi
-  # the second.
+  # the second; Antigravity CLI sends the Gemini key.
   placeholders = {
     CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-proxy-managed";
     ANTHROPIC_OAUTH_TOKEN = "sk-ant-oat01-proxy-managed";
     DEEPSEEK_API_KEY = "proxy-managed";
+    GEMINI_API_KEY = "proxy-managed";
     GH_TOKEN = "github_pat_proxy-managed";
     GITHUB_TOKEN = "github_pat_proxy-managed";
   };
@@ -75,6 +76,7 @@ in
       claude-code
       codex
       pi-coding-agent
+      antigravity-cli
       gh
       mcp-nixos
       mise
@@ -108,6 +110,7 @@ in
       ".claude/CLAUDE.md".text = instructions;
       ".codex/AGENTS.md".text = instructions;
       ".pi/agent/AGENTS.md".text = instructions;
+      ".gemini/AGENTS.md".text = instructions;
     };
 
     # Sourced by shell-session environments, so every shell gets the proxy.
@@ -166,6 +169,26 @@ in
         path = "${home}/.pi/agent/mcp.json";
         settings.mcpServers = typedMcpServers;
       });
+      # A Gemini API key through the proxy instead of a Google sign-in, which
+      # would need a keyring and keep a real token in the guest.
+      antigravityConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+        mergeConfig {
+          name = "agent-vm-antigravity-cli-settings";
+          path = "${home}/.gemini/antigravity-cli/settings.json";
+          settings = {
+            modelProvider = "gemini";
+            agentMode = "accept-edits";
+            toolPermission = "always-proceed";
+            allowNonWorkspaceAccess = true;
+            enableTerminalSandbox = false;
+          };
+        }
+        + mergeConfig {
+          name = "agent-vm-antigravity-mcp";
+          path = "${home}/.gemini/config/mcp_config.json";
+          settings.mcpServers = import ../clients/antigravity/mcp-servers.nix { inherit lib config; };
+        }
+      );
       codexConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
         name = "agent-vm-codex-config";
         schema = "codex";

@@ -15,6 +15,10 @@ let
 
   plugin = "dev-workflow";
   pluginId = "${plugin}@ville-skills";
+  skills = builtins.attrNames (builtins.readDir "${root}/plugins/${plugin}/skills");
+  # Antigravity CLI and Pi read these. Codex reads them too, so its config
+  # turns them off in favour of the plugin's copies.
+  userSkills = map (name: ".agents/skills/${name}") skills;
 
   mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
 
@@ -24,7 +28,12 @@ let
   };
 in
 {
-  home.file.".local/share/agent-skills".source = root;
+  home.file = {
+    ".local/share/agent-skills".source = root;
+  }
+  // lib.genAttrs userSkills (path: {
+    source = "${root}/plugins/${plugin}/skills/${baseNameOf path}";
+  });
 
   home.activation = {
     agentSkillsClaude = lib.hm.dag.entryAfter [ "claudeCodeSettings" ] (mergeConfig {
@@ -51,16 +60,20 @@ in
           source = marketplace;
         };
         plugins.${pluginId}.enabled = true;
+        skills.config = map (path: {
+          path = "${home}/${path}/SKILL.md";
+          enabled = false;
+        }) userSkills;
       };
     });
 
+    # Pi finds the skills in ~/.agents/skills; this removes the paths that
+    # earlier versions listed, which would load each skill twice.
     agentSkillsPi = lib.hm.dag.entryAfter [ "piSettings" ] (mergeConfig {
       name = "agent-vm-pi-skills";
       schema = "pi-settings";
       path = "${home}/.pi/agent/settings.json";
-      settings.skills = map (name: "${marketplace}/plugins/${plugin}/skills/${name}") (
-        builtins.attrNames (builtins.readDir "${root}/plugins/${plugin}/skills")
-      );
+      settings = { };
     });
 
     agentSkillsInstall = lib.hm.dag.entryAfter [ "agentSkillsClaude" "agentSkillsCodex" ] ''

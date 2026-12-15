@@ -49,7 +49,8 @@ class AgentVmTests(unittest.TestCase):
     def test_instructions_are_the_shared_policy_with_the_vm_environment(self):
         texts = self.vm["instructions"]
         self.assertEqual(
-            set(texts), {".claude/CLAUDE.md", ".codex/AGENTS.md", ".pi/agent/AGENTS.md"}
+            set(texts),
+            {".claude/CLAUDE.md", ".codex/AGENTS.md", ".pi/agent/AGENTS.md", ".gemini/AGENTS.md"},
         )
         self.assertEqual(len(set(texts.values())), 1)
         text = next(iter(texts.values()))
@@ -122,6 +123,53 @@ class AgentVmTests(unittest.TestCase):
         self.assertIn("npm:@narumitw/pi-usage", packages)
         self.assertNotIn("npm:@gotgenes/pi-permission-system", packages)
         self.assertFalse(self.read_json(".pi/agent/web-search.json")["autoOpenBrowser"])
+
+    def test_antigravity_uses_the_proxied_gemini_key_without_prompts(self):
+        self.assertIn("antigravity-cli", self.vm["packages"])
+        self.assertRegex(self.vm["sessionVariables"], r"export GEMINI_API_KEY=")
+        settings_path = ".gemini/antigravity-cli/settings.json"
+        self.write_json(settings_path, {"trustedWorkspaces": ["/home/agent/src"]})
+        self.apply("antigravityConfig")
+        self.apply("agentHooks")
+        settings = self.read_json(settings_path)
+        self.assertEqual(settings["trustedWorkspaces"], ["/home/agent/src"])
+        self.assertEqual(settings["modelProvider"], "gemini")
+        self.assertEqual(settings["toolPermission"], "always-proceed")
+        self.assertEqual(settings["agentMode"], "accept-edits")
+        self.assertTrue(settings["allowNonWorkspaceAccess"])
+        self.assertFalse(settings["enableTerminalSandbox"])
+        servers = self.read_json(".gemini/config/mcp_config.json")["mcpServers"]
+        self.assertEqual(servers["githits"], {"serverUrl": "https://mcp.githits.com"})
+        self.assertEqual(servers["nixos"], {"serverUrl": "https://mcp-nixos.lab.vartiainen.io/mcp"})
+        for name in ("playwright", "lsp-nix", "lsp-python", "lsp-typescript"):
+            self.assertTrue(Path(servers[name]["command"]).exists(), name)
+        [group] = self.read_json(".gemini/config/hooks.json")["nix-config"]["PreToolUse"]
+        self.assertEqual(group["matcher"], "run_command")
+        self.assertIn("pipeline-status-antigravity", group["hooks"][0]["command"])
+
+    def test_dev_workflow_skills_reach_every_client_once(self):
+        skills = sorted(
+            path.name
+            for path in (Path(self.vm["skills"]) / "plugins/dev-workflow/skills").iterdir()
+        )
+        links = self.vm["skillLinks"]
+        self.assertEqual(sorted(name.removeprefix(".agents/skills/") for name in links), skills)
+        for source in links.values():
+            self.assertTrue((Path(source) / "SKILL.md").is_file(), source)
+        # Codex has the plugin's copies, so it turns these off.
+        self.apply("agentSkillsCodex")
+        config = tomllib.loads((self.home / ".codex/config.toml").read_text())
+        disabled = {entry["path"] for entry in config["skills"]["config"] if not entry["enabled"]}
+        self.assertEqual(
+            disabled, {f"{self.vm['homeDirectory']}/{name}/SKILL.md" for name in links}
+        )
+        # Pi finds them in ~/.agents/skills; the list an earlier version
+        # merged into its settings goes.
+        listed = {"skills": ["/home/agent/.local/share/agent-skills/plugins/dev-workflow/skills/x"]}
+        self.write_json(".pi/agent/settings.json", listed | {"theme": "dark"})
+        self.write_json(".local/state/nix-config/merged/agent-vm-pi-skills.json", listed)
+        self.apply("agentSkillsPi")
+        self.assertEqual(self.read_json(".pi/agent/settings.json"), {"theme": "dark"})
 
 
 if __name__ == "__main__":
