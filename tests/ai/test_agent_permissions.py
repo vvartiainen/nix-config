@@ -819,6 +819,23 @@ echo '{"Authorization":"Bearer fixture"}'
         for path in ("Documents", "Library/Group Containers", "Library/Messages"):
             self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
 
+    def test_documented_pi_models_are_configured(self):
+        # The model table reaches every client's instructions, and workers
+        # pass its IDs to Pi verbatim.
+        settings = self.fixture["piSettings"]
+        known = {f"{settings['defaultProvider']}/{settings['defaultModel']}", *settings["models"]}
+        root = Path(__file__).resolve().parents[2]
+        tables = {
+            "host fixture": self.fixture["agentModelsMarkdown"],
+            "config.md": (root / "docs/agents/config.md").read_text(),
+            "host-data.md": (root / "docs/design/host-data.md").read_text(),
+        }
+        for name, text in tables.items():
+            models = re.findall(r"^\s*\|[^|]+\| Pi \| `([^`]+)` \|", text, re.MULTILINE)
+            with self.subTest(table=name):
+                self.assertTrue(models)
+                self.assertLessEqual(set(models), known)
+
     def test_clients_protect_both_cargo_credential_files(self):
         # Every sandbox can read ~/.cargo for its caches, and Cargo still
         # reads plaintext tokens from either file name.

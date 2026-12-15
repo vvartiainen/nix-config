@@ -57,6 +57,11 @@ in
     builtins.attrNames config.home.file
   );
   piExtensions = config.programs.pi-coding-agent.settings.extensions;
+  piSettings = {
+    inherit (config.programs.pi-coding-agent.settings) defaultProvider defaultModel;
+    models = builtins.attrNames config.programs.pi-coding-agent.settings.compaction.modelOverrides;
+  };
+  inherit (import ../../nix/fixtures/host) agentModelsMarkdown;
   agentCachesActivation = config.home.activation.agentCaches.data;
   cargoConfig = config.home.activation.cargoCredentialProviders.data;
   dockerConfig = config.home.activation.dockerConfig.data;
