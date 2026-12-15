@@ -3,8 +3,11 @@
 ## Quotas
 
 A [global shortcut](../keybindings.md#global-shortcuts) opens CodexBar (must
-be running). Codex and Claude Code must be signed in. If CodexBar keeps asking for Claude credentials, set
-**Providers → Claude → Usage source → CLI**.
+be running). Codex and Claude Code must be signed in. Set
+**Providers → Codex → Usage source → CLI**: Codex keeps its login in the
+Keychain, so CodexBar's OAuth source finds no `~/.codex/auth.json` and reports
+`No available fetch strategy for codex`. If CodexBar keeps asking for Claude
+credentials, set **Providers → Claude → Usage source → CLI**.
 
 ## Status in the terminal
 

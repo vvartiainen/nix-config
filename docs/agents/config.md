@@ -145,7 +145,8 @@ and sign in to each OAuth server again with `codex mcp login githits` or
 the corresponding server name.
 
 Restart T3 Code, start a fresh Codex thread, and check the account and
-quota in CodexBar. Try the CLI usage source if CodexBar expects a file.
+quota in CodexBar. CodexBar must use the CLI usage source for Codex, because
+its OAuth source reads only `auth.json` (see [Quotas](sessions.md#quotas)).
 Once all logins work, remove any obsolete copies of `~/.codex/auth.json`
 and `~/.codex/.credentials.json` that remain. Keep the VM's files intact.
 
