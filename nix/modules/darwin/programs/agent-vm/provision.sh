@@ -26,3 +26,22 @@ if [ "$(cat /etc/nix/nix.conf 2>/dev/null)" != "$nix_conf" ]; then
 fi
 
 sysctl -q -w fs.inotify.max_user_watches=1048576 fs.inotify.max_user_instances=8192
+
+# Tailscale last, so that its repository being unreachable cannot keep the
+# steps above from running. Its apt repository publishes a suite per Ubuntu
+# release; the keyring path matches the signed-by entry in the list.
+if ! command -v tailscale >/dev/null; then
+  # shellcheck source=/dev/null
+  suite=https://pkgs.tailscale.com/stable/ubuntu/$(. /etc/os-release && echo "$VERSION_CODENAME")
+  fetch() {
+    curl -fsSL "$1" -o "$2.part"
+    mv "$2.part" "$2"
+  }
+  fetch "$suite.noarmor.gpg" /usr/share/keyrings/tailscale-archive-keyring.gpg
+  fetch "$suite.tailscale-keyring.list" /etc/apt/sources.list.d/tailscale.list
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update
+  apt-get install -y --no-install-recommends tailscale
+fi
+# The node is enrolled from the Mac (`just agent-vm-tailnet-enrol`).
+systemctl enable --now tailscaled

@@ -63,9 +63,9 @@ any SSH client on the Mac can use the name.
 
 For T3 Code, add an SSH environment and type `agent-vm` as the host, leaving
 the user and port empty. T3 suggests only hosts from `~/.ssh/config`, so the
-name is not in its list. T3 installs and starts its own server in the guest,
-and the environment appears as `lima-agent`, the guest's hostname. Do not use
-"Link a machine" for it: the guest has no address another machine can reach.
+name is not in its list. The environment appears as `lima-agent`, the guest's
+hostname. The phone reaches the VM over the [tailnet](#tailnet) instead; do
+not use "Link a machine" or T3 Connect for it.
 
 Guest ports are not forwarded to the Mac. To open a guest service in a Mac
 browser, forward it: `ssh -L 8080:127.0.0.1:8080 agent-vm`.
@@ -91,6 +91,77 @@ Then run `just agent-vm-apply` from the Mac. In a fresh VM shell, use
 `rex --autostart=false server status` to verify the service. Rex uses the same
 per-user state directory after the switch.
 
+## Tailnet
+
+The VM is its own tailnet node, `agent-vm`, tagged `tag:agent-vm`, so the T3
+Code and Rex apps on the iPhone reach it. The homelab tailnet policy lets your
+devices reach TCP 443 (T3 Code through Tailscale Serve) and 7297 (Rex) on it,
+and lets the node reach nothing. Provisioning installs `tailscaled` from
+Tailscale's apt repository; the guest keeps the Mac's resolver and takes no
+routes. See the [design](../design/agent-vm.md#tailnet-node).
+
+Turning it on takes four steps:
+
+1. In homelab, apply the policy and allow its OAuth client `tag:agent-vm`
+   (homelab's `docs/runbooks/setup-tailscale.md`).
+2. After `just switch`, restart the VM so that provisioning installs
+   Tailscale: `just agent-vm-stop`, then `just agent-vm-start`.
+   `ssh agent-vm systemctl is-active tailscaled` then prints `active`.
+3. Enrol the node from the homelab checkout. The key goes from stdin to a
+   private file in the guest and is never stored; without a key the recipe
+   stops instead of starting an interactive login.
+
+   ```sh
+   just tailnet-auth-key tag:agent-vm "agent VM" \
+     | just -f ~/prog/nix-config/justfile agent-vm-tailnet-enrol
+   ```
+
+4. Turn on the guest's tailnet services in a private Home Manager module,
+   `agentVmModules = [ { agentVm.tailnet.enable = true; } ];` in the host
+   file, then run `just agent-vm-apply`. They stay off until the node is
+   enrolled, because Rex does not start while its tailnet listener cannot
+   reach `tailscaled`.
+
+A recreated VM is a new node: remove `agent-vm` in the Tailscale console,
+turn the services off, and repeat steps 2 to 4.
+
+### T3 Code
+
+The `t3code` user service runs the newest T3 runtime that the desktop app
+installed in `~/.t3` and publishes it at `https://agent-vm.<tailnet>.ts.net`.
+The desktop app's SSH environment reuses this server, so the Mac and the
+iPhone see the same threads.
+
+The service starts only if it owns `~/.t3`. A server the desktop app started
+earlier keeps it, and the service then stays stopped. To hand over, in the
+VM:
+
+```sh
+for pid in ~/.t3/ssh-launch/*/pid; do kill "$(cat "$pid")"; done
+systemctl --user restart t3code
+```
+
+A fresh VM has no runtime until the desktop app first connects over SSH; hand
+over the same way afterwards. After a desktop app update, connect once over
+SSH, which installs the new runtime, then run `systemctl --user restart t3code`.
+Until then the apps report a version mismatch.
+
+Pair the iPhone from the VM with the runtime the service runs, then scan the
+code in the T3 Code app:
+
+```sh
+~/.t3/runtime/versions/VERSION/t3 pair --base-dir ~/.t3 --tailscale --label iphone
+```
+
+### Rex on the iPhone
+
+The Rex server also listens on `tailnet://:7297` and admits every caller the
+tailnet policy lets in, because a tagged node has no owner. Home Manager does
+not restart Rex for the new listener: run `systemctl --user restart rex` in
+the VM after step 4, which ends the running Rex sessions. In the Rex app, add
+the host `http://<agent-vm tailnet address>:7297` (`tailscale ip -4` in the
+VM).
+
 ## Recipes
 
 | Recipe | Effect |
@@ -98,6 +169,7 @@ per-user state directory after the switch.
 | `just agent-vm-start` | Start the VM, creating it on first use. |
 | `just agent-vm-stop` | Shut it down, keeping its disk. |
 | `just agent-vm-destroy` | Delete the VM and its disk; rerun the setup steps. |
+| `just agent-vm-tailnet-enrol` | Enrol the VM as the tagged tailnet node `agent-vm`; reads a key from stdin. |
 | `agent-vm-limactl ARGS...` | Run `limactl` as the VM's service account, such as `agent-vm-limactl list`. |
 
 ## Sizing

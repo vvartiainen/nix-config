@@ -5,6 +5,7 @@
     inputs.rex.homeManagerModules.default
     ../../modules/home/base.nix
     ../../modules/home/programs/ai/agent-vm/guest.nix
+    ../../modules/home/programs/ai/agent-vm/tailnet.nix
     ../../modules/home/programs/atuin.nix
     ../../modules/home/programs/btop.nix
     ../../modules/home/programs/direnv.nix

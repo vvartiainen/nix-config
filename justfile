@@ -291,6 +291,11 @@ agent-vm-proxy-ui:
 agent-vm-check:
     nix/scripts/agent-vm-check.sh
 
+# Enrol the VM as the tagged tailnet node agent-vm; reads a one-time key from stdin.
+[group('agent-vm')]
+agent-vm-tailnet-enrol:
+    nix/scripts/agent-vm-tailnet-enrol.sh
+
 # Check global agent settings, using this checkout's validator even before a switch.
 [group('agents')]
 validate-agent-config *args:

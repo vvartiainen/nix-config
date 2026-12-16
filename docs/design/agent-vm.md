@@ -34,6 +34,38 @@ Each is enforced on the Mac, outside the guest:
 - DNS goes through the Mac's resolver, so the guest resolves private names but
   cannot connect to them.
 
+## Tailnet node
+
+The iPhone's T3 Code and Rex apps need an address to connect to, and the
+guest has none. The guest runs its own `tailscaled` as a tagged node instead.
+
+- **It fits under the fence.** Tailscale wraps tailnet traffic in connections
+  to public addresses (the control server, DERP relays, peers' public
+  endpoints), which pf allows. Peers' private endpoints are refused, so those
+  connections fall back to a relay or a public path.
+- **The tailnet policy keeps it from reaching anything.** `tag:agent-vm` has
+  no owner and nothing grants from it, so the node reaches no tailnet device;
+  members reach only 443 and 7297. The policy and its tests live in the
+  homelab repository, next to `tag:agentbox`, which follows the same pattern.
+  This boundary is the tailnet policy, not the Mac: a policy mistake would
+  open the tailnet to the guest even with pf intact.
+- **Off until enrolled.** `agentVm.tailnet.enable` turns on the T3 service
+  and Rex's tailnet listener. Rex exits at start when that listener cannot
+  reach `tailscaled`, so turning it on before enrolment would also take down
+  Rex over SSH.
+- **One node, not one per app.** Rex could run its own embedded node, but
+  sharing `tailscaled` with T3's Serve gives the phone one name and one
+  enrolment.
+- **T3's own runtime, not a Nix package.** The desktop app installs the exact
+  runtime it needs in `~/.t3` and adopts a running server without replacing
+  it. A Nix build would trail the app (nixpkgs has 0.1.8, the app 0.1.16) and
+  need hashes on every update. The cost is a manual restart after an app
+  update.
+- Turned down: T3 Connect, which works over the guest's internet access but
+  covers only T3 and relays through a third party; forwarding the guest's
+  ports through the Mac to the tailnet, which would make the Mac part of the
+  path.
+
 ## Service account
 
 `_agentvm` (uid 348, hidden) owns the VM state in `/var/lib/agent-vm` and
