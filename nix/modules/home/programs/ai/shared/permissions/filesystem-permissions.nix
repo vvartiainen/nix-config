@@ -188,10 +188,6 @@ rec {
   # Extra home reads for clients that use this grant. Credential denies
   # still apply inside these directories.
   homeReadable = [
-    # Shared skills and installed native marketplace skill helpers.
-    ".agents"
-    ".claude/plugins/cache"
-    ".codex/plugins/cache"
     # Codex's managed worktrees, for inspecting them from other agents.
     # Removing one still writes the main repository's Git metadata.
     ".codex/worktrees"
@@ -220,10 +216,15 @@ rec {
     "bin"
   ];
 
-  # Read-only paths T3 shares with the CLI it runs. T3 injects Pi's extension
-  # from its cache, passes attachment and browser artifact paths to the model,
-  # and creates thread worktrees under its own root.
+  # Workers can receive absolute skill paths from a different client. Share
+  # plugin code without granting the surrounding login or plugin state.
   hostShared = [
+    "${home}/.agents"
+    "${config.programs.claude-code.configDir}/plugins/cache"
+    (import ../skills/pi-skills.nix { inherit config; }).root
+    "${home}/.codex/plugins/cache"
+    "${home}/.codex/.tmp/marketplaces/ville-skills/plugins"
+    # T3 injects Pi's extension and passes attachment and browser artifact paths.
     "${home}/.t3/caches"
     "${home}/.t3/userdata/attachments"
     "${home}/.t3/userdata/browser-artifacts"

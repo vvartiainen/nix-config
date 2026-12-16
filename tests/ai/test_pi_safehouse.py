@@ -65,6 +65,10 @@ class SafehouseTests(unittest.TestCase):
             cls.home / ".config/app",
         ]:
             path.mkdir(parents=True)
+        cls.plugins = cls.home / ".codex/plugins/cache"
+        cls.worker = cls.plugins / "example/dev-workflow/1.0/worker.md"
+        cls.worker.parent.mkdir(parents=True)
+        cls.worker.write_text("worker instructions")
         cls.policy = cls.agent / "extensions/pi-permission-system/config.json"
         cls.logs = cls.agent / "extensions/pi-permission-system/logs"
         cls.policy.parent.mkdir(parents=True)
@@ -96,6 +100,7 @@ class SafehouseTests(unittest.TestCase):
                         "/nix/store",
                         str(Path(sys.executable).resolve().parent.parent),
                         str(cls.home / ".config"),
+                        str(cls.plugins),
                     ],
                     "writable": [
                         str(cls.agent),
@@ -274,6 +279,17 @@ class SafehouseTests(unittest.TestCase):
             # The launcher replaces T3's per-call bridge prompts with the rules.
             "assert os.environ['T3_PI_RUNTIME_MODE'] == 'full-access'\n"
             "assert Path('.env.example').read_text() == 'SYNTHETIC='"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_worker_can_read_but_not_replace_another_clients_plugin(self):
+        result = self.run_probe(
+            "from pathlib import Path\n"
+            f"worker = Path({str(self.worker)!r})\n"
+            "assert worker.read_text() == 'worker instructions'\n"
+            "try: worker.write_text('replacement')\n"
+            "except PermissionError: pass\n"
+            "else: raise AssertionError('plugin was writable')"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 

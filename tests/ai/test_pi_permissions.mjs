@@ -178,13 +178,20 @@ try {
       command,
     );
   }
-  assert.equal(manager.getToolPermission("mcp__rex__run"), "ask");
+  assert.equal(manager.getToolPermission("mcp__rex__run"), "allow");
   for (const server of ["agent-hub", "agent_hub"]) {
     for (const tool of ["repo_read", "issue_read", "list_pull_requests", "get_file_contents"]) {
       assert.equal(manager.getToolPermission(`mcp__${server}__forgejo__${tool}`), "allow", tool);
     }
-    for (const tool of ["forgejo__issue_write", "forgejo__unknown", "hub__ask_human"]) {
-      assert.equal(manager.getToolPermission(`mcp__${server}__${tool}`), "ask", tool);
+    for (const tool of [
+      "forgejo__issue_write",
+      "forgejo__unknown",
+      "hub__ask_human",
+      "hub__add_todo",
+      "hub__update_todo",
+      "hub__set_objective",
+    ]) {
+      assert.equal(manager.getToolPermission(`mcp__${server}__${tool}`), "allow", tool);
     }
   }
   // T3's bridge registers its tools under both server spellings. Its tools

@@ -19,6 +19,12 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+PLUGIN_DIRS = (
+    "/Users/agent/.claude/plugins/cache",
+    "/Users/agent/.codex/plugins/cache",
+    "/Users/agent/.claude/plugins/marketplaces/ville-skills/plugins",
+    "/Users/agent/.codex/.tmp/marketplaces/ville-skills/plugins",
+)
 
 
 def sandbox_path_covers(entries, path):
@@ -708,6 +714,24 @@ echo '{"Authorization":"Bearer fixture"}'
         ):
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
+    def test_delegated_workers_can_read_plugin_files_across_clients(self):
+        claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
+        copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"][
+            "userPolicy"
+        ]
+        antigravity = self.settings_file("antigravity", "antigravity-cli-settings")["permissions"]
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        codex = json.loads(Path(settings).read_text())["permissions"]["workspace-only"]
+        pi = self.pi_spec()
+        for path in PLUGIN_DIRS:
+            with self.subTest(path=path):
+                self.assertIn(path, claude["allowRead"])
+                self.assertIn(path, copilot["filesystem"]["readonlyPaths"])
+                self.assertIn(f"read_file({path})", antigravity["allow"])
+                self.assertNotIn(f"write_file({path})", antigravity["allow"])
+                self.assertEqual(codex["filesystem"][path], "read")
+                self.assertIn(path, pi["readable"])
+
     def test_pi_loads_the_agent_hub_extension_from_the_marketplace_checkout(self):
         # Pi has no hook commands; the plugin's extension reports instead. It
         # sits under the checkout that Pi's sandbox may read.
@@ -761,6 +785,7 @@ echo '{"Authorization":"Bearer fixture"}'
             )
         ]
         protected = [
+            *PLUGIN_DIRS,
             f"{home}/.local/bin",
             f"{home}/.cargo/bin",
             f"{home}/golang/bin",
@@ -1574,6 +1599,9 @@ class OpenCodePermissionTests(unittest.TestCase):
         self.assertIn("/Users/agent/.local/share/opencode", spec["writable"])
         self.assertNotIn("/Users/agent/.config/opencode", spec["writable"])
         self.assertIn("/Users/agent/.config/opencode", spec["readable"])
+        for path in PLUGIN_DIRS:
+            self.assertIn(path, spec["readable"])
+            self.assertFalse(sandbox_path_covers(spec["writable"], path))
         self.assertEqual(spec["env"]["OPENCODE_CONFIG"], self.opencode["config"])
         self.assertIn("/Users/agent/.agent-hub-mcp.sock", spec["hostSockets"])
         self.assertEqual(spec["projectConfig"], [".opencode", "opencode.json", "opencode.jsonc"])

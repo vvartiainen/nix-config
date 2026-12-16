@@ -14,7 +14,7 @@ let
       repoRoot
       ;
   };
-  inherit (safehouse) policy forge;
+  inherit (safehouse) policy;
   agentDir = config.programs.pi-coding-agent.configDir;
   hookSocket = config.agentMcp.hookSockets.pi or null;
   # Pi and Codex use the agent forge token, through the keystore grant below.
@@ -51,12 +51,8 @@ let
       # Built-in and extension tools run inside Safehouse like bash.
       "*" = "allow";
       external_directory = "allow";
-      # Outside T3, allow only named gateway reads. Unknown MCP tools ask.
-      # T3 Code injects its own server over its loopback endpoint; both
-      # spellings come from the bridge's public and hidden tool names. The
-      # launcher turns off T3's per-call bridge, so keep a review for its
-      # irreversible tools. Keys sort after the allows above, and the last
-      # matching rule wins.
+      # The gateway filters its upstream tools. T3 injects its own server
+      # directly, so keep review for its writes under both bridge spellings.
       mcp =
         let
           t3Servers = [
@@ -65,15 +61,8 @@ let
           ];
         in
         {
-          "*" = "ask";
+          "*" = "allow";
         }
-        // lib.optionalAttrs (config.programs.mcp.servers ? agent-hub) (
-          lib.genAttrs (lib.concatMap (tool: [
-            "agent-hub:${tool}"
-            "agent_hub:${tool}"
-          ]) forge.mcpReads) (_: "allow")
-        )
-        // lib.genAttrs t3Servers (_: "allow")
         // lib.genAttrs (lib.concatMap (server: [
           "${server}:create_issue"
           "${server}:comment_on_issue"

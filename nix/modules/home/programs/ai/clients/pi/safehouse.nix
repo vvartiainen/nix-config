@@ -10,7 +10,6 @@
 let
   policy = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
   forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
-  agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
 in
 {
   inherit policy forge;
@@ -66,12 +65,10 @@ in
               "golang"
             ]
             ++ [
-              "${config.home.homeDirectory}/.agents"
               # The agent-only forge home. The sandbox's `fj` wrapper and git read
               # the restricted token here instead of relying on the keychain or
               # SSH authentication.
               forge.keystoreDir
-              agentSkills.root
             ]
             ++ readable;
           pathPrepend = [ "${forge.fj}/bin" ];
