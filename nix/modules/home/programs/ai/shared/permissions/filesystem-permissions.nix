@@ -150,6 +150,25 @@ rec {
     "**/.env.*"
   ];
 
+  # Literal environment file names for clients that cannot scope a glob.
+  # Codex adds an unlink deny for every ancestor of a scoped deny glob, which
+  # blocks directory renames under writable roots. A root-anchored literal
+  # basename such as `/**/.env` is exempt and still denies the file wherever it
+  # moves, including scratch copies. Other `.env.*` names are not covered.
+  workspaceSecretNames = [
+    ".env"
+    ".env.local"
+    ".env.development"
+    ".env.development.local"
+    ".env.test"
+    ".env.test.local"
+    ".env.production"
+    ".env.production.local"
+    ".env.staging"
+    ".env.dev"
+    ".env.prod"
+  ];
+
   # workspaceSecrets under each root. A leading `**/` only matches under the
   # session's working directory, so other repositories and directories need
   # absolute patterns.

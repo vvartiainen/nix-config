@@ -189,7 +189,37 @@ def unix_socket_allows(regex):
     ]
 
 
-def make_profile(spec, workdir, tmpdirs, session_tmpdir=None):
+def chromium_grants(user_tmpdir):
+    """Grants for Playwright's Chromium to start inside the sandbox.
+
+    Chromium checks a pid-named Mach service into the bootstrap namespace so
+    its child processes can find it, and the full "Chrome for Testing" build
+    binds its ProcessSingleton socket in the per-user temp directory. Without
+    these grants the browser cannot launch under Seatbelt. Only the two bundle
+    ids Playwright launches qualify, and only SingletonSocket directly inside
+    their instance directories.
+    """
+    services = "|".join(
+        regex_path(bundle) for bundle in ("org.chromium.Chromium", "com.google.chrome.for.testing")
+    )
+    entries = f'#"^({services})\\.MachPortRendezvousServer\\.[0-9]+$"'
+    grants = [
+        f"(allow mach-register (global-name-regex {entries}))",
+        f"(allow mach-lookup (global-name-regex {entries}))",
+    ]
+    if user_tmpdir and Path(user_tmpdir).is_absolute():
+        socket_regex = (
+            f"^{regex_path(user_tmpdir)}/"
+            + regex_path("com.google.chrome.for.testing")
+            + r"\.[^/]+/SingletonSocket$"
+        )
+        # A quote or newline would end the raw policy string; skip rather than widen.
+        if '"' not in socket_regex and "\n" not in socket_regex:
+            grants.extend(unix_socket_allows(socket_regex))
+    return grants
+
+
+def make_profile(spec, workdir, tmpdirs, session_tmpdir=None, user_tmpdir=None):
     nix_socket = spec.get("nixDaemonSocket")
     # Host sockets an approved adapter delegates: the Nix daemon that runs
     # builds outside the sandbox, and the Rex server socket, which the
@@ -306,6 +336,9 @@ def make_profile(spec, workdir, tmpdirs, session_tmpdir=None):
             # directories beneath it. /tmp and the inherited TMPDIR stay
             # closed: host daemons keep their sockets there.
             *(unix_socket_allows("^" + regex_path(session_tmpdir) + "/") if session_tmpdir else []),
+            # Playwright's Chromium and its child processes need their own Mach
+            # rendezvous service and the full build's ProcessSingleton socket.
+            *chromium_grants(user_tmpdir),
         ]
     )
     return "\n".join(profile) + "\n"
@@ -325,7 +358,8 @@ def main():
     # per-user temp directory before they read TMPDIR, which the session
     # replaces. Python has no name for _CS_DARWIN_USER_TEMP_DIR.
     user_tmpdir = Path(os.confstr(65537) or "")
-    tmpdirs = [tmpdir, *([str(user_tmpdir.resolve())] if user_tmpdir.is_absolute() else [])]
+    user_tmpdir = str(user_tmpdir.resolve()) if user_tmpdir.is_absolute() else None
+    tmpdirs = [tmpdir, *([user_tmpdir] if user_tmpdir else [])]
     # Starting at / or $HOME would make the workspace grant unreasonably broad,
     # so keep those ungranted. Host apps probe the CLI from $HOME
     # (`pi --version`, provider status discovery) and have no project at hand,
@@ -370,10 +404,23 @@ def main():
     }
     env.update(spec["env"])
     with tempfile.TemporaryDirectory(prefix=f"{name}-safehouse-", dir="/private/tmp") as scratch:
-        return launch(spec, workdir, tmpdirs, env, scratch, safehouse, program, args, readable)
+        return launch(
+            spec,
+            workdir,
+            tmpdirs,
+            env,
+            scratch,
+            safehouse,
+            program,
+            args,
+            readable,
+            user_tmpdir=user_tmpdir,
+        )
 
 
-def launch(spec, workdir, tmpdirs, env, scratch, safehouse, program, args, readable):
+def launch(
+    spec, workdir, tmpdirs, env, scratch, safehouse, program, args, readable, user_tmpdir=None
+):
     overlay = Path(scratch) / "policy.sb"
     # A fresh TMPDIR inside the launcher's private directory, kept short for
     # macOS's 104-byte socket paths. Safehouse hands its own TMPDIR to the
@@ -382,7 +429,19 @@ def launch(spec, workdir, tmpdirs, env, scratch, safehouse, program, args, reada
     session_tmpdir = Path(scratch) / "tmp"
     session_tmpdir.mkdir()
     env["TMPDIR"] = str(session_tmpdir)
-    overlay.write_text(make_profile(spec, workdir, tmpdirs, session_tmpdir=str(session_tmpdir)))
+    # playwright-cli keeps its daemon and browser sockets under os.tmpdir(),
+    # which a Nix shell moves to /tmp/nix-shell.*, where binds are refused.
+    # Pin them to the session directory; each session gets its own daemons.
+    env["PWTEST_SOCKETS_DIR"] = str(session_tmpdir / "pw")
+    overlay.write_text(
+        make_profile(
+            spec,
+            workdir,
+            tmpdirs,
+            session_tmpdir=str(session_tmpdir),
+            user_tmpdir=user_tmpdir,
+        )
+    )
     # Resolve the sandbox's credential wrapper before the host fj.
     env["PATH"] = resolved_path(":".join([*spec.get("pathPrepend", []), env.get("PATH", "")]))
     if "agentDir" in spec:
@@ -402,6 +461,7 @@ def launch(spec, workdir, tmpdirs, env, scratch, safehouse, program, args, reada
     # through T3_* names. Stored credentials also work.
     t3_env = sorted(key for key in os.environ if key.startswith("T3_"))
     passed = [
+        "PWTEST_SOCKETS_DIR",
         *spec.get("passEnv", []),
         *(["PI_CODING_AGENT_DIR"] if "agentDir" in spec else []),
         *spec["env"],

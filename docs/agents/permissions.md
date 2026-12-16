@@ -15,8 +15,9 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   private host data, shell history and T3 settings. Projects can use `.pem`
   and `.key` fixtures, but the policy restricts these suffixes directly under
   home and throughout XDG config and state. Use scratch space for synthetic
-  `.env` and `.env.*` files. See [Copilot](#copilot-limits) and
-  [Antigravity](#antigravity-limits) for exceptions.
+  `.env` and `.env.*` files. See [Codex](#codex-limits),
+  [Copilot](#copilot-limits) and [Antigravity](#antigravity-limits) for
+  exceptions.
 - Project hooks and Antigravity's MCP and plugin settings can run code on the
   host. The [shared rules](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix)
   protect them from edits. OpenCode also protects `.opencode/` and
@@ -52,6 +53,30 @@ removes when the session ends. Commands can bind and connect to UNIX sockets
 beneath it, as test servers do, but not elsewhere in `/tmp` or the inherited
 `TMPDIR`, where host daemons keep theirs.
 
+### Browsers and Playwright
+
+Chromium registers a Mach service named after its bundle and process ID so
+its child processes can find it. A sandbox that refuses the registration
+stops the browser at launch with
+`bootstrap_check_in ...MachPortRendezvousServer.<pid>: Permission denied`.
+
+- **Pi and OpenCode** run Playwright's Chromium inside the sandbox, as a
+  normal multiprocess browser. The launcher grants the rendezvous service of
+  Playwright's two builds (`org.chromium.Chromium` and
+  `com.google.chrome.for.testing`) and the full build's `SingletonSocket` in
+  the per-user temp directory. `playwright-cli` keeps its sockets in the
+  session's private `TMPDIR` through `PWTEST_SOCKETS_DIR`, also inside a Nix
+  shell, so parallel sessions have separate daemons. Chrome's own inner
+  sandbox is off there (`PLAYWRIGHT_MCP_SANDBOX=false`) because it cannot
+  start inside another Seatbelt sandbox, which still confines the browser.
+  Pass `--browser=chromium` to `playwright-cli`; its default is an installed
+  Google Chrome.
+- **Claude and Codex** cannot run Chromium in their sandbox: neither has a
+  rule or setting for Mach registration, and Codex keeps approved retries
+  sandboxed. Do not persist `--single-process`. Use the
+  [Playwright MCP server](config.md#browser-and-language-tools), which the
+  client starts outside the sandbox.
+
 ### Routine shell commands
 
 Use the project's pinned development shell first. Manage persistent tools
@@ -66,6 +91,17 @@ Agent shells that run zsh pass an unmatched glob through unchanged, as bash
 does, instead of failing with "no matches found". `.zshenv` turns off
 `nomatch` when `NIX_CONFIG_AGENT` is set, so it reaches `zsh -c` and
 `zsh -lc` too, and your own shells keep it.
+
+#### Codex limits
+
+Codex stops directories from being renamed or removed anywhere a scoped deny
+glob such as `<root>/**/.env` could match, which breaks builds and `rm -r`
+in every project. Only a literal file name denied on the whole disk is
+exempt, so Codex denies a
+[fixed list of names](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix):
+`.env`, `.env.local` and the common environment variants. Other `.env.<name>`
+files are readable there, and the listed names are denied in scratch space
+too. Name synthetic fixtures differently, such as `.env.example`.
 
 #### Copilot limits
 
@@ -253,6 +289,8 @@ subject to command approval.
 - For `Operation not permitted`, check whether the workspace or scratch
   provides a suitable path. For Nix fetcher lock errors in T3 Codex, check
   the active permission profile and whether T3 supplied extra roots.
+- For a Chromium launch that fails on `MachPortRendezvousServer`, see
+  [Browsers and Playwright](#browsers-and-playwright).
 - For SSH agent errors or blocked macOS TLS trust services, use a reviewed
   retry through the appropriate client. Keep TLS verification enabled.
 - For a tty error, use the tool's non-interactive flags.

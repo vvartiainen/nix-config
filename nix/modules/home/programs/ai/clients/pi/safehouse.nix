@@ -94,6 +94,10 @@ in
             // forge.sandboxEnv
             // {
               SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+              # Chrome's inner sandbox cannot start inside Safehouse's outer
+              # Seatbelt sandbox, which still confines the browser; Claude and
+              # Codex run Playwright outside their sandbox and keep it enabled.
+              PLAYWRIGHT_MCP_SANDBOX = "false";
             }
             // env;
         }

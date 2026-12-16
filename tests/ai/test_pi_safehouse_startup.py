@@ -423,6 +423,51 @@ class StartupTests(unittest.TestCase):
             self.assertIn(f'(deny file-write* (subpath "{config}"))', profile)
         self.assertNotIn(r"\.git/config", profile)
 
+    def test_playwright_chromium_gets_narrow_mach_and_singleton_grants(self):
+        # Playwright's Chromium checks a pid-named Mach service into the
+        # bootstrap namespace so its children can find it, and the full Chrome
+        # build binds a ProcessSingleton socket in the per-user temp directory.
+        profile = self.launch()["profile"]
+        for operation in ("mach-register", "mach-lookup"):
+            regexes = re.findall(
+                rf'\(allow {operation} \(global-name-regex #"([^"]+)"\)\)', profile
+            )
+            self.assertTrue(regexes, profile)
+            for name in (
+                "org.chromium.Chromium.MachPortRendezvousServer.123",
+                "com.google.chrome.for.testing.MachPortRendezvousServer.123",
+            ):
+                with self.subTest(operation=operation, name=name):
+                    self.assertTrue(any(re.search(regex, name) for regex in regexes))
+            for name in (
+                "org.chromium.Chromium.MachPortRendezvousServer.123.evil",
+                "com.brave.Browser.MachPortRendezvousServer.1",
+                "com.apple.coreservices.appleevents",
+            ):
+                with self.subTest(operation=operation, name=name):
+                    self.assertFalse(any(re.search(regex, name) for regex in regexes))
+        allowed_socket = f"{self.user_tmp}/com.google.chrome.for.testing.AbC123/SingletonSocket"
+        refused_sockets = (
+            f"{self.user_tmp}/other/SingletonSocket",
+            "/private/tmp/tmux-501/default",
+            f"{self.user_tmp}/com.google.chrome.for.testing.x/other.sock",
+        )
+        for operation, role in (
+            ("network-outbound", "remote"),
+            ("network-bind", "local"),
+            ("network-inbound", "local"),
+        ):
+            regexes = re.findall(
+                rf'\(allow {operation} \({role} unix-socket \(path-regex #"([^"]+)"\)\)\)',
+                profile,
+            )
+            self.assertTrue(regexes, profile)
+            with self.subTest(operation=operation, path=allowed_socket):
+                self.assertTrue(any(re.search(regex, allowed_socket) for regex in regexes))
+            for path in refused_sockets:
+                with self.subTest(operation=operation, path=path):
+                    self.assertFalse(any(re.search(regex, path) for regex in regexes))
+
     def test_nix_daemon_socket_is_reachable_without_opening_other_daemons(self):
         # Nix builds run in the daemon outside the sandbox, so the daemon socket
         # is the one extra host socket. OpenTofu plugin
@@ -527,6 +572,12 @@ class StartupTests(unittest.TestCase):
         # tempfile directory and a descriptive socket name.
         own = f"{session}/tmpabcdefgh/opencode-agent-hub-12345.sock"
         self.assertLess(len(own.encode()), 104)
+        # playwright-cli's sockets stay in the session directory even when a
+        # Nix shell later points TMPDIR back at /tmp.
+        sockets_dir = launched["env"]["PWTEST_SOCKETS_DIR"]
+        self.assertTrue(launcher.contains(session, sockets_dir))
+        self.assertIn("PWTEST_SOCKETS_DIR", option(launched["command"], "env-pass").split(","))
+        self.assertLess(len(f"{sockets_dir}/cli/0123456789abcdef-session-name.sock".encode()), 104)
         profile = launched["profile"]
         after_deny = profile[
             profile.index("(deny network-outbound (require-all (remote unix-socket)") :

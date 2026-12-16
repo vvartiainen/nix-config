@@ -212,22 +212,50 @@ class AgentPermissionTests(unittest.TestCase):
         config = json.loads(Path(settings).read_text())
         filesystem = config["permissions"]["workspace-only"]["filesystem"]
         workspace = filesystem[":workspace_roots"]
-        for pattern in ("**/.env", "**/.env.*"):
-            with self.subTest(pattern=pattern):
-                self.assertEqual(workspace[pattern], "deny")
-                self.assertEqual(filesystem[f"/Users/agent/prog/{pattern}"], "deny")
-                self.assertEqual(filesystem[f"/Users/agent/.codex/worktrees/{pattern}"], "deny")
-                self.assertEqual(filesystem[f"/Users/agent/.t3/worktrees/{pattern}"], "deny")
+        # Environment denies sit at the profile top level as `/**/<name>`, not
+        # as scoped globs. See test_codex_denies_never_block_directory_renames.
+        self.assertEqual(filesystem["/**/.env"], "deny")
+        self.assertEqual(filesystem["/**/.env.local"], "deny")
+        self.assertFalse([path for path in workspace if ".env" in path])
         for root in (
             "/Users/agent/prog",
             "/Users/agent/.codex/worktrees",
             "/Users/agent/.t3/worktrees",
         ):
-            self.assertEqual(filesystem[root], "write")
+            with self.subTest(root=root):
+                self.assertEqual(filesystem[root], "write")
+                self.assertNotIn(f"{root}/**/.env", filesystem)
+                self.assertNotIn(f"{root}/**/.env.*", filesystem)
         self.assertEqual(workspace[".git"], "write")
         self.assertFalse([path for path in workspace if path.startswith(".git/")])
         self.assertFalse([path for path in filesystem if re.search(r"/\.git(/|$)", path)])
         self.assertIn("codex()", self.fixture["launch"])
+
+    def test_codex_denies_never_block_directory_renames(self):
+        # Codex turns a scoped deny glob into an unlink deny on every ancestor
+        # directory, so `**/.env` blocks directory renames under every project
+        # and worktree. Only a root-anchored literal basename is exempt and
+        # still denies the file wherever it moves. Personal key patterns are
+        # the intentional exception.
+        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+        config = json.loads(Path(settings).read_text())["permissions"]
+        personal_keys = set(self.fixture["paths"]["personalKeyPatterns"])
+        secret_names = self.fixture["paths"]["workspaceSecretNames"]
+        self.assertIn(".env", secret_names)
+        self.assertIn(".env.local", secret_names)
+        exempt = re.compile(r"/\*\*/[^/*?\[\]{}\\]+")
+        glob_chars = set("*?[{")
+        for profile in ("workspace-only", "t3-workspace"):
+            filesystem = config[profile]["filesystem"]
+            for name in secret_names:
+                with self.subTest(profile=profile, name=name):
+                    self.assertEqual(filesystem[f"/**/{name}"], "deny")
+            for path, access in filesystem.items():
+                if access != "deny" or path in personal_keys:
+                    continue
+                with self.subTest(profile=profile, path=path):
+                    if set(path) & glob_chars:
+                        self.assertIsNotNone(exempt.fullmatch(path))
 
     def test_certificate_and_key_fixtures_are_accessible_in_projects(self):
         personal_keys = {

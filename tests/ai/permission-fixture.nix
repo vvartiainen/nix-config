@@ -58,10 +58,12 @@ in
       denied
       knownHosts
       nixDaemonSocket
+      personalKeyPatterns
       projectHooks
       readable
       rexSocket
       tmp
+      workspaceSecretNames
       ;
   };
   socketDirs = policy.caches.socketDirs;
