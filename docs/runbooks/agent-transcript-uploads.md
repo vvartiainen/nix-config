@@ -47,9 +47,12 @@ Check the machine's sessions in AgentsView. See
 ## Add the agent VM
 
 If the [agent VM](../agents/agent-vm.md) is enabled, the hourly job copies
-regular Claude, Codex and Pi `.jsonl` files over `ssh agent-vm` into
-`~/.local/share/agent-transcripts/agent-vm/`. It skips stopped VMs and logs
-partial failures without blocking Mac uploads. A separate upload key lets
+regular Claude, Codex, Pi and Antigravity session files over `ssh agent-vm`
+into `~/.local/share/agent-transcripts/agent-vm/`. The guest snapshots the
+OpenCode and Antigravity databases with
+`~/.local/bin/agent-transcripts-sqlite-snapshot` from its home configuration
+first, so apply that to the VM before relying on them. The job skips stopped
+VMs and logs partial failures without blocking Mac uploads. A separate upload key lets
 AgentsView list the VM as its own machine.
 
 1. Create a key with an empty passphrase, as for the Mac.
@@ -68,5 +71,5 @@ AgentsView list the VM as its own machine.
    agent-transcripts-upload --dry-run
    ```
 
-   Lines for `claude/`, `codex/` or `pi/` files from the VM's archive show
-   what will be sent. A stopped VM has nothing new to list.
+   Lines for `claude/`, `codex/`, `pi/`, `opencode/` or `antigravity-cli/`
+   files from the VM's archive show what will be sent. A stopped VM has nothing new to list.

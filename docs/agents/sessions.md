@@ -17,9 +17,13 @@ themselves.
 
 ## Session history
 
-Claude, Codex, Copilot and Pi JSONL sessions are copied hourly into
+Claude, Codex, Copilot and Pi JSONL sessions, and the Antigravity CLI's
+session files, are copied hourly into
 `~/.local/share/agent-transcripts/<host>/`. The archive keeps files deleted
-at the source.
+at the source. OpenCode and Antigravity keep sessions in SQLite databases;
+the archive holds a snapshot of each, replaced when the database changes,
+so a session deleted in the agent leaves the archive at the next change.
+OpenCode's `auth.json` and Antigravity's settings are not copied.
 
 ```sh
 agent-transcripts-archive              # sync now
@@ -48,10 +52,12 @@ Restart the server to pick up the change. Other providers use the same
 `dirs` setting under their own table.
 [AgentsView session discovery](https://www.agentsview.io/docs/configuration/#multiple-directories)
 
-After [setup](../runbooks/agent-transcript-uploads.md), uploads send Claude,
-Codex and Pi sessions hourly. Copilot sessions stay in the local archive.
-With the [agent VM](agent-vm.md) enabled, the archive job also pulls its
-sessions over `ssh agent-vm` into `~/.local/share/agent-transcripts/agent-vm/`
+After [setup](../runbooks/agent-transcript-uploads.md), uploads send the
+whole archive hourly, in the layout AgentsView reads for each agent. Sessions
+that Antigravity runs for T3 Code live in T3's private profile and are not
+archived. With the [agent VM](agent-vm.md) enabled, the archive job also
+pulls its Claude, Codex, Pi, OpenCode and Antigravity sessions over
+`ssh agent-vm` into `~/.local/share/agent-transcripts/agent-vm/`
 and uploads them as a separate machine when
 `~/.ssh/agent-transcripts-agent-vm` exists
 ([setup](../runbooks/agent-transcript-uploads.md#add-the-agent-vm)). A stopped

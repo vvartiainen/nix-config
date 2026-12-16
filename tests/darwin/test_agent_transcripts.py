@@ -9,6 +9,7 @@ names a machine by its key.
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import unittest
@@ -34,7 +35,7 @@ let
     sshProgram = env "T_SSH";
     agentVm = true;
   };
-in pkgs.linkFarm "agent-transcripts" { inherit (commands) archive upload; }
+in pkgs.linkFarm "agent-transcripts" { inherit (commands) archive upload sqliteSnapshot; }
 """
 
 # The VM answers as FAKE_VM_HOME unless FAKE_VM_DOWN is set; any other host is
@@ -48,14 +49,26 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 host=$1; shift
+# Like ssh, run the joined arguments with the remote user's shell.
 if [ "$host" = agent-vm ]; then
   [ -z "$FAKE_VM_DOWN" ] || exit 255
-  cd "$FAKE_VM_HOME" && exec "$@"
+  cd "$FAKE_VM_HOME" && exec sh -c "$*"
 fi
 echo "$key" >> "$FAKE_UPLOAD_LOG"
 mkdir -p "$FAKE_UPLOAD_ROOT/$(basename "$key")"
-cd "$FAKE_UPLOAD_ROOT/$(basename "$key")" && exec "$@"
+cd "$FAKE_UPLOAD_ROOT/$(basename "$key")" && exec sh -c "$*"
 """
+
+
+# What other_agents() leaves archived for Antigravity: no settings or scratch.
+ANTIGRAVITY = [
+    "antigravity-cli/brain/c1/.system_generated/logs/transcript.jsonl",
+    "antigravity-cli/brain/c1/plan.md",
+    "antigravity-cli/conversation_summaries.db",
+    "antigravity-cli/conversations/c0.pb",
+    "antigravity-cli/conversations/c1.db",
+    "antigravity-cli/history.jsonl",
+]
 
 
 @unittest.skipUnless(shutil.which("nix"), "requires nix to build the scripts")
@@ -96,6 +109,7 @@ class AgentTranscriptsTests(unittest.TestCase):
         out = Path(built.stdout.strip())
         cls.archive = out / "archive/bin/agent-transcripts-archive"
         cls.upload = out / "upload/bin/agent-transcripts-upload"
+        cls.snapshot = out / "sqliteSnapshot/bin/agent-transcripts-sqlite-snapshot"
 
     def setUp(self):
         for path in (self.home, self.vm_home, self.uploads):
@@ -108,10 +122,50 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.write(self.vm_home / ".claude/projects/p/vm.jsonl", "vm")
         self.write(self.vm_home / ".codex/sessions/2026/vm.jsonl", "vm-codex")
         self.write(self.vm_home / ".claude/projects/p/ignored.txt", "no")
+        # As the guest's home configuration links it.
+        guest_snapshot = self.vm_home / ".local/bin/agent-transcripts-sqlite-snapshot"
+        guest_snapshot.parent.mkdir(parents=True)
+        guest_snapshot.symlink_to(self.snapshot)
 
     def write(self, path, text):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
+
+    def live_db(self, path, title):
+        """A live store: WAL mode, with the WAL not checkpointed."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path)
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA wal_autocheckpoint=0")
+        db.execute("CREATE TABLE IF NOT EXISTS session (title TEXT)")
+        db.execute("INSERT INTO session VALUES (?)", (title,))
+        db.commit()
+        self.addCleanup(db.close)
+
+    def other_agents(self):
+        self.write(self.home / ".copilot/session-state/s1/events.jsonl", "copilot")
+        self.write(self.home / ".copilot/session-state/s1/workspace.yaml", "no")
+        for root, title in ((self.home, "mac"), (self.vm_home, "vm")):
+            opencode = root / ".local/share/opencode"
+            self.live_db(opencode / "opencode.db", title)
+            self.write(opencode / "auth.json", "no")
+            agy = root / ".gemini/antigravity-cli"
+            self.live_db(agy / "conversations/c1.db", title)
+            self.live_db(agy / "conversation_summaries.db", title)
+            for name in (
+                "history.jsonl",
+                "conversations/c0.pb",
+                "brain/c1/plan.md",
+                "brain/c1/.system_generated/logs/transcript.jsonl",
+                "brain/c1/scratch/notes.md",
+                "settings.json",
+            ):
+                self.write(agy / name, title)
+
+    def uploaded(self):
+        return sorted(
+            str(p.relative_to(self.uploads)) for p in self.uploads.rglob("*") if p.is_file()
+        )
 
     def run_script(self, script, **extra):
         env = {**self.env, **extra}
@@ -189,6 +243,78 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.assertEqual(
             sorted(str(p.relative_to(self.uploads)) for p in self.uploads.rglob("*.jsonl")),
             ["agent-transcripts/claude/p/mac.jsonl"],
+        )
+
+    def test_archive_keeps_each_agent_in_the_layout_agentsview_reads(self):
+        self.other_agents()
+        result = self.run_script(self.archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.archived("mac"),
+            [
+                *ANTIGRAVITY,
+                "claude/p/mac.jsonl",
+                "copilot/session-state/s1/events.jsonl",
+                "opencode/opencode.db",
+            ],
+        )
+        self.assertEqual(
+            self.archived("agent-vm"),
+            [*ANTIGRAVITY, "claude/p/vm.jsonl", "codex/2026/vm.jsonl", "opencode/opencode.db"],
+        )
+
+    def test_sqlite_snapshots_open_read_only_without_their_wal(self):
+        self.other_agents()
+        self.run_script(self.archive)
+        for machine, title in (("mac", "mac"), ("agent-vm", "vm")):
+            base = self.home / ".local/share/agent-transcripts" / machine
+            for path in (
+                "opencode/opencode.db",
+                "antigravity-cli/conversations/c1.db",
+                "antigravity-cli/conversation_summaries.db",
+            ):
+                store = base / path
+                # AgentsView reads uploads from a directory it cannot write.
+                store.parent.chmod(0o500)
+                self.addCleanup(store.parent.chmod, 0o700)
+                db = sqlite3.connect(f"file:{store}?mode=ro", uri=True)
+                self.addCleanup(db.close)
+                self.assertEqual(db.execute("SELECT title FROM session").fetchall(), [(title,)])
+                self.assertEqual(db.execute("PRAGMA journal_mode").fetchone(), ("delete",))
+
+    def test_unchanged_opencode_store_keeps_its_snapshot(self):
+        self.other_agents()
+        self.run_script(self.archive)
+        snapshot = self.home / ".local/share/agent-transcripts/mac/opencode/opencode.db"
+        before = snapshot.stat()
+        result = self.run_script(self.archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        after = snapshot.stat()
+        self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
+        self.assertEqual(list(snapshot.parent.iterdir()), [snapshot])
+
+    def test_upload_sends_every_agent_in_its_layout(self):
+        for name in ("agent-transcripts", "agent-transcripts-agent-vm"):
+            (self.home / ".ssh" / name).write_text("key")
+        self.other_agents()
+        # Archived before Copilot moved under session-state/: never sent.
+        self.write(self.home / ".local/share/agent-transcripts/mac/copilot/s0/events.jsonl", "old")
+        result = self.run_script(self.upload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.uploaded(),
+            sorted(
+                [
+                    *(f"agent-transcripts-agent-vm/{p}" for p in ANTIGRAVITY),
+                    "agent-transcripts-agent-vm/claude/p/vm.jsonl",
+                    "agent-transcripts-agent-vm/codex/2026/vm.jsonl",
+                    "agent-transcripts-agent-vm/opencode/opencode.db",
+                    *(f"agent-transcripts/{p}" for p in ANTIGRAVITY),
+                    "agent-transcripts/claude/p/mac.jsonl",
+                    "agent-transcripts/copilot/session-state/s1/events.jsonl",
+                    "agent-transcripts/opencode/opencode.db",
+                ]
+            ),
         )
 
     def test_dry_run_uploads_nothing(self):

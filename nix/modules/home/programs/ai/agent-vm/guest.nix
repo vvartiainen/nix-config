@@ -117,6 +117,11 @@ in
       ".codex/AGENTS.md".text = instructions;
       ".pi/agent/AGENTS.md".text = instructions;
       ".gemini/AGENTS.md".text = instructions;
+      # The Mac's transcript archive job runs this over SSH by this path
+      # (agent-transcripts/commands.nix), without the profile on PATH.
+      ".local/bin/agent-transcripts-sqlite-snapshot".source = lib.getExe (
+        import ../../agent-transcripts/sqlite-snapshot.nix { inherit pkgs; }
+      );
     };
 
     # Sourced by shell-session environments, so every shell gets the proxy.

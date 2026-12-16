@@ -12,11 +12,18 @@
 let
   # Append-only copy of agent session transcripts for later analysis. The
   # agents prune or rewrite their own stores; the JSONL copies never delete.
+  # SQLite stores are the exception: each run replaces their snapshot.
   archiveDir = "${xdg.dataHome}/agent-transcripts";
 
   # The VM's name in ssh_config, its archive directory and, through its own
   # upload key, its machine name in AgentsView.
   vmMachine = "agent-vm";
+
+  sqliteSnapshot = import ./sqlite-snapshot.nix { inherit pkgs; };
+  # Relative to the guest's home: where guest.nix links sqliteSnapshot, and
+  # where the guest leaves its snapshots for the Mac to pull.
+  vmSqliteSnapshot = ".local/bin/agent-transcripts-sqlite-snapshot";
+  vmSnapshotDir = ".cache/agent-transcripts";
 
   vmSsh = pkgs.writeShellScript "agent-transcripts-vm-ssh" ''
     exec ${sshProgram} -o BatchMode=yes -o ConnectTimeout=5 \
@@ -31,18 +38,53 @@ let
       host=$(${localHostName})
       dest="${archiveDir}/$host"
 
+      jsonl=(--include='*/' --include='*.jsonl' --exclude='*')
+      # The Antigravity CLI files AgentsView reads, besides the SQLite stores
+      # snapshotted below. Its settings and other state stay put.
+      antigravity=(
+        --include='/history.jsonl'
+        --include='/cache/' --include='/cache/last_conversations.json'
+        --include='/annotations/' --include='/annotations/*.pbtxt'
+        --include='/conversations/' --include='/conversations/*.pb'
+        --include='/conversations/*.trajectory.json'
+        --include='/implicit/' --include='/implicit/*.pb'
+        --include='/implicit/*.trajectory.json'
+        --include='/brain/' --include='/brain/*/'
+        --include='/brain/*/*.md' --include='/brain/*/*.md.metadata.json'
+        --include='/brain/*/.system_generated/'
+        --include='/brain/*/.system_generated/logs/'
+        --include='/brain/*/.system_generated/logs/transcript.jsonl'
+        --exclude='*'
+      )
+
+      # $1 is the archive directory, $2 the source; the rest are filters.
       copy() {
-        [ -d "$2" ] || return 0
-        mkdir -p "$dest/$1"
-        rsync -a --prune-empty-dirs \
-          --include='*/' --include='*.jsonl' --exclude='*' \
-          "$2/" "$dest/$1/"
+        local name=$1 src=$2
+        shift 2
+        [ -d "$src" ] || return 0
+        mkdir -p "$dest/$name"
+        rsync -a --prune-empty-dirs "$@" "$src/" "$dest/$name/"
       }
 
-      copy claude "${home}/.claude/projects"
-      copy codex "${home}/.codex/sessions"
-      copy copilot "${home}/.copilot/session-state"
-      copy pi "${home}/.pi/agent/sessions"
+      # Agents that rewrite a database in place keep their latest snapshot.
+      snapshot() {
+        ${lib.getExe sqliteSnapshot} "$2" "$3" "$dest/$1"
+      }
+
+      # Each archive directory is the root AgentsView reads for that agent.
+      # One failed copy does not stop the others; the exit status shows it.
+      status=0
+      copy claude "${home}/.claude/projects" "''${jsonl[@]}" || status=$?
+      copy codex "${home}/.codex/sessions" "''${jsonl[@]}" || status=$?
+      copy copilot/session-state "${home}/.copilot/session-state" "''${jsonl[@]}" \
+        || status=$?
+      copy pi "${home}/.pi/agent/sessions" "''${jsonl[@]}" || status=$?
+      # Only OpenCode's database: its directory also holds auth.json.
+      snapshot opencode "${xdg.dataHome}/opencode" opencode.db || status=$?
+      agy="${home}/.gemini/antigravity-cli"
+      copy antigravity-cli "$agy" "''${antigravity[@]}" || status=$?
+      snapshot antigravity-cli "$agy" conversation_summaries.db || status=$?
+      snapshot antigravity-cli/conversations "$agy/conversations" '*.db' || status=$?
     ''
     + lib.optionalString agentVm ''
 
@@ -50,23 +92,39 @@ let
       # quiet skip; transfer errors after the probe stay visible in the exit
       # status, and one failed pull does not stop the others.
       vm="${archiveDir}/${vmMachine}"
-      ${vmSsh} ${vmMachine} true >/dev/null 2>&1 || exit 0
+      ${vmSsh} ${vmMachine} true >/dev/null 2>&1 || exit "$status"
 
       # The guest is less trusted than the Mac: copy regular files only,
-      # without its links, devices, owners or modes.
+      # without its links, devices, owners or modes. Arguments as for copy.
       pull() {
-        ${vmSsh} ${vmMachine} test -d "$2" >/dev/null 2>&1 || return 0
-        mkdir -p "$vm/$1"
+        local name=$1 src=$2
+        shift 2
+        ${vmSsh} ${vmMachine} test -d "$src" >/dev/null 2>&1 || return 0
+        mkdir -p "$vm/$name"
         rsync -rt --prune-empty-dirs --timeout=300 --chmod=D700,F600 \
-          -e ${vmSsh} \
-          --include='*/' --include='*.jsonl' --exclude='*' \
-          "${vmMachine}:$2/" "$vm/$1/"
+          -e ${vmSsh} "$@" "${vmMachine}:$src/" "$vm/$name/"
       }
 
-      status=0
-      pull claude .claude/projects || status=$?
-      pull codex .codex/sessions || status=$?
-      pull pi .pi/agent/sessions || status=$?
+      # The guest snapshots its stores into ${vmSnapshotDir} with the script
+      # its home configuration installs (guest.nix), for the pull below.
+      vm_snapshot() {
+        ${vmSsh} ${vmMachine} \
+          "$(printf '%q ' ${vmSqliteSnapshot} "$2" "$3" "${vmSnapshotDir}/$1")"
+      }
+
+      pull claude .claude/projects "''${jsonl[@]}" || status=$?
+      pull codex .codex/sessions "''${jsonl[@]}" || status=$?
+      pull pi .pi/agent/sessions "''${jsonl[@]}" || status=$?
+      pull antigravity-cli .gemini/antigravity-cli "''${antigravity[@]}" || status=$?
+      vm_snapshot opencode .local/share/opencode opencode.db || status=$?
+      vm_snapshot antigravity-cli .gemini/antigravity-cli conversation_summaries.db \
+        || status=$?
+      vm_snapshot antigravity-cli/conversations .gemini/antigravity-cli/conversations '*.db' \
+        || status=$?
+      pull . ${vmSnapshotDir} --exclude='.*' --include='*/' --include='*.db' --exclude='*' \
+        || status=$?
+    ''
+    + ''
       exit "$status"
     '';
   };
@@ -113,14 +171,21 @@ let
       ${lib.getExe archive} || status=$?
 
       # The homelab names a machine by the key that uploads. Match its
-      # supported providers; never send symlinks or propagate local deletions.
-      # Interrupted uploads retry next hour.
+      # supported providers and the layout AgentsView reads for each; never
+      # send symlinks or propagate local deletions. Interrupted uploads
+      # retry next hour.
       send() {
         [ -d "$1" ] || return 0
         AGENT_TRANSCRIPTS_KEY="$2" rsync -rtz --timeout=300 --prune-empty-dirs \
           --chmod=D750,F640 \
+          --include='/antigravity-cli/brain/*/.system_generated/' \
           --exclude='.*' \
           --include='/claude/' --include='/codex/' --include='/pi/' \
+          --include='/copilot/' --include='/copilot/session-state/' \
+          --exclude='/copilot/*' \
+          --include='/opencode/' --include='/opencode/opencode.db' \
+          --exclude='/opencode/*' \
+          --include='/antigravity-cli/***' \
           --exclude='/*' --include='*/' --include='*.jsonl' --exclude='*' \
           -e ${uploadSsh} "''${args[@]}" "$1/" "upload@$upload_host:."
       }
@@ -141,5 +206,5 @@ let
   };
 in
 {
-  inherit archive upload;
+  inherit archive upload sqliteSnapshot;
 }
