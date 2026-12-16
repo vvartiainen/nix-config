@@ -141,13 +141,23 @@ class AgentTranscriptsTests(unittest.TestCase):
         db.execute("INSERT INTO session VALUES (?)", (title,))
         db.commit()
         self.addCleanup(db.close)
+        return db
 
     def other_agents(self):
         self.write(self.home / ".copilot/session-state/s1/events.jsonl", "copilot")
         self.write(self.home / ".copilot/session-state/s1/workspace.yaml", "no")
         for root, title in ((self.home, "mac"), (self.vm_home, "vm")):
             opencode = root / ".local/share/opencode"
-            self.live_db(opencode / "opencode.db", title)
+            db = self.live_db(opencode / "opencode.db", title)
+            # What OpenCode keeps besides sessions must stay on the machine.
+            db.execute("CREATE TABLE credential (secret TEXT)")
+            db.execute("INSERT INTO credential VALUES ('opencode-secret')")
+            db.execute("CREATE TABLE kv (key TEXT, value TEXT)")
+            db.executemany(
+                "INSERT INTO kv VALUES (?, ?)",
+                [("migration.v1-v2", "{}"), ("token", "opencode-secret")],
+            )
+            db.commit()
             self.write(opencode / "auth.json", "no")
             agy = root / ".gemini/antigravity-cli"
             self.live_db(agy / "conversations/c1.db", title)
@@ -281,6 +291,20 @@ class AgentTranscriptsTests(unittest.TestCase):
                 self.addCleanup(db.close)
                 self.assertEqual(db.execute("SELECT title FROM session").fetchall(), [(title,)])
                 self.assertEqual(db.execute("PRAGMA journal_mode").fetchone(), ("delete",))
+
+    def test_opencode_snapshot_keeps_only_what_agentsview_reads(self):
+        self.other_agents()
+        result = self.run_script(self.archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for machine in ("mac", "agent-vm"):
+            store = self.home / ".local/share/agent-transcripts" / machine / "opencode/opencode.db"
+            db = sqlite3.connect(f"file:{store}?mode=ro", uri=True)
+            self.addCleanup(db.close)
+            tables = db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            self.assertEqual(sorted(t for (t,) in tables), ["kv", "session"])
+            self.assertEqual(db.execute("SELECT key FROM kv").fetchall(), [("migration.v1-v2",)])
+            # Not even in free pages.
+            self.assertNotIn(b"opencode-secret", store.read_bytes())
 
     def test_unchanged_opencode_store_keeps_its_snapshot(self):
         self.other_agents()

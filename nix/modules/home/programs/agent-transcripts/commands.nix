@@ -25,6 +25,11 @@ let
   vmSqliteSnapshot = ".local/bin/agent-transcripts-sqlite-snapshot";
   vmSnapshotDir = ".cache/agent-transcripts";
 
+  # The OpenCode tables AgentsView reads, and of kv only the key it reads.
+  # The snapshot drops the rest, such as accounts and credentials.
+  opencodeTables = lib.escapeShellArg "project session message part session_v2 session_message session_part kv";
+  opencodeScrub = lib.escapeShellArg "DELETE FROM kv WHERE key <> 'migration.v1-v2';";
+
   vmSsh = pkgs.writeShellScript "agent-transcripts-vm-ssh" ''
     exec ${sshProgram} -o BatchMode=yes -o ConnectTimeout=5 \
       -o ServerAliveInterval=30 -o ServerAliveCountMax=2 "$@"
@@ -67,8 +72,10 @@ let
       }
 
       # Agents that rewrite a database in place keep their latest snapshot.
+      # Arguments: archive directory, source directory, pattern, then the
+      # tables to keep and SQL to run, as for the snapshot script.
       snapshot() {
-        ${lib.getExe sqliteSnapshot} "$2" "$3" "$dest/$1"
+        ${lib.getExe sqliteSnapshot} "$2" "$3" "$dest/$1" "''${@:4}"
       }
 
       # Each archive directory is the root AgentsView reads for that agent.
@@ -80,7 +87,8 @@ let
         || status=$?
       copy pi "${home}/.pi/agent/sessions" "''${jsonl[@]}" || status=$?
       # Only OpenCode's database: its directory also holds auth.json.
-      snapshot opencode "${xdg.dataHome}/opencode" opencode.db || status=$?
+      snapshot opencode "${xdg.dataHome}/opencode" opencode.db \
+        ${opencodeTables} ${opencodeScrub} || status=$?
       agy="${home}/.gemini/antigravity-cli"
       copy antigravity-cli "$agy" "''${antigravity[@]}" || status=$?
       snapshot antigravity-cli "$agy" conversation_summaries.db || status=$?
@@ -109,14 +117,15 @@ let
       # its home configuration installs (guest.nix), for the pull below.
       vm_snapshot() {
         ${vmSsh} ${vmMachine} \
-          "$(printf '%q ' ${vmSqliteSnapshot} "$2" "$3" "${vmSnapshotDir}/$1")"
+          "$(printf '%q ' ${vmSqliteSnapshot} "$2" "$3" "${vmSnapshotDir}/$1" "''${@:4}")"
       }
 
       pull claude .claude/projects "''${jsonl[@]}" || status=$?
       pull codex .codex/sessions "''${jsonl[@]}" || status=$?
       pull pi .pi/agent/sessions "''${jsonl[@]}" || status=$?
       pull antigravity-cli .gemini/antigravity-cli "''${antigravity[@]}" || status=$?
-      vm_snapshot opencode .local/share/opencode opencode.db || status=$?
+      vm_snapshot opencode .local/share/opencode opencode.db \
+        ${opencodeTables} ${opencodeScrub} || status=$?
       vm_snapshot antigravity-cli .gemini/antigravity-cli conversation_summaries.db \
         || status=$?
       vm_snapshot antigravity-cli/conversations .gemini/antigravity-cli/conversations '*.db' \

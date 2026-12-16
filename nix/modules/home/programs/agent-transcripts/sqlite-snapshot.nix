@@ -10,21 +10,39 @@ pkgs.writeShellApplication {
     pkgs.sqlite
   ];
   text = ''
-    if [ "$#" -ne 3 ]; then
-      echo "Usage: agent-transcripts-sqlite-snapshot SOURCE_DIR PATTERN DEST_DIR" >&2
+    usage="Usage: agent-transcripts-sqlite-snapshot SOURCE_DIR PATTERN DEST_DIR [KEEP [SQL]]
+
+    KEEP lists the tables to keep, separated by spaces; the snapshot drops
+    every other table and view. SQL then runs on the snapshot, for example
+    to delete rows."
+    if [ "$#" -lt 3 ] || [ "$#" -gt 5 ]; then
+      echo "$usage" >&2
       exit 2
     fi
     [ -d "$1" ] || exit 0
-    src_dir=$(realpath "$1") pattern=$2 dest_dir=$3
+    src_dir=$(realpath "$1") pattern=$2 dest_dir=$3 keep=''${4:-} scrub=''${5:-}
     umask 077
     shopt -s nullglob
 
+    # Drops what KEEP leaves out and runs SQL, then rebuilds the file so no
+    # dropped or deleted data stays in its free pages.
+    trim() {
+      local drops=""
+      if [ -n "$keep" ]; then
+        local list
+        # shellcheck disable=SC2086 # one table name per word
+        list=$(printf "'%s'," $keep)
+        drops=$(sqlite3 "$1" "
+          SELECT 'DROP ' || type || ' IF EXISTS \"' || replace(name, '\"', '\"\"') || '\";'
+          FROM sqlite_master
+          WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'
+            AND name NOT IN (''${list%,});")
+      fi
+      sqlite3 "$1" "PRAGMA foreign_keys=OFF; $drops $scrub VACUUM;"
+    }
+
     # $1 is the source database, $2 its snapshot.
     snapshot() {
-      # Skip a store unchanged since its snapshot, counting its WAL.
-      if [ -f "$2" ] && [ ! "$1" -nt "$2" ] && [ ! "$1-wal" -nt "$2" ]; then
-        return 0
-      fi
       mkdir -p "$dest_dir"
       # Hidden, so an upload running meanwhile skips it.
       tmp=$(mktemp "$dest_dir/.$(basename "$2").XXXXXX")
@@ -33,7 +51,8 @@ pkgs.writeShellApplication {
       # directory it cannot write, where it cannot read a WAL database.
       # sqlite3 takes the target from a dot command, so pass a bare name.
       if ! (cd "$dest_dir" && sqlite3 -cmd ".timeout 5000" "$1" ".backup $(basename "$tmp")") ||
-        ! sqlite3 "$tmp" "PRAGMA journal_mode=DELETE" >/dev/null; then
+        ! sqlite3 "$tmp" "PRAGMA journal_mode=DELETE" >/dev/null ||
+        ! trim "$tmp"; then
         rm -f "$tmp" "$tmp-journal"
         return 1
       fi
