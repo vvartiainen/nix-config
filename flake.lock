@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797368401,
-        "narHash": "sha256-UMQnyYYIQuW5RkjBtRTGJ+OxUc9wltxeZ+PDyKNpjMw=",
+        "lastModified": 1797442041,
+        "narHash": "sha256-aPP1gGWkp1FFQa9bIgvdeTOYyCebfJgPSpsu3H/LAhQ=",
         "ref": "refs/heads/main",
-        "rev": "84b6c4d4d18226849a6fb9149c7b838ad2c631b1",
-        "revCount": 108,
+        "rev": "f482cd8ba066a8abc041105b95b88b96458f6f92",
+        "revCount": 126,
         "type": "git",
         "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git"
       },
@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797418585,
-        "narHash": "sha256-mU8bbP9kdBcJb8CuBJwu3VJbo6JLroLo1Tj4wkITP/w=",
+        "lastModified": 1797442799,
+        "narHash": "sha256-br9M5Vo+Fru/SE92LbZhF0t6C/j8k6ODrb2PIkZnqko=",
         "ref": "refs/heads/main",
-        "rev": "43bd76b468eb6f18ba47151877d79b780c398d3d",
-        "revCount": 164,
+        "rev": "1905a12ab56c3986a1db5094b8cf716343a442bd",
+        "revCount": 205,
         "type": "git",
         "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git"
       },
