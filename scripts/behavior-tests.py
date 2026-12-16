@@ -15,7 +15,6 @@ import sys
 FAST = {
     "repository": ["test_*.py"],
     "darwin": [
-        "test_agent_transcripts.py",
         "test_ask_ai.py",
         "test_default_apps.py",
         "test_open_in_kitty.py",
@@ -132,6 +131,9 @@ def main():
                 "test_agent_vm.py",
             ):
                 suite("ai", pattern)
+            # Builds its scripts with Nix, which is too slow for the parallel
+            # fast tier's time limit.
+            suite("darwin", "test_agent_transcripts.py")
             for name in ("test_kitty_open_actions.py", "test_kitty_restart.py"):
                 serial.append(
                     [
