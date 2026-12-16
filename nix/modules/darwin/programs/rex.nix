@@ -2,13 +2,13 @@
 let
   rexApp = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "rex-app";
-    version = "1.0.1-2338";
+    version = "1.0.1-2426";
 
     # Pin the signed GUI release from Rex's official preview appcast.
     # https://blob.superlogical.com/public/rex-app/preview/appcast.xml
     src = pkgs.fetchurl {
       url = "https://blob.superlogical.com/public/rex-app/preview/Rex-${finalAttrs.version}.dmg";
-      hash = "sha256-QGo1KWFIFp4iekPqobOnb0jELggEQrADFDP3z+Hgy3o=";
+      hash = "sha256-I7bC6AMfkTMJINuUooOuwI4jVCKMWP4kLpRal+keT+w=";
     };
 
     nativeBuildInputs = [ pkgs.undmg ];

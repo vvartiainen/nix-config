@@ -2,12 +2,12 @@
 let
   sfSymbols = pkgs.stdenvNoCC.mkDerivation {
     pname = "sf-symbols";
-    version = "27.2";
+    version = "27.3";
 
     # Apple publishes successive versions at the same disk image URL.
     src = pkgs.fetchurl {
       url = "https://devimages-cdn.apple.com/design/resources/download/SF-Symbols-27.dmg";
-      hash = "sha256-vPkA+e+pb2HD1HD998ttWoC0m/ZF2kSRnrnBg18CBG8=";
+      hash = "sha256-oSZTntoui25JYpcRQ42fRKTtTNhQVEziOuKNdBgU/xM=";
     };
 
     nativeBuildInputs = [
