@@ -259,6 +259,10 @@ in
         "-N"
         "-o"
         "BatchMode=yes"
+        # Use the key file from the ssh_config block above, not an agent:
+        # the 1Password agent refuses to sign while locked.
+        "-o"
+        "IdentityAgent=none"
         "-o"
         "ExitOnForwardFailure=yes"
         "-o"

@@ -47,6 +47,12 @@ class AgentVmTests(unittest.TestCase):
         path = re.search(rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client])
         return json.loads(Path(path.group(1)).read_text())
 
+    def test_proxy_tunnel_uses_the_key_file_without_an_ssh_agent(self):
+        # A locked 1Password agent would refuse to sign for the background job.
+        program = self.fixture["agentVmTunnel"]["ProgramArguments"]
+        self.assertIn("IdentityAgent=none", program)
+        self.assertEqual(program[program.index("IdentityAgent=none") - 1], "-o")
+
     def test_forge_token_is_not_sent_to_the_package_registry(self):
         # The registry allows anonymous reads, but Forgejo answers 401 to a
         # token that lacks `read:package`.

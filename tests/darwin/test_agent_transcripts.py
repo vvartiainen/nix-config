@@ -41,9 +41,11 @@ in pkgs.linkFarm "agent-transcripts" { inherit (commands) archive upload sqliteS
 # The VM answers as FAKE_VM_HOME unless FAKE_VM_DOWN is set; any other host is
 # an upload target that records the key it was reached with.
 FAKE_SSH = """#!/bin/sh
+opts=
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    -o|-p|-i|-l) [ "$1" = -i ] && key=$2; shift 2 ;;
+    -o) opts="$opts $2"; shift 2 ;;
+    -p|-i|-l) [ "$1" = -i ] && key=$2; shift 2 ;;
     -*) shift ;;
     *) break ;;
   esac
@@ -51,6 +53,7 @@ done
 host=$1; shift
 # Like ssh, run the joined arguments with the remote user's shell.
 if [ "$host" = agent-vm ]; then
+  echo "$opts" >> "$FAKE_VM_LOG"
   [ -z "$FAKE_VM_DOWN" ] || exit 255
   cd "$FAKE_VM_HOME" && exec sh -c "$*"
 fi
@@ -94,6 +97,7 @@ class AgentTranscriptsTests(unittest.TestCase):
             "FAKE_VM_HOME": str(cls.vm_home),
             "FAKE_UPLOAD_ROOT": str(cls.uploads),
             "FAKE_UPLOAD_LOG": str(cls.log),
+            "FAKE_VM_LOG": str(root / "vm.log"),
             "XDG_CONFIG_HOME": str(cls.home / ".config"),
         }
         cls.env.pop("FAKE_VM_DOWN", None)
@@ -116,6 +120,7 @@ class AgentTranscriptsTests(unittest.TestCase):
         for path in (self.home, self.vm_home, self.uploads):
             shutil.rmtree(path, ignore_errors=True)
         self.log.unlink(missing_ok=True)
+        Path(self.env["FAKE_VM_LOG"]).unlink(missing_ok=True)
         (self.home / ".ssh").mkdir(parents=True)
         (self.home / ".config/agent-transcripts").mkdir(parents=True)
         (self.home / ".config/agent-transcripts/upload-host").write_text("history.example\n")
@@ -194,6 +199,16 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.archived("mac"), ["claude/p/mac.jsonl"])
         self.assertEqual(self.archived("agent-vm"), ["claude/p/vm.jsonl", "codex/2026/vm.jsonl"])
+
+    def test_every_vm_connection_skips_the_ssh_agent(self):
+        # A locked 1Password agent refuses to sign; the key file needs none.
+        self.other_agents()
+        result = self.run_script(self.archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = Path(self.env["FAKE_VM_LOG"]).read_text().splitlines()
+        self.assertGreater(len(calls), 1)
+        for options in calls:
+            self.assertIn("IdentityAgent=none", options.split())
 
     def test_archive_keeps_vm_files_deleted_in_the_guest(self):
         self.run_script(self.archive)

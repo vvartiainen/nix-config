@@ -30,8 +30,12 @@ let
   opencodeTables = lib.escapeShellArg "project session message part session_v2 session_message session_part kv";
   opencodeScrub = lib.escapeShellArg "DELETE FROM kv WHERE key <> 'migration.v1-v2';";
 
+  # The VM's key file needs no agent. Without IdentityAgent=none, ssh asks
+  # the 1Password agent, which holds the same key but refuses to sign while
+  # locked, so background runs log failures. On the command line, it wins
+  # over a `Host *` IdentityAgent in ~/.ssh/config.
   vmSsh = pkgs.writeShellScript "agent-transcripts-vm-ssh" ''
-    exec ${sshProgram} -o BatchMode=yes -o ConnectTimeout=5 \
+    exec ${sshProgram} -o BatchMode=yes -o IdentityAgent=none -o ConnectTimeout=5 \
       -o ServerAliveInterval=30 -o ServerAliveCountMax=2 "$@"
   '';
 
