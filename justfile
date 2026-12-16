@@ -296,6 +296,11 @@ agent-vm-check:
 agent-vm-tailnet-enrol:
     nix/scripts/agent-vm-tailnet-enrol.sh
 
+# Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's.
+[group('agent-vm')]
+agent-vm-t3-restart:
+    nix/scripts/agent-vm-t3-restart.sh
+
 # Check global agent settings, using this checkout's validator even before a switch.
 [group('agents')]
 validate-agent-config *args:

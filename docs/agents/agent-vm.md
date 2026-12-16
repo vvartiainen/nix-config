@@ -133,17 +133,13 @@ The desktop app's SSH environment reuses this server, so the Mac and the
 iPhone see the same threads.
 
 The service starts only if it owns `~/.t3`. A server the desktop app started
-earlier keeps it, and the service then stays stopped. To hand over, in the
-VM:
-
-```sh
-for pid in ~/.t3/ssh-launch/*/pid; do kill "$(cat "$pid")"; done
-systemctl --user restart t3code
-```
+earlier keeps it, and the service then stays stopped. To hand over, run
+`just agent-vm-t3-restart` on the Mac. It stops that server, which interrupts
+its running turns, and restarts the service.
 
 A fresh VM has no runtime until the desktop app first connects over SSH; hand
 over the same way afterwards. After a desktop app update, connect once over
-SSH, which installs the new runtime, then run `systemctl --user restart t3code`.
+SSH, which installs the new runtime, then run `just agent-vm-t3-restart`.
 Until then the apps report a version mismatch.
 
 Pair the iPhone from the VM with the runtime the service runs, then scan the
@@ -170,6 +166,7 @@ VM).
 | `just agent-vm-stop` | Shut it down, keeping its disk. |
 | `just agent-vm-destroy` | Delete the VM and its disk; rerun the setup steps. |
 | `just agent-vm-tailnet-enrol` | Enrol the VM as the tagged tailnet node `agent-vm`; reads a key from stdin. |
+| `just agent-vm-t3-restart` | Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's. |
 | `agent-vm-limactl ARGS...` | Run `limactl` as the VM's service account, such as `agent-vm-limactl list`. |
 
 ## Sizing
