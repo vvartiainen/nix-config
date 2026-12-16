@@ -1,9 +1,8 @@
 # Agent CLI keybindings
 
-These controls are configured inside the agent CLIs. In Kitty and Rex,
-**Alt means Right Option**; Left Option keeps keyboard-layout characters.
-Desktop, browser and terminal navigation are in
-[general keybindings](../keybindings.md).
+Bindings for Claude Code, Codex, Pi and Copilot CLI. In Kitty and Rex,
+**Alt means Right Option**. Left Option types keyboard-layout characters.
+See [general keybindings](../keybindings.md) for desktop and terminal controls.
 
 ## Prompt and output
 

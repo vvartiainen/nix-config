@@ -9,39 +9,26 @@ clear remembered approvals. See the [client comparison](comparison.md) and
 
 ### Files
 
-- Agents can work in the projects and worktree roots, scratch space, and their
-  usual caches. Credential files, keys, shell history, private host data, and
-  T3 settings and state are protected. The deny list includes uv's credential
-  directory. Scratch space can hold synthetic environment-file fixtures.
-- Projects and worktrees can use `.pem` and `.key` fixtures. Those suffixes
-  are protected directly under the home directory and throughout the XDG
-  config and state directories. The `.env` and `.env.*` restrictions also
-  apply inside worktrees.
-- Project hook config is read-only in every repository: `.claude/settings*.json`,
-  `.codex/config.toml`, `.codex/hooks.json`, `.github/hooks/`,
-  `.agents/hooks.json`, `.agents/mcp_config.json` and `.agents/plugins/`.
-  Claude, Codex and Antigravity run those hooks, and Antigravity those MCP
-  servers and plugins, outside their sandboxes. OpenCode also cannot write
-  its own project config, `.opencode/` and `opencode.json(c)`. Pi and
-  OpenCode can write these files in scratch space, as the pre-commit hook's
-  index snapshot and tests with fake homes do.
-- Bare `mktemp`, `mktemp -t` and `xcrun` write in the macOS per-user temp
-  directory (`getconf DARWIN_USER_TEMP_DIR`) before they read `TMPDIR`, so
-  it is scratch space too. Claude grants it with a `/var/folders/*/*/T/**/*`
-  pattern and the Pi and OpenCode launcher at start. Codex and Copilot grant
-  the inherited `TMPDIR`, which is that directory when they start from a
-  shell or T3. Every app shares it, so agents can read and replace other
-  apps' temporary files there. Its `C` and `0` siblings stay closed.
-- Edit live-linked dotfiles in a worktree. The sandbox protects the main
-  checkout's dotfiles because running apps read them directly.
-- Tool install directories on the user's PATH stay read-only. Agent Hub state
-  stays writable so agents can record steps and questions across sessions
-  where the sandbox grants that path.
-- Package caches include pnpm's store under `~/.local/share/pnpm/store`,
-  which pnpm uses when `XDG_DATA_HOME` is set. Pi can also read the Agent Hub
-  config, which holds no token, and direnv's allow list.
-- T3 Codex shares the normal development caches with terminal Codex on
-  default Auto and Auto-accept edits turns. See [T3 modes](#t3-code-permission-modes).
+- Work in project directories, worktrees and scratch space. Use a worktree
+  for live-linked dotfiles because apps load the main checkout directly.
+- Keep secrets out of readable files. The policy protects known credentials,
+  private host data, shell history and T3 settings. Projects can use `.pem`
+  and `.key` fixtures, but the policy restricts these suffixes directly under
+  home and throughout XDG config and state. Use scratch space for synthetic
+  `.env` and `.env.*` files. See [Copilot](#copilot-limits) and
+  [Antigravity](#antigravity-limits) for exceptions.
+- Project hooks and Antigravity's MCP and plugin settings can run code on the
+  host. The [shared rules](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix)
+  protect them from edits. OpenCode also protects `.opencode/` and
+  `opencode.json(c)`. Pi and OpenCode allow scratch copies for tests and
+  pre-commit checks.
+- Agents can read [shared plugins](config.md#skills-plugins-and-project-tools)
+  and write development caches, including `~/.local/share/pnpm/store`.
+  Tool installation directories stay read-only. Pi can read the Agent Hub
+  configuration and direnv's allow list.
+- macOS tools such as `mktemp` and `xcrun` use the per-user temp directory
+  (`getconf DARWIN_USER_TEMP_DIR`). Apps share this directory, so agents
+  with access can read and replace other apps' temporary files.
 
 Use [`agent-audit`](sessions.md#audit) to review agent activity.
 
@@ -112,38 +99,26 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
 
 ### Git and the forge
 
-- Run Git fetch, pull, ls-remote and push, `gh` and `fj` as standalone
-  commands. Claude, Codex and Pi share the agent Forgejo login for `fj` and
-  Git reads over HTTPS. The [owner runbook](../runbooks/forge-token.md)
-  covers every `ville` repository and the two read scopes. New private repos
-  need a grant. Your checkout keeps its original remote URLs.
-- Claude runs standalone remote Git and forge commands on the host. Pushes
-  to SSH remotes still use SSH. Codex and Pi push over HTTPS if the agent
-  token allows it. Copilot uses its GitHub HTTPS proxy.
-- With `agentHub` enabled, Claude Code and Pi allow the listed Forgejo MCP
-  reads without prompting. Pi asks for other gateway operations. Copilot
-  and Pi grant the gateway socket to the whole sandbox. Any process with
-  access can invoke tools allowed by the gateway, bypassing client prompts.
-  Limit the gateway's Forgejo upstream to reads. The socket exposes no
-  machine endpoint or general HTTP proxy. The isolated VM keeps its own
-  network and credential policy.
-- Pi and OpenCode also get their Agent Hub hook sockets, which run only
-  `agentctl hook pi` and `agentctl hook opencode`. Any process in the
-  sandbox can report or end `pi-*` or `opencode-*` sessions and commands on
-  the matching socket, and read that session's start context. It cannot name
-  other agents, run steps or read the token.
-- Use `gh api -X GET <path>` for GitHub API reads. For Forgejo, prefer
-  Agent Hub's MCP reads where they cover the request and use `fj` for the
-  rest. MCP reads do not refresh local Git refs.
+- Run remote Git commands, `gh` and `fj` separately. Use `gh api -X GET <path>`
+  for GitHub reads. For Forgejo, use Agent Hub where available and `fj`
+  otherwise. MCP reads leave local Git refs unchanged.
+- Claude, Codex, Pi and OpenCode share a [restricted Forgejo login](../runbooks/forge-token.md)
+  for `fj` and HTTPS Git. Grant access to new private repositories.
+  Git keeps your remote URLs. Claude uses the host for remote commands and
+  preserves SSH pushes. Codex, Pi and OpenCode use HTTPS. Copilot uses its
+  GitHub HTTPS proxy.
+- Restrict Forgejo to reads at the gateway. Pi, OpenCode and Copilot grant
+  the gateway socket to the whole sandbox. Any process there can call exposed
+  tools without a client prompt. The socket exposes neither a machine
+  endpoint nor a general HTTP proxy.
+- Pi and OpenCode have separate [hook sockets](config.md#agent-hub-hooks).
+  Processes in each sandbox can read session start context, report commands
+  and end sessions for that client. They cannot run steps or read the token
+  through these sockets.
 - Confirm each external write, including pushes, comments, reviews, issues
-  and pull requests. Shared command rules request review for common forge
-  writes, workflow reruns, package uploads, container pushes and stack
-  deployments. Pi also requests review for T3 issue and pull request writes.
-  Client approval modes can automate these decisions. The rules alone
-  cannot guarantee a human prompt while agents hold write credentials.
-- A Git operation that updates protected config, hooks, or client settings
-  may require a host terminal or an approved retry. Check the worktree state
-  before retrying an operation that stopped partway.
+  and pull requests. Approval modes can automate prompts. Check the worktree
+  before retrying an operation that stopped on protected Git config, hooks
+  or client settings.
 
 ### Forgejo repository discovery
 
@@ -190,30 +165,20 @@ and readable project files.
 
 ## T3 Code permission modes
 
-New threads default to **Auto** unless the project overrides it. T3's mode
-controls tool approvals. Claude's rules, Pi's permission extension, and the
-client's OS sandbox still apply. Pi uses the same permission extension as a
-terminal session, and a Pi subagent's approval requests go to its T3 parent.
-OpenCode's policies hold in every mode, so its denies and review prompts
-apply in Full access too.
+New threads default to **Auto** unless the project overrides it. T3 controls
+approvals. Client rules and OS sandboxes still apply. Pi sends subagent
+approval requests to the parent thread. OpenCode policies and Antigravity
+denials apply even in Full access.
 
-Antigravity maps Supervised, Auto-accept edits, Auto and Full access to its
-own modes. Its deny rules apply in every mode.
+For Codex, T3 sends a sandbox policy on each turn. In Auto and Auto-accept
+edits, the launcher replaces the default `workspaceWrite` policy with
+`t3-workspace` to restore cache, state and worktree access. Supervised,
+Full access and explicit policies pass through unchanged. Extra writable
+roots can leave caches read-only.
 
-T3 sends a sandbox policy on each Codex turn. Its default `workspaceWrite`
-policy drops the configured cache grants. For Auto and Auto-accept edits,
-the launcher replaces that bare policy with the named `t3-workspace` profile
-on every turn, including after a mode switch. This restores the profile's
-cache, agent state, project and worktree writes, network rules and credential
-denies. T3 still selects the approval reviewer.
-
-Supervised and Full access pass through unchanged. So do explicit policies
-such as extra writable roots, which can still leave caches read-only.
-On macOS, the terminal profile's default read denial stops the sandbox
-helper from starting on Supervised and extra-root turns.
-T3 therefore keeps a separate read policy with explicit credential and
-personal data exclusions. After applying a launcher change, restart T3 and
-start a fresh thread.
+T3 uses explicit credential and personal-data exclusions because terminal
+Codex's default read denial can prevent the macOS sandbox helper from
+starting. Restart T3 and open a fresh thread after changing the launcher.
 
 ## Worktrees
 
@@ -231,15 +196,19 @@ Remove worktrees from your regular terminal when metadata is protected.
 
 ## Pi
 
-Other sandboxed clients block `~/.pi/agent/auth.json` and
-`~/.pi/agent/mcp-auth.json`. Pi needs them to sign in, refresh its login and
-keep its MCP OAuth tokens current. Pi's file tools deny access, but its shell
-commands can still read them.
-
 Start `pi` from the project root. Safehouse confines Pi, its extensions,
-MCP servers, and child commands. Use `/permission-system show` for its
-command rules. Pi has no host escalation, so use a regular terminal or
-an appropriate client for host operations. Load trusted extensions only.
+MCP servers and subprocesses. Check rules with `/permission-system show`.
+Use a regular terminal for host operations. Pi cannot escalate.
+
+Pi allows MCP calls by default, including in T3 subagents. Restrict tools at
+the gateway and review direct servers such as those in `.pi/mcp.json`
+separately. Direct servers bypass the gateway. Pi still asks before T3 issue
+and pull request writes or project deletion. Confirm external writes even
+when a tool runs without a prompt.
+
+Pi needs `~/.pi/agent/auth.json` and `~/.pi/agent/mcp-auth.json` to refresh
+logins. Its shell commands can read them even though file tools cannot.
+Load only trusted extensions.
 
 `git worktree add` fails in Pi when the new checkout contains project hook
 files, because the worktree roots keep them read-only. Create worktrees from
@@ -247,26 +216,19 @@ T3 or a regular terminal.
 
 ## OpenCode
 
-`opencode` runs OpenCode inside Safehouse with Pi's launcher, in a terminal
-and as T3 Code's OpenCode provider. Other sandboxed clients block its
-settings, credential database and state. OpenCode reads them, and its
-policies keep its file tools away, but its shell commands can still read
-them.
+OpenCode uses the same Safehouse launcher as Pi in the terminal and T3.
+Its shell can read its own credentials and state. File tools cannot.
 
-Its denied commands and paths and the review list are OpenCode policies,
-which project config and T3's session rules cannot lift. A reviewed command
-asks even in T3 Full access, and `opencode run` refuses it because nobody can
-answer. MCP tools ask, except Agent Hub's Forgejo reads. Run
-`convert-claude-hooks` for OpenCode's project plugin from another client.
+Project settings and T3 modes cannot override OpenCode policies.
+Commands marked for review prompt even in Full access. `opencode run`
+refuses them because nobody can answer. MCP tools ask except for Agent
+Hub's Forgejo reads. Run `convert-claude-hooks` from another client to
+write OpenCode's protected project plugin.
 
-Activation disables OpenCode's background service in
-`~/.config/opencode/service.json`. Each process then runs a private server in
-its own sandbox and never attaches to a server another process started.
-`opencode service start` still starts one, inside the launcher's sandbox.
-Agent Hub records OpenCode sessions and shell commands through the `agent-hub`
-plugin, which reports over `~/.agent-hub-opencode-hook.sock`; subagent
-commands are recorded on the root session. The plugin needs an `agent-hub`
-input whose `agentctl` has the `opencode` harness.
+Activation disables the background service so each process starts a private
+server in its own sandbox. A manual `opencode service start` also runs
+inside Safehouse. [Agent Hub](config.md#agent-hub-hooks) records subagent
+commands on the root session.
 
 ## Terminal and VM control
 

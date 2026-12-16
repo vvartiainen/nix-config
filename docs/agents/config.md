@@ -34,9 +34,9 @@ separately in their modules.
 agentModelsMarkdown = ''
   | Role | Provider | Model ID | Effort |
   | --- | --- | --- | --- |
-| Research and mapping | Pi | `opencode-go/deepseek-v4.1-flash` | High |
-| Routine implementation | Pi | `opencode-go/deepseek-v4.1-flash` | High |
-| UI and complex implementation | Claude | `claude-opus-5-5` | High |
+  | Research and mapping | Pi | `opencode-go/deepseek-v4.1-flash` | High |
+  | Routine implementation | Pi | `opencode-go/deepseek-v4.1-flash` | High |
+  | UI and complex implementation | Claude | `claude-opus-5-5` | High |
 '';
 ```
 
@@ -67,60 +67,32 @@ Pi that the default is selected. `deepseek/deepseek-flash` still works with
 
 ## Skills, plugins, and project tools
 
-Install skills through the agent client. Register the `ville-skills`
-marketplace once in Claude Code and Codex and choose the user plugins to
-install. Activation refreshes the registered Git-backed `ville-skills`
-marketplace in both clients. Run `just update-agent-plugins` to refresh it
-manually, then start fresh sessions. Both pull Claude Code's checkout with
-your own Git login, because `claude` commands use the agents' Forgejo login
-from Claude Code's settings.
+Register `ville-skills` in Claude Code and Codex and install the plugins you
+want. Activation refreshes both Git marketplaces. To refresh manually, run
+`just update-agent-plugins` and start fresh sessions. Claude's checkout uses
+your Git login for updates.
 
-Pi uses the Claude Code marketplace checkout,
-`~/.claude/plugins/marketplaces/ville-skills/plugins`. Add its skills in
-[`pi-skills.nix`](../../nix/modules/home/programs/ai/shared/skills/pi-skills.nix).
-The list is an allow-list, so a new marketplace skill reaches Pi only after
-review there. Invoke a skill as `$skill-name` in Codex or `/skill-name` in
-Claude Code.
+All six Mac CLIs can read both plugin caches and both `ville-skills` plugin
+trees. You can give a worker the absolute path from either client. For a
+stable path across versions, use
+`~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/`.
+Pi loads marketplace skills listed in
+[pi-skills.nix](../../nix/modules/home/programs/ai/shared/skills/pi-skills.nix).
+Invoke a skill with `$skill-name` in Codex or `/skill-name` in Claude Code.
 
-Claude, Codex, and Pi can all read that checkout, so it is the stable path
-for dev-workflow files an orchestrator hands to a worker in another client.
-The global instructions treat every session as the orchestrator unless its
-assignment marks it a worker, with a `Role: worker` line or a harness
-sub-agent prefix. Workers follow short inline rules and read
-`dev-workflow/worker.md` there first when they can. Users can invoke
-`orchestrated-development` to route delivery through its playbooks. Short versions of
-the dev-workflow engineering principles are inline, so they apply without
-reading the linked files.
+### Agent Hub hooks
 
-The `agent-hub` plugin of the same marketplace registers agents with Agent
-Hub and records their shell commands. Install it in Claude Code like the
-other plugins; it runs the profile's `agentctl` (so enable `agentHub` in the
-host data). Codex takes the same hooks from the system config
-`/etc/codex/config.toml` instead, which
-[codex-agent-hub-hooks.nix](../../nix/modules/darwin/programs/codex-agent-hub-hooks.nix)
-writes. Codex runs those managed hooks without asking you to trust them,
-while plugin hooks ask again after every plugin change. Uninstall the plugin
-from Codex on this Mac (`codex plugin remove agent-hub@ville-skills`), or
-each event is reported twice. It stays in the marketplace for other machines
-and for Claude Code. Pi has no hooks, so
-`pi-skills.nix` also lists the plugin's extension in Pi's `extensions`
-setting. The extension runs inside Safehouse, where the hub's headers
-helper cannot read the Keychain. Pi's launchers grant it
-`~/.agent-hub-hook.sock` and name it in `AGENT_HUB_HOOK_SOCKET`. A user
-launchd job runs `agentctl hook pi` on the host for each connection. The
-extension needs a version of the plugin that reads `AGENT_HUB_HOOK_SOCKET`;
-without one, Pi sessions are not reported.
+Enable `agentHub` in your host data to report sessions and shell commands.
 
-OpenCode has no hook commands either, so with `agentHub` on its launcher also
-loads an `agent-hub` plugin that `opencode.nix` installs. It reports through
-its own socket, `~/.agent-hub-opencode-hook.sock`, which a user launchd job
-answers with `agentctl hook opencode`, and it adds the session context to the
-system prompt. Antigravity CLI runs the host `agentctl hook antigravity` from
-the managed hooks activation writes into its `hooks.json`; its subagents
-report their commands on the top-level session. Antigravity has no session
-end event, so a finished session stays idle in the hub until it is pruned.
-These harnesses need an `agent-hub` input whose `agentctl` has them; update
-the lock before the hooks reach a running client.
+| Client | Setup |
+| --- | --- |
+| Claude Code | Install `agent-hub@ville-skills`. The plugin runs the profile's `agentctl`. |
+| Codex | [System hooks](../../nix/modules/darwin/programs/codex-agent-hub-hooks.nix) run without repeated trust prompts. Remove a duplicate plugin with `codex plugin remove agent-hub@ville-skills`. |
+| Pi | The marketplace extension reports over `~/.agent-hub-hook.sock` via `AGENT_HUB_HOOK_SOCKET`. |
+| OpenCode | The managed plugin adds session context and reports over `~/.agent-hub-opencode-hook.sock`. |
+| Antigravity | Managed hooks report subagent commands on the parent session. Completed sessions stay idle until pruned because the CLI sends no end event. |
+
+### Project checks and settings
 
 A Claude and Antigravity PreToolUse hook,
 [pipeline-status.py](../../nix/modules/home/programs/ai/hooks/pipeline-status.py),
@@ -134,25 +106,21 @@ rules and policies to `home-manager.json` there, and the `opencode` launcher
 loads that layer after your file. Activation removes MCP servers from your
 file, as it does for the other clients.
 
-After running `just switch` on the MacBook, restart your clients. Sign in to
-GitHits with `/mcp` in Claude Code or Pi, `codex mcp login githits` or
-`opencode mcp auth githits` in your shell, `/mcp auth githits` in Copilot CLI,
-or **Authenticate** in Antigravity's `/mcp`.
+### MCP servers
+
+Restart clients after `just switch`. To sign in to GitHits, use `/mcp` in
+Claude Code or Pi, `codex mcp login githits`, `opencode mcp auth githits`,
+`/mcp auth githits` in Copilot CLI, or **Authenticate** in Antigravity's `/mcp`.
 
 With `agentHub` on, the six Mac CLIs and Claude Desktop register
 `agent-hub`, the gateway at `https://mcp.lab.vartiainen.io/mcp`. It exposes
 tools as `<server>__<tool>` under this Mac's gateway policy. See the
 [Forgejo runbook](../runbooks/forge-token.md) for a read check.
 
-Claude Code and Codex run `agent-hub-gateway-headers` directly. Pi can run
-a command for one header value, but its process lives inside Safehouse and
-the helper needs the login Keychain. Pi, OpenCode, Copilot CLI, Antigravity and Claude
-Desktop instead run macOS `nc` over `~/.agent-hub-mcp.sock`. A user launchd job
-starts a Python MCP bridge on demand. It calls the same helper and forwards
-MCP messages only to the configured endpoint. The clients receive no token.
-When the gateway drops an idle session, the bridge opens a new one, replays
-the client's handshake and resends the request, so the client keeps working.
-See [socket access](permissions.md#git-and-the-forge) for the trust boundary.
+Claude Code and Codex run `agent-hub-gateway-headers` directly. Other clients
+use a [local bridge](permissions.md#git-and-the-forge) on `~/.agent-hub-mcp.sock`.
+It authenticates via the same helper and reconnects idle sessions without
+giving clients the token.
 
 Keep the token in 1Password. Copy it into the Keychain on setup and after
 each rotation.
@@ -161,17 +129,11 @@ each rotation.
 security add-generic-password -U -s agent-hub-gateway -a "$USER" -w
 ```
 
-The same switch writes `~/.config/agent-hub/config.json`, which puts this
-Mac's `agentctl` in hosted mode: its hooks report sessions and shell commands
-to the hub at `https://mcp.lab.vartiainen.io/mcp/machine`, using the same
-Keychain helper, and agents keep their to-dos, questions and user steps
-there with the `hub__` tools. Answer and follow them in the hub's web UI;
-run a step it shows with `agentctl step run ID` in a terminal on this Mac.
-`agentctl hub status` checks the connection, and a hook that cannot reach
-the hub logs to `~/.local/state/agent-hub/hook-errors.log` without blocking
-the session. The local database and TUI remain available with
-`agentctl --db PATH`. This needs an `agent-hub` input with hosted mode and
-the homelab's `/mcp/machine` route; an older `agentctl` ignores the file.
+Activation configures hosted mode in `~/.config/agent-hub/config.json`.
+Check connectivity with `agentctl hub status`. Answer questions in the web
+Inbox and run requested steps on the Mac with `agentctl step run ID`.
+Hook failures go to `~/.local/state/agent-hub/hook-errors.log` and leave
+the session running. Use `agentctl --db PATH` for the local database and TUI.
 
 Put project-specific MCP servers in the client's project settings, such as
 `.pi/mcp.json`. T3 Code supplies its own session tools separately.
@@ -183,27 +145,22 @@ Keychain (`cli_auth_credentials_store = "keyring"` and
 `mcp_oauth_credentials_store = "keyring"`). The agent VM keeps file storage
 because its credential proxy writes `~/.codex/auth.json`.
 
-Activation does not migrate credentials. Keyring mode requires Keychain
-access. After switching, run `codex login` from a regular terminal if needed
-and sign in to each OAuth server again with `codex mcp login githits` or
-the corresponding server name.
-
-Restart T3 Code, start a fresh Codex thread, and check the account and
-quota in CodexBar. CodexBar must use the CLI usage source for Codex, because
-its OAuth source reads only `auth.json` (see [Quotas](sessions.md#quotas)).
-Once all logins work, remove any obsolete copies of `~/.codex/auth.json`
-and `~/.codex/.credentials.json` that remain. Keep the VM's files intact.
+Activation does not migrate logins. If needed, run `codex login` and
+`codex mcp login <server>` from a regular terminal. Restart T3 Code, start
+a fresh thread and check [CodexBar's CLI usage source](sessions.md#quotas).
+After verifying the new logins, remove obsolete Mac copies of
+`~/.codex/auth.json` and `~/.codex/.credentials.json`. Keep the VM files.
 
 ## Browser and language tools
 
-On the MacBook and in the [agent VM](agent-vm.md), Claude Code, Codex, Pi,
-Antigravity CLI and OpenCode register `playwright` and the `lsp-nix`,
-`lsp-python` and `lsp-typescript` MCP servers. On the MacBook, Copilot CLI and
-Claude Desktop register the same local servers. All seven clients also register `nixos` locally. Copilot keeps
-its native LSP integration. Desktop starts from the Dock, so its language
-servers use the configured nix-config checkout as their workspace. For
-GitHits in Desktop, add `https://mcp.githits.com` as a custom connector and
-sign in.
+All six Mac CLIs and Claude Desktop register Playwright, `nixos` and the
+`lsp-nix`, `lsp-python` and `lsp-typescript` servers locally. Copilot also
+keeps its native LSP integration. Desktop uses the configured nix-config
+checkout as its workspace. To use GitHits in Desktop, add
+`https://mcp.githits.com` as a custom connector and sign in.
+
+The [agent VM](agent-vm.md#mcp-servers) runs Playwright and the language
+servers in the guest and reaches `nixos` through the proxy.
 
 The [language tool packages](../../nix/modules/home/programs/language-tools.nix)
 also remain available from the shell.
@@ -240,7 +197,7 @@ into `~/.gemini/config/hooks.json`. Rules saved from "always allow" prompts
 stay. The global instructions are linked to `~/.gemini/AGENTS.md`, and the
 CLI reads the shared skills from `~/.agents/skills`.
 
-Activation also installs the Agent Hub hooks described [above](#skills-plugins-and-project-tools),
+Activation also installs the Agent Hub [hooks](#agent-hub-hooks),
 which run on the host outside Antigravity's sandbox.
 
 T3 runs `agy acp` from its own profile. Its provider uses a

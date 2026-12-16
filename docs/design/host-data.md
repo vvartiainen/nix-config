@@ -68,8 +68,9 @@ real directory; use the same flag with raw `nix` or `darwin-rebuild`:
 --override-input host "path:$HOME/.config/nix-config-host"
 ```
 
-Stage new repository files before evaluating the Git flake. `<HOSTNAME>`
-in recipes is `hostName` and defaults to `HOST` or the current hostname.
+Stage new repository files before evaluating the Git flake. The `<HOSTNAME>`
+argument selects the host file’s `hostName`. It defaults to `HOST` or the
+current hostname.
 
 ## Public fixture
 

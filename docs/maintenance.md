@@ -14,31 +14,17 @@ sessions.
 
 ## Repository checks
 
-With Git, Nix flakes and Just installed, the check recipes load their pinned
-tools themselves. A fresh clone can run them before the first system switch.
-For editor integration, run `direnv allow` and start Neovim from the
-checkout so Pyright can find the development dependencies.
-
-```sh
-just setup                      # activate the tracked Git hooks
-just fmt                        # format the tree in place
-just lint                       # linters on every file
-just test                       # fast behavior suites and hook tests
-just check                      # format check, lint and unit tests
-just check changed              # the same for what the branch changed
-just integration                # full suite, needs Kitty on PATH
-just check-fixture              # lint and evaluate the synthetic macOS host
-just build-fixture              # build the synthetic macOS host without applying
-```
-
-[Checks and hooks](checks.md) lists every check, the parts the tiers take,
-and the agent and Git hooks.
+Run `just setup` in a new worktree, then `just check` after edits. See
+[Checks and hooks](checks.md) for individual checks, fixture builds and
+prerequisites. For Pyright, run `direnv allow` and start Neovim from the
+checkout.
 
 ## Runtime tests
 
 The macOS runtime tests need Safehouse, a disposable directory outside
-`/tmp`, and an installed plugin directory containing LazyVim, mason.nvim, and
-conform.nvim. Run them with synthetic data from a regular terminal.
+`/tmp`, and an installed LazyVim plugin directory with `lazy.nvim`,
+`mason.nvim` and `conform.nvim`. Run them with synthetic data from a regular
+terminal.
 
 ```sh
 PI_SANDBOX_TEST_ROOT=/absolute/path/to/disposable-test-root \
@@ -60,8 +46,8 @@ update steps for [Rosetta](programs/linux-builders.md#update-the-rosetta-image),
 [Neovim nightly](programs/neovim.md#change-or-update-nightly), and
 [Rex](programs/rex.md#update).
 
-Manage mise tools separately from Nix. See
-[tool ownership](design/tool-ownership.md).
+Manage mise tools separately from Nix
+([tool ownership](design/tool-ownership.md)).
 
 ```sh
 mise -C ~ install
@@ -84,5 +70,4 @@ the current status with
 `tmutil isexcluded /nix "${XDG_CACHE_HOME:-$HOME/.cache}"`.
 
 Activation disables Spotlight indexing on a separately mounted `/nix` volume
-if indexing is enabled. See
-[agent session archives](agents/sessions.md#session-history).
+if indexing is enabled.

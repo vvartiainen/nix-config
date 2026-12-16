@@ -1,9 +1,8 @@
 # Create or rotate the agent Forgejo token
 
-Claude Code, Codex and Pi share one agent login for `fj` and HTTPS Git on
-the Mac. The launcher selects a separate home for agent sessions. Keep your
-personal login in its normal home. The Agent Hub gateway has its own upstream
-credential. Changing the Mac login has no effect on MCP access.
+Claude Code, Codex, Pi and OpenCode share a separate agent login for `fj`
+and HTTPS Git on the Mac. Keep your personal login in its normal home.
+The Agent Hub gateway uses a separate credential for MCP access.
 
 ## Owner steps
 
@@ -13,8 +12,8 @@ credential. Changing the Mac login has no effect on MCP access.
    can indicate a missing grant. Check the account's own access too.
 2. Choose **Generate new token** and give it a distinct name. Under
    **Specific repositories**, select **every repository owned by ville**,
-   including private and archived repositories. Check the full owner list,
-   including at least these repositories from the December 2026 audit.
+   including private and archived repositories. Check the full owner list
+   against these examples.
 
    - `ville/homelab`, `ville/nix-config`, `ville/agent-server`
    - `ville/agent-hub`, `ville/agent-secret-proxy`, `ville/agent-sandbox`
@@ -26,9 +25,9 @@ credential. Changing the Mac login has no effect on MCP access.
 
 3. Grant only `read:repository` and `read:issue`. Leave write permissions off.
    See [Forgejo access token scopes](https://forgejo.org/docs/latest/user/authentication/token-scope/).
-   This disables agent `fj` writes and HTTPS pushes, including Codex and Pi
-   pushes. Plan any approved publishing separately before replacing a write
-   login. Claude Code can still push to SSH remotes with the agent SSH key.
+   The token cannot publish through `fj` or HTTPS Git. Arrange a separate
+   way to publish before replacing a write login. Claude Code can still
+   push to SSH remotes with the agent SSH key.
 4. Generate the token yourself. In a regular Mac terminal, run the following
    command and enter it on stdin. Keep it out of command arguments, chat and
    project files.
@@ -37,7 +36,7 @@ credential. Changing the Mac login has no effect on MCP access.
    HOME=~/.local/share/agent-forge fj auth add-token --host https://git.lab.vartiainen.io
    ```
 
-5. In fresh Claude Code, Codex and Pi sessions, run each command separately.
+5. In fresh Claude Code, Codex, Pi and OpenCode sessions, run each command separately.
    Expect repository metadata, an issue list (possibly empty) and a HEAD
    reference for a nonempty repository. Repeat for each selected repository,
    including one that worked before the rotation.

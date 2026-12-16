@@ -14,9 +14,9 @@ sudo du -sh /var/lib/linux-builder/nixos.qcow2 \
 ## Builder disks
 
 Both builders recreate their disks when missing: linux-builder on its next
-start (`just builder-start`), rosetta-builder on the next Linux build,
-with new SSH keys. Keep `/var/lib/linux-builder/keys`. The first builds
-afterwards are slower. The disks grow back to the `diskSize` set in
+start (`just builder-start`), rosetta-builder on the next Linux build, which
+also generates new SSH keys. Keep `/var/lib/linux-builder/keys`. The first
+builds afterwards are slower. The disks grow back to the `diskSize` set in
 [linux-builder.nix](../../nix/modules/darwin/builders/linux-builder.nix) and
 [rosetta-builder.nix](../../nix/modules/darwin/builders/rosetta-builder.nix).
 

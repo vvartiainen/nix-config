@@ -24,10 +24,6 @@ Each is enforced on the Mac, outside the guest:
    already evaluates `com.apple/*` anchors, so the main ruleset is untouched.
 3. Port forwards are off, so the guest cannot bind ports on the Mac.
 
-A prototype measured the need: without pf the guest reached the Mac's local
-network and tailnet addresses, and with the per-user rule a stand-in account
-was blocked from them while other users were unaffected.
-
 ## Known limits
 
 - The fence covers TCP and UDP, not ICMP.
@@ -85,4 +81,4 @@ Mac:
 - Configuration validation, the global cleanup, betterleaks and agent-audit:
   they guard the Mac's long-lived client state and sandbox policy. The guest
   has neither; it is rebuilt instead.
-- Copilot CLI, the Claude statusline, themes and keybindings: not added yet.
+- Copilot CLI, the Claude statusline, themes and keybindings stay on the Mac.

@@ -40,4 +40,4 @@ just up neovim-nightly   # then review the lock diff, build and apply
 ```
 
 Markdown line-length diagnostics are hidden inline; see them with
-`<leader>cd` or `<leader>xx`. For a guide, `:setlocal colorcolumn=81`.
+`<leader>cd` or `<leader>xx`.

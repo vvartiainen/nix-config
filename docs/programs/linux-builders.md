@@ -51,8 +51,7 @@ If Wrangler needs an explicit target, run
 
 ## Bootstrap the Linux builders
 
-The first Rosetta image build needs a Linux builder. On a fresh Mac, install
-and start the VZ builder first.
+On a fresh Mac, install and start the VZ builder to build the first Rosetta image.
 
 1. In `~/.config/nix-config-host/default.nix`, add this temporary module to
    `darwinModules`, keeping any existing entries. It disables the Rosetta

@@ -22,7 +22,6 @@ Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
 | Ctrl+Alt+P/N | Previous / next window, including stacks |
 | Cmd+Tab | Cycle yabai windows |
 | Cmd+Left Option+H/J/K/L | Resize the focused window |
-| Cmd+Q twice within 500 ms | Quit Zen or Kitty; other apps keep single-press quit |
 | Ctrl+N/P in Vicinae | Next / previous result |
 | Ctrl+N/P in Slack | Down / up in menus, search and message editing |
 | Ctrl+Shift+J/K in Slack | Next / previous channel or DM |
@@ -78,9 +77,8 @@ For folder and regular-tab shortcuts, see [Zen Browser](programs/zen.md).
 
 | Key in Kitty mode | Action |
 | --- | --- |
-| H / L | Previous / next tab |
+| H / L or Shift+H / L | Move tab backward / forward |
 | J / K | Next / previous window in the tab |
-| Shift+H / L | Move tab backward / forward |
 | Shift+J / K | Move window forward / backward |
 | Ctrl+H / J / K / L | Swap window with its neighbour in that direction |
 | Cmd+H / J / K / L | Make window narrower / shorter / taller / wider; stay in mode |
@@ -115,7 +113,7 @@ Outside mode:
 | 1–9 | Jump to tab |
 | T | New tab |
 | N or V / Shift+V | Split right / down |
-| Cmd+Enter / Cmd+Shift+Enter | Split right / down; stay in mode |
+| Cmd+Enter / Cmd+Shift+Enter | Split right / down without changing mode (also works outside navigation mode) |
 | Z / B | Zoom pane / balance splits |
 | Ctrl+N or Ctrl+V / Ctrl+T | Close pane / tab; stay in mode for repeated closes |
 | G or F / S | Exit mode and open command palette / session picker |
@@ -132,7 +130,6 @@ Outside navigation mode:
 | Cmd+T | New tab |
 | Cmd+K | Send Ctrl+L to clear the screen and keep scrollback |
 | Cmd+Shift+K | Clear the pane and its scrollback |
-| Cmd+Enter / Cmd+Shift+Enter | Split right / down, also in navigation mode |
 
 Exit the mode before answering Rex's close confirmation. Remote hosts need
 the same Lua bindings.

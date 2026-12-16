@@ -46,20 +46,15 @@ launchctl kickstart -k gui/$(id -u)/org.nix-community.home.jankyborders
 `nix/modules/darwin/programs/vicinae.nix` and override GUI settings;
 extensions and sign-ins stay local. Managed commands:
 
-- **Ask AI**, **Ask About Clipboard** and **Summarize Clipboard** use the
-  native Local AI Commands extension. Ask AI takes a question, Ask About
-  Clipboard applies your question (explain an error, review code,
-  translate) to the copied text, and Summarize Clipboard condenses it.
-  Open **Model** to search by provider or model name. Each command
-  remembers its selection. The initial choice uses Pi's DeepSeek default.
-  Choose **CLI default** under Claude or Codex to follow that client's
-  settings. Sign in through the terminal first. Explicit model availability
-  depends on your account. Answers stream into the Markdown view as they
-  arrive; Codex shows its answer only when it finishes because `codex exec`
-  has no token stream. **Ask Follow-up** continues the conversation without
-  leaving Vicinae, and **Copy Answer** copies the latest answer. Pop the
-  answer view to cancel a request in flight. Both clipboard commands send
-  clipboard text only on submission. Avoid sensitive text.
+- **Ask AI**, **Ask About Clipboard** and **Summarize Clipboard** start
+  with DeepSeek. Sign in through the terminal first. Each command remembers
+  your **Model** selection. **CLI default** follows the selected provider's
+  settings. Clipboard commands send text only when you submit. Avoid
+  sensitive text.
+  Answers stream as they arrive. Codex shows the answer when complete.
+  Use **Ask Follow-up** to continue or **Copy Answer** to copy the latest
+  reply. Close the answer view to cancel.
+
 - **Open T3 Worktree in Kitty** searches unsettled T3 Code threads by
   title, project or branch. Use the project dropdown to narrow the list.
   Press Return to open a new Kitty window or choose **Copy Worktree Path**
