@@ -216,9 +216,13 @@ rec {
     "bin"
   ];
 
-  # Workers can receive absolute skill paths from a different client. Share
-  # plugin code without granting the surrounding login or plugin state.
   hostShared = [
+    # Home Manager links these to credential-free files in dotfiles.
+    "${home}/.npmrc"
+    "${config.xdg.configHome}/pnpm/config.yaml"
+    "${home}/Library/Preferences/pnpm/config.yaml"
+
+    # Workers can receive absolute skill paths from a different client.
     "${home}/.agents"
     "${config.programs.claude-code.configDir}/plugins/cache"
     (import ../skills/pi-skills.nix { inherit config; }).root

@@ -714,6 +714,39 @@ echo '{"Authorization":"Bearer fixture"}'
         ):
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
+    def test_pnpm_uses_one_store_with_or_without_xdg(self):
+        claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
+        pi = self.pi_spec()
+        for name in (".npmrc", *self.fixture["pnpmConfigs"]):
+            path = f"/Users/agent/{name}"
+            self.assertTrue(sandbox_path_covers(claude["allowRead"], path), path)
+            self.assertIn(path, pi["readable"])
+        store = "/Users/agent/.local/share/pnpm/store"
+        self.assertIn(store, claude["allowWrite"])
+        self.assertIn(store, pi["writable"])
+
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory).resolve()
+            for name, source in self.fixture["pnpmConfigs"].items():
+                target = Path(source).resolve().relative_to("/Users/agent/prog/nix-config")
+                config = home / name
+                config.parent.mkdir(parents=True, exist_ok=True)
+                config.symlink_to(ROOT / target)
+            env = {"HOME": str(home), "PATH": os.environ["PATH"]}
+            for xdg in (
+                {},
+                {"XDG_CONFIG_HOME": str(home / ".config")},
+                {
+                    "XDG_CONFIG_HOME": str(home / ".config"),
+                    "XDG_DATA_HOME": str(home / ".local/share"),
+                },
+            ):
+                with self.subTest(xdg=xdg):
+                    path = subprocess.check_output(
+                        ["pnpm", "store", "path"], cwd=home, env=env | xdg, text=True
+                    )
+                    self.assertEqual(Path(path.strip()).parent, home / ".local/share/pnpm/store")
+
     def test_delegated_workers_can_read_plugin_files_across_clients(self):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"][

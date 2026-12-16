@@ -23,9 +23,13 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   `opencode.json(c)`. Pi and OpenCode allow scratch copies for tests and
   pre-commit checks.
 - Agents can read [shared plugins](config.md#skills-plugins-and-project-tools)
-  and write development caches, including `~/.local/share/pnpm/store`.
-  Tool installation directories stay read-only. Pi can read the Agent Hub
-  configuration and direnv's allow list.
+  and write development caches. Tool installation directories stay read-only.
+  Pi can read the Agent Hub configuration and direnv's allow list.
+- Agents can read `~/.npmrc`. Home Manager links both the XDG and macOS
+  pnpm settings to [one config](../../dotfiles/pnpm/config.yaml) so terminals
+  and agents share `~/.local/share/pnpm/store`. If pnpm wants to replace
+  `node_modules`, compare `pnpm store path` in the same project in each
+  session. An older install may need one rebuild after the switch.
 - macOS tools such as `mktemp` and `xcrun` use the per-user temp directory
   (`getconf DARWIN_USER_TEMP_DIR`). Apps share this directory, so agents
   with access can read and replace other apps' temporary files.

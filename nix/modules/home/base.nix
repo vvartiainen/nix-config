@@ -25,6 +25,10 @@ in
     file = {
       ".bunfig.toml".source = link ".bunfig.toml";
       ".npmrc".source = link ".npmrc";
+      # GUI clients can launch pnpm without XDG_CONFIG_HOME.
+      "Library/Preferences/pnpm/config.yaml" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        source = link "pnpm/config.yaml";
+      };
       ".yarnrc.yml".source = link ".yarnrc.yml";
       ".rgignore".source = link ".rgignore";
       # TPM treats ~/.config/tmux/tmux.conf as an XDG install and then loads
