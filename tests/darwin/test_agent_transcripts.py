@@ -94,6 +94,7 @@ class AgentTranscriptsTests(unittest.TestCase):
             "FAKE_VM_HOME": str(cls.vm_home),
             "FAKE_UPLOAD_ROOT": str(cls.uploads),
             "FAKE_UPLOAD_LOG": str(cls.log),
+            "XDG_CONFIG_HOME": str(cls.home / ".config"),
         }
         cls.env.pop("FAKE_VM_DOWN", None)
         built = subprocess.run(
@@ -118,6 +119,9 @@ class AgentTranscriptsTests(unittest.TestCase):
         (self.home / ".ssh").mkdir(parents=True)
         (self.home / ".config/agent-transcripts").mkdir(parents=True)
         (self.home / ".config/agent-transcripts/upload-host").write_text("history.example\n")
+        # sqlite3 settings that change its output must not break snapshots.
+        # sqlite3 finds ~ through the password database, so use its XDG path.
+        self.write(self.home / ".config/sqlite3/sqliterc", ".headers on\n.mode column\n")
         self.write(self.home / ".claude/projects/p/mac.jsonl", "mac")
         self.write(self.vm_home / ".claude/projects/p/vm.jsonl", "vm")
         self.write(self.vm_home / ".codex/sessions/2026/vm.jsonl", "vm-codex")

@@ -24,6 +24,11 @@ pkgs.writeShellApplication {
     umask 077
     shopt -s nullglob
 
+    # Plain output whatever the user's ~/.sqliterc sets, such as headers.
+    sql() {
+      sqlite3 -init /dev/null -batch -noheader -list "$@"
+    }
+
     # Drops what KEEP leaves out and runs SQL, then rebuilds the file so no
     # dropped or deleted data stays in its free pages.
     trim() {
@@ -32,13 +37,13 @@ pkgs.writeShellApplication {
         local list
         # shellcheck disable=SC2086 # one table name per word
         list=$(printf "'%s'," $keep)
-        drops=$(sqlite3 "$1" "
+        drops=$(sql "$1" "
           SELECT 'DROP ' || type || ' IF EXISTS \"' || replace(name, '\"', '\"\"') || '\";'
           FROM sqlite_master
           WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'
             AND name NOT IN (''${list%,});")
       fi
-      sqlite3 "$1" "PRAGMA foreign_keys=OFF; $drops $scrub VACUUM;"
+      sql "$1" "PRAGMA foreign_keys=OFF; $drops $scrub VACUUM;"
     }
 
     # $1 is the source database, $2 its snapshot.
@@ -50,8 +55,8 @@ pkgs.writeShellApplication {
       # copy leaves WAL mode, because AgentsView opens stores read-only in a
       # directory it cannot write, where it cannot read a WAL database.
       # sqlite3 takes the target from a dot command, so pass a bare name.
-      if ! (cd "$dest_dir" && sqlite3 -cmd ".timeout 5000" "$1" ".backup $(basename "$tmp")") ||
-        ! sqlite3 "$tmp" "PRAGMA journal_mode=DELETE" >/dev/null ||
+      if ! (cd "$dest_dir" && sql -cmd ".timeout 5000" "$1" ".backup $(basename "$tmp")") ||
+        ! sql "$tmp" "PRAGMA journal_mode=DELETE" >/dev/null ||
         ! trim "$tmp"; then
         rm -f "$tmp" "$tmp-journal"
         return 1
