@@ -141,7 +141,11 @@ let
       };
       extra = {
         inherit agentDir;
-        passEnv = [ "DEEPSEEK_API_KEY" ];
+        # Provider keys set in the environment instead of `/login`.
+        passEnv = [
+          "DEEPSEEK_API_KEY"
+          "OPENCODE_API_KEY"
+        ];
       };
     };
 in

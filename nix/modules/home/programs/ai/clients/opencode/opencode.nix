@@ -22,6 +22,7 @@ let
   hookSocket = config.agentMcp.hookSockets.opencode or null;
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
+  piDefaults = (import ../../shared/client-defaults.nix).pi.settings;
   home = config.home.homeDirectory;
   # OpenCode ignores XDG variables that Safehouse does not pass, so these are
   # the paths it uses inside the sandbox.
@@ -168,6 +169,8 @@ let
 
   settings = {
     inherit permissions policies;
+    # Pi's default, which both clients reach through the OpenCode Go login.
+    model = "${piDefaults.defaultProvider}/${piDefaults.defaultModel}";
     mcp.servers = mcpServers;
   };
   # Home Manager writes the settings as a store file and links it beside the
@@ -199,6 +202,8 @@ let
       # config layer.
       passEnv = [
         "DEEPSEEK_API_KEY"
+        # OpenCode Go and Zen, when set instead of `opencode auth login`.
+        "OPENCODE_API_KEY"
         "OPENCODE_CONFIG_CONTENT"
         "OPENCODE_PASSWORD"
         "OPENCODE_SERVER_PASSWORD"

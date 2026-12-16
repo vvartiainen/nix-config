@@ -146,8 +146,10 @@ class AgentVmTests(unittest.TestCase):
         settings = self.read_json(".pi/agent/settings.json")
         self.assertEqual(settings["lastChangelogVersion"], "1")
         mac = self.fixture["piSettings"]
-        self.assertEqual(settings["defaultProvider"], mac["defaultProvider"])
-        self.assertEqual(settings["defaultModel"], mac["defaultModel"])
+        # The proxy serves the DeepSeek API, not the Mac's OpenCode Go login.
+        model = f"{settings['defaultProvider']}/{settings['defaultModel']}"
+        self.assertEqual(model, "deepseek/deepseek-flash")
+        self.assertIn(model, settings["compaction"]["modelOverrides"])
         self.assertEqual(set(settings["compaction"]["modelOverrides"]), set(mac["models"]))
         packages = [package.rsplit("@", 1)[0] for package in settings["packages"]]
         self.assertIn("npm:pi-web-access", packages)

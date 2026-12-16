@@ -17,15 +17,21 @@
 
   pi = {
     settings = {
-      defaultProvider = "deepseek";
-      defaultModel = "deepseek-flash";
+      # DeepSeek Flash through the OpenCode Go subscription. OpenCode and
+      # T3 Code's Pi defaults follow it; the agent VM keeps the DeepSeek API,
+      # which its proxy serves.
+      defaultProvider = "opencode-go";
+      defaultModel = "deepseek-v4.1-flash";
       defaultThinkingLevel = "medium";
       # Compact at 80% of the default model's 1M-token window, like the
       # other CLIs: Pi compacts when fewer than reserveTokens remain.
       compaction = {
         enabled = true;
-        modelOverrides."deepseek/deepseek-flash".reserveTokens = 200000;
-        modelOverrides."openai-codex/gpt-6.2-sol".reserveTokens = 100000;
+        modelOverrides = {
+          "opencode-go/deepseek-v4.1-flash".reserveTokens = 200000;
+          "deepseek/deepseek-flash".reserveTokens = 200000;
+          "openai-codex/gpt-6.2-sol".reserveTokens = 100000;
+        };
       };
     };
 

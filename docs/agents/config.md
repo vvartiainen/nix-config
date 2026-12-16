@@ -34,14 +34,36 @@ separately in their modules.
 agentModelsMarkdown = ''
   | Role | Provider | Model ID | Effort |
   | --- | --- | --- | --- |
-| Research and mapping | Pi | `deepseek/deepseek-flash` | High |
-| Routine implementation | Pi | `deepseek/deepseek-flash` | High |
+| Research and mapping | Pi | `opencode-go/deepseek-v4.1-flash` | High |
+| Routine implementation | Pi | `opencode-go/deepseek-v4.1-flash` | High |
 | UI and complex implementation | Claude | `claude-opus-5-5` | High |
 '';
 ```
 
 Include the roles you use for orchestration, implementation, and
 testing. You can also load the table with `builtins.readFile ./agent-models.md`.
+
+### OpenCode Go
+
+Pi and OpenCode default to `opencode-go/deepseek-v4.1-flash`, billed to the
+[OpenCode Go](https://opencode.ai) subscription. T3 Code's Pi favorite, commit
+messages and thread titles use the same model. The defaults live in
+[client-defaults.nix](../../nix/modules/home/programs/ai/shared/client-defaults.nix).
+The agent VM keeps the DeepSeek API, which its proxy serves.
+
+Each client keeps its own copy of the key. Create a key on opencode.ai, then
+sign in once in each client after `just switch`:
+
+- Pi: run `/login opencode-go` and paste the key. Pi stores it in
+  `~/.pi/agent/auth.json`.
+- OpenCode: run `opencode auth login` in your shell, choose **OpenCode Go**
+  and paste the key. OpenCode stores it under `~/.local/share/opencode/`.
+
+Instead of signing in, you can export `OPENCODE_API_KEY` in the environment
+that starts the client. Both launchers pass it into Safehouse. Check with
+`opencode models` that `opencode-go/` models are listed, and with `/model` in
+Pi that the default is selected. `deepseek/deepseek-flash` still works with
+`DEEPSEEK_API_KEY`.
 
 ## Skills, plugins, and project tools
 

@@ -155,12 +155,15 @@ in
           mcpServers = typedMcpServers;
         };
       });
-      # DeepSeek by default, as on the Mac; its key is in agent-proxy.
+      # The DeepSeek API, whose key is in agent-proxy, in place of the Mac's
+      # OpenCode Go subscription.
       piSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
         name = "agent-vm-pi-settings";
         schema = "pi-settings";
         path = "${home}/.pi/agent/settings.json";
         settings = defaults.pi.settings // {
+          defaultProvider = "deepseek";
+          defaultModel = "deepseek-flash";
           defaultProjectTrust = "always";
           inherit (defaults.pi) packages;
         };
@@ -221,7 +224,7 @@ in
       mutableSettings = true;
       validateFiles.config = true;
       settings = {
-        # The proxy serves DeepSeek, as Pi's defaults use.
+        # The proxy serves DeepSeek, as the VM's Pi settings use.
         model = "deepseek/deepseek-flash";
         # OpenCode's agents allow every tool but ask before reading .env
         # files. These rules come after each agent's own, so the subagents

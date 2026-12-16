@@ -130,8 +130,9 @@ exports none of it, and the guest has direct internet and no logins.
 The placeholders stand in for the Claude subscription token (Claude Code and
 Pi), the DeepSeek and Gemini API keys and the GitHub token; Codex fetches a
 stand-in `auth.json`. Each works once `just agent-vm-proxy` grants its
-service. OpenCode uses the DeepSeek key and `deepseek/deepseek-flash`, as Pi
-does, and Antigravity CLI uses the Gemini key.
+service. Pi and OpenCode use the DeepSeek key and `deepseek/deepseek-flash`
+in place of the Mac's OpenCode Go default, and Antigravity CLI uses the Gemini
+key.
 
 The proxy reaches the guest over a reverse SSH tunnel from the Mac, so it stays
 on the Mac's loopback. `agent-proxy client rm agent-vm` deletes the client and

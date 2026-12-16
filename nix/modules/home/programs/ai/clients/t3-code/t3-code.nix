@@ -7,6 +7,9 @@
 }:
 let
   jsonFormat = pkgs.formats.json { };
+  piDefaults = (import ../../shared/client-defaults.nix).pi.settings;
+  # Pi's own default, so T3's Pi selections bill the same subscription.
+  piModel = "${piDefaults.defaultProvider}/${piDefaults.defaultModel}";
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   codexProfile = "t3-workspace";
   codexLauncher = pkgs.writeShellScript "t3-codex" ''
@@ -189,7 +192,7 @@ let
       };
       favorites = [
         {
-          model = "deepseek/deepseek-flash";
+          model = piModel;
           provider = "pi";
         }
         {
@@ -229,11 +232,11 @@ let
       sidebarAutoSettleAfterDays = null;
       sourceControlWriterModelSelection = {
         instanceId = "pi";
-        model = "deepseek/deepseek-flash";
+        model = piModel;
       };
       textGenerationModelSelection = {
         instanceId = "pi";
-        model = "deepseek/deepseek-flash";
+        model = piModel;
       };
       providerModelPreferences = {
         pi = {

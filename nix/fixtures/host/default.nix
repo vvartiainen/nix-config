@@ -10,8 +10,8 @@
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |
-    | Research and mapping | Pi | `deepseek/deepseek-flash` | High |
-    | Routine implementation | Pi | `deepseek/deepseek-flash` | High |
+    | Research and mapping | Pi | `opencode-go/deepseek-v4.1-flash` | High |
+    | Routine implementation | Pi | `opencode-go/deepseek-v4.1-flash` | High |
     | UI and complex implementation | Claude | `claude-opus-5-5` | High |
 
   '';
