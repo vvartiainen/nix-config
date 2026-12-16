@@ -91,7 +91,12 @@ let
           unix_sockets = {
             ${paths.nixDaemonSocket} = "allow";
           }
-          // lib.genAttrs caches.socketDirs (_: "allow");
+          // lib.genAttrs (
+            caches.socketDirs
+            # playwright-cli's daemon sockets; the browser itself runs in the
+            # agent browser service.
+            ++ lib.optional config.agentBrowser.enable config.agentBrowser.socketsDir
+          ) (_: "allow");
         };
 
         filesystem = {
@@ -195,6 +200,9 @@ let
     shell_environment_policy.set =
       sandboxEnv
       // forge.sandboxEnv
+      # The sandbox cannot launch Chromium; Playwright Test and playwright-cli
+      # use the sandboxed browser service.
+      // config.agentBrowser.clientEnv
       // {
         # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
         # certificate verification and add the same Nix roots used by Go.

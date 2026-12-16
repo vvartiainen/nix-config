@@ -44,6 +44,10 @@ in
         "--headless"
         "--isolated"
       ];
+      # Claude hands its session environment to MCP servers. Keep the
+      # playwright-cli config for the browser service out of this server,
+      # which launches its own browser outside the sandbox.
+      env.PLAYWRIGHT_MCP_CONFIG = "";
     };
   }
   // lib.mapAttrs' (

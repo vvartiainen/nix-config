@@ -15,6 +15,7 @@ in
     ./clients/claude/claude-desktop.nix
     ./clients/claude/claude-code.nix
     ./shared/agent-audit/default.nix
+    ./shared/agent-browser.nix
     ./shared/agent-hub.nix
     ./shared/agent-ssh.nix
     ./shared/cleanup-agent-config.nix

@@ -170,6 +170,26 @@ browser profile. Use `http://127.0.0.1:<port>` for a dev server running on the
 same host as the agent. Start the agent from the project or worktree directory
 so the language tools resolve the right files and project settings.
 
+### Agent browser service
+
+Claude's and Codex's sandboxes [cannot launch Chromium](permissions.md#browsers-and-playwright).
+A launchd agent runs a [broker](../../nix/modules/home/programs/ai/shared/agent-browser.py)
+on `127.0.0.1:39217`. A Playwright client names its version in the
+connection request, and the broker redirects it to a Playwright server of
+exactly that version. The first use of a version installs it and its Chromium
+under `~/.local/state/agents/browser`, which is slow when the browser has
+to be downloaded.
+
+The servers and their headless Chromium run in a Safehouse sandbox that grants
+no projects or home files, only that directory and Playwright's browser cache.
+Use `http://127.0.0.1:<port>` for a dev server. A page cannot read project
+files, so serve fixtures instead of opening `file://` URLs.
+
+Both clients set `PW_TEST_CONNECT_WS_ENDPOINT` for Playwright Test, and
+`PLAYWRIGHT_MCP_CONFIG` and `PWTEST_SOCKETS_DIR` for `playwright-cli`. The
+Playwright MCP server keeps its own browser. Pi and OpenCode launch Chromium
+in their own sandbox and do not use the service.
+
 The MacBook picks up changes with `just switch`. From the MacBook checkout,
 use `just agent-vm-apply` to update the guest, then start fresh agent sessions.
 

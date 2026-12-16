@@ -239,6 +239,9 @@ let
       defaults.env
       // sandboxEnv
       // forge.hostEnv
+      # The sandbox cannot launch Chromium; Playwright Test and playwright-cli
+      # use the sandboxed browser service.
+      // config.agentBrowser.clientEnv
       // {
         # nixpkgs sets CLAUDE_CODE_CERT_STORE=system, which on macOS holds only
         # keychain certificates, not Apple's roots. Add the Nix bundle, which
@@ -358,7 +361,13 @@ let
         allowLocalBinding = true;
         # Let sandboxed nix commands reach the daemon; the user is not a
         # trusted nix user, so builds run unprivileged as nixbld.
-        allowUnixSockets = [ paths.nixDaemonSocket ] ++ caches.socketDirs;
+        allowUnixSockets = [
+          paths.nixDaemonSocket
+        ]
+        ++ caches.socketDirs
+        # playwright-cli's daemon sockets; the browser itself runs in the
+        # agent browser service.
+        ++ lib.optional config.agentBrowser.enable config.agentBrowser.socketsDir;
         # A reachable Rex server could start processes outside this sandbox.
         allowAllUnixSockets = false;
       };

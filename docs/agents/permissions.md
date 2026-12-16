@@ -73,9 +73,12 @@ stops the browser at launch with
   Google Chrome.
 - **Claude and Codex** cannot run Chromium in their sandbox: neither has a
   rule or setting for Mach registration, and Codex keeps approved retries
-  sandboxed. Do not persist `--single-process`. Use the
-  [Playwright MCP server](config.md#browser-and-language-tools), which the
-  client starts outside the sandbox.
+  sandboxed. Do not persist `--single-process`. Their sessions use the
+  [agent browser service](config.md#agent-browser-service) instead:
+  `npx playwright test` and `playwright-cli` connect to it without extra
+  flags. `playwright-cli` keeps its daemon sockets in
+  `~/.cache/agents/playwright`, which both sandboxes allow. The service is
+  unauthenticated on loopback, so any local process can drive its browser.
 
 ### Routine shell commands
 
@@ -291,6 +294,9 @@ subject to command approval.
   the active permission profile and whether T3 supplied extra roots.
 - For a Chromium launch that fails on `MachPortRendezvousServer`, see
   [Browsers and Playwright](#browsers-and-playwright).
+- For a Playwright connection refused on port 39217, check
+  `launchctl print gui/$(id -u)/org.nix-community.home.agent-browser` and
+  `~/Library/Logs/agent-browser.log`.
 - For SSH agent errors or blocked macOS TLS trust services, use a reviewed
   retry through the appropriate client. Keep TLS verification enabled.
 - For a tty error, use the tool's non-interactive flags.

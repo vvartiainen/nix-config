@@ -22,6 +22,7 @@ FAST = {
     "kitty": ["test_kitty_tab_bar.py"],
     "ai": [
         "test_agent_audit.py",
+        "test_agent_browser.py",
         "test_betterleaks.py",
         "test_agent_hooks.py",
         "test_codex_worktree.py",

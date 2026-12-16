@@ -117,6 +117,7 @@ in
   claude = config.home.activation.claudeCodeConfig.data;
   mcp = config.home.activation.developerMcp.data;
   gateway = config.launchd.agents.agent-hub-mcp.config;
+  agentBrowser = config.launchd.agents.agent-browser.config;
   piHook = config.launchd.agents.agent-hub-pi-hook.config;
   opencodeHook = config.launchd.agents.agent-hub-opencode-hook.config;
   agentVmTunnel = darwin.config.launchd.user.agents.agent-vm-proxy-tunnel.serviceConfig;

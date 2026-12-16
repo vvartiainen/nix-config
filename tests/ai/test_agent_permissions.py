@@ -166,6 +166,7 @@ class AgentPermissionTests(unittest.TestCase):
             {
                 self.fixture["paths"]["nixDaemonSocket"]: "allow",
                 **{path: "allow" for path in self.fixture["socketDirs"]},
+                "/Users/agent/.cache/agents/playwright": "allow",
             },
         )
         host_sockets = config["permissions"]["host-sockets"]
@@ -459,6 +460,59 @@ echo '{"Authorization":"Bearer fixture"}'
         ).group(1)
         return json.loads(Path(path).read_text())
 
+    def opencode_spec(self):
+        """OpenCode's generated Safehouse spec, whose path its launcher embeds."""
+        launcher = Path(self.fixture["opencode"]["launcher"])
+        self.assertTrue(launcher.exists(), "build the fixture system before OpenCode spec tests")
+        path = re.search(r"(/nix/store/[^ ]+-opencode-safehouse\.json)", launcher.read_text())
+        self.assertIsNotNone(path, launcher.read_text())
+        return json.loads(Path(path.group(1)).read_text())
+
+    def test_agent_browser_endpoint_reaches_claude_and_codex_only(self):
+        # Claude's and Codex's sandboxes cannot launch Chromium, so Playwright
+        # Test and playwright-cli connect to the browser service. Pi and
+        # OpenCode launch Chromium inside Safehouse.
+        endpoint = "ws://127.0.0.1:39217/"
+        claude = self.settings_file("claude", "claude-code-settings")["env"]
+        self.assertEqual(claude["PW_TEST_CONNECT_WS_ENDPOINT"], endpoint)
+        codex = json.loads(
+            Path(
+                re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
+            ).read_text()
+        )["shell_environment_policy"]["set"]
+        self.assertEqual(codex["PW_TEST_CONNECT_WS_ENDPOINT"], endpoint)
+        for env in (claude, codex):
+            # playwright-cli attaches to the service and keeps its daemon
+            # sockets in the directory both sandboxes allow.
+            cli = json.loads(Path(env["PLAYWRIGHT_MCP_CONFIG"]).read_text())
+            self.assertEqual(cli, {"browser": {"remoteEndpoint": endpoint + "?browser=chromium"}})
+            self.assertEqual(env["PWTEST_SOCKETS_DIR"], "/Users/agent/.cache/agents/playwright")
+        for spec in (self.pi_spec(), self.opencode_spec()):
+            for name in ("PW_TEST_CONNECT_WS_ENDPOINT", "PLAYWRIGHT_MCP_CONFIG"):
+                self.assertNotIn(name, spec["env"])
+
+    def test_agent_browser_launchd_agent_runs_the_sandboxed_broker(self):
+        config = self.fixture["agentBrowser"]
+        state = "/Users/agent/.local/state/agents/browser"
+        arguments = config["ProgramArguments"]
+        self.assertEqual(len(arguments), 11)
+        self.assertRegex(arguments[0], r"/bin/python3$")
+        self.assertEqual(arguments[1], "-I")
+        self.assertRegex(arguments[2], r"/[^/]+-agent-browser\.py$")
+        self.assertEqual(
+            arguments[3:8],
+            ["--port", "39217", "--state-dir", state, "--sandboxed-node"],
+        )
+        self.assertRegex(arguments[8], r"/bin/agent-browser-node$")
+        self.assertEqual(arguments[9], "--npm-cli")
+        self.assertRegex(arguments[10], r"/lib/node_modules/npm/bin/npm-cli\.js$")
+        self.assertEqual(config["WorkingDirectory"], state)
+        self.assertTrue(config["RunAtLoad"])
+        self.assertTrue(config["KeepAlive"])
+        self.assertEqual(config["ProcessType"], "Background")
+        self.assertEqual(config["StandardOutPath"], "/Users/agent/Library/Logs/agent-browser.log")
+        self.assertEqual(config["StandardErrorPath"], "/Users/agent/Library/Logs/agent-browser.log")
+
     def test_claude_and_copilot_protect_git_config(self):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
@@ -556,7 +610,10 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["ask"])
             self.assertNotIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
         self.assertFalse(claude["sandbox"]["network"]["allowAllUnixSockets"])
-        self.assertEqual(claude["sandbox"]["network"]["allowUnixSockets"], [socket, *socket_dirs])
+        self.assertEqual(
+            claude["sandbox"]["network"]["allowUnixSockets"],
+            [socket, *socket_dirs, "/Users/agent/.cache/agents/playwright"],
+        )
         self.assertTrue(claude["sandbox"]["network"]["allowLocalBinding"])
         self.assertIn("**/.git/config", claude["sandbox"]["filesystem"]["denyWrite"])
         self.assertEqual(claude["env"]["PLUGIN_UNIX_SOCKET_DIR"], socket_dirs[0])
