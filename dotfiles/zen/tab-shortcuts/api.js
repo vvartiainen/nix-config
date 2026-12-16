@@ -48,6 +48,21 @@ async function moveTabsToAdjacentSpace(window, offset) {
   await workspaces.changeWorkspace(destination);
 }
 
+// Firefox moves the tab past the next visible tab with the same pinned state. Zen hides the
+// tabs of other Spaces, so the tab stays in its Space and section.
+function moveTabWithinSpace(window, offset) {
+  const browser = window.gBrowser;
+  const tab = browser.selectedTab;
+  if (!tab || tab.hasAttribute("zen-essential") || tab.hasAttribute("zen-empty-tab")) {
+    return;
+  }
+  if (offset < 0) {
+    browser.moveTabBackward();
+  } else {
+    browser.moveTabForward();
+  }
+}
+
 this.zenTabShortcuts = class extends ExtensionAPI {
   onStartup() {
     const { ExtensionParent } = ChromeUtils.importESModule(
@@ -86,6 +101,22 @@ this.zenTabShortcuts = class extends ExtensionAPI {
             console.error("Zen Tab Shortcuts could not move tabs", error);
           } finally {
             moving = false;
+          }
+        });
+        keyset.appendChild(key);
+      }
+      for (const [letter, offset] of [
+        ["K", -1],
+        ["J", 1],
+      ]) {
+        const key = document.createXULElement("key");
+        key.setAttribute("key", letter);
+        key.setAttribute("modifiers", "accel,alt,shift");
+        key.addEventListener("command", () => {
+          try {
+            moveTabWithinSpace(window, offset);
+          } catch (error) {
+            console.error("Zen Tab Shortcuts could not reorder the tab", error);
           }
         });
         keyset.appendChild(key);
