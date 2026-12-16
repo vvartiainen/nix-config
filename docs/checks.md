@@ -4,9 +4,10 @@ Run `just setup` once per worktree and after dependency changes. It activates
 the tracked Git hooks and installs the locked TypeScript dependencies. The
 first install needs registry access unless the packages are cached.
 
-Checks and hooks load the [pinned Nix shell](../nix/dev-shell.nix) automatically.
-You need Git, Just, Nix flakes and access to the daemon. Host administration
-recipes use your own shell environment.
+You need Git, Just, Nix flakes and access to the daemon. The fast checks,
+hooks and `just check-fixture` load the [pinned Nix shell](../nix/dev-shell.nix).
+Integration, runtime tests and fixture builds call Nix directly.
+Host administration recipes use your own shell environment.
 
 ## Tiers
 
@@ -20,7 +21,7 @@ Lint, type checking and unit tests run even if an earlier check fails.
 | `just lint [PART\|FILE]...` | Run [file linters](../scripts/lint.sh), including offline Markdown links and anchors. |
 | `just typecheck` | Check both Vicinae extensions with `tsc --noEmit`. |
 | `just test [PART]...` | Run fast behavior tests and hook tests. |
-| `just check [PART]...` | Run all four checks offline. |
+| `just check [PART]...` | Format the tree, lint and test selected parts offline. Type-check when `config` is included. |
 | `just check changed` | Run the [Stop hook checks](#hooks) for this branch. |
 | `just check-fixture` | After Nix module edits, run Statix and evaluate the synthetic Mac and agent VM. |
 | `just build-fixture` | After package, dependency, activation or build changes, build the synthetic Mac without applying. |
@@ -60,6 +61,8 @@ and tests. See [check.sh](../scripts/check.sh) for the exact paths. Hook tests
 run the Stop hook themselves, so they run only in the full or `repo` suite.
 A failure gives the agent one chance to fix it. A second failure only reports.
 
-Git resolves `scripts/git-hooks` in the committing worktree. Setup preserves
-an existing custom hook path. Check it with
-`git config --show-origin --get core.hooksPath`.
+Git resolves `scripts/git-hooks` in the committing worktree. If a custom
+`core.hooksPath` is set, `just setup` reports it and stops before installing
+dependencies. Check its source with `git config --show-origin --get core.hooksPath`.
+If you keep it, make sure it runs `scripts/git-hooks/pre-commit` and install
+dependencies with `pnpm install --frozen-lockfile`.

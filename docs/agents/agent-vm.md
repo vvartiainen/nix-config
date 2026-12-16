@@ -139,7 +139,9 @@ loopback port in the guest, so paste the callback URL into the client when it
 offers that, or [forward the port](#daily-use) while signing in.
 
 The guest reaches private services only through the proxy. The allowlist
-includes Forgejo and the `nixos` MCP server. Define hostnames in
+includes Forgejo and the `nixos` MCP server. The Mac service reads a
+Nix-generated configuration and ignores `~/.config/agent-proxy/config.toml`.
+Define hostnames in
 [lab.nix](../../nix/modules/home/programs/ai/agent-vm/lab.nix), add them to
 `proxy.allow_private` in [proxy.nix](../../nix/modules/home/programs/ai/agent-vm/proxy.nix)
 and run `just switch` on the Mac. For token authentication, add an
@@ -196,9 +198,9 @@ installation fails, activation prints a warning and a command to retry.
   `sudo launchctl bootstrap system /Library/LaunchDaemons/org.nixos.agent-vm.plist`.
 - A recreated VM has a new host key. `just agent-vm-destroy` removes
   `~/.ssh/known_hosts.agent-vm`, and the SSH block accepts a new key.
-- If `just agent-vm-check` reports a reachable private address, another tool
-  may have flushed the pf anchors. `just agent-vm-start` loads the rules again
-  before it starts the VM.
+- If `just agent-vm-check` reports a reachable private address, pause agent
+  work and save open files. Run `just agent-vm-stop`, then `just agent-vm-start`
+  to reload the pf rules. Run `just agent-vm-check` again before resuming.
 - The proxy tunnel is the launchd user agent `agent-vm-proxy-tunnel`. It
   reconnects on its own. While it is down, tools in the guest that use the
   proxy have no internet.

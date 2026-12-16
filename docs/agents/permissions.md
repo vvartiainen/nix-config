@@ -116,9 +116,10 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
   and end sessions for that client. They cannot run steps or read the token
   through these sockets.
 - Confirm each external write, including pushes, comments, reviews, issues
-  and pull requests. Approval modes can automate prompts. Check the worktree
-  before retrying an operation that stopped on protected Git config, hooks
-  or client settings.
+  and pull requests. Agents with write credentials may act without a prompt.
+- If protected Git config, hooks or client settings interrupt an operation,
+  check the worktree for partial changes. Use an approved retry or a regular
+  terminal for any remaining steps.
 
 ### Forgejo repository discovery
 
