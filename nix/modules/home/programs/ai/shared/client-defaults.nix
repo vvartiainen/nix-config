@@ -17,9 +17,8 @@
 
   pi = {
     settings = {
-      # DeepSeek Flash through the OpenCode Go subscription. OpenCode and
-      # T3 Code's Pi defaults follow it; the agent VM keeps the DeepSeek API,
-      # which its proxy serves.
+      # DeepSeek Flash through the OpenCode Go subscription. OpenCode, T3
+      # Code's Pi and the agent VM follow it.
       defaultProvider = "opencode-go";
       defaultModel = "deepseek-v4.1-flash";
       defaultThinkingLevel = "medium";

@@ -30,11 +30,13 @@ let
   };
 
   # The proxy replaces these on the wire. Claude Code reads the first, Pi
-  # the second; Antigravity CLI sends the Gemini key.
+  # the second; Pi and OpenCode send the OpenCode Go key, and Antigravity
+  # CLI the Gemini key. Pi lists a provider's models only when it has a key.
   placeholders = {
     CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-proxy-managed";
     ANTHROPIC_OAUTH_TOKEN = "sk-ant-oat01-proxy-managed";
     DEEPSEEK_API_KEY = "proxy-managed";
+    OPENCODE_API_KEY = "proxy-managed";
     GEMINI_API_KEY = "proxy-managed";
     GH_TOKEN = "github_pat_proxy-managed";
     GITHUB_TOKEN = "github_pat_proxy-managed";
@@ -160,15 +162,12 @@ in
           mcpServers = typedMcpServers;
         };
       });
-      # The DeepSeek API, whose key is in agent-proxy, in place of the Mac's
-      # OpenCode Go subscription.
+      # The Mac's OpenCode Go default, with the key in agent-proxy.
       piSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
         name = "agent-vm-pi-settings";
         schema = "pi-settings";
         path = "${home}/.pi/agent/settings.json";
         settings = defaults.pi.settings // {
-          defaultProvider = "deepseek";
-          defaultModel = "deepseek-flash";
           defaultProjectTrust = "always";
           inherit (defaults.pi) packages;
         };
@@ -229,8 +228,8 @@ in
       mutableSettings = true;
       validateFiles.config = true;
       settings = {
-        # The proxy serves DeepSeek, as the VM's Pi settings use.
-        model = "deepseek/deepseek-flash";
+        # Pi's default, as on the Mac, through the proxy's OpenCode Go key.
+        model = "${defaults.pi.settings.defaultProvider}/${defaults.pi.settings.defaultModel}";
         # OpenCode's agents allow every tool but ask before reading .env
         # files. These rules come after each agent's own, so the subagents
         # keep their limits.

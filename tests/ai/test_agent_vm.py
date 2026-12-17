@@ -152,9 +152,10 @@ class AgentVmTests(unittest.TestCase):
         settings = self.read_json(".pi/agent/settings.json")
         self.assertEqual(settings["lastChangelogVersion"], "1")
         mac = self.fixture["piSettings"]
-        # The proxy serves the DeepSeek API, not the Mac's OpenCode Go login.
+        # The Mac's OpenCode Go default, with the key from the proxy.
         model = f"{settings['defaultProvider']}/{settings['defaultModel']}"
-        self.assertEqual(model, "deepseek/deepseek-flash")
+        self.assertEqual(model, f"{mac['defaultProvider']}/{mac['defaultModel']}")
+        self.assertRegex(self.vm["sessionVariables"], r"export OPENCODE_API_KEY=")
         self.assertIn(model, settings["compaction"]["modelOverrides"])
         self.assertEqual(set(settings["compaction"]["modelOverrides"]), set(mac["models"]))
         packages = [package.rsplit("@", 1)[0] for package in settings["packages"]]
@@ -201,7 +202,7 @@ class AgentVmTests(unittest.TestCase):
         )
         self.assertIn("opencode/plugins/nix-config-pipeline-status.js", files)
         config = json.loads(Path(files["opencode/home-manager.json"]).read_text())
-        self.assertEqual(config["model"], "deepseek/deepseek-flash")
+        self.assertTrue(config["model"].startswith("opencode-go/"))
         # The guest has no sandbox, so its agents run without prompts; only
         # OpenCode's own .env questions are answered up front.
         self.assertEqual(

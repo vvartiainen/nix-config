@@ -30,7 +30,7 @@ in the guest. Allow 3 to 10 minutes and about 9 GB for the first build.
 
 **Each `just agent-vm-proxy` call replaces the service list.** The default
 is `claude-code,codex`. Include every service you want to keep. Pi and
-OpenCode use `deepseek`, Forgejo uses `forgejo` and GitHub uses `github`.
+OpenCode use `opencode-go`, Forgejo uses `forgejo` and GitHub uses `github`.
 
 Store each secret on the Mac with `agent-proxy setup --services NAME`.
 For Antigravity, create a Gemini API key in Google AI Studio and run
@@ -38,7 +38,7 @@ the following on the Mac.
 
 ```sh
 agent-proxy setup --services gemini
-just agent-vm-proxy claude-code,codex,deepseek,forgejo,gemini
+just agent-vm-proxy claude-code,codex,opencode-go,forgejo,gemini
 ```
 
 Run `just agent-vm-proxy-ui` on the Mac and open the full URL printed in the
@@ -184,8 +184,8 @@ The guest uses placeholder credentials, including a stand-in Codex
 logs requests. The guest trusts the proxy CA. Hosted MCP OAuth tokens are
 an [exception](#mcp-servers).
 
-In the VM, Pi and OpenCode use `deepseek/deepseek-flash` through the proxy.
-On the Mac, they default to [OpenCode Go](config.md#opencode-go).
+Pi and OpenCode default to [OpenCode Go](config.md#opencode-go), as on the
+Mac. In the VM, the proxy's `opencode-go` service adds the key.
 
 A reverse SSH tunnel keeps the proxy on the Mac's loopback interface.
 Without the token file, new guest shells use direct internet access without
@@ -225,7 +225,7 @@ any other services you want to keep.
 
 ```sh
 agent-proxy secret set forgejo
-just agent-vm-proxy claude-code,codex,deepseek,forgejo
+just agent-vm-proxy claude-code,codex,opencode-go,forgejo
 ```
 
 The proxy sends the Forgejo token only to `/api/v1/*` and Git smart
