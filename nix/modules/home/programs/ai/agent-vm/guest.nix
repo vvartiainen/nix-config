@@ -112,7 +112,11 @@ in
     # Agents' global installs; base.nix and the rust module add their own paths.
     sessionPath = [ "${home}/.npm-global/bin" ];
     # Node comes from the read-only store, so `npm -g` needs its own prefix.
-    sessionVariables.NPM_CONFIG_PREFIX = "${home}/.npm-global";
+    sessionVariables = {
+      NPM_CONFIG_PREFIX = "${home}/.npm-global";
+      # As on the Mac. The T3 Code server runs in a login shell, so it reads this.
+      T3CODE_TELEMETRY_ENABLED = "false";
+    };
 
     file = {
       ".claude/CLAUDE.md".text = instructions;
