@@ -1,29 +1,10 @@
-# Agent Hub client wiring shared by the Mac and the agent VM: the skill
-# links, the Antigravity hooks and each client's own reporter (the
-# marketplace plugin for Claude Code and Codex, Pi's extension and the
-# OpenCode plugin).
-let
-  skillNames = [
-    ".agents/skills/agent-hub"
-    ".claude/skills/agent-hub"
-  ];
-in
-rec {
-  # The marketplace plugin that carries the Claude Code and Codex hooks.
-  plugin = "agent-hub";
-
-  # Codex and Pi share .agents/skills; Claude uses its own directory. The
-  # skill comes from the same flake input as the binary, so it always
-  # describes the installed agentctl. Pi discovers ~/.agents/skills on its
-  # own; Claude uses .claude/skills.
-  skillFiles =
-    source:
-    builtins.listToAttrs (
-      map (name: {
-        inherit name;
-        value.source = source;
-      }) skillNames
-    );
+# Agent Hub reporting and skill links shared by the Mac and VM.
+{
+  # Use the skill from the same flake input as agentctl.
+  skillFiles = source: {
+    ".agents/skills/agent-hub".source = source;
+    ".claude/skills/agent-hub".source = source;
+  };
 
   # `root` is the marketplace's plugins directory. Pi has no hook commands,
   # so the agent-hub plugin ships an extension that reports to Agent Hub.

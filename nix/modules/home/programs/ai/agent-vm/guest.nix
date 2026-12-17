@@ -74,19 +74,6 @@ let
     homeDirectory = home;
   };
 
-  # skills.nix disables the VM's skill links in Codex's skills.config.
-  # merge-config replaces arrays whole, so codexSkillsConfig reapplies both
-  # lists after skills.nix.
-  userSkillConfig =
-    map
-      (path: {
-        path = "${home}/${path}/SKILL.md";
-        enabled = false;
-      })
-      (
-        builtins.filter (name: lib.hasPrefix ".agents/skills/" name) (builtins.attrNames config.home.file)
-      );
-
   mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
 
   mcpServers =
@@ -113,7 +100,7 @@ in
     ../clients/opencode/pipeline-status.nix
     ../hooks/agent-hooks.nix
     ../shared/mcp-servers.nix
-    ./skills.nix
+    (import ./skills.nix codexShared.skills.config)
   ];
 
   # agentctl's hosted mode for hooks and `step run`. The token file holds a
@@ -300,15 +287,6 @@ in
             projects.${home}.trust_level = "trusted";
             mcp_servers = codexMcpServers;
           };
-      });
-      # skills.nix replaces skills.config with the VM's skill links after
-      # codexConfig writes the Mac's system skill entries, so reapply both.
-      codexSkillsConfig = lib.hm.dag.entryAfter [ "codexConfig" "agentSkillsCodex" ] (mergeConfig {
-        name = "agent-vm-codex-skills-config";
-        schema = "codex";
-        format = "toml";
-        path = "${home}/.codex/config.toml";
-        settings.skills.config = codexShared.skills.config ++ userSkillConfig;
       });
     };
   };

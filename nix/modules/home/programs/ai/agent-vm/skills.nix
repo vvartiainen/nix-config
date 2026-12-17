@@ -1,3 +1,4 @@
+systemSkillConfig:
 {
   config,
   inputs,
@@ -50,6 +51,11 @@ let
     builtins.attrNames config.home.file
   );
 
+  userSkillConfig = map (path: {
+    path = "${home}/${path}/SKILL.md";
+    enabled = false;
+  }) userSkills;
+
   mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
 
   installSkills = pkgs.writeShellApplication {
@@ -90,11 +96,18 @@ in
         plugins = lib.genAttrs pluginIds (_: {
           enabled = true;
         });
-        skills.config = map (path: {
-          path = "${home}/${path}/SKILL.md";
-          enabled = false;
-        }) userSkills;
+        skills.config = userSkillConfig;
       };
+    });
+
+    # merge-config replaces arrays, so the final write must include both
+    # the bundled skills and the links disabled above.
+    codexSkillsConfig = lib.hm.dag.entryAfter [ "codexConfig" "agentSkillsCodex" ] (mergeConfig {
+      name = "agent-vm-codex-skills-config";
+      schema = "codex";
+      format = "toml";
+      path = "${home}/.codex/config.toml";
+      settings.skills.config = systemSkillConfig ++ userSkillConfig;
     });
 
     # Pi finds the skills in ~/.agents/skills; this removes the paths that
