@@ -1,2 +1,5 @@
 minimumReleaseAge: 2880
+# Own packages from the Forgejo registry skip the hold.
+minimumReleaseAgeExclude:
+  - '@platform/*'
 storeDir: ${HOME}/.local/share/pnpm/store
