@@ -121,7 +121,7 @@ Turning it on takes four steps:
 1. In homelab, apply the policy and allow its OAuth client `tag:agent-vm`
    (homelab's `docs/runbooks/setup-tailscale.md`).
 2. After `just switch`, restart the VM so that provisioning installs
-   Tailscale: `just agent-vm-stop`, then `just agent-vm-start`.
+   Tailscale: `just agent-vm-restart`.
    `ssh agent-vm systemctl is-active tailscaled` then prints `active`.
 3. Enrol the node from the homelab checkout. The key goes from stdin to a
    private file in the guest and is never stored; without a key the recipe
@@ -180,6 +180,7 @@ VM).
 | --- | --- |
 | `just agent-vm-start` | Start the VM, creating it on first use. |
 | `just agent-vm-stop` | Shut it down, keeping its disk. |
+| `just agent-vm-restart` | Stop and start it. |
 | `just agent-vm-destroy` | Delete the VM and its disk; rerun the setup steps. |
 | `just agent-vm-tailnet-enrol` | Enrol the VM as the tagged tailnet node `agent-vm`; reads a key from stdin. |
 | `just agent-vm-t3-restart` | Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's. |
@@ -306,8 +307,8 @@ installation fails, activation prints a warning and a command to retry.
 - A recreated VM has a new host key. `just agent-vm-destroy` removes
   `~/.ssh/known_hosts.agent-vm`, and the SSH block accepts a new key.
 - If `just agent-vm-check` reports a reachable private address, pause agent
-  work and save open files. Run `just agent-vm-stop`, then `just agent-vm-start`
-  to reload the pf rules. Run `just agent-vm-check` again before resuming.
+  work and save open files. Run `just agent-vm-restart` to reload the pf
+  rules. Run `just agent-vm-check` again before resuming.
 - The proxy tunnel is the launchd user agent `agent-vm-proxy-tunnel`. It
   reconnects on its own. While it is down, tools in the guest that use the
   proxy have no internet.

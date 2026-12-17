@@ -259,6 +259,10 @@ agent-vm-start:
 agent-vm-stop:
     agent-vm-limactl stop agent
 
+# Restart the agent VM.
+[group('agent-vm')]
+agent-vm-restart: agent-vm-stop agent-vm-start
+
 # Delete the agent VM and its disk; the next start creates a fresh one.
 [group('agent-vm')]
 agent-vm-destroy:
