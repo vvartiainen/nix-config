@@ -113,4 +113,4 @@ Mac:
 - Configuration validation, the global cleanup, betterleaks and agent-audit:
   they guard the Mac's long-lived client state and sandbox policy. The guest
   has neither; it is rebuilt instead.
-- Copilot CLI, the Claude statusline, themes and keybindings stay on the Mac.
+- Copilot CLI.
