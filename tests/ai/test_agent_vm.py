@@ -5,6 +5,7 @@ Set AI_PERMISSION_FIXTURE to the JSON from repository-tests.nix; its
 """
 
 import fnmatch
+from graphlib import TopologicalSorter
 import json
 import os
 from pathlib import Path
@@ -244,20 +245,15 @@ class AgentVmTests(unittest.TestCase):
 
     def test_codex_shares_the_mac_non_permission_settings_and_keeps_skill_links(self):
         mac = self.mac_settings("codex", "codex-config")
-        # skills.nix replaces skills.config with the VM's links, so the final
-        # activation runs after both and merges both skill lists.
-        for name in ("codexConfig", "agentSkillsCodex"):
-            self.assertIn(name, self.vm["activationAfter"]["codexSkillsConfig"])
-        self.apply("codexConfig")
-        self.apply("agentSkillsCodex")
-        self.apply("codexSkillsConfig")
+        for name in TopologicalSorter(self.vm["activationAfter"]).static_order():
+            if name in {"codexConfig", "agentSkillsCodex", "codexSkillsConfig"}:
+                self.apply(name)
         settings = tomllib.loads((self.home / ".codex/config.toml").read_text())
         self.assertEqual(settings["web_search"], mac["web_search"])
         self.assertEqual(
             {name: entry for name, entry in settings["plugins"].items() if name in mac["plugins"]},
             mac["plugins"],
         )
-        # skills.nix enables the dev-workflow plugin alongside the shared settings.
         self.assertIn("dev-workflow@ville-skills", settings["plugins"])
         self.assertEqual(settings["tui"], mac["tui"])
         for key in ("include_instructions", "bundled"):
@@ -284,10 +280,7 @@ class AgentVmTests(unittest.TestCase):
             for path in self.vm["skillLinks"]
         ]
 
-        def by_path(entries):
-            return sorted(entries, key=lambda entry: entry["path"])
-
-        self.assertEqual(by_path(settings["skills"]["config"]), by_path(system + links))
+        self.assertCountEqual(settings["skills"]["config"], system + links)
 
     def test_pi_has_the_mac_defaults_and_extensions_but_no_permission_prompts(self):
         self.write_json(".pi/agent/settings.json", {"lastChangelogVersion": "1"})
