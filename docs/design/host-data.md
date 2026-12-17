@@ -49,7 +49,8 @@ the first switch.
 
 `agentVmModules` is a list of Home Manager modules that only the
 [agent VM](../agents/agent-vm.md) uses, for private things such as MCP servers
-on a local network. They are evaluated for `aarch64-linux`.
+on a local network. They are evaluated for `agentVmSystem`, which defaults to
+`aarch64-linux`; a [Windows PC](../agents/agent-vm-wsl.md) sets `x86_64-linux`.
 
 Leave both flags false on a Mac without Forgejo access. `agentHub` selects
 Agent Hub alone. `agentVm` selects Agent Hub, the secret proxy and the skills

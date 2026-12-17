@@ -106,6 +106,8 @@
 
       agentHub = host.agentHub or false;
       agentVm = host.agentVm or false;
+      # The Mac's VM is aarch64-linux; the WSL guest on a PC is x86_64-linux.
+      agentVmSystem = host.agentVmSystem or "aarch64-linux";
 
       # The agent VM's home. The tests evaluate it for the Mac, where they can
       # build its generated files.
@@ -154,7 +156,7 @@
       # The dotfile links point into the flake source, so the VM needs no
       # checkout of this repository.
       homeConfigurations = nixpkgs.lib.optionalAttrs agentVm {
-        agent-vm = agentVmHome { system = "aarch64-linux"; };
+        agent-vm = agentVmHome { system = agentVmSystem; };
       };
 
       darwinConfigurations.${hostName} = nix-darwin.lib.darwinSystem {

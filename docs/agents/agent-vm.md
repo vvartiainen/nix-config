@@ -3,7 +3,8 @@
 Coding agents run without permission prompts inside a Linux VM. The Mac
 blocks direct access to its network and tailnet. A [credential proxy](#credentials)
 handles service logins. See the [VM design](../design/agent-vm.md) for the
-network limits and [agent permissions](permissions.md) for Mac sandboxes.
+network limits and [agent permissions](permissions.md) for Mac sandboxes. A
+Windows PC runs the same guest [in WSL 2](agent-vm-wsl.md).
 
 ## Setup
 

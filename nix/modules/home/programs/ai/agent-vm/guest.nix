@@ -7,6 +7,7 @@
   ...
 }:
 let
+  cfg = config.agentVm;
   home = config.home.homeDirectory;
   lab = import ./lab.nix;
   clients = import ../shared/agent-hub-clients.nix;
@@ -21,7 +22,7 @@ let
   # Written by `just agent-vm-proxy` on the Mac.
   tokenFile = "${config.xdg.configHome}/agent-proxy/token";
   # Read at shell start, so the token never enters the Nix store.
-  proxyUrl = "http://agent-vm:$(${lib.getExe' pkgs.coreutils "cat"} ${tokenFile})@127.0.0.1:3128";
+  proxyUrl = "http://${cfg.proxy.client}:$(${lib.getExe' pkgs.coreutils "cat"} ${tokenFile})@${cfg.proxy.host}:${toString cfg.proxy.port}";
   noProxy = "127.0.0.1,localhost,::1";
 
   caBundle = "/etc/ssl/certs/ca-certificates.crt";
@@ -65,7 +66,7 @@ let
   # The shared instructions, with this VM as the environment; a repository's
   # AGENTS.md adds to them.
   instructions = (import ../shared/instructions.nix { inherit agentModelsMarkdown; }).render {
-    environment = builtins.readFile ./instructions.md;
+    environment = cfg.instructions;
   };
   defaults = import ../shared/client-defaults.nix;
   claude = import ../shared/claude-settings.nix { inherit lib pkgs; };
@@ -100,6 +101,7 @@ in
     ../clients/opencode/pipeline-status.nix
     ../hooks/agent-hooks.nix
     ../shared/mcp-servers.nix
+    ./options.nix
     (import ./skills.nix codexShared.skills.config)
   ];
 
