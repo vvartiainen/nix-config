@@ -26,6 +26,11 @@ in
   inherit (config.home) homeDirectory;
   # The credential proxy's config, as the Mac renders it to TOML.
   proxy = import ../../nix/modules/home/programs/ai/agent-vm/proxy.nix;
+  # agentctl's hosted-mode config and placeholder token.
+  agentHub = {
+    config = "${config.xdg.configFile."agent-hub/config.json".source}";
+    token = "${config.xdg.configFile."agent-hub/token".source}";
+  };
   # Instruction files by home-relative path.
   instructions = builtins.mapAttrs (name: _: config.home.file.${name}.text) (
     builtins.removeAttrs config.home.file (
@@ -73,8 +78,10 @@ in
       agentSkillsPi
       antigravityConfig
       claudeCodeSettings
+      claudeCodeState
       codexConfig
       codexSkillsConfig
+      piMcp
       piSettings
       piWebSearch
       ;

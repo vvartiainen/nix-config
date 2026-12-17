@@ -47,6 +47,12 @@ class AgentVmTests(unittest.TestCase):
         path = re.search(rf"--settings (/nix/store/[^ ]+-{name}[^ ]*\.json)", self.fixture[client])
         return json.loads(Path(path.group(1)).read_text())
 
+    def activation_settings(self, name):
+        """Read the settings a merge activation writes."""
+        paths = re.findall(r"--settings (/nix/store/[^ ]+\.json)", self.vm["activation"][name])
+        self.assertEqual(len(paths), 1, name)
+        return json.loads(Path(paths[0]).read_text())
+
     def test_proxy_tunnel_uses_the_key_file_without_an_ssh_agent(self):
         # A locked 1Password agent would refuse to sign for the background job.
         program = self.fixture["agentVmTunnel"]["ProgramArguments"]
@@ -70,6 +76,67 @@ class AgentVmTests(unittest.TestCase):
         self.assertEqual(injected("/ville/nix-config.git/info/refs"), ["basic"])
         self.assertEqual(injected("/ville/nix-config.git/git-upload-pack"), ["basic"])
         self.assertEqual(forgejo["hosts"], ["git.lab.vartiainen.io"])
+
+    def test_agent_hub_proxy_injects_the_token_only_on_mcp_paths(self):
+        service = self.vm["proxy"]["services"]["agent-hub"]
+        self.assertEqual(service["hosts"], ["mcp.lab.vartiainen.io"])
+        self.assertIn("mcp.lab.vartiainen.io", self.vm["proxy"]["proxy"]["allow_private"])
+        [rule] = service["inject"]
+        self.assertEqual(rule["action"], "header")
+        self.assertEqual(rule["header"], "Authorization")
+        self.assertEqual(rule["format"], "Bearer %s")
+        self.assertEqual(sorted(rule["paths"]), ["/mcp", "/mcp/*"])
+
+        def injected(path):
+            return any(fnmatch.fnmatchcase(path, glob) for glob in rule["paths"])
+
+        for path in ("/mcp", "/mcp/machine"):
+            self.assertTrue(injected(path), path)
+        for path in ("/admin", "/api/v1", "/metrics", "/healthz", "/mcp-admin"):
+            self.assertFalse(injected(path), path)
+
+    def test_agent_hub_reaches_every_client_with_a_placeholder_token(self):
+        expected = {
+            "url": "https://mcp.lab.vartiainen.io/mcp",
+            "headers": {"Authorization": "Bearer proxy-managed"},
+        }
+        self.assertEqual(
+            self.activation_settings("claudeCodeState")["mcpServers"]["agent-hub"],
+            {"type": "http", **expected},
+        )
+        self.assertEqual(
+            self.activation_settings("piMcp")["mcpServers"]["agent-hub"],
+            {"type": "http", **expected},
+        )
+        self.apply("antigravityConfig")
+        servers = self.read_json(".gemini/config/mcp_config.json")["mcpServers"]
+        self.assertEqual(
+            servers["agent-hub"],
+            {"serverUrl": expected["url"], "headers": expected["headers"]},
+        )
+        files = self.vm["opencode"]["files"]
+        config = json.loads(Path(files["opencode/home-manager.json"]).read_text())
+        self.assertEqual(config["mcp"]["servers"]["agent-hub"], {"type": "remote", **expected})
+        self.apply("codexConfig")
+        settings = tomllib.loads((self.home / ".codex/config.toml").read_text())
+        self.assertEqual(
+            settings["mcp_servers"]["agent-hub"],
+            {"url": expected["url"], "http_headers": expected["headers"]},
+        )
+
+    def test_agent_hub_agentctl_uses_hosted_mode_with_a_placeholder_token(self):
+        self.assertIn("agent-hub", self.vm["packages"])
+        config = json.loads(Path(self.vm["agentHub"]["config"]).read_text())
+        self.assertEqual(
+            config,
+            {
+                "url": "https://mcp.lab.vartiainen.io/mcp/machine",
+                "token_file": "/home/agent/.config/agent-hub/token",
+            },
+        )
+        token = Path(self.vm["agentHub"]["token"]).read_text()
+        self.assertEqual(token.strip(), "proxy-managed")
+        self.assertNotRegex(json.dumps(self.vm), r"ahgw_[0-9a-f]{64}")
 
     def test_fj_reaches_the_forge_without_a_stored_login(self):
         self.assertIn("forgejo-cli", self.vm["packages"])
@@ -95,9 +162,11 @@ class AgentVmTests(unittest.TestCase):
             self.assertIn(shared, text)
         self.assertIn(self.fixture["agentModelsMarkdown"], text)
         self.assertIn("disposable Linux VM", text)
-        # The Mac's sandbox and its Agent Hub and T3 sections stay out.
+        # The Mac's sandbox and its MCP and T3 sections stay out.
         self.assertNotIn("Sessions run in an OS sandbox", text)
         self.assertNotIn("## MCPs", text)
+        self.assertIn("hosted Agent Hub", text)
+        self.assertIn("`agent-vm`", text)
         for marker in ("<!-- agent-models -->", "<!-- environment -->"):
             self.assertNotIn(marker, text)
 
@@ -291,10 +360,17 @@ class AgentVmTests(unittest.TestCase):
         )
         self.assertNotIn("policies", config)
         servers = config["mcp"]["servers"]
-        for name in ("githits", "nixos", "playwright", "lsp-nix", "lsp-python", "lsp-typescript"):
+        for name in (
+            "githits",
+            "nixos",
+            "agent-hub",
+            "playwright",
+            "lsp-nix",
+            "lsp-python",
+            "lsp-typescript",
+        ):
             self.assertIn(name, servers)
             self.assertIn(servers[name]["type"], ("local", "remote"), name)
-        self.assertNotIn("agent-hub", servers)
         self.assertEqual(servers["githits"], {"type": "remote", "url": "https://mcp.githits.com"})
         self.assertEqual(servers["playwright"]["command"][1:], ["--headless", "--isolated"])
 

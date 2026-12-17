@@ -30,7 +30,8 @@ in the guest. Allow 3 to 10 minutes and about 9 GB for the first build.
 
 **Each `just agent-vm-proxy` call replaces the service list.** The default
 is `claude-code,codex`. Include every service you want to keep. Pi and
-OpenCode use `opencode-go`, Forgejo uses `forgejo` and GitHub uses `github`.
+OpenCode use `opencode-go`, Forgejo uses `forgejo`, GitHub uses `github`
+and Agent Hub uses `agent-hub`.
 
 Store each secret on the Mac with `agent-proxy setup --services NAME`.
 For Antigravity, create a Gemini API key in Google AI Studio and run
@@ -38,8 +39,12 @@ the following on the Mac.
 
 ```sh
 agent-proxy setup --services gemini
-just agent-vm-proxy claude-code,codex,opencode-go,forgejo,gemini
+just agent-vm-proxy claude-code,codex,opencode-go,forgejo,gemini,agent-hub
 ```
+
+The Agent Hub service uses the client `agent-vm`. Store its token with
+`agent-proxy secret set agent-hub`, then include `agent-hub` in the service
+list.
 
 Run `just agent-vm-proxy-ui` on the Mac and open the full URL printed in the
 terminal, including `#token=…`. The UI connects to the Mac's running proxy.
@@ -193,7 +198,9 @@ logs requests. The guest trusts the proxy CA. Hosted MCP OAuth tokens are
 an [exception](#mcp-servers).
 
 Pi and OpenCode default to [OpenCode Go](config.md#opencode-go), as on the
-Mac. In the VM, the proxy's `opencode-go` service adds the key.
+Mac. In the VM, the proxy's `opencode-go` service adds the key. The guest's
+Agent Hub MCP header and `agentctl` token file contain placeholders; the Mac
+proxy replaces the header on the hub's MCP routes.
 
 A reverse SSH tunnel keeps the proxy on the Mac's loopback interface.
 Without the token file, new guest shells use direct internet access without
@@ -206,7 +213,14 @@ Claude Code, Codex, Pi, OpenCode and Antigravity CLI share the workstation's
 [Playwright and language servers](config.md#browser-and-language-tools).
 Playwright runs in the guest and can reach a development server on the
 guest's loopback interface. The guest also registers GitHits, a hosted server
-with OAuth. Project servers in a repository's `.mcp.json`,
+with OAuth, and `agent-hub`, the hosted gateway at
+`https://mcp.lab.vartiainen.io/mcp`, in every client. The hub entry's
+`Authorization` header is `Bearer proxy-managed`; the Mac proxy replaces it
+only on `/mcp` and `/mcp/*`. The guest also installs `agentctl` with
+`~/.config/agent-hub/config.json` pointing at
+`https://mcp.lab.vartiainen.io/mcp/machine` and a placeholder token file, so
+`agentctl` runs in hosted mode as machine `agent-vm` for hooks and
+`step run`. Project servers in a repository's `.mcp.json`,
 `.codex/config.toml` or `.pi/mcp.json` work as on the Mac when their command
 exists in the guest, which has `mcp-nixos`, `node`/`npx`, `uv`/`uvx` and `bun`.
 
@@ -216,7 +230,7 @@ loopback port in the guest, so paste the callback URL into the client when it
 offers that, or [forward the port](#daily-use) while signing in.
 
 The guest reaches private services only through the proxy. The allowlist
-includes Forgejo and the `nixos` MCP server. The Mac service reads a
+includes Forgejo, the `nixos` MCP server and Agent Hub. The Mac service reads a
 Nix-generated configuration and ignores `~/.config/agent-proxy/config.toml`.
 Define hostnames in
 [lab.nix](../../nix/modules/home/programs/ai/agent-vm/lab.nix), add them to
@@ -233,7 +247,7 @@ any other services you want to keep.
 
 ```sh
 agent-proxy secret set forgejo
-just agent-vm-proxy claude-code,codex,opencode-go,forgejo
+just agent-vm-proxy claude-code,codex,opencode-go,forgejo,agent-hub
 ```
 
 The proxy sends the Forgejo token only to `/api/v1/*` and Git smart

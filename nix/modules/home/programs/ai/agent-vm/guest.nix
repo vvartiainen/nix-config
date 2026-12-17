@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   agentModelsMarkdown,
@@ -7,6 +8,14 @@
 }:
 let
   home = config.home.homeDirectory;
+  lab = import ./lab.nix;
+  agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
+  # The guest holds only this placeholder. The Mac's proxy replaces the
+  # Authorization header on the Agent Hub's MCP routes with the real token.
+  agentHubToken = "proxy-managed";
+  agentHubUrl = "https://${lab.agentHub}/mcp";
+  agentHubTokenFile = "${config.xdg.configHome}/agent-hub/token";
 
   # Written by `just agent-vm-proxy` on the Mac.
   tokenFile = "${config.xdg.configHome}/agent-proxy/token";
@@ -85,8 +94,18 @@ let
       _: server: lib.hm.mcp.transformMcpServer { inherit server extraTransforms; }
     ) config.programs.mcp.servers;
   typedMcpServers = mcpServers [ lib.hm.mcp.addType ];
+  # Codex names static HTTP headers `http_headers`.
+  codexMcpServers = mcpServers [
+    (
+      server:
+      let
+        headers = server.headers or { };
+      in
+      (builtins.removeAttrs server [ "headers" ])
+      // lib.optionalAttrs (headers != { }) { http_headers = headers; }
+    )
+  ];
 
-  lab = import ./lab.nix;
 in
 {
   imports = [
@@ -96,8 +115,19 @@ in
     ./skills.nix
   ];
 
+  # agentctl's hosted mode for hooks and `step run`. The token file holds a
+  # placeholder that the Mac's proxy replaces on /mcp/machine.
+  xdg.configFile = {
+    "agent-hub/config.json".text = builtins.toJSON {
+      url = "https://${lab.agentHub}/mcp/machine";
+      token_file = agentHubTokenFile;
+    };
+    "agent-hub/token".text = agentHubToken;
+  };
+
   home = {
     packages = with pkgs; [
+      agentctl
       claude-code
       codex
       pi-coding-agent
@@ -249,7 +279,7 @@ in
             approval_policy = "never";
             sandbox_mode = "danger-full-access";
             projects.${home}.trust_level = "trusted";
-            mcp_servers = mcpServers [ ];
+            mcp_servers = codexMcpServers;
           };
       });
       # skills.nix replaces skills.config with the VM's skill links after
@@ -295,7 +325,13 @@ in
       };
     };
 
-    mcp.servers.nixos.url = "https://${lab.mcpNixos}/mcp";
+    mcp.servers = {
+      nixos.url = "https://${lab.mcpNixos}/mcp";
+      agent-hub = {
+        url = agentHubUrl;
+        headers.Authorization = "Bearer ${agentHubToken}";
+      };
+    };
 
     # The guest holds no SSH key, so SSH remotes go over HTTPS, where the
     # proxy adds the forge token.

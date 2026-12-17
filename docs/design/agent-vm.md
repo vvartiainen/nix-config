@@ -105,12 +105,13 @@ guest never holds the owner's keys. The host block is system-wide in
 The guest's clients get the Mac's instructions, model and effort defaults,
 MCP servers, pipeline-status hook, `dev-workflow` and `workstation` skills,
 themes and keybindings from the same modules, with prompts off instead of
-the Mac's sandboxes. These stay on the
-Mac:
+the Mac's sandboxes. The guest also registers the hosted Agent Hub as an MCP
+server and runs `agentctl` in hosted mode: the Mac's proxy injects the
+`agent-vm` client token on `/mcp` and `/mcp/*`, so the guest holds only
+placeholders. These stay on the Mac:
 
-- Agent Hub reporting and its MCP server: the hub is on the lab network,
-  which the guest cannot reach by design, and its token lives in the Mac's
-  Keychain.
+- Agent Hub's Keychain headers helper, launchd hook sockets and local stdio
+  bridge.
 - Configuration validation, the global cleanup, betterleaks and agent-audit:
   they guard the Mac's long-lived client state and sandbox policy. The guest
   has neither; it is rebuilt instead.

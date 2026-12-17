@@ -8,8 +8,10 @@
   tool`, `go install` and `cargo install` install into the home directory.
   The home configuration comes from the nix-config repository on the Mac
   (`homeConfigurations.agent-vm`), so do not edit files it manages.
-- The public internet is reachable. The Mac, its local network and the
-  tailnet are not, so Agent Hub and its MCP server are unavailable here.
+- The public internet and the hosted Agent Hub are reachable through the
+  credential proxy. This VM is the Agent Hub machine `agent-vm`; use the
+  `hub__` MCP tools for status, to-dos, questions and user steps. The Mac,
+  its local network and the tailnet are not reachable.
 - When `HTTPS_PROXY` is set, a credential proxy on the Mac adds the real
   tokens on the wire and logs each request. The tokens in the environment
   are placeholders, so do not log in to the CLIs. Clone and push over HTTPS.

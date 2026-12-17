@@ -2,4 +2,5 @@
 {
   forge = import ../shared/forge/host.nix;
   mcpNixos = "mcp-nixos.lab.vartiainen.io";
+  agentHub = "mcp.lab.vartiainen.io";
 }

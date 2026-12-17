@@ -9,6 +9,7 @@ in
   proxy.allow_private = [
     lab.forge.host
     lab.mcpNixos
+    lab.agentHub
   ];
 
   # The forge token is a secret the owner stores in the proxy. A service with
@@ -34,6 +35,23 @@ in
         ];
         action = "basic";
         username = "x-access-token";
+      }
+    ];
+  };
+
+  # The guest's MCP clients, hooks and `agentctl step run` hold a placeholder
+  # bearer token. Only the MCP routes receive the agent-vm client's real one.
+  services.agent-hub = {
+    hosts = [ lab.agentHub ];
+    inject = [
+      {
+        paths = [
+          "/mcp"
+          "/mcp/*"
+        ];
+        action = "header";
+        header = "Authorization";
+        format = "Bearer %s";
       }
     ];
   };
