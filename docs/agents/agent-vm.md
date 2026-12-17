@@ -77,11 +77,14 @@ browser, forward it: `ssh -L 8080:127.0.0.1:8080 agent-vm`.
 
 ## Clients
 
-Claude Code uses the Mac's non-permission settings in the guest: theme,
-status line, keybindings, skill overrides, worktree base, transcript cleanup,
-auto-memory and code mode. The VM starts with `bypassPermissions` instead of
-the Mac's sandbox, permission rules and auto mode. Codex, Pi and OpenCode
-use the shared defaults from [configuration](config.md).
+The guest uses the Mac's [client defaults](config.md) with prompts and
+client sandboxes off. The proxy supplies credentials.
+
+- Claude Code starts with `bypassPermissions` and shares the Mac's theme,
+  status line, keybindings, skill overrides, worktree base, transcript cleanup,
+  auto-memory and code mode.
+- Codex shares web search, features, plugins, TUI and skill settings.
+- Pi shares its packages and model defaults. OpenCode follows Pi's model.
 
 ## Rex
 
@@ -288,15 +291,6 @@ profile.
 
 Run `just up agent-skills` and then `just agent-vm-apply`. If plugin
 installation fails, activation prints a warning and a command to retry.
-
-## Client settings
-
-The guest shares the Mac's non-permission client settings from
-`nix/modules/home/programs/ai/shared/`: model defaults, Pi and OpenCode
-defaults, Pi packages, and Codex's web search, features, plugins, TUI and
-skill settings. Permission settings stay Mac-only: the VM runs agents without
-prompts or sandboxes, and its credentials come from the proxy instead of
-the Keychain.
 
 ## Troubleshooting
 
