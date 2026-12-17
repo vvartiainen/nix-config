@@ -239,6 +239,11 @@ function Invoke-Proxy {
   Sync-Source
   $token = ''
   if ([Console]::IsInputRedirected) { $token = [Console]::In.ReadToEnd() }
+  else {
+    # For a token minted on another machine, pasted without an echo.
+    $secure = Read-Host -AsSecureString 'Client token (Enter keeps the current one)'
+    $token = (New-Object Net.NetworkCredential '', $secure).Password
+  }
   $info = New-Object Diagnostics.ProcessStartInfo $wsl, "-d $distro -u $user --cd ~ --exec bash -lc `"bash $scripts/proxy.sh`""
   $info.UseShellExecute = $false
   $info.RedirectStandardInput = $true

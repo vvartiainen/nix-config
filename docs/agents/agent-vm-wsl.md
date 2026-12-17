@@ -85,7 +85,8 @@ ssh ville@minipc agent-proxy --socket /run/agent-proxy/admin.sock client token a
 `agent-vm proxy` writes the token to `~/.config/agent-proxy/token` in the
 guest, installs the proxy's CA and fetches the stand-in Codex login. It
 prints the CA's fingerprint; compare it with `agent-proxy ca export` on the
-proxy host, because the CA arrives over plain HTTP. Run it without input to
+proxy host, because the CA arrives over plain HTTP. Run alone, it asks for a
+token to paste, for one minted on another machine; press Enter there to
 refresh the CA and the Codex login with the token the guest has.
 
 The hop from the PC to the proxy is plain HTTP on the LAN, so the token is
