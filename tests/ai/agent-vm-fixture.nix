@@ -66,7 +66,9 @@ in
   activation = {
     inherit (activation)
       agentHooks
+      agentSkillsClaude
       agentSkillsCodex
+      agentSkillsInstall
       agentSkillsPi
       antigravityConfig
       claudeCodeSettings

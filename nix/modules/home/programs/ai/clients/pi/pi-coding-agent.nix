@@ -24,23 +24,13 @@ in
 
     # MCP is built in. Projects list their servers in .pi/mcp.json.
     settings = defaults.settings // {
-      theme = "catppuccin-mocha";
-
       skills = agentSkills.paths;
       inherit (agentSkills) extensions;
 
       packages = [ "npm:@gotgenes/pi-permission-system@42.0.0" ] ++ defaults.packages;
     };
 
-    keybindings = {
-      "$schema" = "https://pi.dev/schemas/keybindings.schema.json";
-      "app.model.select" = [
-        "alt+p"
-        "ctrl+l"
-      ];
-      # Shift+Tab changes modes in the other CLIs; Pi uses Alt+T for effort.
-      "app.thinking.cycle" = "alt+t";
-    };
+    inherit (defaults) keybindings;
   };
 
   # Preserve provider keys and other user settings in the extension's mutable
@@ -51,6 +41,5 @@ in
     settings = defaults.webSearch;
   });
 
-  home.file.".pi/agent/themes/catppuccin-mocha.json".source =
-    ../../../../../../../dotfiles/pi/themes/catppuccin-mocha.json;
+  home.file.".pi/agent/themes/catppuccin-mocha.json".source = defaults.themeFile;
 }

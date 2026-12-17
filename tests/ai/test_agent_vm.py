@@ -181,6 +181,13 @@ class AgentVmTests(unittest.TestCase):
         self.assertRegex(self.vm["sessionVariables"], r"export OPENCODE_API_KEY=")
         self.assertIn(model, settings["compaction"]["modelOverrides"])
         self.assertEqual(set(settings["compaction"]["modelOverrides"]), set(mac["models"]))
+        self.assertEqual(settings["theme"], mac["theme"])
+        self.assertEqual(
+            self.read_json(".pi/agent/keybindings.json"), self.fixture["piKeybindings"]
+        )
+        self.assertEqual(
+            self.read_json(".pi/agent/themes/catppuccin-mocha.json"), self.fixture["piTheme"]
+        )
         packages = [package.rsplit("@", 1)[0] for package in settings["packages"]]
         self.assertIn("npm:pi-web-access", packages)
         self.assertIn("npm:@narumitw/pi-usage", packages)
@@ -244,13 +251,14 @@ class AgentVmTests(unittest.TestCase):
         self.assertEqual(servers["githits"], {"type": "remote", "url": "https://mcp.githits.com"})
         self.assertEqual(servers["playwright"]["command"][1:], ["--headless", "--isolated"])
 
-    def test_dev_workflow_skills_reach_every_client_once(self):
-        skills = sorted(
-            path.name
-            for path in (Path(self.vm["skills"]) / "plugins/dev-workflow/skills").iterdir()
-        )
+    def test_reviewed_skills_match_the_mac_selection(self):
+        mac_skills = set(self.fixture["piSettings"]["skills"])
+        mac_only = {"mac-disk-cleanup"}
         links = self.vm["skillLinks"]
-        self.assertEqual(sorted(name.removeprefix(".agents/skills/") for name in links), skills)
+        linked = {name.removeprefix(".agents/skills/") for name in links}
+        self.assertEqual(linked, mac_skills - mac_only)
+        self.assertNotIn("mac-disk-cleanup", linked)
+        self.assertIn("forgejo", linked)
         for source in links.values():
             self.assertTrue((Path(source) / "SKILL.md").is_file(), source)
         # Codex has the plugin's copies, so it turns these off.
@@ -267,6 +275,29 @@ class AgentVmTests(unittest.TestCase):
         self.write_json(".local/state/nix-config/merged/agent-vm-pi-skills.json", listed)
         self.apply("agentSkillsPi")
         self.assertEqual(self.read_json(".pi/agent/settings.json"), {"theme": "dark"})
+
+    def test_marketplace_plugins_match_the_mac_list(self):
+        plugin_ids = [f"{plugin}@ville-skills" for plugin in self.fixture["marketplacePlugins"]]
+        self.assertNotIn("agent-hub@ville-skills", plugin_ids)
+        self.apply("agentSkillsClaude")
+        claude = self.read_json(".claude/settings.json")
+        self.assertEqual(
+            claude["extraKnownMarketplaces"]["ville-skills"]["source"]["path"],
+            f"{self.vm['homeDirectory']}/.local/share/agent-skills",
+        )
+        self.assertEqual(
+            claude["enabledPlugins"],
+            {plugin_id: True for plugin_id in plugin_ids},
+        )
+        self.apply("agentSkillsCodex")
+        codex = tomllib.loads((self.home / ".codex/config.toml").read_text())
+        self.assertEqual(
+            codex["plugins"],
+            {plugin_id: {"enabled": True} for plugin_id in plugin_ids},
+        )
+        install = self.vm["activation"]["agentSkillsInstall"]
+        for plugin_id in plugin_ids:
+            self.assertIn(plugin_id, install)
 
 
 if __name__ == "__main__":

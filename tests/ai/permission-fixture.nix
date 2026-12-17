@@ -80,9 +80,19 @@ in
     builtins.attrNames config.home.file
   );
   piExtensions = config.programs.pi-coding-agent.settings.extensions;
+  piKeybindings = builtins.fromJSON (
+    builtins.readFile
+      config.home.file."${config.programs.pi-coding-agent.configDir}/keybindings.json".source
+  );
+  piTheme = builtins.fromJSON (
+    builtins.readFile config.home.file.".pi/agent/themes/catppuccin-mocha.json".source
+  );
+  marketplacePlugins =
+    (import ../../nix/modules/home/programs/ai/shared/skills/marketplace-skills.nix).plugins;
   piSettings = {
-    inherit (config.programs.pi-coding-agent.settings) defaultProvider defaultModel;
+    inherit (config.programs.pi-coding-agent.settings) defaultProvider defaultModel theme;
     models = builtins.attrNames config.programs.pi-coding-agent.settings.compaction.modelOverrides;
+    skills = map baseNameOf config.programs.pi-coding-agent.settings.skills;
   };
   inherit (import ../../nix/fixtures/host) agentModelsMarkdown;
   agentCachesActivation = config.home.activation.agentCaches.data;

@@ -8,17 +8,29 @@
 let
   home = config.home.homeDirectory;
   root = inputs.agent-skills;
+  selection = import ../shared/skills/marketplace-skills.nix;
 
   # A stable path: the clients record their marketplace source, and a store
   # path would leave them on the previous revision after the pin moves.
   marketplace = "${home}/.local/share/agent-skills";
 
-  plugin = "dev-workflow";
-  pluginId = "${plugin}@ville-skills";
-  skills = builtins.attrNames (builtins.readDir "${root}/plugins/${plugin}/skills");
-  # Antigravity CLI, OpenCode and Pi read these. Codex reads them too, so its config
-  # turns them off in favour of the plugin's copies.
-  userSkills = map (name: ".agents/skills/${name}") skills;
+  inherit (selection) plugins;
+  pluginIds = map (plugin: "${plugin}@ville-skills") plugins;
+  # The same reviewed subset as the Mac's Pi, without Mac-only skills.
+  # Antigravity CLI, OpenCode and Pi read these. Codex reads them too, so its
+  # config turns them off in favour of the plugin's copies.
+  skillFiles = lib.listToAttrs (
+    lib.concatLists (
+      lib.mapAttrsToList (
+        plugin: skills:
+        map (skill: {
+          name = ".agents/skills/${skill}";
+          value.source = "${root}/plugins/${plugin}/skills/${skill}";
+        }) skills
+      ) selection.withoutMacOnly
+    )
+  );
+  userSkills = builtins.attrNames skillFiles;
 
   mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
 
@@ -31,9 +43,7 @@ in
   home.file = {
     ".local/share/agent-skills".source = root;
   }
-  // lib.genAttrs userSkills (path: {
-    source = "${root}/plugins/${plugin}/skills/${baseNameOf path}";
-  });
+  // skillFiles;
 
   home.activation = {
     agentSkillsClaude = lib.hm.dag.entryAfter [ "claudeCodeSettings" ] (mergeConfig {
@@ -45,7 +55,7 @@ in
           source = "directory";
           path = marketplace;
         };
-        enabledPlugins.${pluginId} = true;
+        enabledPlugins = lib.genAttrs pluginIds (_: true);
       };
     });
 
@@ -59,7 +69,9 @@ in
           source_type = "local";
           source = marketplace;
         };
-        plugins.${pluginId}.enabled = true;
+        plugins = lib.genAttrs pluginIds (_: {
+          enabled = true;
+        });
         skills.config = map (path: {
           path = "${home}/${path}/SKILL.md";
           enabled = false;
@@ -76,15 +88,17 @@ in
       settings = { };
     });
 
-    agentSkillsInstall = lib.hm.dag.entryAfter [ "agentSkillsClaude" "agentSkillsCodex" ] ''
-      run ${lib.getExe installSkills} ${
-        lib.escapeShellArgs [
-          (lib.getExe pkgs.claude-code)
-          (lib.getExe pkgs.codex)
-          marketplace
-          pluginId
-        ]
-      }
-    '';
+    agentSkillsInstall = lib.hm.dag.entryAfter [ "agentSkillsClaude" "agentSkillsCodex" ] (
+      lib.concatMapStringsSep "\n" (pluginId: ''
+        run ${lib.getExe installSkills} ${
+          lib.escapeShellArgs [
+            (lib.getExe pkgs.claude-code)
+            (lib.getExe pkgs.codex)
+            marketplace
+            pluginId
+          ]
+        }
+      '') pluginIds
+    );
   };
 }

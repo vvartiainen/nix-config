@@ -165,16 +165,31 @@ in
           mcpServers = typedMcpServers;
         };
       });
-      # The Mac's OpenCode Go default, with the key in agent-proxy.
-      piSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
-        name = "agent-vm-pi-settings";
-        schema = "pi-settings";
-        path = "${home}/.pi/agent/settings.json";
-        settings = defaults.pi.settings // {
-          defaultProjectTrust = "always";
-          inherit (defaults.pi) packages;
-        };
-      });
+      # The Mac's OpenCode Go default, theme and keybindings, with the key in
+      # agent-proxy.
+      piSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+        mergeConfig {
+          name = "agent-vm-pi-settings";
+          schema = "pi-settings";
+          path = "${home}/.pi/agent/settings.json";
+          settings = defaults.pi.settings // {
+            defaultProjectTrust = "always";
+            inherit (defaults.pi) packages;
+          };
+        }
+        + mergeConfig {
+          name = "agent-vm-pi-keybindings";
+          schema = "pi-keybindings";
+          path = "${home}/.pi/agent/keybindings.json";
+          settings = defaults.pi.keybindings;
+        }
+        + mergeConfig {
+          name = "agent-vm-pi-theme";
+          schema = "pi-theme";
+          path = "${home}/.pi/agent/themes/${baseNameOf (toString defaults.pi.themeFile)}";
+          settings = builtins.fromJSON (builtins.readFile defaults.pi.themeFile);
+        }
+      );
       piWebSearch = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
         name = "agent-vm-pi-web-search";
         path = "${home}/.pi/agent/web-search.json";

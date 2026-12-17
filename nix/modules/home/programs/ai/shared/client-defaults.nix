@@ -22,6 +22,7 @@
       defaultProvider = "opencode-go";
       defaultModel = "deepseek-v4.1-flash";
       defaultThinkingLevel = "medium";
+      theme = "catppuccin-mocha";
       # Compact at 80% of the default model's 1M-token window, like the
       # other CLIs: Pi compacts when fewer than reserveTokens remain.
       compaction = {
@@ -47,5 +48,17 @@
       autoOpenBrowser = false;
       allowBrowserCookies = false;
     };
+
+    keybindings = {
+      "$schema" = "https://pi.dev/schemas/keybindings.schema.json";
+      "app.model.select" = [
+        "alt+p"
+        "ctrl+l"
+      ];
+      # Shift+Tab changes modes in the other CLIs; Pi uses Alt+T for effort.
+      "app.thinking.cycle" = "alt+t";
+    };
+
+    themeFile = ../../../../../../dotfiles/pi/themes/catppuccin-mocha.json;
   };
 }
