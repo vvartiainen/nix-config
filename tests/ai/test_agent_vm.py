@@ -107,18 +107,41 @@ class AgentVmTests(unittest.TestCase):
         self.apply("agentHooks")
         self.apply("claudeCodeSettings")
         settings = self.read_json(".claude/settings.json")
-        self.assertEqual(settings["theme"], "dark")
         self.assertEqual(settings["permissions"]["defaultMode"], "bypassPermissions")
         mac = self.mac_settings("claude", "claude-code-settings")
-        for key in ("model", "effortLevel", "autoCompactEnabled"):
-            self.assertEqual(settings[key], mac[key])
-        self.assertEqual(
-            settings["env"]["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"],
-            mac["env"]["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"],
-        )
+        # Every Mac setting except the permission model reaches the VM.
+        for key in (
+            "model",
+            "effortLevel",
+            "autoCompactEnabled",
+            "autoMemoryEnabled",
+            "cleanupPeriodDays",
+            "theme",
+            "statusLine",
+            "attribution",
+            "worktree",
+            "disableClaudeAiConnectors",
+            "syncClaudeAiPlugins",
+            "syncClaudeAiSkills",
+            "skillOverrides",
+        ):
+            self.assertIn(key, mac)
+            self.assertIn(key, settings)
+            self.assertEqual(settings[key], mac[key], key)
+        for key in ("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE", "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"):
+            self.assertIn(key, mac["env"])
+            self.assertEqual(settings["env"][key], mac["env"][key], key)
+        self.assertTrue(Path(settings["statusLine"]["command"]).is_file())
         [group] = settings["hooks"]["PreToolUse"]
         self.assertEqual(group["matcher"], "Bash")
         self.assert_denies_hidden_pipeline(group["hooks"][0]["command"])
+
+    def test_claude_theme_and_keybindings_match_the_mac(self):
+        for name in ("theme", "keybindings"):
+            mac = self.fixture["claudeFiles"][name]
+            vm = self.vm["claudeFiles"][name]
+            self.assertTrue(Path(vm).is_file(), name)
+            self.assertEqual(Path(vm).read_text(), Path(mac).read_text(), name)
 
     def assert_denies_hidden_pipeline(self, command):
         result = subprocess.run(

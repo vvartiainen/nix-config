@@ -115,6 +115,12 @@ in
   launch = config.programs.zsh.initContent;
   codex = config.home.activation.codexMutableConfig.data;
   claude = config.home.activation.claudeCodeConfig.data;
+  claudeFiles = {
+    theme = "${config.home.file."${config.programs.claude-code.configDir}/themes/catppuccin-mocha.json".source
+    }";
+    keybindings = "${config.home.file."${config.programs.claude-code.configDir}/keybindings.json".source
+    }";
+  };
   mcp = config.home.activation.developerMcp.data;
   gateway = config.launchd.agents.agent-hub-mcp.config;
   agentBrowser = config.launchd.agents.agent-browser.config;

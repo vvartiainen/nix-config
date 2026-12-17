@@ -35,6 +35,11 @@ in
   );
   # Shell code that sets the proxy and its placeholders.
   sessionVariables = config.home.sessionVariablesExtra;
+  # Claude's theme and keybindings, as the home links will point to them.
+  claudeFiles = {
+    theme = "${config.home.file.".claude/themes/catppuccin-mocha.json".source}";
+    keybindings = "${config.home.file.".claude/keybindings.json".source}";
+  };
   packages = map (package: package.pname or package.name) config.home.packages;
   # The skill checkout, and the skill links by home-relative path.
   skills = config.home.file.".local/share/agent-skills".source;

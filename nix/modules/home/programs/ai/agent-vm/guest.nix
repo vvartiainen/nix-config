@@ -58,6 +58,7 @@ let
     environment = builtins.readFile ./instructions.md;
   };
   defaults = import ../shared/client-defaults.nix;
+  claude = import ../shared/claude-settings.nix { inherit lib pkgs; };
 
   mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
 
@@ -120,6 +121,8 @@ in
 
     file = {
       ".claude/CLAUDE.md".text = instructions;
+      ".claude/themes/catppuccin-mocha.json".source = claude.catppuccinMocha;
+      ".claude/keybindings.json".source = claude.keybindings;
       ".codex/AGENTS.md".text = instructions;
       ".pi/agent/AGENTS.md".text = instructions;
       ".gemini/AGENTS.md".text = instructions;
@@ -148,13 +151,9 @@ in
         name = "agent-vm-claude-code-settings";
         schema = "claude";
         path = "${home}/.claude/settings.json";
-        settings = defaults.claude // {
+        settings = claude.settings // {
           permissions.defaultMode = "bypassPermissions";
           skipDangerousModePermissionPrompt = true;
-          attribution = {
-            commit = "";
-            pr = "";
-          };
         };
       });
       # The token comes from the proxy, so a new VM skips the login screen.

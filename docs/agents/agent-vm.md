@@ -70,6 +70,14 @@ not use "Link a machine" or T3 Connect for it.
 Guest ports are not forwarded to the Mac. To open a guest service in a Mac
 browser, forward it: `ssh -L 8080:127.0.0.1:8080 agent-vm`.
 
+## Clients
+
+Claude Code uses the Mac's non-permission settings in the guest: theme,
+status line, keybindings, skill overrides, worktree base, transcript cleanup,
+auto-memory and code mode. The VM starts with `bypassPermissions` instead of
+the Mac's sandbox, permission rules and auto mode. Codex, Pi and OpenCode
+use the shared defaults from [configuration](config.md).
+
 ## Rex
 
 Home Manager installs Rex and its terminfo from the pinned preview and starts
