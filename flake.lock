@@ -43,11 +43,11 @@
     "agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797427172,
-        "narHash": "sha256-JLORgmfQqKpQf1HBRSQ/s77cpeQI2x/KlvJUpaf9b+k=",
+        "lastModified": 1797506747,
+        "narHash": "sha256-c/WrgiRGd4zvTouJvcBwbSZgFE0RmZ1qscAvHWIoa7I=",
         "ref": "main",
-        "rev": "36ea74e12d21355b3c6ddb0dc1e64fb32e8e63e8",
-        "revCount": 154,
+        "rev": "187fa20bb056d9382b0914b7621ba9f1a828f5d8",
+        "revCount": 156,
         "type": "git",
         "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git"
       },
