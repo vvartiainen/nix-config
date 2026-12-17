@@ -20,6 +20,7 @@ let
     config
     ;
   activation = builtins.mapAttrs (_: entry: entry.data) config.home.activation;
+  activationAfter = builtins.mapAttrs (_: entry: entry.after) config.home.activation;
 in
 {
   inherit (config.home) homeDirectory;
@@ -73,8 +74,10 @@ in
       antigravityConfig
       claudeCodeSettings
       codexConfig
+      codexSkillsConfig
       piSettings
       piWebSearch
       ;
   };
+  inherit activationAfter;
 }

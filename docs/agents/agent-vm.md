@@ -259,7 +259,8 @@ The VM installs the `dev-workflow` and `workstation` plugins from the pinned
 `~/.local/share/agent-skills`. Antigravity, OpenCode and Pi read links in
 `~/.agents/skills`: the same reviewed selection as the Mac's Pi, minus
 `mac-disk-cleanup`, which needs macOS host tools. Codex disables those links
-to avoid duplicates.
+to avoid duplicates, and also disables its bundled system skills like the
+Mac.
 
 The `agent-hub` plugin, its skill, MCP server and Pi extension stay out of the
 VM. They need the Mac's Keychain and the hub network, which the guest cannot
@@ -267,6 +268,15 @@ reach.
 
 Run `just up agent-skills` and then `just agent-vm-apply`. If plugin
 installation fails, activation prints a warning and a command to retry.
+
+## Client settings
+
+The guest shares the Mac's non-permission client settings from
+`nix/modules/home/programs/ai/shared/`: model defaults, Pi and OpenCode
+defaults, Pi packages, and Codex's web search, features, plugins, TUI and
+skill settings. Permission settings stay Mac-only: the VM runs agents without
+prompts or sandboxes, and its credentials come from the proxy instead of
+the Keychain.
 
 ## Troubleshooting
 

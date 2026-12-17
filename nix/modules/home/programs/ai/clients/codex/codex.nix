@@ -16,6 +16,10 @@ let
   denied = builtins.filter (path: path != forge.agentHome) paths.denied;
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   defaults = (import ../../shared/client-defaults.nix).codex;
+  sharedSettings = import ../../shared/codex-settings.nix {
+    inherit lib;
+    homeDirectory = config.home.homeDirectory;
+  };
   inherit (permissions)
     commands
     dotfiles
@@ -186,128 +190,32 @@ let
     + "\n"
   );
 
-  settings = lib.recursiveUpdate permissionSettings {
-    # The Mac keeps Codex credentials in the login Keychain. The agent VM sets
-    # its own Codex config and keeps file storage for its credential proxy.
-    cli_auth_credentials_store = "keyring";
-    mcp_oauth_credentials_store = "keyring";
-    mcp_servers =
-      lib.mapAttrs (
-        _: server: lib.hm.mcp.transformMcpServer { inherit server; }
-      ) config.programs.mcp.servers
-      // config.agentMcp.codexOnlyServers;
-    web_search = "live";
-    shell_environment_policy.set =
-      sandboxEnv
-      // forge.sandboxEnv
-      # The sandbox cannot launch Chromium; Playwright Test and playwright-cli
-      # use the sandboxed browser service.
-      // config.agentBrowser.clientEnv
-      // {
-        # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
-        # certificate verification and add the same Nix roots used by Go.
-        NODE_USE_SYSTEM_CA = "0";
-        NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-      };
-    features = {
-      # Keep @ focused on files; plugins and skills remain available through $.
-      mentions_v2 = false;
-      apps = false;
-      memories = false;
-    };
-    skills = {
-      # Keep $skill-name available without putting the catalog in context.
-      include_instructions = false;
-      bundled.enabled = false;
-      # Record the individual choices shown by /skills. Use paths so a
-      # project's skill with the same name is still available.
-      config =
-        map
-          (name: {
-            path = "${config.home.homeDirectory}/.codex/skills/.system/${name}/SKILL.md";
-            enabled = false;
-          })
-          [
-            "review-agent"
-            "skill-creator"
-            "skill-installer"
-            "openai-docs"
-            "imagegen"
-          ];
-    };
-    plugins =
-      lib.genAttrs
-        [
-          "codex-app-tools@openai-bundled"
-          "browser@openai-bundled"
-          "unified-computer-use@openai-bundled"
-          "computer-use@openai-bundled"
-          "visualize@openai-bundled"
-          "documents@openai-primary-runtime"
-          "pdf@openai-primary-runtime"
-          "spreadsheets@openai-primary-runtime"
-          "presentations@openai-primary-runtime"
-          "template-creator@openai-primary-runtime"
-        ]
-        (_: {
-          enabled = false;
-        });
-
-    # Codex only supports built-in status line items (no custom command),
-    # so mirror claude-statusline.sh as closely as possible.
-    tui = {
-      theme = "catppuccin-mocha";
-      resume_cwd = "current";
-      # `animations` is the master switch for every effect below; the composer
-      # starfield is named too so a future default cannot bring it back.
-      animations = false;
-      effects.starfield = false;
-      presets = {
-        "0" = {
-          label = "Model";
-          input = "/model";
+  settings = lib.recursiveUpdate permissionSettings (
+    sharedSettings
+    // {
+      # The Mac keeps Codex credentials in the login Keychain. The agent VM sets
+      # its own Codex config and keeps file storage for its credential proxy.
+      cli_auth_credentials_store = "keyring";
+      mcp_oauth_credentials_store = "keyring";
+      mcp_servers =
+        lib.mapAttrs (
+          _: server: lib.hm.mcp.transformMcpServer { inherit server; }
+        ) config.programs.mcp.servers
+        // config.agentMcp.codexOnlyServers;
+      shell_environment_policy.set =
+        sandboxEnv
+        // forge.sandboxEnv
+        # The sandbox cannot launch Chromium; Playwright Test and playwright-cli
+        # use the sandboxed browser service.
+        // config.agentBrowser.clientEnv
+        // {
+          # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
+          # certificate verification and add the same Nix roots used by Go.
+          NODE_USE_SYSTEM_CA = "0";
+          NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
         };
-        "1" = {
-          label = "Review";
-          input = "/review";
-        };
-        "2" = {
-          label = "Subagents";
-          input = "/subagents";
-        };
-      };
-      status_line_use_colors = true;
-      status_line = [
-        "model-with-reasoning"
-        "current-dir"
-        "git-branch"
-        "context-used"
-        "five-hour-limit"
-        "weekly-limit"
-        "estimated-thread-cost"
-      ];
-      keymap.global = {
-        open_transcript = [
-          "ctrl-o"
-          "ctrl-t"
-        ];
-        copy = "alt-y";
-      };
-      keymap.chat = {
-        open_presets = "alt-p";
-        increase_reasoning_effort = [
-          "alt-t"
-          "alt-."
-          "shift-up"
-        ];
-        decrease_reasoning_effort = [
-          "alt-shift-t"
-          "alt-,"
-          "shift-down"
-        ];
-      };
-    };
-  };
+    }
+  );
 in
 {
   programs.zsh.initContent = builtins.readFile ./codex-command.zsh;

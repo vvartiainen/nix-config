@@ -168,6 +168,53 @@ class AgentVmTests(unittest.TestCase):
         ):
             self.assertEqual(settings[key], mac[key])
 
+    def test_codex_shares_the_mac_non_permission_settings_and_keeps_skill_links(self):
+        mac = self.mac_settings("codex", "codex-config")
+        # skills.nix replaces skills.config with the VM's links, so the final
+        # activation runs after both and merges both skill lists.
+        for name in ("codexConfig", "agentSkillsCodex"):
+            self.assertIn(name, self.vm["activationAfter"]["codexSkillsConfig"])
+        self.apply("codexConfig")
+        self.apply("agentSkillsCodex")
+        self.apply("codexSkillsConfig")
+        settings = tomllib.loads((self.home / ".codex/config.toml").read_text())
+        self.assertEqual(settings["web_search"], mac["web_search"])
+        self.assertEqual(
+            {name: entry for name, entry in settings["plugins"].items() if name in mac["plugins"]},
+            mac["plugins"],
+        )
+        # skills.nix enables the dev-workflow plugin alongside the shared settings.
+        self.assertIn("dev-workflow@ville-skills", settings["plugins"])
+        self.assertEqual(settings["tui"], mac["tui"])
+        for key in ("include_instructions", "bundled"):
+            self.assertEqual(settings["skills"][key], mac["skills"][key])
+        # The Mac's network proxy belongs to its sandbox permission profile.
+        features = dict(mac["features"])
+        features.pop("network_proxy")
+        self.assertEqual(settings["features"], features)
+        mac_home = re.match(
+            r"(.+)/\.codex/skills/\.system/", mac["skills"]["config"][0]["path"]
+        ).group(1)
+        system = [
+            {
+                "path": entry["path"].replace(mac_home, self.vm["homeDirectory"], 1),
+                "enabled": entry["enabled"],
+            }
+            for entry in mac["skills"]["config"]
+        ]
+        links = [
+            {
+                "path": f"{self.vm['homeDirectory']}/{path}/SKILL.md",
+                "enabled": False,
+            }
+            for path in self.vm["skillLinks"]
+        ]
+
+        def by_path(entries):
+            return sorted(entries, key=lambda entry: entry["path"])
+
+        self.assertEqual(by_path(settings["skills"]["config"]), by_path(system + links))
+
     def test_pi_has_the_mac_defaults_and_extensions_but_no_permission_prompts(self):
         self.write_json(".pi/agent/settings.json", {"lastChangelogVersion": "1"})
         self.apply("piSettings")
