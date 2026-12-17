@@ -91,6 +91,10 @@ refresh the CA and the Codex login with the token the guest has.
 
 The hop from the PC to the proxy is plain HTTP on the LAN, so the token is
 readable on the wire. The proxy accepts it only from the PC's address.
+A T3 Code server that was already running keeps its old environment: after
+the first token, or after the proxy grants another service, run
+`agent-vm t3-restart` so that its providers see the credentials.
+
 Without a token file, new guest shells use direct internet access without
 proxy logins.
 
@@ -113,6 +117,7 @@ loopback ports to Windows on its own.
 | --- | --- |
 | `agent-vm apply` | Build this checkout's guest configuration in the guest and activate it. |
 | `agent-vm proxy` | Install the proxy token from stdin, the CA and the Codex stand-in. |
+| `agent-vm t3-restart` | Restart the guest's T3 Code server; it interrupts running turns. |
 | `agent-vm fence` | Install the fence; `agent-vm unfence` removes it. |
 | `agent-vm check` | Verify the fence from the guest. Extra `HOST:PORT` arguments are private targets that must be blocked. |
 | `agent-vm start` | Start the guest and keep it running. |

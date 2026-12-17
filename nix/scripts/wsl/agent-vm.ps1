@@ -270,6 +270,10 @@ switch ($Command) {
     Invoke-Guest $user bash -lc "bash $scripts/apply.sh"
   }
   'proxy' { Invoke-Proxy }
+  't3-restart' {
+    Sync-Source
+    Invoke-Guest $user sh "$scripts/t3-restart.sh"
+  }
   'fence' {
     if ($Rest.Count -gt 0) { $allow = $Rest }
     else {
@@ -291,6 +295,7 @@ usage: agent-vm COMMAND
   setup     Create and provision the guest, the SSH entry and the logon task.
   apply     Build this checkout's guest configuration in the guest and activate it.
   proxy     Install the proxy token (from stdin) and CA: `... | agent-vm proxy`.
+  t3-restart Restart the guest's T3 Code server, so it reads new credentials.
   fence     Install the Hyper-V firewall fence (asks for elevation).
   unfence   Remove the fence.
   check     Verify from the guest that Windows and private networks are unreachable.
