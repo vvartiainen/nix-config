@@ -103,8 +103,9 @@ guest never holds the owner's keys. The host block is system-wide in
 ## Agent tooling shared with the Mac
 
 The guest's clients get the Mac's instructions, model and effort defaults,
-MCP servers, pipeline-status hook and `dev-workflow` skills from the same
-modules, with prompts off instead of the Mac's sandboxes. These stay on the
+MCP servers, pipeline-status hook, `dev-workflow` and `workstation` skills,
+themes and keybindings from the same modules, with prompts off instead of
+the Mac's sandboxes. These stay on the
 Mac:
 
 - Agent Hub reporting and its MCP server: the hub is on the lab network,

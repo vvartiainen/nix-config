@@ -60,5 +60,4 @@ in
   inherit included withoutMacOnly;
 
   macPaths = paths included;
-  vmPaths = paths withoutMacOnly;
 }
