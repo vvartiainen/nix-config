@@ -103,12 +103,15 @@ guest never holds the owner's keys. The host block is system-wide in
 ## Agent tooling shared with the Mac
 
 The guest's clients get the Mac's instructions, model and effort defaults,
-MCP servers, pipeline-status hook, `dev-workflow` and `workstation` skills,
-themes and keybindings from the same modules, with prompts off instead of
-the Mac's sandboxes. The guest also registers the hosted Agent Hub as an MCP
-server and runs `agentctl` in hosted mode: the Mac's proxy injects the
-`agent-vm` client token on `/mcp` and `/mcp/*`, so the guest holds only
-placeholders. These stay on the Mac:
+MCP servers, pipeline-status hook, `dev-workflow`, `workstation` and
+`agent-hub` skills, themes and keybindings from the same modules, with
+prompts off instead of the Mac's sandboxes. The guest also registers the
+hosted Agent Hub as an MCP server and runs `agentctl` in hosted mode: the
+Mac's proxy injects the `agent-vm` client token on `/mcp` and `/mcp/*`, so the
+guest holds only placeholders. Claude Code, Codex, Pi, OpenCode and
+Antigravity report sessions, activity and commands through the shared client
+definitions; Pi and OpenCode call the guest's `agentctl` directly instead of
+using the Mac's launchd hook sockets. These stay on the Mac:
 
 - Agent Hub's Keychain headers helper, launchd hook sockets and local stdio
   bridge.

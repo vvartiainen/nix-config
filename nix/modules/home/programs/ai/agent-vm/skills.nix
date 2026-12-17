@@ -9,13 +9,27 @@ let
   home = config.home.homeDirectory;
   root = inputs.agent-skills;
   selection = import ../shared/skills/marketplace-skills.nix;
+  agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  agentctlExe = lib.getExe' agentctl "agentctl";
 
   # A stable path: the clients record their marketplace source, and a store
-  # path would leave them on the previous revision after the pin moves.
+  # path would leave them on the previous revision after the pin moves. The
+  # agent-hub plugin's hook commands assume NixOS/nix-darwin's
+  # /etc/profiles/per-user profile; the VM's standalone Home Manager only has
+  # ~/.nix-profile, so point them at the VM's agentctl.
   marketplace = "${home}/.local/share/agent-skills";
+  marketplaceSource = pkgs.runCommandLocal "agent-vm-agent-skills" { } ''
+    mkdir -p "$out"
+    cp -R ${root}/. "$out/"
+    chmod -R u+w "$out"
+    for file in "$out"/plugins/agent-hub/hooks/*.json; do
+      substituteInPlace "$file" \
+        --replace-fail '/etc/profiles/per-user/''${USER:-$(id -un)}/bin/agentctl' '${agentctlExe}'
+    done
+  '';
 
-  inherit (selection) plugins;
-  pluginIds = map (plugin: "${plugin}@ville-skills") plugins;
+  inherit (selection) vmPlugins;
+  pluginIds = map (plugin: "${plugin}@ville-skills") vmPlugins;
   # The same reviewed subset as the Mac's Pi, without Mac-only skills.
   # Antigravity CLI, OpenCode and Pi read these. Codex reads them too, so its
   # config turns them off in favour of the plugin's copies.
@@ -30,7 +44,11 @@ let
       ) selection.withoutMacOnly
     )
   );
-  userSkills = builtins.attrNames skillFiles;
+  # Every skill link the VM exposes, including the agent-hub skill from
+  # guest.nix; Codex reads the plugins' copies instead.
+  userSkills = builtins.filter (name: lib.hasPrefix ".agents/skills/" name) (
+    builtins.attrNames config.home.file
+  );
 
   mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
 
@@ -41,7 +59,7 @@ let
 in
 {
   home.file = {
-    ".local/share/agent-skills".source = root;
+    ".local/share/agent-skills".source = marketplaceSource;
   }
   // skillFiles;
 

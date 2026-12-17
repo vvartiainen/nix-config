@@ -20,6 +20,7 @@ let
   # The Agent Hub plugin reports through the host's hook socket, as Pi's
   # extension does; null when Agent Hub is off.
   hookSocket = config.agentMcp.hookSockets.opencode or null;
+  clients = import ../../shared/agent-hub-clients.nix;
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
   instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
   piDefaults = (import ../../shared/client-defaults.nix).pi.settings;
@@ -218,7 +219,7 @@ in
   # OpenCode loads plugins from this directory beside the user's own. The
   # Agent Hub plugin is installed only when the launcher grants its socket.
   xdg.configFile = lib.mkIf (hookSocket != null) {
-    "opencode/plugins/nix-config-agent-hub.js".source = ./agent-hub.js;
+    "opencode/plugins/nix-config-agent-hub.js".source = clients.opencodePlugin;
   };
 
   assertions = [

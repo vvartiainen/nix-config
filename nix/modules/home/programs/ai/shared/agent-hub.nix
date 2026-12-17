@@ -11,6 +11,7 @@ let
   # their own tool directories such as ~/.cargo/bin, and the Agent Hub TUI
   # only runs user steps from an immutable /nix/store executable.
   agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  clients = import ./agent-hub-clients.nix;
 
   # Prints the MCP gateway's Authorization header from the login Keychain,
   # for Claude Code and Codex. The clients run it when they connect, so the
@@ -38,18 +39,6 @@ let
     pi = hookSocket;
     opencode = "${config.home.homeDirectory}/.agent-hub-opencode-hook.sock";
   };
-  # Antigravity runs its hooks on the host, outside its sandbox, with the
-  # profile's agentctl. Only shell commands are recorded.
-  antigravityHook = timeout: {
-    hooks = [
-      {
-        type = "command";
-        command = "${lib.getExe' agentctl "agentctl"} hook antigravity";
-        inherit timeout;
-      }
-    ];
-  };
-  antigravityCommand = timeout: antigravityHook timeout // { matcher = "run_command"; };
   # The hosted hub's endpoint for this machine's agentctl: its hooks and
   # `agentctl step run`. Agents use the hub__ tools on gatewayUrl instead.
   machineUrl = "${gatewayUrl}/machine";
@@ -58,13 +47,9 @@ in
 lib.mkIf agentHub {
   home.packages = [ agentctl ];
 
-  # Codex and Pi share .agents/skills; Claude uses its own directory. The
-  # skill comes from the same flake input as the binary, so it always
-  # describes the installed agentctl. Pi discovers ~/.agents/skills on its own
-  # (see shared/skills/pi-skills.nix for the marketplace skills it lists explicitly).
-  home.file = lib.genAttrs [ ".agents/skills/agent-hub" ".claude/skills/agent-hub" ] (_: {
-    source = "${inputs.agent-hub}/skills/agent-hub";
-  });
+  # Pi discovers ~/.agents/skills on its own; see shared/skills/pi-skills.nix
+  # for the marketplace skills it lists explicitly.
+  home.file = clients.skillFiles "${inputs.agent-hub}/skills/agent-hub";
 
   # launchd hands each connection to a separate stdio session. Only this
   # host process needs the Keychain. No TCP listener or client-supplied URL.
@@ -154,22 +139,11 @@ lib.mkIf agentHub {
   # Code and Codex), and the Pi extension from the same checkout (see
   # shared/skills/pi-skills.nix). This marker removes the handlers that
   # earlier versions installed in the global Claude config.
-  agentHooks.commandMarkers = [
-    "/bin/agentctl prime --format claude-hook"
-    "/bin/agentctl agent end --claude-hook"
-    "/bin/agentctl agent activity working --claude-hook"
-    "/bin/agentctl agent activity idle --claude-hook"
-    # Antigravity's hooks, below.
-    "/bin/agentctl hook antigravity"
-  ];
+  agentHooks.commandMarkers = clients.commandMarkers;
 
-  # Antigravity has no plugin to carry these hooks, and no session end event:
-  # its sessions end when the hub prunes them.
-  agentHooks.antigravity = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-    SessionStart = [ (antigravityHook 5) ];
-    PreInvocation = [ (antigravityHook 3) ];
-    Stop = [ (antigravityHook 3) ];
-    PreToolUse = [ (antigravityCommand 3) ];
-    PostToolUse = [ (antigravityCommand 3) ];
-  };
+  # Antigravity runs its hooks on the host, outside its sandbox, with the
+  # profile's agentctl.
+  agentHooks.antigravity = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+    clients.antigravityHooks (lib.getExe' agentctl "agentctl")
+  );
 }

@@ -9,6 +9,7 @@
 let
   home = config.home.homeDirectory;
   lab = import ./lab.nix;
+  clients = import ../shared/agent-hub-clients.nix;
   agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   # The guest holds only this placeholder. The Mac's proxy replaces the
@@ -123,6 +124,15 @@ in
       token_file = agentHubTokenFile;
     };
     "agent-hub/token".text = agentHubToken;
+    # The Agent Hub plugin reports sessions and shell commands to the hosted
+    # hub. The VM has no sandbox, so it runs agentctl directly.
+    "opencode/plugins/nix-config-agent-hub.js".source = clients.opencodePlugin;
+  };
+
+  # Antigravity has no plugin; its managed hooks report to the hosted hub.
+  agentHooks = {
+    antigravity = clients.antigravityHooks (lib.getExe' agentctl "agentctl");
+    inherit (clients) commandMarkers;
   };
 
   home = {
@@ -161,6 +171,9 @@ in
     sessionPath = [ "${home}/.npm-global/bin" ];
     # Node comes from the read-only store, so `npm -g` needs its own prefix.
     sessionVariables = {
+      # The Pi extension and OpenCode plugin run agentctl directly, as their
+      # sibling prompt programs do, instead of the host's hook socket.
+      AGENT_HUB_AGENTCTL = lib.getExe' agentctl "agentctl";
       NPM_CONFIG_PREFIX = "${home}/.npm-global";
       # As on the Mac. The T3 Code server runs in a login shell, so it reads this.
       T3CODE_TELEMETRY_ENABLED = "false";
@@ -178,7 +191,8 @@ in
       ".local/bin/agent-transcripts-sqlite-snapshot".source = lib.getExe (
         import ../../agent-transcripts/sqlite-snapshot.nix { inherit pkgs; }
       );
-    };
+    }
+    // clients.skillFiles "${inputs.agent-hub}/skills/agent-hub";
 
     # Sourced by shell-session environments, so every shell gets the proxy.
     sessionVariablesExtra = ''
@@ -222,6 +236,11 @@ in
           settings = defaults.pi.settings // {
             defaultProjectTrust = "always";
             inherit (defaults.pi) packages;
+            # Pi has no hook commands, so the agent-hub plugin's extension
+            # reports to Agent Hub; the VM has no sandbox and runs agentctl.
+            extensions = [
+              (clients.piExtension "${home}/.local/share/agent-skills/plugins")
+            ];
           };
         }
         + mergeConfig {

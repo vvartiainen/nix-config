@@ -43,6 +43,8 @@ let
     plugin: skills: builtins.filter (skill: !builtins.elem skill (macOnly.${plugin} or [ ])) skills
   ) included;
 
+  plugins = builtins.attrNames included;
+
   # `root` is the marketplace's plugins directory.
   paths =
     selection: root:
@@ -53,9 +55,13 @@ let
     );
 in
 {
-  # Plugins the Mac and the VM install from the marketplace. Agent Hub's
-  # plugin is separate because it needs the Mac's Keychain and hub network.
-  plugins = builtins.attrNames included;
+  # Plugins the Mac installs from the marketplace. The Mac installs Agent
+  # Hub's plugin by hand, and puts Codex's hooks in its system config.
+  inherit plugins;
+
+  # Plugins the VM installs. It has no hand-installed plugins, so it also
+  # installs the agent-hub plugin that carries the Claude Code and Codex hooks.
+  vmPlugins = plugins ++ [ "agent-hub" ];
 
   inherit included withoutMacOnly;
 

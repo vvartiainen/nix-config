@@ -268,17 +268,23 @@ pnpm view @platform/ui version   # with the project's registry settings
 
 ## Skills
 
-The VM installs the `dev-workflow` and `workstation` plugins from the pinned
-`agent-skills` input. Claude Code and Codex use the marketplace at
+The VM installs the `dev-workflow`, `workstation` and `agent-hub` plugins from
+the pinned `agent-skills` input. Claude Code and Codex use the marketplace at
 `~/.local/share/agent-skills`. Antigravity, OpenCode and Pi read links in
 `~/.agents/skills`: the same reviewed selection as the Mac's Pi, minus
-`mac-disk-cleanup`, which needs macOS host tools. Codex disables those links
-to avoid duplicates, and also disables its bundled system skills like the
-Mac.
+`mac-disk-cleanup`, which needs macOS host tools, plus the `agent-hub` skill
+from the `agent-hub` input. Claude reads the same Agent Hub skill from
+`~/.claude/skills`. Codex disables those links to avoid duplicates with its
+plugins, and also disables its bundled system skills like the Mac.
 
-The `agent-hub` plugin, its skill, MCP server and Pi extension stay out of the
-VM. They need the Mac's Keychain and the hub network, which the guest cannot
-reach.
+The VM's clients report sessions, activity and shell commands to the hosted
+Agent Hub through `agentctl` in hosted mode: Claude Code and Codex use the
+`agent-hub` plugin's hooks, Pi its extension, OpenCode its plugin and
+Antigravity its managed hooks. Unlike the Mac, they have no sandbox, so the
+Pi extension and OpenCode plugin call the guest's `agentctl` directly instead
+of a launchd hook socket. The plugin's hook commands use the guest's
+`agentctl` because standalone Home Manager has no `/etc/profiles/per-user`
+profile.
 
 Run `just up agent-skills` and then `just agent-vm-apply`. If plugin
 installation fails, activation prints a warning and a command to retry.

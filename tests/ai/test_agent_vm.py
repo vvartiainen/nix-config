@@ -137,6 +137,11 @@ class AgentVmTests(unittest.TestCase):
         token = Path(self.vm["agentHub"]["token"]).read_text()
         self.assertEqual(token.strip(), "proxy-managed")
         self.assertNotRegex(json.dumps(self.vm), r"ahgw_[0-9a-f]{64}")
+        env = self.vm["homeSessionVariables"]
+        self.assertRegex(
+            env["AGENT_HUB_AGENTCTL"], r"^/nix/store/[^ ]+-agent-hub-[^ ]+/bin/agentctl$"
+        )
+        self.assertNotIn("AGENT_HUB_HOOK_SOCKET", env)
 
     def test_fj_reaches_the_forge_without_a_stored_login(self):
         self.assertIn("forgejo-cli", self.vm["packages"])
@@ -329,9 +334,13 @@ class AgentVmTests(unittest.TestCase):
         self.assertEqual(servers["nixos"], {"serverUrl": "https://mcp-nixos.lab.vartiainen.io/mcp"})
         for name in ("playwright", "lsp-nix", "lsp-python", "lsp-typescript"):
             self.assertTrue(Path(servers[name]["command"]).exists(), name)
-        [group] = self.read_json(".gemini/config/hooks.json")["nix-config"]["PreToolUse"]
+        groups = self.read_json(".gemini/config/hooks.json")["nix-config"]["PreToolUse"]
+        [group] = [
+            group
+            for group in groups
+            if group["hooks"][0]["command"].endswith("-nix-config-pipeline-status-antigravity")
+        ]
         self.assertEqual(group["matcher"], "run_command")
-        self.assertIn("pipeline-status-antigravity", group["hooks"][0]["command"])
 
     def test_opencode_uses_the_proxy_model_and_shared_servers_without_prompts(self):
         self.assertIn("opencode", self.vm["packages"])
@@ -379,9 +388,10 @@ class AgentVmTests(unittest.TestCase):
         mac_only = {"mac-disk-cleanup"}
         links = self.vm["skillLinks"]
         linked = {name.removeprefix(".agents/skills/") for name in links}
-        self.assertEqual(linked, mac_skills - mac_only)
+        self.assertEqual(linked, (mac_skills - mac_only) | {"agent-hub"})
         self.assertNotIn("mac-disk-cleanup", linked)
         self.assertIn("forgejo", linked)
+        self.assertIn("agent-hub", linked)
         for source in links.values():
             self.assertTrue((Path(source) / "SKILL.md").is_file(), source)
         # Codex has the plugin's copies, so it turns these off.
@@ -399,9 +409,10 @@ class AgentVmTests(unittest.TestCase):
         self.apply("agentSkillsPi")
         self.assertEqual(self.read_json(".pi/agent/settings.json"), {"theme": "dark"})
 
-    def test_marketplace_plugins_match_the_mac_list(self):
-        plugin_ids = [f"{plugin}@ville-skills" for plugin in self.fixture["marketplacePlugins"]]
-        self.assertNotIn("agent-hub@ville-skills", plugin_ids)
+    def test_marketplace_plugins_match_the_mac_list_plus_agent_hub(self):
+        mac_ids = [f"{plugin}@ville-skills" for plugin in self.fixture["marketplacePlugins"]]
+        self.assertNotIn("agent-hub@ville-skills", mac_ids)
+        plugin_ids = mac_ids + ["agent-hub@ville-skills"]
         self.apply("agentSkillsClaude")
         claude = self.read_json(".claude/settings.json")
         self.assertEqual(
@@ -421,6 +432,90 @@ class AgentVmTests(unittest.TestCase):
         install = self.vm["activation"]["agentSkillsInstall"]
         for plugin_id in plugin_ids:
             self.assertIn(plugin_id, install)
+        # The VM installs the plugin from its patched marketplace copy, whose
+        # hook commands run the guest's agentctl instead of /etc/profiles.
+        marketplace = Path(self.vm["skills"])
+        expected_events = {
+            "claude": {
+                "SessionStart",
+                "SessionEnd",
+                "UserPromptSubmit",
+                "Stop",
+                "PreToolUse",
+                "PostToolUse",
+                "PostToolUseFailure",
+            },
+            "codex": {
+                "SessionStart",
+                "SessionEnd",
+                "UserPromptSubmit",
+                "Stop",
+                "Interrupt",
+                "PreToolUse",
+                "PostToolUse",
+            },
+        }
+        for client, events in expected_events.items():
+            with self.subTest(client=client):
+                hooks_path = marketplace / f"plugins/agent-hub/hooks/{client}.json"
+                hooks = json.loads(hooks_path.read_text())["hooks"]
+                self.assertEqual(set(hooks), events)
+                for event, groups in hooks.items():
+                    for group in groups:
+                        for handler in group["hooks"]:
+                            self.assertEqual(handler["type"], "command", event)
+                            self.assertRegex(
+                                handler["command"],
+                                rf"^/nix/store/[^ ]+-agent-hub-[^ ]+/bin/agentctl hook {client}$",
+                            )
+                self.assertNotIn("/etc/profiles/per-user", hooks_path.read_text())
+
+    def test_agent_hub_skill_reaches_claude_and_shared_agents_dir(self):
+        source = self.vm["skillLinks"][".agents/skills/agent-hub"]
+        self.assertEqual(self.vm["claudeSkillLinks"][".claude/skills/agent-hub"], source)
+        self.assertTrue((Path(source) / "SKILL.md").is_file(), source)
+
+    def test_agent_hub_reports_from_pi_opencode_and_antigravity(self):
+        pi_script = self.vm["activation"]["piSettings"]
+        path = re.search(
+            r"--settings (/nix/store/[^ ]+-agent-vm-pi-settings[^ ]*\.json)", pi_script
+        )
+        settings = json.loads(Path(path.group(1)).read_text())
+        marketplace = f"{self.vm['homeDirectory']}/.local/share/agent-skills/plugins"
+        self.assertEqual(settings["extensions"], [f"{marketplace}/agent-hub/pi/agent-hub.ts"])
+        self.assertTrue((Path(self.vm["skills"]) / "plugins/agent-hub/pi/agent-hub.ts").is_file())
+        opencode_plugin = Path(
+            self.vm["opencode"]["files"]["opencode/plugins/nix-config-agent-hub.js"]
+        )
+        self.assertIn('"hook", "opencode"', opencode_plugin.read_text())
+        self.assertIn("nix-config-agent-hub", opencode_plugin.read_text())
+
+        self.apply("antigravityConfig")
+        self.apply("agentHooks")
+        hooks = self.read_json(".gemini/config/hooks.json")["nix-config"]
+        self.assertIn("/bin/agentctl hook antigravity", self.vm["hooks"]["commandMarkers"])
+        for event, matcher in (
+            ("SessionStart", None),
+            ("PreInvocation", None),
+            ("Stop", None),
+            ("PreToolUse", "run_command"),
+            ("PostToolUse", "run_command"),
+        ):
+            with self.subTest(event=event):
+                groups = [
+                    group
+                    for group in hooks[event]
+                    if group["hooks"][0]["command"].endswith("agentctl hook antigravity")
+                ]
+                self.assertEqual(len(groups), 1)
+                group = groups[0]
+                self.assertEqual(group.get("matcher"), matcher)
+                [handler] = group["hooks"]
+                self.assertEqual(handler["type"], "command")
+                self.assertRegex(
+                    handler["command"],
+                    r"^/nix/store/[^ ]+-agent-hub-[^ ]+/bin/agentctl hook antigravity$",
+                )
 
 
 if __name__ == "__main__":

@@ -41,6 +41,7 @@ in
   );
   # Shell code that sets the proxy and its placeholders.
   sessionVariables = config.home.sessionVariablesExtra;
+  homeSessionVariables = config.home.sessionVariables;
   # Claude's theme and keybindings, as the home links will point to them.
   claudeFiles = {
     theme = "${config.home.file.".claude/themes/catppuccin-mocha.json".source}";
@@ -56,6 +57,14 @@ in
       )
     )
   );
+  claudeSkillLinks = builtins.mapAttrs (name: _: "${config.home.file.${name}.source}") (
+    builtins.removeAttrs config.home.file (
+      builtins.filter (name: builtins.match "\\.claude/skills/.*" name == null) (
+        builtins.attrNames config.home.file
+      )
+    )
+  );
+  hooks = config.agentHooks;
   # OpenCode's generated files by path under XDG_CONFIG_HOME, its package
   # and the variable that names its managed settings.
   opencode = {
