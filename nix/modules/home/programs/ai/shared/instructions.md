@@ -181,7 +181,7 @@ available, read its full version in `principles/`, such as
 ## Code and docs
 
 - Do only what was asked
-- Mention unrelated problems you notice instead of fixing them
+- Mention unrelated problems you notice and independetly fix the small and easy stuff
   - Failed tests or other checks are exception to this rule; tell me about them
   and fix them proactively. Workers follow the Session role rule instead.
 - Fix root causes. Don't hide errors with catch-all handlers, silent
