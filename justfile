@@ -223,15 +223,55 @@ up *inputs: require-host
 clean:
     nh clean all --keep-since 7d --keep 3
 
-# Start the linux-builder VM.
-[group('maintenance')]
+# Start the VZ linux-builder VM for KVM tests (docs/programs/linux-builders.md).
+[group('linux-builder')]
 builder-start:
     sudo launchctl kickstart system/org.nixos.linux-builder
 
-# Stop the linux-builder VM.
-[group('maintenance')]
+# Stop the VZ linux-builder VM; its disk is kept.
+[group('linux-builder')]
 builder-stop:
     sudo launchctl kill SIGTERM system/org.nixos.linux-builder
+
+# Restart the VZ linux-builder VM.
+[group('linux-builder')]
+builder-restart:
+    sudo launchctl kickstart -k system/org.nixos.linux-builder
+
+# Delete the VZ linux-builder disk; the next start boots a fresh one.
+[group('linux-builder')]
+builder-reset: builder-stop
+    sudo sh -c 'rm -f /var/lib/linux-builder/*.img'
+
+# Show whether the VZ linux-builder VM is running.
+[group('linux-builder')]
+builder-status:
+    launchctl print system/org.nixos.linux-builder | grep -E '^[[:space:]](state|pid) ='
+
+# Start the Rosetta builder VM; builds also start it on demand.
+[group('rosetta-builder')]
+rosetta-builder-start:
+    sudo launchctl kickstart system/org.nixos.rosetta-builderd
+
+# Stop the Rosetta builder VM now instead of waiting for its idle timeout.
+[group('rosetta-builder')]
+rosetta-builder-stop:
+    sudo launchctl kill SIGTERM system/org.nixos.rosetta-builderd
+
+# Restart the Rosetta builder VM.
+[group('rosetta-builder')]
+rosetta-builder-restart:
+    sudo launchctl kickstart -k system/org.nixos.rosetta-builderd
+
+# Delete the Rosetta builder VM; the next start recreates it with new SSH keys.
+[group('rosetta-builder')]
+rosetta-builder-reset: rosetta-builder-stop
+    sudo rm -rf /var/lib/rosetta-builder/.lima/rosetta-builder-vm
+
+# Show whether the Rosetta builder VM is running.
+[group('rosetta-builder')]
+rosetta-builder-status:
+    launchctl print system/org.nixos.rosetta-builderd | grep -E '^[[:space:]](state|pid) ='
 
 # Clear the user's Go build cache.
 [group('cleanup')]

@@ -10,6 +10,13 @@ just builder-start
 just builder-stop
 ```
 
+Both builders have the same recipes, in the `linux-builder` and
+`rosetta-builder` groups of `just --list`: `-start`, `-stop`, `-restart`,
+`-status` and `-reset`. The VZ builder's are named `builder-*` and the
+Rosetta builder's `rosetta-builder-*`. Reset stops the VM and deletes its
+disk; the next start creates a fresh one. Resetting the Rosetta builder also
+regenerates its SSH keys.
+
 Stopped VZ builders can cause KVM tests to fall back to slow emulation.
 Nested virtualization requires M3+ and macOS 15+; only aarch64 guests are
 accelerated.
