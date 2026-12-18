@@ -302,14 +302,9 @@ commands on the root session.
 
 Rex, Kitty, and Incus sockets can affect host sessions, so the default profiles
 keep them closed. Use Agent Hub for agent monitoring and log views.
-For Rex or Kitty in terminal Codex, start `codex -p host-sockets`.
-For Rex in Pi, start `pi-rex` while the Rex app is running. These launchers
-grant their sockets for the session.
-
-For Kitty remote control with the socket-enabled profile, select the intended
-`rc-<pid>` socket under `~/.local/state/kitty` and pass it with
-`kitten @ --to "unix:/absolute/path/to/rc-<pid>"`. Direct host control remains
-subject to command approval.
+For Rex in Pi, start `pi-rex` while the Rex app is running. The launcher
+grants the Rex socket for the session. Codex has no profile that opens
+these sockets. Direct host control remains subject to command approval.
 
 ## Diagnose blocked commands
 

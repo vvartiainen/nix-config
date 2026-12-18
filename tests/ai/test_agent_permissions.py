@@ -169,19 +169,11 @@ class AgentPermissionTests(unittest.TestCase):
                 "/Users/agent/.cache/agents/playwright": "allow",
             },
         )
-        host_sockets = config["permissions"]["host-sockets"]
-        self.assertEqual(host_sockets["extends"], "workspace-only")
-        rex_socket = "/Users/agent/Library/Application Support/rex/server.sock"
-        self.assertEqual(host_sockets["filesystem"], {rex_socket: "read"})
-        self.assertEqual(
-            host_sockets["network"],
-            {
-                "unix_sockets": {
-                    rex_socket: "allow",
-                    "/Users/agent/.local/state/kitty": "allow",
-                },
-            },
-        )
+        # No profile opens the Rex or Kitty control sockets.
+        self.assertNotIn("host-sockets", config["permissions"])
+        for profile in config["permissions"].values():
+            for path in profile.get("network", {}).get("unix_sockets", {}):
+                self.assertNotRegex(path, r"rex|kitty")
 
     def test_codex_t3_profile_extends_workspace_without_root_deny(self):
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)

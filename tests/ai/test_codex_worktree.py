@@ -64,7 +64,7 @@ class CodexWorktreeTests(unittest.TestCase):
                 "-qm",
                 "fixture",
             )
-            args = ["exec", "-p", "host-sockets", "prompt with spaces"]
+            args = ["exec", "-p", "example", "prompt with spaces"]
             checkout, *forwarded = run(repo, "bash", str(LAUNCHER), *args)
             self.assertEqual(Path(checkout).parent, root / "agent home/.codex/worktrees")
             for name in fixtures:

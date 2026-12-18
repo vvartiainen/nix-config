@@ -40,7 +40,6 @@ let
     "Library/Safari"
   ];
   quote = s: ''"${s}"'';
-  kittySocketDir = "${config.home.homeDirectory}/.local/state/kitty";
   toCodexRule =
     decision: cmd:
     ''prefix_rule(pattern = [${lib.concatMapStringsSep ", " quote cmd}], decision = "${decision}")'';
@@ -125,18 +124,6 @@ let
           ${forge.githubDir} = "read";
         }
         // workspaceFilesystem;
-      };
-      host-sockets = {
-        extends = permissionSettings.default_permissions;
-        description = "Workspace access with host control sockets";
-        filesystem.${paths.rexSocket} = "read";
-        network = {
-          unix_sockets = {
-            ${paths.rexSocket} = "allow";
-            # Kitty appends the process ID to its configured socket path.
-            ${kittySocketDir} = "allow";
-          };
-        };
       };
       # A :root deny also blocks the macOS helper on T3's legacy Supervised
       # and extra-root turns. Keep :workspace reads with explicit private denies.
@@ -225,8 +212,8 @@ in
     package = null;
   };
 
-  # Codex writes project trust to the active config, including profile files.
-  # Keep both configs and the rules directory outside the Nix store.
+  # Codex writes project trust to the active config. Keep the config and
+  # the rules directory outside the Nix store.
   home.activation.codexMutableConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
     mergeConfig {
       name = "codex-config";
@@ -234,13 +221,6 @@ in
       format = "toml";
       schema = "codex";
       settings = defaults // settings;
-    }
-    + mergeConfig {
-      name = "codex-host-sockets";
-      path = "${config.home.homeDirectory}/.codex/host-sockets.config.toml";
-      format = "toml";
-      schema = "codex";
-      settings.default_permissions = "host-sockets";
     }
     + ''
       rules_path="${config.home.homeDirectory}/.codex/rules/nix-config.rules"

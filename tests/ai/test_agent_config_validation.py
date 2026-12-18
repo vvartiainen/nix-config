@@ -277,12 +277,12 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(failures, [f"{path}: invalid jsonc syntax"])
         self.assertEqual(path.read_text(), original + "broken {")
 
-    def test_host_sockets_profile_migrates_and_keeps_project_trust(self):
-        settings = {"default_permissions": "host-sockets"}
-        original = 'default_permissions = "host-sockets"\n'
+    def test_profile_symlink_migrates_and_keeps_project_trust(self):
+        settings = {"default_permissions": "workspace-only"}
+        original = 'default_permissions = "workspace-only"\n'
         old_profile = self.write(self.root / "store/profile.toml", original)
         old_profile.chmod(0o444)
-        profile = self.home / ".codex/host-sockets.config.toml"
+        profile = self.home / ".codex/example.config.toml"
         profile.parent.mkdir(parents=True)
         profile.symlink_to(old_profile)
 
