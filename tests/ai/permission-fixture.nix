@@ -99,6 +99,7 @@ in
   cargoConfig = config.home.activation.cargoCredentialProviders.data;
   dockerConfig = config.home.activation.dockerConfig.data;
   dockerHelper = "${config.home.path}/bin/docker-credential-osxkeychain";
+  gh = "${config.home.path}/bin/gh";
   fj = "${config.home.path}/bin/fj";
   # The agent-only SSH identity.
   agentSshConfig = config.home.file.".ssh/agent-identity.conf".text;

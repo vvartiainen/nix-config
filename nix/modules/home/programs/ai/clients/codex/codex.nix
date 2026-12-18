@@ -125,6 +125,7 @@ let
           # network allowlist above permits connecting, not filesystem probes.
           ${paths.nixDaemonSocket} = "read";
           ${forge.keystoreDir} = "read";
+          ${forge.githubDir} = "read";
         }
         // workspaceFilesystem;
       };
@@ -197,8 +198,7 @@ let
         ) config.programs.mcp.servers
         // config.agentMcp.codexOnlyServers;
       shell_environment_policy.set =
-        sandboxEnv
-        // forge.sandboxEnv
+        forge.env sandboxEnv
         # The sandbox cannot launch Chromium; Playwright Test and playwright-cli
         # use the sandboxed browser service.
         // config.agentBrowser.clientEnv

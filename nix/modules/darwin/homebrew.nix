@@ -21,7 +21,6 @@
       "fastfetch"
       "fd"
       "ffmpeg"
-      "gh"
       "ghostscript"
       "gnumeric"
       "imagemagick"

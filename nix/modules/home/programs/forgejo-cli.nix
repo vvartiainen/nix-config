@@ -10,6 +10,8 @@ let
   package = pkgs.symlinkJoin {
     name = "forgejo-cli";
     paths = [
+      forge.gh
+      pkgs.gh
       forge.fj
       pkgs.forgejo-cli
     ];

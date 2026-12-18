@@ -142,11 +142,15 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
 - Run remote Git commands, `gh` and `fj` separately. Use `gh api -X GET <path>`
   for GitHub reads. For Forgejo, use Agent Hub where available and `fj`
   otherwise. MCP reads leave local Git refs unchanged.
-- Claude, Codex, Pi and OpenCode share a [restricted Forgejo login](../runbooks/forge-token.md)
-  for `fj` and HTTPS Git. Grant access to new private repositories.
-  Git keeps your remote URLs. Claude uses the host for remote commands and
-  preserves SSH pushes. Codex, Pi and OpenCode use HTTPS. Copilot uses its
-  GitHub HTTPS proxy.
+- Claude, Codex, Pi and OpenCode use [read-only agent tokens](../runbooks/forge-token.md)
+  for GitHub and Forgejo. Git rewrites common SSH URLs to HTTPS for fetch
+  and push without changing stored remotes. Other Git SSH transports are
+  disabled in these sessions. Direct SSH is separate. Publish from a regular
+  terminal. Copilot keeps its GitHub HTTPS proxy.
+- Home Manager provides `gh` on macOS. Agent sessions use a dedicated
+  mode-0600 login file because sandboxed commands cannot rely on Keychain
+  access. The launcher rejects missing or malformed agent logins. Regular
+  terminals retain their own GitHub CLI configuration.
 - Restrict Forgejo to reads at the gateway. Pi, OpenCode and Copilot grant
   the gateway socket to the whole sandbox. Any process there can call exposed
   tools without a client prompt. The socket exposes neither a machine
@@ -198,7 +202,7 @@ key. `--apply` also runs the switch.
 ## Secrets
 
 Keep personal credentials in 1Password or Keychain. Use a
-[restricted Forgejo token](../runbooks/forge-token.md) for agent HTTPS access
+[restricted forge token](../runbooks/forge-token.md) for agent HTTPS access
 and the [agent SSH identity](../runbooks/agent-ssh-key.md) for approved host
 SSH operations. Use a reviewed host command when a tool needs access to a
 personal credential. Keep secrets out of environment variables, arguments,

@@ -1,8 +1,8 @@
 # Set up the agents' SSH key
 
-Claude's pushes to SSH remotes can authenticate as the Forgejo `agent` account.
-Grant it access only to the repositories it needs and protect `main`.
-Claude, Codex and Pi use the [HTTPS token](forge-token.md) for Forgejo reads.
+This optional key is for direct SSH commands on the host. Routine agent Git
+operations use [read-only HTTPS credentials](forge-token.md). Grant the SSH
+account only the access it needs.
 
 1. In 1Password, create an SSH key item in a vault for agents, such as
    `Agents`. Copy its public key.

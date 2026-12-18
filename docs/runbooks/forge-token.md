@@ -1,10 +1,57 @@
-# Create or rotate the agent Forgejo token
+# Read-only forge tokens for agents
 
-Claude Code, Codex, Pi and OpenCode share a separate agent login for `fj`
-and HTTPS Git on the Mac. Keep your personal login in its normal home.
-The Agent Hub gateway uses a separate credential for MCP access.
+Claude Code, Codex, Pi and OpenCode on macOS use separate agent credentials
+for GitHub and Forgejo. Git uses HTTPS for both. The Agent Hub gateway and
+T3 integrations have their own credentials. Publish from a regular terminal
+after reviewing the change. Approving a command cannot grant a token write
+access.
 
-## Owner steps
+These files are readable by sandboxed commands. Use dedicated accounts for
+a distinct audit identity and limit each token at the server. A token prefix
+cannot prove read-only access. Check permissions at creation and rotation.
+
+## GitHub
+
+Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new)
+for the required repositories under one resource owner. Grant read-only
+Contents, Issues, Pull requests and Actions as needed. Leave write access
+off. Choose an expiration date. A token tied to your personal account still
+acts as you within those grants.
+
+In a regular Mac terminal, run the following under your normal login.
+Enter the GitHub account name and paste the token at the hidden prompt.
+This writes JSON, which the pinned GitHub CLI reads as YAML. Keep this
+directory separate from the personal CLI login.
+
+```sh
+python3 - <<'PYTHON'
+import getpass
+import json
+import os
+from pathlib import Path
+import tempfile
+
+root = Path.home() / ".local/share/agent-forge/gh"
+root.mkdir(mode=0o700, parents=True, exist_ok=True)
+with open("/dev/tty") as tty:
+    print("GitHub account: ", end="", flush=True)
+    user = tty.readline().strip()
+token = getpass.getpass("Read-only GitHub token: ")
+if not user or not token.startswith("github_pat_"):
+    raise SystemExit("Expected an account and a fine-grained GitHub token")
+with tempfile.NamedTemporaryFile(dir=root, mode="w", delete=False) as f:
+    json.dump({"github.com": {"user": user, "oauth_token": token}}, f)
+os.replace(f.name, root / "hosts.yml")
+PYTHON
+```
+
+In a fresh agent session, run `gh repo view OWNER/REPO` and
+`git ls-remote git@github.com:OWNER/REPO.git HEAD` separately on a selected
+private repository. Verify a private repository outside the grant is denied.
+Revoke the old token after checking the new one. Avoid `gh auth login` and
+`gh auth switch` in agent sessions. Use the same procedure to rotate.
+
+## Forgejo
 
 1. Open [Forgejo applications](https://git.lab.vartiainen.io/user/settings/applications)
    in your browser. Check the existing agent token's repository selection and
@@ -25,9 +72,8 @@ The Agent Hub gateway uses a separate credential for MCP access.
 
 3. Grant only `read:repository` and `read:issue`. Leave write permissions off.
    See [Forgejo access token scopes](https://forgejo.org/docs/latest/user/authentication/token-scope/).
-   The token cannot publish through `fj` or HTTPS Git. Arrange a separate
-   way to publish before replacing a write login. Claude Code can still
-   push to SSH remotes with the agent SSH key.
+   The token cannot publish through `fj` or HTTPS Git. Keep your personal
+   login in its normal home.
 4. Generate the token yourself. In a regular Mac terminal, run the following
    command and enter it on stdin. Keep it out of command arguments, chat and
    project files.

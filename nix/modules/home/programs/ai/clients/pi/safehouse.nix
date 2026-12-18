@@ -69,9 +69,13 @@ in
               # the restricted token here instead of relying on the keychain or
               # SSH authentication.
               forge.keystoreDir
+              forge.githubDir
             ]
             ++ readable;
-          pathPrepend = [ "${forge.fj}/bin" ];
+          pathPrepend = [
+            "${forge.fj}/bin"
+            "${forge.gh}/bin"
+          ];
           # Like the other clients, write the projects and worktrees, so work in
           # another repository's worktree reaches its Git metadata. Credential
           # and personal key denies still apply inside, and the launcher protects
@@ -90,8 +94,7 @@ in
           # Nixpkgs' OpenSSL, which Node uses, has no roots when SSL_CERT_FILE is
           # unreadable. Safehouse can't follow /etc/ssl/certs through /etc/static.
           env =
-            policy.sandboxEnv
-            // forge.sandboxEnv
+            forge.env policy.sandboxEnv
             // {
               SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
               # Chrome's inner sandbox cannot start inside Safehouse's outer

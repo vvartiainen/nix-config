@@ -1127,6 +1127,7 @@ echo '{"Authorization":"Bearer fixture"}'
             run({}, "git", "init", "-q")
             run({}, "git", "remote", "add", "origin", ssh)
             run({}, "git", "remote", "add", "github", github)
+            run({}, "git", "config", "credential.helper", "!echo password=personal")
             fj = self.fixture["fj"]
             self.assertEqual(run({}, fj, "auth", "list"), "personal.example")
             self.assertEqual(run({}, "git", "remote", "get-url", "origin"), ssh)
@@ -1138,12 +1139,50 @@ echo '{"Authorization":"Bearer fixture"}'
                     self.assertEqual(run(env, "git", "remote", "get-url", "origin"), https)
                     self.assertEqual(
                         run(env, "git", "remote", "get-url", "--push", "origin"),
-                        ssh if client == "claude" else https,
+                        https,
                     )
                     self.assertEqual(
                         run(env, "git", "remote", "get-url", "github"),
-                        github if client == "claude" else "https://github.com/owner/repo.git",
+                        "https://github.com/owner/repo.git",
                     )
+                    self.assertEqual(run(env, "git", "config", "protocol.ssh.allow"), "never")
+                    gh = self.fixture["gh"]
+                    config = home / ".local/share/agent-forge/gh"
+                    config.mkdir(exist_ok=True)
+                    stored = config / "hosts.yml"
+                    stored.unlink(missing_ok=True)
+                    inherited = env | {"GH_TOKEN": "personal", "GITHUB_TOKEN": "personal"}
+                    missing = subprocess.run(
+                        [gh, "auth", "token"], cwd=tmp, env=base | inherited, capture_output=True
+                    )
+                    self.assertNotEqual(missing.returncode, 0)
+                    self.assertEqual(missing.stdout, b"")
+                    no_login = subprocess.run(
+                        ["git", "credential", "fill"],
+                        cwd=tmp,
+                        env=base | inherited,
+                        input="protocol=https\nhost=github.com\nusername=agent\n\n",
+                        text=True,
+                        capture_output=True,
+                    )
+                    self.assertNotEqual(no_login.returncode, 0)
+                    self.assertEqual(no_login.stdout, "")
+                    stored.write_text(
+                        json.dumps(
+                            {"github.com": {"oauth_token": "github_pat_fixture", "user": "agent"}}
+                        )
+                    )
+                    self.assertEqual(run(inherited, gh, "auth", "token"), "github_pat_fixture")
+                    credential = subprocess.run(
+                        ["git", "credential", "fill"],
+                        cwd=tmp,
+                        env=base | inherited,
+                        input="protocol=https\nhost=github.com\n\n",
+                        text=True,
+                        capture_output=True,
+                        check=True,
+                    )
+                    self.assertIn("password=github_pat_fixture", credential.stdout.splitlines())
                     helper = run(env, "git", "config", "--get", f"credential.https://{host}.helper")
                     self.assertTrue(helper.endswith("/bin/git-credential-forgejo"))
 

@@ -154,8 +154,7 @@ let
     ];
     env =
       claude.settings.env
-      // sandboxEnv
-      // forge.hostEnv
+      // (forge.env sandboxEnv)
       # The sandbox cannot launch Chromium; Playwright Test and playwright-cli
       # use the sandboxed browser service.
       // config.agentBrowser.clientEnv
@@ -171,12 +170,12 @@ let
       autoAllowBashIfSandboxed = true;
       # Every other command runs sandboxed without a prompt. These run outside
       # it, through the normal permission flow:
-      # - gh uses the host login and fj uses the agent login. Read-only
+      # - gh and fj use agent logins. Read-only
       #   allow rules run them without a prompt, deny rules still apply and
       #   everything else asks.
       # - Rex talks to the host terminal server, whose socket stays closed
       #   because it also accepts terminal input. Rex commands ask for approval.
-      # - SSH remotes need the host's SSH agent, and the reviewed host
+      # - Git uses HTTPS with agent credentials. The reviewed host
       #   commands in `hostReview` ask once and then run there.
       # Terraform and Go stay sandboxed. Upstream Go binaries, such as the one
       # behind Terraform's provider downloads, fail TLS there and need an

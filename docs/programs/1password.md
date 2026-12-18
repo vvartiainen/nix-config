@@ -51,7 +51,8 @@ git log --show-signature -1
 
 ## Agents
 
-Agent commits are unsigned. Claude can use a dedicated forge identity
+Agent commits are unsigned. Agent Git uses [HTTPS tokens](../runbooks/forge-token.md).
+Direct SSH can use a dedicated identity
 through the [agent SSH key setup](../runbooks/agent-ssh-key.md).
 
 ## SSH client
