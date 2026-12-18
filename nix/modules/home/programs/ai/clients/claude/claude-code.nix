@@ -33,7 +33,7 @@ let
 
   commandString = lib.concatStringsSep " ";
   argv = map (lib.splitString " ");
-  secretPatterns = paths.secretsUnder (codeRoots ++ paths.secretRoots) ++ paths.personalKeyPatterns;
+  secretPatterns = paths.personalEnvPatterns ++ paths.personalKeyPatterns;
 
   unsandboxedPrograms = [
     "gh"
@@ -116,10 +116,6 @@ let
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied
       ++ map (pattern: "Bash(${pattern})") commands.deniedPatterns
       ++ [
-        "Read(**/.env)"
-        "Read(**/.env.*)"
-        "Edit(**/.env)"
-        "Edit(**/.env.*)"
         # The sandbox's denyWrite covers only shell commands; Edit and Write
         # follow these rules. `//` starts an absolute path.
         "Edit(**/.git/config)"
@@ -139,6 +135,7 @@ let
       ) codeRoots
       ++ map (path: "Read(~/${path})") paths.homeSecrets
       # `//` starts an absolute path.
+      ++ map (pattern: "Edit(/${pattern})") paths.personalEnvPatterns
       ++ map (pattern: "Read(/${pattern})") secretPatterns;
   };
 
@@ -218,7 +215,8 @@ let
           ++ [ dotfiles ]
           # Read denies don't stop writes under a write grant, such as the
           # app caches inside ~/Library/Caches.
-          ++ paths.denied;
+          ++ paths.denied
+          ++ paths.personalEnvPatterns;
         # Like Codex, deny the home directory apart from the projects
         # directory, caches and tool paths. Claude applies nested and
         # credential denies after these grants, so the Read denies above

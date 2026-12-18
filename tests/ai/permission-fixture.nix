@@ -63,7 +63,7 @@ in
       readable
       rexSocket
       tmp
-      workspaceSecretNames
+      personalEnvPatterns
       ;
   };
   socketDirs = policy.caches.socketDirs;

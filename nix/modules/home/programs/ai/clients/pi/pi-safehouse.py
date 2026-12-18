@@ -309,11 +309,12 @@ def make_profile(spec, workdir, tmpdirs, session_tmpdir=None, user_tmpdir=None):
                 f'(deny file-read* file-write* (regex #"{glob_regex(pattern)}"))'
                 for pattern in spec.get("personalKeyPatterns", [])
             ],
-            # Test fixtures create `.env` files in scratch space, where they
-            # are the agent's own. Workspace and home files stay denied.
+            # Only configured code roots and scratch can hold env fixtures.
+            # Starting a session in another directory does not exempt it.
             r"(deny file-read* file-write* (require-all "
             r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
             + outside_scratch
+            + "".join(f" (require-not {subpath(root)})" for root in spec.get("codeRoots", []))
             + "))",
             # Only sockets the host explicitly delegates are reachable. No SSH
             # agent is among them: Pi authenticates to the forge with an HTTPS

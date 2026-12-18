@@ -34,8 +34,9 @@ than they are worth under this model:
 - OpenCode's background service is off, so a session ends with its client.
   A shared service would serve clients from the sandbox and config of
   whichever process started it.
-- A template such as `.env.example` is blocked along with the real `.env`
-  files in Claude and Codex, whose rules cannot exempt one name.
+- Project files can include synthetic credentials. Claude, Codex, Pi and
+  OpenCode can also read ignored environment files in these directories.
+  Keep live credentials in protected personal storage.
 - Antigravity's rules take exact paths and command prefixes, not globs.
   Git config, project hook files and `.env` are protected only at the
   workspace root. See [Antigravity

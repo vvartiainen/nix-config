@@ -29,12 +29,6 @@ let
     state
     sandboxEnv
     ;
-  secretPatterns = paths.personalKeyPatterns;
-  # Codex adds an unlink deny for every ancestor of a scoped deny glob, which
-  # blocks directory renames under every project and worktree. A root-anchored
-  # literal basename gets no ancestor rule and still denies the file wherever
-  # it moves. See workspaceSecretNames.
-  envDenies = map (name: "/**/${name}") paths.workspaceSecretNames;
   # Personal data that the other profiles never grant. The T3 profile reads
   # the whole disk, so it names these to stay close to them.
   privateData = map (path: "${config.home.homeDirectory}/${path}") [
@@ -67,7 +61,7 @@ let
   // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths ++ codeRoots) (
     _: "write"
   )
-  // lib.genAttrs (denied ++ secretPatterns ++ envDenies) (_: "deny");
+  // lib.genAttrs (denied ++ paths.personalKeyPatterns ++ paths.personalEnvPatterns) (_: "deny");
 
   permissionSettings = {
     approval_policy = "on-request";

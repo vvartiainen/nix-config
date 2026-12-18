@@ -2,7 +2,7 @@
 # Exercise the Git and agent entry points in a disposable checkout, using
 # the same dev shell as the caller. No network needed.
 set -euo pipefail
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/test-hooks.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 repo=$tmp/repo

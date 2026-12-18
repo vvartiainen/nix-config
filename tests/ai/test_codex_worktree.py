@@ -29,6 +29,7 @@ class CodexWorktreeTests(unittest.TestCase):
             env = dict(
                 os.environ,
                 PATH=f"{root}{os.pathsep}{os.environ['PATH']}",
+                HOME=str(root / "agent home"),
                 XDG_STATE_HOME=str(root / "agent state"),
                 GIT_CONFIG_GLOBAL=os.devnull,
                 GIT_CONFIG_NOSYSTEM="1",
@@ -46,6 +47,11 @@ class CodexWorktreeTests(unittest.TestCase):
                 ).stdout.splitlines()
 
             run(repo, "git", "init", "-q")
+            fixtures = [".pi/extensions/check.ts", ".codex/hooks.json", "test.key", "test.pem"]
+            for name in fixtures:
+                (repo / name).parent.mkdir(exist_ok=True, parents=True)
+                (repo / name).write_text("fixture")
+            run(repo, "git", "add", *fixtures)
             run(
                 repo,
                 "git",
@@ -60,7 +66,9 @@ class CodexWorktreeTests(unittest.TestCase):
             )
             args = ["exec", "-p", "host-sockets", "prompt with spaces"]
             checkout, *forwarded = run(repo, "bash", str(LAUNCHER), *args)
-            self.assertEqual(Path(checkout).parent, root / "agent state/nix-config/worktrees")
+            self.assertEqual(Path(checkout).parent, root / "agent home/.codex/worktrees")
+            for name in fixtures:
+                self.assertEqual((Path(checkout) / name).read_text(), "fixture")
             [git_dir] = run(checkout, "git", "rev-parse", "--absolute-git-dir")
             self.assertEqual(
                 forwarded, ["--add-dir", git_dir, "--add-dir", str(repo / ".git"), *args]

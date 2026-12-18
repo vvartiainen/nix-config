@@ -73,8 +73,8 @@ in
             ++ readable;
           pathPrepend = [ "${forge.fj}/bin" ];
           # Like the other clients, write the projects and worktrees, so work in
-          # another repository's worktree reaches its Git metadata. Credential,
-          # key and `.env` denies still apply inside, and the launcher protects
+          # another repository's worktree reaches its Git metadata. Credential
+          # and personal key denies still apply inside, and the launcher protects
           # the Git config of each repository it finds there.
           inherit (policy) codeRoots;
           writable = policy.caches.writePaths ++ policy.state.writePaths ++ writable ++ policy.codeRoots;

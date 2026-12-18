@@ -12,7 +12,7 @@ case ${1:-} in
   ;;
 *)
   git rev-parse --show-toplevel >/dev/null
-  worktrees="${XDG_STATE_HOME:-$HOME/.local/state}/nix-config/worktrees"
+  worktrees="$HOME/.codex/worktrees"
   mkdir -p -- "$worktrees"
   checkout=$(mktemp -d "$worktrees/codex.XXXXXX")
   if ! git worktree add --detach "$checkout" HEAD >&2; then

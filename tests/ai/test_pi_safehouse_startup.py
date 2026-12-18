@@ -661,15 +661,18 @@ class StartupTests(unittest.TestCase):
         profile = self.launch(cwd=work, user_tmp=self.root)["profile"]
         self.assertNotIn(str(self.root), re.findall(r"^  " + exception, profile, re.MULTILINE))
 
-    def test_environment_files_are_denied_everywhere_but_scratch_space(self):
-        # Test fixtures write `.env` in their own scratch directories. Workspace
-        # and home files keep the deny, so a real secret stays unreadable.
+    def test_environment_fixtures_are_limited_to_code_roots_and_scratch(self):
+        # Arbitrary launch directories do not count as code roots.
         work = self.root / "work"
         work.mkdir()
         scratch = self.root / "scratch"
         scratch.mkdir()
-        profile = self.launch(cwd=work, env={"TMPDIR": str(scratch)})["profile"]
+        roots = [str(self.root / "prog"), str(self.root / ".codex/worktrees")]
+        profile = self.launch(cwd=work, env={"TMPDIR": str(scratch)}, codeRoots=roots)["profile"]
         rule = next(line for line in profile.splitlines() if "/\\.env(" in line)
+        self.assertCountEqual(
+            exemptions(rule), [*roots, str(scratch), str(self.user_tmp), "/tmp", "/private/tmp"]
+        )
         for path in (scratch, "/tmp", "/private/tmp"):
             self.assertIn(f'(require-not (subpath "{path}"))', rule)
         self.assertNotIn(f'(require-not (subpath "{work}"))', rule)

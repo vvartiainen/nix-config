@@ -123,6 +123,7 @@ class SafehouseTests(unittest.TestCase):
                     "socketDirs": [str(cls.plugin_dir)],
                     "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
                     "protected": [str(cls.policy)],
+                    "codeRoots": [str(cls.work)],
                     "projectHooks": [".claude/settings.json", ".github/hooks"],
                     "personalKeyPatterns": [
                         f"{cls.home}/*.key",
@@ -364,10 +365,20 @@ class SafehouseTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_workspace_environment_file_is_protected_in_child_processes(self):
+    def test_project_environment_fixture_is_writable(self):
+        result = self.run_probe(
+            "from pathlib import Path\n"
+            "target = Path('.env')\n"
+            "target.write_text('fixture')\n"
+            "assert target.read_text() == 'fixture'\n"
+            "target.unlink()"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_personal_environment_file_is_protected_in_child_processes(self):
         # An outer sandbox may deny fixture creation. Keep that failure local
         # so unrelated Safehouse probes still run.
-        target = self.work / ".env"
+        target = self.home / ".config/app/.env"
         target.write_text("SYNTHETIC=1")
         self.addCleanup(target.unlink)
         self.check_child_denials([target], [target])

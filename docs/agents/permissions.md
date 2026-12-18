@@ -14,10 +14,11 @@ clear remembered approvals. See the [client comparison](comparison.md) and
 - Keep secrets out of readable files. The policy protects known credentials,
   private host data, shell history and T3 settings. Projects can use `.pem`
   and `.key` fixtures, but the policy restricts these suffixes directly under
-  home and throughout XDG config and state. Use scratch space for synthetic
-  `.env` and `.env.*` files. See [Codex](#codex-limits),
-  [Copilot](#copilot-limits) and [Antigravity](#antigravity-limits) for
-  exceptions.
+  home and throughout XDG config and state. Claude, Codex, Pi and OpenCode
+  allow repository `.env` and `.env.*` fixtures, including ignored files.
+  **Keep real secrets outside repositories.** A local file excluded by Git
+  is still readable. See [Codex](#codex-limits), [Copilot](#copilot-limits)
+  and [Antigravity](#antigravity-limits) for client limits.
 - Project hooks and Antigravity's MCP and plugin settings can run code on the
   host. The [shared rules](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix)
   protect them from edits. OpenCode also protects `.opencode/` and
@@ -97,19 +98,15 @@ does, instead of failing with "no matches found". `.zshenv` turns off
 
 #### Codex limits
 
-Codex stops directories from being renamed or removed anywhere a scoped deny
-glob such as `<root>/**/.env` could match, which breaks builds and `rm -r`
-in every project. Only a literal file name denied on the whole disk is
-exempt, so Codex denies a
-[fixed list of names](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix):
-`.env`, `.env.local` and the common environment variants. Other `.env.<name>`
-files are readable there, and the listed names are denied in scratch space
-too. Name synthetic fixtures differently, such as `.env.example`.
+Codex protects `.env` and `.env.*` directly under home and recursively in
+XDG config, state and data. Its T3 profile can read other locations unless
+explicitly denied. Recursive denies inside projects would also prevent
+directory renames during builds.
 
 #### Copilot limits
 
 Run Copilot from zsh to load the command rules. Commands outside the allowed
-prefixes ask. Every `gh api` call asks. Copilot proxies HTTP(S) and does not
+prefixes ask. Every `gh api` call asks. Copilot still denies repository `.env` and `.env.*` files. Copilot proxies HTTP(S) and does not
 provide host SSH, direct Forgejo credentials, or Rex, Kitty, and Incus socket
 access. Use Agent Hub's Forgejo MCP tools for repository reads. Filesystem
 and file-tool rules differ, so a restriction in one tool may not apply to
@@ -226,6 +223,19 @@ starting. Restart T3 and open a fresh thread after changing the launcher.
 
 ## Worktrees
 
+Create the checkout before the sandbox starts. This lets Git populate
+tracked hook settings without granting agents permission to rewrite them.
+Keep the checkout the client assigns. T3 uses `~/.t3/worktrees`, terminal
+Codex uses `~/.codex/worktrees` and Claude uses the repository's own
+worktree directory. Existing Codex checkouts in XDG state stay in place.
+Finish work there or use a fresh checkout for key and certificate fixtures.
+
+For disposable test data and clones, use
+`mktemp -d "${TMPDIR:-/tmp}/agent.XXXXXX"` and clean up after use.
+An explicit template respects the session directory on macOS, including
+Pi and OpenCode's private socket grants. Keep persistent worktrees outside
+scratch space.
+
 | Client | Entry point |
 | --- | --- |
 | Codex in zsh | `codex --worktree` or `codex exec --worktree` |
@@ -260,7 +270,7 @@ logins. Its shell commands can read them even though file tools cannot.
 Load only trusted extensions.
 
 `git worktree add` fails in Pi when the new checkout contains project hook
-files, because the worktree roots keep them read-only. Create worktrees from
+files or a tracked `.pi` directory because worktree roots keep them read-only. Create worktrees from
 T3 or a regular terminal.
 
 ## OpenCode

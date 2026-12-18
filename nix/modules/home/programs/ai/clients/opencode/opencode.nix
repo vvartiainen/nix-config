@@ -129,10 +129,7 @@ let
               path
               "${path}/*"
             ]) paths.denied
-            ++ lib.concatMap anywhere [
-              ".env"
-              ".env.*"
-            ]
+            ++ paths.personalEnvPatterns
           )
         )
         [
