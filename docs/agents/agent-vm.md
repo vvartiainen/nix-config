@@ -286,6 +286,8 @@ without `read:package` on `/api/packages/*`. Private packages need that
 scope and a matching proxy rule.
 
 Do not run `fj auth login` in the guest. The proxy handles authentication.
+The guest's `fj` key file holds a placeholder token, because T3 Code reads
+the token from that file. The proxy replaces it on the wire.
 `fj` uses the repository remote or `FJ_FALLBACK_HOST` outside a checkout.
 
 To check from the guest after `just agent-vm-apply` and a new shell:

@@ -31,6 +31,8 @@ in
     config = "${config.xdg.configFile."agent-hub/config.json".source}";
     token = "${config.xdg.configFile."agent-hub/token".source}";
   };
+  # fj's key file, with the placeholder token T3 Code reads.
+  forgeKeys = "${config.xdg.dataFile."forgejo-cli/keys.json".source}";
   # Instruction files by home-relative path.
   instructions = builtins.mapAttrs (name: _: config.home.file.${name}.text) (
     builtins.removeAttrs config.home.file (

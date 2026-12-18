@@ -121,6 +121,20 @@ in
     "opencode/plugins/nix-config-agent-hub.js".source = clients.opencodePlugin;
   };
 
+  # T3 Code reads `fj`'s stored token and calls the forge API itself, so a
+  # proxy-only setup looks signed out to it. The proxy replaces this
+  # placeholder like any other. `force` covers a file `fj` wrote earlier.
+  xdg.dataFile."forgejo-cli/keys.json" = {
+    force = true;
+    text = builtins.toJSON {
+      hosts.${lab.forge.host} = {
+        type = "Application";
+        name = "proxy";
+        token = "proxy-managed";
+      };
+    };
+  };
+
   # Antigravity has no plugin; its managed hooks report to the hosted hub.
   agentHooks = {
     antigravity = clients.antigravityHooks (lib.getExe' agentctl "agentctl");
@@ -229,10 +243,16 @@ in
         + mergeConfig {
           name = "agent-vm-t3-code";
           path = "${home}/.t3/userdata/settings.json";
-          settings.providerInstances = lib.genAttrs [ "pi" "opencode" ] (driver: {
-            inherit driver;
-            enabled = true;
-          });
+          settings = {
+            providerInstances = lib.genAttrs [ "pi" "opencode" ] (driver: {
+              inherit driver;
+              enabled = true;
+            });
+            offeredSourceControlProviders = {
+              forgejo = true;
+              github = true;
+            };
+          };
         }
       );
       # The Mac's OpenCode Go default, theme and keybindings, with the key in

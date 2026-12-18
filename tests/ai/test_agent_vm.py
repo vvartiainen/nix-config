@@ -144,10 +144,16 @@ class AgentVmTests(unittest.TestCase):
         )
         self.assertNotIn("AGENT_HUB_HOOK_SOCKET", env)
 
-    def test_fj_reaches_the_forge_without_a_stored_login(self):
+    def test_fj_reaches_the_forge_with_a_placeholder_login(self):
         self.assertIn("forgejo-cli", self.vm["packages"])
         self.assertIn(
             "export FJ_FALLBACK_HOST=https://git.lab.vartiainen.io\n", self.vm["sessionVariables"]
+        )
+        # T3 Code reads the token from fj's key file.
+        keys = json.loads(Path(self.vm["forgeKeys"]).read_text())
+        self.assertEqual(
+            keys["hosts"]["git.lab.vartiainen.io"],
+            {"type": "Application", "name": "proxy", "token": "proxy-managed"},
         )
 
     def test_instructions_are_the_shared_policy_with_the_vm_environment(self):
@@ -292,6 +298,8 @@ class AgentVmTests(unittest.TestCase):
         self.assertEqual(instances["codex"], {"driver": "codex", "enabled": True})
         for driver in ("pi", "opencode"):
             self.assertEqual(instances[driver], {"driver": driver, "enabled": True})
+        offered = self.read_json(".t3/userdata/settings.json")["offeredSourceControlProviders"]
+        self.assertEqual(offered, {"forgejo": True, "github": True})
 
     def test_pi_has_the_mac_defaults_and_extensions_but_no_permission_prompts(self):
         self.write_json(".pi/agent/settings.json", {"lastChangelogVersion": "1"})
