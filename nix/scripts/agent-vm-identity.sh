@@ -60,8 +60,9 @@ save)
   stage=$(mktemp "$archive.XXXXXX")
   trap 'rm -f "$stage"' EXIT
   guest_root "$save_script" >"$stage"
-  # An interrupted transfer must not replace a good archive.
-  tar -tf "$stage" | grep -q '^etc/ssh/ssh_host_.*_key$'
+  # An interrupted transfer must not replace a good archive. No pipe here:
+  # a reader that stops early would fail tar under pipefail.
+  tar -tf "$stage" etc/ssh/ssh_host_ed25519_key >/dev/null
   mv "$stage" "$archive"
   echo "Saved the agent VM's identity to $archive."
   ;;

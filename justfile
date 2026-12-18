@@ -336,9 +336,9 @@ agent-vm-wait:
 agent-vm-restore-identity:
     nix/scripts/agent-vm-identity.sh restore
 
-# Bring a new VM to a working state: start, restore its identity, apply the guest config, grant proxy services, check the fence, hand T3 Code to its service.
+# Bring a new VM to a working state: start, restore its identity, apply the guest config, grant proxy services, check the fence, hand T3 Code and Rex to their services.
 [group('agent-vm')]
-agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check agent-vm-t3-restart
+agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check agent-vm-t3-restart agent-vm-rex-restart
     nix/scripts/agent-vm-identity.sh save
 
 # Delete the agent VM and set up a fresh one.
@@ -381,6 +381,11 @@ agent-vm-tailnet-enrol:
 [group('agent-vm')]
 agent-vm-t3-restart:
     nix/scripts/agent-vm-t3-restart.sh
+
+# Hand Rex in the VM over to its service when a server the Mac app started holds the socket.
+[group('agent-vm')]
+agent-vm-rex-restart:
+    nix/scripts/agent-vm-rex-restart.sh
 
 # Check global agent settings, using this checkout's validator even before a switch.
 [group('agents')]

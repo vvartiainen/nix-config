@@ -22,7 +22,8 @@ just agent-vm-setup
 ```
 
 `just agent-vm-setup` waits for first boot, then runs `agent-vm-apply`,
-`agent-vm-proxy`, `agent-vm-check` and `agent-vm-t3-restart` in turn. To start over with an empty
+`agent-vm-proxy`, `agent-vm-check`, `agent-vm-t3-restart` and
+`agent-vm-rex-restart` in turn. To start over with an empty
 disk, run `just agent-vm-recreate`. Both take the proxy service list as an
 argument and default to `AGENT_VM_SERVICES` from your environment, or
 `claude-code,codex,deepseek,forgejo,opencode-go,agent-hub` without it.
@@ -197,10 +198,11 @@ VM).
 | `just agent-vm-stop` | Shut it down, keeping its disk. |
 | `just agent-vm-restart` | Stop and start it. |
 | `just agent-vm-destroy` | Save the VM's identity, then delete the VM and its disk. |
-| `just agent-vm-setup [SERVICES]` | Start the VM, wait for first boot, restore its identity, apply the guest config, grant proxy services, check the fence and hand T3 Code to its service. |
+| `just agent-vm-setup [SERVICES]` | Start the VM, wait for first boot, restore its identity, apply the guest config, grant proxy services, check the fence and hand T3 Code and Rex to their services. |
 | `just agent-vm-recreate [SERVICES]` | Destroy the VM, then set up a fresh one with the same identity. |
 | `just agent-vm-tailnet-enrol` | Enrol the VM as the tagged tailnet node `agent-vm`; reads a key from stdin. |
 | `just agent-vm-t3-restart` | Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's. |
+| `just agent-vm-rex-restart` | Hand Rex over to its service when a server the Mac app started holds the socket. Ends the terminals in that server; does nothing while the service runs. |
 | `agent-vm-limactl ARGS...` | Run `limactl` as the VM's service account, such as `agent-vm-limactl list`. |
 
 ## Sizing
