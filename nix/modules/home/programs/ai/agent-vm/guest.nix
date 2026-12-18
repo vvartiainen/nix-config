@@ -98,6 +98,15 @@ let
     )
   ];
 
+  # Codex asks to review each new or changed hook and has no setting to turn
+  # that off, only this flag. The VM is the boundary, as for approvals.
+  codex = pkgs.writeShellApplication {
+    name = "codex";
+    text = ''
+      exec ${lib.getExe pkgs.codex} --dangerously-bypass-hook-trust "$@"
+    '';
+  };
+
 in
 {
   imports = [
@@ -145,6 +154,7 @@ in
     packages = with pkgs; [
       agentctl
       claude-code
+      # The wrapper above: a `let` binding wins over `with pkgs`.
       codex
       pi-coding-agent
       antigravity-cli
@@ -181,6 +191,8 @@ in
       # sibling prompt programs do, instead of the host's hook socket.
       AGENT_HUB_AGENTCTL = lib.getExe' agentctl "agentctl";
       NPM_CONFIG_PREFIX = "${home}/.npm-global";
+      # Project mise configs load without `mise trust`.
+      MISE_TRUSTED_CONFIG_PATHS = home;
       # As on the Mac. The T3 Code server runs in a login shell, so it reads this.
       T3CODE_TELEMETRY_ENABLED = "false";
     };
@@ -229,6 +241,9 @@ in
         path = "${home}/.claude.json";
         settings = {
           hasCompletedOnboarding = true;
+          # Trust in the home directory covers every folder below it, so no
+          # workspace asks before it loads project hooks and settings.
+          projects.${home}.hasTrustDialogAccepted = true;
           mcpServers = typedMcpServers;
         };
       });
@@ -334,6 +349,8 @@ in
   };
 
   programs = {
+    # Every `.envrc` below the home directory loads without `direnv allow`.
+    direnv.config.whitelist.prefix = [ home ];
     # OpenCode rewrites opencode.json, so its settings load after it from
     # home-manager.json through OPENCODE_CONFIG. Its background service stays
     # on: the Mac turns it off so each sandbox runs its own server, and the

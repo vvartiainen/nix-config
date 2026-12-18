@@ -102,6 +102,9 @@ client sandboxes off. The proxy supplies credentials.
 - Pi shares its packages and model defaults. OpenCode follows Pi's model.
 - T3 Code in the guest lists Pi and OpenCode as providers next to Claude and
   Codex.
+- Nothing below the home directory asks for trust. Claude Code and Pi trust
+  every workspace, `codex` runs hooks without review, direnv loads any
+  `.envrc` and mise loads any project config.
 
 ## Rex
 

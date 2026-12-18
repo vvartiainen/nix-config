@@ -50,6 +50,11 @@ in
     keybindings = "${config.home.file.".claude/keybindings.json".source}";
   };
   packages = map (package: package.pname or package.name) config.home.packages;
+  # The `codex` on PATH and direnv's config, which hold the trust settings.
+  codex = "${
+    builtins.head (builtins.filter (package: package.name == "codex") config.home.packages)
+  }/bin/codex";
+  direnvConfig = "${config.xdg.configFile."direnv/direnv.toml".source}";
   # The skill checkout, and the skill links by home-relative path.
   skills = config.home.file.".local/share/agent-skills".source;
   skillLinks = builtins.mapAttrs (name: _: "${config.home.file.${name}.source}") (

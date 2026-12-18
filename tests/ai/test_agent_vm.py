@@ -217,6 +217,18 @@ class AgentVmTests(unittest.TestCase):
         self.assertEqual(group["matcher"], "Bash")
         self.assert_denies_hidden_pipeline(group["hooks"][0]["command"])
 
+    def test_tools_trust_everything_below_the_home_directory(self):
+        home = "/home/agent"
+        self.write_json(".claude.json", {"projects": {"/tmp/other": {"allowedTools": []}}})
+        self.apply("claudeCodeState")
+        projects = self.read_json(".claude.json")["projects"]
+        self.assertTrue(projects[home]["hasTrustDialogAccepted"])
+        self.assertIn("/tmp/other", projects)
+        self.assertIn("--dangerously-bypass-hook-trust", Path(self.vm["codex"]).read_text())
+        direnv = tomllib.loads(Path(self.vm["direnvConfig"]).read_text())
+        self.assertEqual(direnv["whitelist"]["prefix"], [home])
+        self.assertEqual(self.vm["homeSessionVariables"]["MISE_TRUSTED_CONFIG_PATHS"], home)
+
     def test_claude_theme_and_keybindings_match_the_mac(self):
         for name in ("theme", "keybindings"):
             mac = self.fixture["claudeFiles"][name]
