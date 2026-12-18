@@ -164,6 +164,11 @@ installed in `~/.t3` and publishes it at `https://agent-vm.<tailnet>.ts.net`.
 The desktop app's SSH environment reuses this server, so the Mac and the
 iPhone see the same threads.
 
+With the tailnet services on, guest shells and services bypass the credential
+proxy for `.ts.net`. T3 Code checks its own published address, and the Mac's
+proxy refuses private addresses. The tailnet policy still keeps the node from
+reaching any other one.
+
 The service starts only if it owns `~/.t3`. A server the desktop app started
 earlier keeps it, and the service then stays stopped. To hand over, run
 `just agent-vm-t3-restart` on the Mac. It stops that server, which interrupts

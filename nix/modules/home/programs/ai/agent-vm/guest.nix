@@ -23,7 +23,10 @@ let
   tokenFile = "${config.xdg.configHome}/agent-proxy/token";
   # Read at shell start, so the token never enters the Nix store.
   proxyUrl = "http://${cfg.proxy.client}:$(${lib.getExe' pkgs.coreutils "cat"} ${tokenFile})@${cfg.proxy.host}:${toString cfg.proxy.port}";
-  noProxy = "127.0.0.1,localhost,::1";
+  # T3 Code checks the address Tailscale Serve publishes it at, which is the
+  # guest's own. The Mac's proxy refuses private addresses, and the tailnet
+  # policy lets this node reach no other one.
+  noProxy = "127.0.0.1,localhost,::1" + lib.optionalString config.agentVm.tailnet.enable ",.ts.net";
 
   caBundle = "/etc/ssl/certs/ca-certificates.crt";
 
