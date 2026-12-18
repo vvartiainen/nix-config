@@ -14,6 +14,9 @@ host := env("HOST", `hostname`)
 host_dir := home_directory() / ".config/nix-config-host"
 host_flags := "--override-input host 'path:" + host_dir + "'"
 fixture_flags := "--override-input host 'path:" + justfile_directory() + "/nix/fixtures/host'"
+# Credential proxy services the agent VM gets. Export AGENT_VM_SERVICES to
+# keep your own list across setups.
+agent_vm_services := env("AGENT_VM_SERVICES", "claude-code,codex")
 
 # List recipes by group.
 [private]
@@ -306,8 +309,41 @@ agent-vm-restart: agent-vm-stop agent-vm-start
 # Delete the agent VM and its disk; the next start creates a fresh one.
 [group('agent-vm')]
 agent-vm-destroy:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Setup gives the next VM the same host keys and tailnet node.
+    nix/scripts/agent-vm-identity.sh save ||
+      echo "The VM did not answer; keeping the identity saved earlier, if any." >&2
     agent-vm-limactl delete --force agent
     rm -f ~/.ssh/known_hosts.agent-vm
+    # The service exits once its instance is gone. launchd ignores a start
+    # that arrives before then, so wait here for the benefit of the next one.
+    for _ in {1..30}; do
+      state=$(launchctl print system/org.nixos.agent-vm)
+      grep -q $'^\tstate = running' <<<"$state" || exit 0
+      sleep 1
+    done
+    echo "The agent VM service is still running after 30 seconds." >&2
+    exit 1
+
+# Wait until the started VM has finished first boot and the proxy tunnel is up.
+[group('agent-vm')]
+agent-vm-wait:
+    nix/scripts/agent-vm-wait.sh
+
+# Give the VM back the SSH host keys and tailnet node saved from the previous one.
+[private]
+agent-vm-restore-identity:
+    nix/scripts/agent-vm-identity.sh restore
+
+# Bring a new VM to a working state: start, restore its identity, apply the guest config, grant proxy services, check the fence.
+[group('agent-vm')]
+agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check
+    nix/scripts/agent-vm-identity.sh save
+
+# Delete the agent VM and set up a fresh one.
+[group('agent-vm')]
+agent-vm-recreate services=agent_vm_services: agent-vm-destroy (agent-vm-setup services)
 
 # Build this checkout's guest configuration inside the VM and activate it.
 [group('agent-vm')]
@@ -322,7 +358,7 @@ agent-vm-apply: require-host
 
 # Grant the VM credential proxy services and give it a new token and the CA.
 [group('agent-vm')]
-agent-vm-proxy services="claude-code,codex":
+agent-vm-proxy services=agent_vm_services:
     nix/scripts/agent-vm-proxy.sh {{ quote(services) }}
 
 # Start the Mac's credential proxy admin UI; it comes from the activated system.
@@ -339,6 +375,7 @@ agent-vm-check:
 [group('agent-vm')]
 agent-vm-tailnet-enrol:
     nix/scripts/agent-vm-tailnet-enrol.sh
+    nix/scripts/agent-vm-identity.sh save
 
 # Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's.
 [group('agent-vm')]
