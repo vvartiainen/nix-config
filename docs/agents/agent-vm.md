@@ -25,7 +25,7 @@ just agent-vm-setup
 `agent-vm-proxy` and `agent-vm-check` in turn. To start over with an empty
 disk, run `just agent-vm-recreate`. Both take the proxy service list as an
 argument and default to `AGENT_VM_SERVICES` from your environment, or
-`claude-code,codex` without it.
+`claude-code,codex,deepseek,forgejo,opencode-go,agent-hub` without it.
 
 A recreated VM keeps its identity. `agent-vm-destroy`, `agent-vm-setup` and
 `agent-vm-tailnet-enrol` save the guest's SSH host keys and Tailscale state
@@ -41,7 +41,7 @@ and provisions the guest. Follow progress in `/var/log/agent-vm.log`.
 in the guest. Allow 3 to 10 minutes and about 9 GB for the first build.
 
 **Each `just agent-vm-proxy` call replaces the service list.** The default
-is `claude-code,codex`. Include every service you want to keep. Pi and
+is the list above. Include every service you want to keep. Pi and
 OpenCode use `opencode-go`, Forgejo uses `forgejo`, GitHub uses `github`
 and Agent Hub uses `agent-hub`.
 

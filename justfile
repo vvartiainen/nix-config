@@ -14,9 +14,9 @@ host := env("HOST", `hostname`)
 host_dir := home_directory() / ".config/nix-config-host"
 host_flags := "--override-input host 'path:" + host_dir + "'"
 fixture_flags := "--override-input host 'path:" + justfile_directory() + "/nix/fixtures/host'"
-# Credential proxy services the agent VM gets. Export AGENT_VM_SERVICES to
-# keep your own list across setups.
-agent_vm_services := env("AGENT_VM_SERVICES", "claude-code,codex")
+# Credential proxy services the agent VM gets. Export AGENT_VM_SERVICES for
+# a different list.
+agent_vm_services := env("AGENT_VM_SERVICES", "claude-code,codex,deepseek,forgejo,opencode-go,agent-hub")
 
 # List recipes by group.
 [private]
