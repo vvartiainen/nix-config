@@ -274,10 +274,11 @@ def make_profile(spec, workdir, tmpdirs, session_tmpdir=None, user_tmpdir=None):
     # scratch space are the agent's own, such as the index snapshot the
     # pre-commit hook lints and the fake homes tests write. Worktree roots
     # keep the deny, so `git worktree add` there fails.
+    outside_scratch = "".join(f" (require-not {subpath(root)})" for root in scratch)
     for path in [*spec.get("projectHooks", []), *spec.get("projectConfig", [])]:
         profile.append(
             f'(deny file-write* (require-all (regex #"/{re.escape(path)}(/|$)")'
-            + "".join(f" (require-not {subpath(root)})" for root in scratch)
+            + outside_scratch
             + "))"
         )
     if "agentDir" in spec:
@@ -288,8 +289,10 @@ def make_profile(spec, workdir, tmpdirs, session_tmpdir=None, user_tmpdir=None):
         # rewrite policy or Git config for a later unsandboxed invocation.
         profile.extend(
             [
+                # Login shells read the system profile before running tests.
+                '(allow file-read* (literal "/private/etc/profile"))',
                 r'(deny file-write* (require-all (regex #"/\.pi(/|$)") '
-                f"(require-not {subpath(spec['agentDir'])})))",
+                f"(require-not {subpath(spec['agentDir'])}){outside_scratch}))",
                 # Extension files are code that loads in later sessions. The
                 # permission extension's review log is the only write this
                 # directory needs.
@@ -310,7 +313,7 @@ def make_profile(spec, workdir, tmpdirs, session_tmpdir=None, user_tmpdir=None):
             # are the agent's own. Workspace and home files stay denied.
             r"(deny file-read* file-write* (require-all "
             r'(regex #"/\.env($|\.)") (require-not (regex #"/\.env\.example$"))'
-            + "".join(f" (require-not {subpath(path)})" for path in scratch)
+            + outside_scratch
             + "))",
             # Only sockets the host explicitly delegates are reachable. No SSH
             # agent is among them: Pi authenticates to the forge with an HTTPS

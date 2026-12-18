@@ -368,6 +368,12 @@ class StartupTests(unittest.TestCase):
                     exemptions(rule), [str(scratch), str(self.user_tmp), "/tmp", "/private/tmp"]
                 )
 
+        pi_rule = rule_matching(profile, r"/\.pi(/|$)")
+        self.assertCountEqual(
+            exemptions(pi_rule),
+            [str(self.agent), str(scratch), str(self.user_tmp), "/tmp", "/private/tmp"],
+        )
+
     def test_host_loopback_stays_open_for_dev_servers(self):
         # Agents start and probe their own dev servers, and T3's injected tools
         # use a loopback port, so the profile adds no localhost deny.

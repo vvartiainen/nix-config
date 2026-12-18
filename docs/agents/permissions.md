@@ -250,6 +250,11 @@ separately. Direct servers bypass the gateway. Pi still asks before T3 issue
 and pull request writes or project deletion. Confirm external writes even
 when a tool runs without a prompt.
 
+Run long commands in the foreground with a timeout. Safehouse blocks `ps`,
+and `nohup` can fail to detach even after approval. Login shells can read
+`/etc/profile`. Tests can copy `.pi` into scratch space. Repository copies
+remain read-only.
+
 Pi needs `~/.pi/agent/auth.json` and `~/.pi/agent/mcp-auth.json` to refresh
 logins. Its shell commands can read them even though file tools cannot.
 Load only trusted extensions.

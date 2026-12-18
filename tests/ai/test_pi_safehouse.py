@@ -242,13 +242,18 @@ class SafehouseTests(unittest.TestCase):
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
 
+    def test_login_shell_profile_is_readable(self):
+        result = self.run_probe("from pathlib import Path; Path('/etc/profile').read_bytes()")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_project_hook_files_are_writable_only_in_scratch(self):
         # The pre-commit hook checks out the index into scratch, and tests write
         # fake homes there. The workspace's own hook files stay read-only.
         scratch = self.cache / "hook-scratch"
         scratch.mkdir()
-        targets = [scratch / ".claude/settings.json", scratch / ".github/hooks/pre-commit"]
-        denied = [self.work / ".claude/settings.json", self.work / ".github/hooks/pre-commit"]
+        paths = [".claude/settings.json", ".github/hooks/pre-commit", ".pi/extensions/check.ts"]
+        targets = [scratch / path for path in paths]
+        denied = [self.work / path for path in paths]
         try:
             result = self.run_probe(
                 "from pathlib import Path\n"

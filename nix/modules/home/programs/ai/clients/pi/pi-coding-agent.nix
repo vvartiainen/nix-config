@@ -16,7 +16,14 @@ in
 
   programs.pi-coding-agent = {
     enable = true;
-    context = instructions.text;
+    context = instructions.text + ''
+
+      ## Pi on macOS
+
+      Run long commands in the foreground with a timeout. Safehouse blocks
+      `ps` and `nohup` can fail to detach even after approval. Report sandbox
+      denials as blocked checks and include the denied operation.
+    '';
 
     # Pi installs configured npm packages on first launch. Make npm/npx
     # available to both the package manager and extensions such as MCP.
