@@ -69,8 +69,9 @@ Pi that the default is selected. `deepseek/deepseek-flash` still works with
 
 Register `ville-skills` in Claude Code and Codex and install the plugins you
 want. Activation refreshes both Git marketplaces. To refresh manually, run
-`just update-agent-plugins` and start fresh sessions. Claude's checkout uses
-your Git login for updates.
+`just update-agent-plugins` and start fresh sessions. Activation fetches
+both over HTTPS with the [read-only agent token](../runbooks/forge-token.md),
+so it needs no SSH key. The manual recipe uses your own Git login.
 
 All six Mac CLIs can read both plugin caches and both `ville-skills` plugin
 trees. You can give a worker the absolute path from either client. For a

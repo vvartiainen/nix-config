@@ -7,7 +7,7 @@ claude=/opt/homebrew/bin/claude
 # Use global client settings and keep Git from prompting on the terminal.
 cd /
 export PATH="$PATH:/usr/bin:/bin"
-export GIT_TERMINAL_PROMPT=0 SSH_ASKPASS_REQUIRE=never
+export GIT_TERMINAL_PROMPT=0
 exec </dev/null
 
 client() {
@@ -41,8 +41,8 @@ refresh_claude() {
     }
   [[ $registered == true ]] || return 0
 
-  # Claude Code applies its settings' env, which points Git at the agents'
-  # Forgejo login. Pull its checkout with the user's own login instead.
+  # Activation exports the agents' Git config, so the pull uses the same
+  # read-only HTTPS login as Claude Code itself.
   client git -C "$CLAUDE_CONFIG_DIR/plugins/marketplaces/$marketplace" pull --ff-only --quiet ||
     {
       claude_warning "pull the marketplace checkout" "$?"; return
