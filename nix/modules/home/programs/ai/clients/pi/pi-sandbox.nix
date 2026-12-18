@@ -105,50 +105,37 @@ let
       // lib.genAttrs authFiles (_: "deny");
     };
   };
-  # One launcher per socket set: the plain `pi` reaches no host control
-  # socket, and `pi-rex` adds the local Rex server for sessions that read
-  # terminals or open views. Rex also accepts terminal input, so the grant is
-  # a session-long decision rather than every session's default.
-  sandboxSpec =
-    name: hostSockets:
-    safehouse.mkSpec name {
-      ownSecrets = authFiles;
-      hostSockets = lib.optional (hookSocket != null) hookSocket ++ hostSockets;
-      writable = [ agentDir ];
-      protected = [
-        permissionFile
-        "${agentDir}/settings.json"
-        "${agentDir}/models.json"
-        "${agentDir}/keybindings.json"
-        "${agentDir}/agents"
-        # Persisting an MCP server would run its command in later sessions.
-        "${agentDir}/mcp.json"
-      ];
-      env = lib.optionalAttrs (hookSocket != null) {
-        # The Agent Hub extension reports through the host's hook socket.
-        AGENT_HUB_HOOK_SOCKET = hookSocket;
-      };
-      extra = {
-        inherit agentDir;
-        # Provider keys set in the environment instead of `/login`.
-        passEnv = [
-          "DEEPSEEK_API_KEY"
-          "OPENCODE_API_KEY"
-        ];
-      };
+  # Pi reaches no host control socket such as Rex's, which also accepts
+  # terminal input.
+  sandboxSpec = safehouse.mkSpec "pi-safehouse.json" {
+    ownSecrets = authFiles;
+    hostSockets = lib.optional (hookSocket != null) hookSocket;
+    writable = [ agentDir ];
+    protected = [
+      permissionFile
+      "${agentDir}/settings.json"
+      "${agentDir}/models.json"
+      "${agentDir}/keybindings.json"
+      "${agentDir}/agents"
+      # Persisting an MCP server would run its command in later sessions.
+      "${agentDir}/mcp.json"
+    ];
+    env = lib.optionalAttrs (hookSocket != null) {
+      # The Agent Hub extension reports through the host's hook socket.
+      AGENT_HUB_HOOK_SOCKET = hookSocket;
     };
+    extra = {
+      inherit agentDir;
+      # Provider keys set in the environment instead of `/login`.
+      passEnv = [
+        "DEEPSEEK_API_KEY"
+        "OPENCODE_API_KEY"
+      ];
+    };
+  };
 in
 {
-  programs.pi-coding-agent.package = mkLauncher "pi" (sandboxSpec "pi-safehouse.json" [ ]);
+  programs.pi-coding-agent.package = mkLauncher "pi" sandboxSpec;
 
-  home = {
-    packages = [
-      # A session that works with Rex. The socket is granted to the whole
-      # Safehouse session, so a script that calls `rex` itself skips the
-      # prompt the rules ask for. See docs/agents/permissions.md.
-      (mkLauncher "pi-rex" (sandboxSpec "pi-rex-safehouse.json" [ policy.paths.rexSocket ]))
-    ];
-
-    file."${permissionFile}".text = builtins.toJSON permissionSettings;
-  };
+  home.file."${permissionFile}".text = builtins.toJSON permissionSettings;
 }

@@ -917,11 +917,10 @@ echo '{"Authorization":"Bearer fixture"}'
                 for profile in ("workspace-only", "t3-workspace")
             },
         }
-        for name, launcher in (("pi", None), ("pi-rex", self.fixture["piRexLauncher"])):
-            spec = self.pi_spec(launcher)
-            grants[name] = spec["writable"] + spec["writableFiles"]
-            self.assertEqual(spec["writableFiles"], files)
-            self.assertIn(dotfiles, spec["protected"])
+        spec = self.pi_spec()
+        grants["pi"] = spec["writable"] + spec["writableFiles"]
+        self.assertEqual(spec["writableFiles"], files)
+        self.assertIn(dotfiles, spec["protected"])
         for client, writes in grants.items():
             with self.subTest(client=client):
                 self.assertLessEqual(set(caches + files), set(writes))
@@ -1214,19 +1213,13 @@ echo '{"Authorization":"Bearer fixture"}'
         for root in roots:
             self.assertIn(root, spec["writable"])
 
-    def test_only_the_pi_rex_launcher_grants_the_rex_socket(self):
-        # Rex serves reads and terminal input on one socket, so an ordinary
-        # session stays without it. The opt-in launcher grants it for the
-        # whole session, and the rules keep every Rex command but the
-        # read-only ones asking.
-        rex_socket = self.fixture["paths"]["rexSocket"]
+    def test_pi_reaches_no_rex_socket(self):
+        # Rex serves reads and terminal input on one socket, so Pi gets only
+        # the gateway and its hook socket, and no launcher adds Rex.
         gateway = self.fixture["gateway"]["Sockets"]["listener"]["SockPathName"]
         hook = self.fixture["piHook"]["Sockets"]["listener"]["SockPathName"]
         self.assertEqual(self.pi_spec()["hostSockets"], [gateway, hook])
-        self.assertEqual(
-            self.pi_spec(self.fixture["piRexLauncher"])["hostSockets"],
-            [gateway, hook, rex_socket],
-        )
+        self.assertNotIn("piRexLauncher", self.fixture)
 
     def test_codex_agent_hub_hooks_are_managed_system_hooks(self):
         # Hooks in /etc/codex/config.toml are managed, so Codex runs them
@@ -1279,13 +1272,11 @@ echo '{"Authorization":"Bearer fixture"}'
         listener = hook["Sockets"]["listener"]
         self.assertEqual(listener["SockPathMode"], 0o600)
         socket = listener["SockPathName"]
-        for launcher in (None, self.fixture["piRexLauncher"]):
-            spec = self.pi_spec(launcher)
-            with self.subTest(launcher=launcher):
-                self.assertEqual(spec["env"]["AGENT_HUB_HOOK_SOCKET"], socket)
-                self.assertIn(socket, spec["hostSockets"])
-                # The headers helper reads the token from here.
-                self.assertIn("/Users/agent/Library/Keychains", spec["denied"])
+        spec = self.pi_spec()
+        self.assertEqual(spec["env"]["AGENT_HUB_HOOK_SOCKET"], socket)
+        self.assertIn(socket, spec["hostSockets"])
+        # The headers helper reads the token from here.
+        self.assertIn("/Users/agent/Library/Keychains", spec["denied"])
         # Clients whose hooks run on the host never get it.
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]
         self.assertNotIn(socket, copilot["userPolicy"]["filesystem"]["readwritePaths"])

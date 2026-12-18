@@ -301,10 +301,9 @@ commands on the root session.
 ## Terminal and VM control
 
 Rex, Kitty, and Incus sockets can affect host sessions, so the default profiles
-keep them closed. Use Agent Hub for agent monitoring and log views.
-For Rex in Pi, start `pi-rex` while the Rex app is running. The launcher
-grants the Rex socket for the session. Codex has no profile that opens
-these sockets. Direct host control remains subject to command approval.
+keep them closed, and no launcher or profile opens them. Use Agent Hub for
+agent monitoring and log views. Direct host control remains subject to
+command approval.
 
 ## Diagnose blocked commands
 

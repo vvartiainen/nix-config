@@ -222,9 +222,8 @@ def chromium_grants(user_tmpdir):
 def make_profile(spec, workdir, tmpdirs, session_tmpdir=None, user_tmpdir=None):
     nix_socket = spec.get("nixDaemonSocket")
     # Host sockets an approved adapter delegates: the Nix daemon that runs
-    # builds outside the sandbox, and the Rex server socket, which the
-    # permission rules keep behind a prompt apart from approved read-only
-    # commands. A socket belongs to a running app, so an absent one is
+    # builds outside the sandbox, and the Agent Hub gateway and hook
+    # sockets. A socket belongs to a running service, so an absent one is
     # skipped rather than widened.
     sockets = [
         *([nix_socket] if nix_socket else []),
