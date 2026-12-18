@@ -22,16 +22,18 @@ just agent-vm-setup
 ```
 
 `just agent-vm-setup` waits for first boot, then runs `agent-vm-apply`,
-`agent-vm-proxy` and `agent-vm-check` in turn. To start over with an empty
+`agent-vm-proxy`, `agent-vm-check` and `agent-vm-t3-restart` in turn. To start over with an empty
 disk, run `just agent-vm-recreate`. Both take the proxy service list as an
 argument and default to `AGENT_VM_SERVICES` from your environment, or
 `claude-code,codex,deepseek,forgejo,opencode-go,agent-hub` without it.
 
 A recreated VM keeps its identity. `agent-vm-destroy`, `agent-vm-setup` and
-`agent-vm-tailnet-enrol` save the guest's SSH host keys and Tailscale state
-to `~/.ssh/agent-vm-identity.tar`, and setup restores them into a new guest.
-Rex, T3 Code and other SSH clients then see the same host key, and the
-tailnet node comes back without a new enrolment. Delete the archive to let
+`agent-vm-tailnet-enrol` save the guest's SSH host keys, Tailscale state and
+T3 Code environment ID to `~/.ssh/agent-vm-identity.tar`, and setup restores
+them into a new guest. Rex and other SSH clients then see the same host key,
+T3 Code sees the same machine, and the tailnet node comes back without a new
+enrolment. Threads and device pairings live on the guest disk and are not
+kept. Delete the archive to let
 the next VM start with a new identity.
 
 The switch starts `org.nixos.agent-vm`. On first boot it downloads Ubuntu
@@ -195,7 +197,7 @@ VM).
 | `just agent-vm-stop` | Shut it down, keeping its disk. |
 | `just agent-vm-restart` | Stop and start it. |
 | `just agent-vm-destroy` | Save the VM's identity, then delete the VM and its disk. |
-| `just agent-vm-setup [SERVICES]` | Start the VM, wait for first boot, restore its identity, apply the guest config, grant proxy services and check the fence. |
+| `just agent-vm-setup [SERVICES]` | Start the VM, wait for first boot, restore its identity, apply the guest config, grant proxy services, check the fence and hand T3 Code to its service. |
 | `just agent-vm-recreate [SERVICES]` | Destroy the VM, then set up a fresh one with the same identity. |
 | `just agent-vm-tailnet-enrol` | Enrol the VM as the tagged tailnet node `agent-vm`; reads a key from stdin. |
 | `just agent-vm-t3-restart` | Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's. |

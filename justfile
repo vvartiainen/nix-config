@@ -336,9 +336,9 @@ agent-vm-wait:
 agent-vm-restore-identity:
     nix/scripts/agent-vm-identity.sh restore
 
-# Bring a new VM to a working state: start, restore its identity, apply the guest config, grant proxy services, check the fence.
+# Bring a new VM to a working state: start, restore its identity, apply the guest config, grant proxy services, check the fence, hand T3 Code to its service.
 [group('agent-vm')]
-agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check
+agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check agent-vm-t3-restart
     nix/scripts/agent-vm-identity.sh save
 
 # Delete the agent VM and set up a fresh one.

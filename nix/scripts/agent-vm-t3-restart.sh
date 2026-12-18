@@ -18,6 +18,21 @@ for file in ~/.t3/ssh-launch/*/pid; do
     sleep 0.5
   done
 done
+# Without the tailnet module there is no service, and the desktop app starts
+# the next server itself. The service also waits for a runtime, which the
+# desktop app installs on its first SSH connection.
+if ! systemctl --user cat t3code >/dev/null 2>&1; then
+  echo "No t3code service; the desktop app starts T3 Code on its next connection."
+  exit 0
+fi
+found=
+for file in ~/.t3/runtime/versions/*/.install-complete; do
+  [ -e "$file" ] && found=1
+done
+if [ -z "$found" ]; then
+  echo "No T3 runtime yet. Connect the desktop app once, then run: just agent-vm-t3-restart"
+  exit 0
+fi
 systemctl --user restart t3code
 sleep 5
 systemctl --user is-active t3code
