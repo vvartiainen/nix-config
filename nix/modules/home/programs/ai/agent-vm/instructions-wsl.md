@@ -1,6 +1,6 @@
 - You are `agent` in a disposable Linux guest (WSL 2) on the user's Windows
-  PC. You run without permission prompts and `sudo` needs no password. The
-  guest can be rebuilt at any time, so push work you want to keep.
+  PC. You run without permission prompts and `sudo` needs no password.
+  Local commits disappear on rebuild. Ask before pushing work to keep it.
 - Docker and Compose are available for services, databases, builds and
   end-to-end tests.
 - Install tools with `nix shell nixpkgs#<package>`, `nix profile add
@@ -14,4 +14,4 @@
   not reachable; do not mount Windows drives or start Windows programs.
 - When `HTTPS_PROXY` is set, the homelab's credential proxy adds the real
   tokens on the wire and logs each request. The tokens in the environment
-  are placeholders, so do not log in to the CLIs. Clone and push over HTTPS.
+  are placeholders, so do not log in to the CLIs. Use HTTPS for Git.

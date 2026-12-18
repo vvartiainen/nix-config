@@ -131,52 +131,19 @@ available, read its full version in `principles/`, such as
 
 ## Git
 
-- Check recent commits and match the repository's commit message style,
-  including conventions such as Conventional Commits or ticket references.
-- Never add attribution or trailers to Git commit messages or pull request descriptions.
-- Never bypass hooks with `--no-verify`, `SKIP=`, or similar. Fix the
-  reported problem, or ask if it is blocked.
-- For new work, fetch the base remote and branch from the default branch or
-  the requested base. Keep an assigned worktree branch that already has
-  that base.
-- Before committing on the default branch, create or switch to a feature
-  branch, unless I or the repository instructions say to commit there.
-  Worker assignments follow the same rule.
-- Finish Git work with a local commit and report the branch and commit ID,
-  unless you are a worker whose assignment doesn't allow commits.
-- Get my confirmation for each external write, including pushes to the
-  current branch, issues, pull requests, comments, reviews, releases,
-  package publication and deployments. Show the destination and proposed
-  change. This applies to CLI, API and connected tools alike.
-- Before opening a pull request, read the repository's pull request
-  template, such as those under `.forgejo/` or `.github/`, and follow it.
-- Before opening an issue, search open and closed issues, then read and
-  follow the repository's applicable issue template, such as those under
-  `.forgejo/` or `.github/`.
-- Resolve the push remote separately from the pull request's base
-  repository, for example a writable fork and its upstream.
-- After creating or editing a pull request or issue, read it back to verify
-  it.
-- Get separate approval for force pushes and merges.
-- To explore a third-party repository, check its size first and ask
-  before cloning anything over 1 GB. Use a shallow clone in scratch space
-  (`git clone --depth 1 --filter=blob:none`) and read it locally rather
-  than fetching files one at a time through the API.
-- For Forgejo reads that Agent Hub's MCP tools cover, such as files,
-  issues, pull requests, commits and branches, prefer those tools. In Pi,
-  call them through code mode if they are not listed as tools. They read
-  the server and do not refresh local Git refs.
-- Run `git fetch`, `git pull`, `git ls-remote`, `git push`, `gh` and `fj`
-  as standalone commands, without `cd`, pipes or chaining. Chained, they
-  run in the sandbox without their login and fail, for example with
-  `operation not permitted` on the gh config. Rerun them on their own
-  instead of switching to another tool.
-- When a standalone command gets the server's refusal, such as HTTP 401,
-  403 or 404, access is genuinely denied, not blocked by the sandbox.
-  Report it instead of retrying with other credentials, tools or policy
-  changes.
-- If a fetch fails, fix that or tell me before you compare, review or branch against possibly stale refs.
-- For GitHub API reads, use `gh api -X GET <path>`
+- Fetch the requested or default base. Resolve or report failed fetches before
+  using local refs. Keep a suitable assigned branch or create a feature branch.
+- Match recent commits. Never bypass hooks or add attribution or trailers to
+  commits or PRs. Commit locally and report the branch and commit ID unless
+  your assignment forbids commits.
+- Show the destination and proposed change and get my approval for each
+  external write through any tool. Force pushes and merges need separate approval.
+- Check the push remote and PR base independently. Search open and closed
+  issues before filing. Follow issue and PR templates and verify each write.
+- Prefer Agent Hub for Forgejo reads. Use `gh api -X GET` for GitHub API reads.
+  Report server refusals without trying other credentials or tools.
+- Check third-party repository size before cloning. Ask above 1 GB and use
+  a shallow, blob-filtered clone in scratch space.
 
 ## Code and docs
 

@@ -11,3 +11,5 @@
 - For disposable fixtures and clones use `mktemp -d "${TMPDIR:-/tmp}/agent.XXXXXX"`
   and clean up afterwards. Repository fixtures may include synthetic keys
   and environment files. Keep real credentials outside code roots.
+- Run remote Git commands, `gh` and `fj` separately. Chaining, piping or
+  adding `cd` can change which sandbox rules apply.
