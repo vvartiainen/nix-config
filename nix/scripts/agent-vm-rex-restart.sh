@@ -16,14 +16,22 @@ if systemctl --user is-active --quiet rex; then
   echo "The rex service already runs."
   exit 0
 fi
-for pid in $(pgrep -u "$(id -u)" -f 'rex server run' || true); do
-  kill "$pid" 2>/dev/null || continue
-  for _ in $(seq 20); do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 0.5
+# A Rex client that finds no server starts its own, and the Mac app polls
+# over SSH, so the gap between stopping that server and starting the service
+# has to be short. Try again when a client still gets in first.
+for attempt in 1 2 3 4 5; do
+  # Ends the service's own restart loop, which would otherwise race too.
+  systemctl --user stop rex 2>/dev/null || true
+  for pid in $(pgrep -u "$(id -u)" -f 'rex server run' || true); do
+    kill "$pid" 2>/dev/null || continue
+    while kill -0 "$pid" 2>/dev/null; do sleep 0.05; done
   done
+  if systemctl --user start rex 2>/dev/null &&
+    systemctl --user is-active --quiet rex; then
+    echo "The rex service runs."
+    exit 0
+  fi
 done
-systemctl --user restart rex
-sleep 3
-systemctl --user is-active rex
+echo "The rex service did not start; see: journalctl --user -u rex" >&2
+exit 1
 GUEST
