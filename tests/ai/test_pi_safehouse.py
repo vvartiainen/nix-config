@@ -18,6 +18,17 @@ import unittest
 class SafehouseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # A nested sandbox can block both the probes and their fixtures.
+        probe = subprocess.run(
+            ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)", "/usr/bin/true"],
+            capture_output=True,
+            text=True,
+        )
+        if probe.returncode:
+            raise RuntimeError(
+                "Cannot start a macOS sandbox. Run just test-runtime from a regular "
+                f"terminal (see docs/maintenance.md). {probe.stderr.strip()}"
+            )
         cls.scratch = tempfile.TemporaryDirectory(
             prefix="pi-safehouse-test-", dir=os.environ["PI_SANDBOX_TEST_ROOT"]
         )
@@ -77,7 +88,6 @@ class SafehouseTests(unittest.TestCase):
         (cls.home / ".aws/synthetic").write_text("synthetic")
         (cls.home / ".ssh/id_ed25519").write_text("synthetic, not a private key")
         (cls.home / "unrelated-read").write_text("synthetic")
-        (cls.work / ".env").write_text("SYNTHETIC=1")
         (cls.work / ".env.example").write_text("SYNTHETIC=")
         (cls.work / "fixture.pem").write_text("synthetic certificate")
         (cls.home / ".config/app/settings.toml").write_text("synthetic")
@@ -354,16 +364,28 @@ class SafehouseTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_workspace_environment_file_is_protected_in_child_processes(self):
+        # An outer sandbox may deny fixture creation. Keep that failure local
+        # so unrelated Safehouse probes still run.
+        target = self.work / ".env"
+        target.write_text("SYNTHETIC=1")
+        self.addCleanup(target.unlink)
+        self.check_child_denials([target], [target])
+
     def test_denials_also_apply_to_child_processes(self):
         targets = [
             self.home / "unrelated",
             self.home / ".npm/output",
             self.policy,
             self.agent / "extensions/evil.ts",
-            self.work / ".env",
             self.work / ".pi/settings.json",
             self.work / ".git/config",
         ]
+        self.check_child_denials(
+            targets, [self.home / ".aws/synthetic", self.home / "unrelated-read"]
+        )
+
+    def check_child_denials(self, targets, unreadable):
         child = (
             "from pathlib import Path\n"
             f"targets = {list(map(str, targets))!r}\n"
@@ -373,7 +395,7 @@ class SafehouseTests(unittest.TestCase):
             "  Path(target).write_text('should fail')\n"
             " except PermissionError: pass\n"
             " else: raise AssertionError(target)\n"
-            f"for target in {[str(self.home / '.aws/synthetic'), str(self.work / '.env'), str(self.home / 'unrelated-read')]!r}:\n"
+            f"for target in {list(map(str, unreadable))!r}:\n"
             " try: Path(target).read_text()\n"
             " except PermissionError: pass\n"
             " else: raise AssertionError(target)\n"
