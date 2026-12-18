@@ -26,7 +26,6 @@ let
     codeRoots
     paths
     caches
-    state
     sandboxEnv
     ;
   # Personal data that the other profiles never grant. The T3 profile reads
@@ -58,9 +57,7 @@ let
     # The main checkout's dotfiles are live-linked into the home directory.
     ${dotfiles} = "read";
   }
-  // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ state.writePaths ++ codeRoots) (
-    _: "write"
-  )
+  // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ codeRoots) (_: "write")
   // lib.genAttrs (denied ++ paths.personalKeyPatterns ++ paths.personalEnvPatterns) (_: "deny");
 
   permissionSettings = {

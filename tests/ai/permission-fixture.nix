@@ -72,8 +72,7 @@ in
     "Library/Preferences/pnpm/config.yaml" =
       config.home.file."Library/Preferences/pnpm/config.yaml".source;
   };
-  # Agent-owned state, such as Agent Hub's tracker database.
-  stateWritePaths = policy.state.writePaths;
+
   # Every global skill link, so a test can assert each client reads the skill
   # that ships with the binary.
   skillLinks = builtins.filter (name: pkgs.lib.hasInfix "/skills/" name) (

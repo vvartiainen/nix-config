@@ -645,13 +645,18 @@ echo '{"Authorization":"Bearer fixture"}'
                 if "rex" in path.lower()
             ]
         )
-        # Fetches and pulls leave the sandbox unprompted. Pushes ask, then use
-        # the host's SSH agent. Local history edits stay sandboxed.
-        for command in ("git fetch", "git pull"):
-            self.assertIn(f"Bash({command}:*)", claude["permissions"]["allow"])
-            self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["ask"])
-            self.assertIn(f"{command} *", claude["sandbox"]["excludedCommands"])
-        self.assertIn("git push *", claude["sandbox"]["excludedCommands"])
+        # Normal Git reads use sandbox auto-approval. Pushes still ask.
+        for command in ("git fetch", "git pull", "git ls-remote", "git push"):
+            for pattern in (command, f"{command} *"):
+                self.assertNotIn(pattern, claude["sandbox"]["excludedCommands"])
+            self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["allow"])
+            if command != "git push":
+                self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["ask"])
+        self.assertTrue(claude["sandbox"]["autoAllowBashIfSandboxed"])
+        self.assertNotIn("Read(~/.local/share/agent-forge/**)", claude["permissions"]["deny"])
+        self.assertIn(
+            "/Users/agent/.local/share/agent-forge", claude["sandbox"]["filesystem"]["denyWrite"]
+        )
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["allow"])
         self.assertIn("Bash(git push:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["deny"])
@@ -762,25 +767,20 @@ echo '{"Authorization":"Bearer fixture"}'
             ):
                 self.assertNotIn(name, env)
 
-    def test_agents_write_agent_hub_state(self):
-        # Agent Hub's tracker database outlives the session: `agentctl` records
-        # a step the user performs and the agent reads the outcome back. Its
-        # directory is state rather than a cache, and SQLite keeps `-wal` and
-        # `-shm` sidecars beside the file.
+    def test_hosted_hub_needs_no_local_database_grants(self):
         data_dir = "/Users/agent/.local/share/agent-hub"
-        self.assertEqual(self.fixture["stateWritePaths"], [data_dir])
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
-        self.assertIn(data_dir, claude["allowWrite"])
-        self.assertIn(data_dir, claude["allowRead"])
+        self.assertNotIn(data_dir, claude["allowWrite"])
+        self.assertNotIn(data_dir, claude["allowRead"])
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
-        self.assertIn(data_dir, copilot["sandbox"]["userPolicy"]["filesystem"]["readwritePaths"])
+        self.assertNotIn(data_dir, copilot["sandbox"]["userPolicy"]["filesystem"]["readwritePaths"])
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         config = json.loads(Path(settings).read_text())
         for profile in ("workspace-only", "t3-workspace"):
             with self.subTest(profile=profile):
-                self.assertEqual(config["permissions"][profile]["filesystem"][data_dir], "write")
-        self.assertIn(data_dir, self.pi_spec()["writable"])
-        self.assertIn(f"mkdir -p -m 0700 {data_dir}", self.fixture["agentCachesActivation"])
+                self.assertNotIn(data_dir, config["permissions"][profile]["filesystem"])
+        self.assertNotIn(data_dir, self.pi_spec()["writable"])
+        self.assertNotIn(data_dir, self.fixture["agentCachesActivation"])
 
     def test_agent_hub_hooks_come_from_the_plugin(self):
         # The agent-hub plugin supplies the Claude and Codex hooks, so the
@@ -1455,12 +1455,12 @@ echo '{"Authorization":"Bearer fixture"}'
             "read_url(*)",
             "write_file(/Users/agent/prog)",
             "write_file(/Users/agent/.t3/worktrees)",
-            "write_file(/Users/agent/.local/share/agent-hub)",
             "read_file(/nix/store)",
             "command(gh pr view)",
             "mcp(agent-hub/forgejo__issue_read)",
         ):
             self.assertIn(rule, rules["allow"])
+        self.assertNotIn("write_file(/Users/agent/.local/share/agent-hub)", rules["allow"])
         # An allow rule runs a command outside the sandbox without a prompt.
         self.assertNotIn("command(gh api -X GET)", rules["allow"])
         self.assertFalse([rule for rule in rules["allow"] if rule.startswith("command(rex")])

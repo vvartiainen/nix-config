@@ -27,7 +27,6 @@ let
     codeRoots
     paths
     caches
-    state
     sandboxEnv
     ;
 
@@ -40,14 +39,6 @@ let
     "fj"
   ];
 
-  # Host Git reads use the agent token for Forgejo and SSH for other remotes.
-  remoteReads = argv [
-    "git fetch"
-    "git pull"
-    "git ls-remote"
-  ];
-  # Pushes ask, then run outside the sandbox with the host's SSH agent.
-  hostGit = remoteReads ++ argv [ "git push" ];
   # Reviewed commands that cannot work in the sandbox: they need the SSH
   # agent, root, the 1Password app, Launch Services or the Homebrew prefix.
   # Their review rules still ask, and an approved run goes to the host instead
@@ -87,7 +78,6 @@ let
       ++ map (cmd: "Bash(${commandString cmd})") (
         lib.filter (cmd: lib.head cmd != "rex") commands.hostExact
       )
-      ++ map (cmd: "Bash(${commandString cmd}:*)") remoteReads
       ++ lib.optionals (config.agentMcp.claudeOnlyServers ? agent-hub) (
         map (tool: "mcp__agent-hub__${tool}") forge.mcpReads
       )
@@ -133,7 +123,8 @@ let
           "Edit(/${root}/**/${path}/**)"
         ]) (paths.gitProtected ++ paths.projectHooks)
       ) codeRoots
-      ++ map (path: "Read(~/${path})") paths.homeSecrets
+      # Claude also applies Read denies to sandboxed Git credential helpers.
+      ++ map (path: "Read(~/${path})") (lib.remove ".local/share/agent-forge/**" paths.homeSecrets)
       # `//` starts an absolute path.
       ++ map (pattern: "Edit(/${pattern})") paths.personalEnvPatterns
       ++ map (pattern: "Read(/${pattern})") secretPatterns;
@@ -175,8 +166,7 @@ let
       #   everything else asks.
       # - Rex talks to the host terminal server, whose socket stays closed
       #   because it also accepts terminal input. Rex commands ask for approval.
-      # - Git uses HTTPS with agent credentials. The reviewed host
-      #   commands in `hostReview` ask once and then run there.
+      # - Reviewed host commands ask once. Git stays sandboxed over HTTPS.
       # Terraform and Go stay sandboxed. Upstream Go binaries, such as the one
       # behind Terraform's provider downloads, fail TLS there and need an
       # approved retry.
@@ -185,7 +175,7 @@ let
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"
-        ]) (hostGit ++ hostReview);
+        ]) hostReview;
       # Would let Go tools reach trustd inside the sandbox, at the cost of a
       # possible exfiltration channel through it.
       enableWeakerNetworkIsolation = false;
@@ -195,13 +185,7 @@ let
         # worktrees, hooks and config read-only regardless.
         # Claude sets TMPDIR to its own directory under /tmp; the per-user
         # temp directory is for tools that ignore it.
-        allowWrite =
-          caches.writePaths
-          ++ caches.writeFiles
-          ++ state.writePaths
-          ++ codeRoots
-          ++ paths.userTmp
-          ++ paths.tmp;
+        allowWrite = caches.writePaths ++ caches.writeFiles ++ codeRoots ++ paths.userTmp ++ paths.tmp;
         # Git config can run commands outside the sandbox. A leading `**/`
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
@@ -232,8 +216,7 @@ let
         ]
         ++ paths.readable
         ++ caches.writePaths
-        ++ caches.writeFiles
-        ++ state.writePaths;
+        ++ caches.writeFiles;
       };
       network = {
         allowedDomains = [ "*" ];

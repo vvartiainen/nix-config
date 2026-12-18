@@ -20,10 +20,9 @@ files or the environment.
 Accepted gaps, kept because closing them costs more friction or complexity
 than they are worth under this model:
 
-- Claude runs `git fetch`, `git pull`, `git ls-remote` and the read-only
-  `gh` and `fj` commands on the host without a prompt. Git hooks in other
-  repositories are writable, and a `gh api` read can send a file it is
-  pointed at.
+- Claude runs read-only `gh` and `fj` commands on the host. A `gh api` read
+  can send a file it is pointed at. Git runs inside the sandbox with
+  read access to the agent tokens.
 - Broad read grants such as `~/.config` rely on a deny list. Add a path to
   `homeSecrets` when a new tool stores a token there.
 - The macOS per-user temp directory is writable, as it is for every app the

@@ -147,6 +147,12 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
   and push without changing stored remotes. Other Git SSH transports are
   disabled in these sessions. Direct SSH is separate. Publish from a regular
   terminal. Copilot keeps its GitHub HTTPS proxy.
+- Claude runs Git remote commands inside the sandbox. Its shell can read
+  the dedicated agent tokens. Pushes still ask for approval. The `gh` and
+  `fj` commands retain their host rules.
+- Hosted Agent Hub uses the gateway and hooks. Agent sandboxes receive no
+  extra write grant for the local tracker database. Run local database
+  maintenance from a regular terminal.
 - Home Manager provides `gh` on macOS. Agent sessions use a dedicated
   mode-0600 login file because sandboxed commands cannot rely on Keychain
   access. The launcher rejects missing or malformed agent logins. Regular

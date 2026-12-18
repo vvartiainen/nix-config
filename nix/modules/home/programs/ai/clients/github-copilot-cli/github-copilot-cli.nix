@@ -17,7 +17,6 @@ let
     codeRoots
     paths
     caches
-    state
     sandboxEnv
     ;
 
@@ -121,7 +120,6 @@ let
         # location, but only to its own ecosystem; mise has none.
         ++ caches.writePaths
         ++ caches.writeFiles
-        ++ state.writePaths
         ++ paths.tmp;
         # Copilot expands a denied glob into concrete paths for every policy
         # and runs no sandboxed command once one matches more than 100,

@@ -81,7 +81,7 @@ in
           # and personal key denies still apply inside, and the launcher protects
           # the Git config of each repository it finds there.
           inherit (policy) codeRoots;
-          writable = policy.caches.writePaths ++ policy.state.writePaths ++ writable ++ policy.codeRoots;
+          writable = policy.caches.writePaths ++ writable ++ policy.codeRoots;
           writableFiles = policy.caches.writeFiles;
           # The sandbox uses the agent forge token, through the keystore grant
           # above.

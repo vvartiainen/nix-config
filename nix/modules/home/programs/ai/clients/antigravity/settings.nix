@@ -17,7 +17,6 @@ let
     codeRoots
     paths
     caches
-    state
     ;
 
   t3Profiles = "${config.home.homeDirectory}/.t3/userdata/providers/antigravity";
@@ -64,7 +63,7 @@ let
         lib.unique (paths.readonly ++ paths.runtime ++ paths.readable ++ paths.knownHosts)
       )
       ++ map (path: "write_file(${path})") (
-        lib.unique (codeRoots ++ caches.writePaths ++ caches.writeFiles ++ state.writePaths ++ paths.tmp)
+        lib.unique (codeRoots ++ caches.writePaths ++ caches.writeFiles ++ paths.tmp)
       )
       # Granted domains form the sandbox's outbound allowlist; `*` matches any
       # domain, like the other clients' open network.
