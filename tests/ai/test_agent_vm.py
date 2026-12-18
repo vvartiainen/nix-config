@@ -282,6 +282,17 @@ class AgentVmTests(unittest.TestCase):
 
         self.assertCountEqual(settings["skills"]["config"], system + links)
 
+    def test_t3_code_lists_pi_and_opencode_and_keeps_other_settings(self):
+        self.write_json(
+            ".t3/userdata/settings.json",
+            {"providerInstances": {"codex": {"driver": "codex", "enabled": True}}},
+        )
+        self.apply("t3CodeSettings")
+        instances = self.read_json(".t3/userdata/settings.json")["providerInstances"]
+        self.assertEqual(instances["codex"], {"driver": "codex", "enabled": True})
+        for driver in ("pi", "opencode"):
+            self.assertEqual(instances[driver], {"driver": driver, "enabled": True})
+
     def test_pi_has_the_mac_defaults_and_extensions_but_no_permission_prompts(self):
         self.write_json(".pi/agent/settings.json", {"lastChangelogVersion": "1"})
         self.apply("piSettings")

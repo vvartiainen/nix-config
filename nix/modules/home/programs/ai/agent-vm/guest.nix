@@ -218,6 +218,23 @@ in
           mcpServers = typedMcpServers;
         };
       });
+      # T3 Code lists Claude and Codex on its own; Pi and OpenCode need an
+      # instance. T3 keeps the directory private, and the merge would create
+      # it with the default mode on a new VM.
+      t3CodeSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+        ''
+          run mkdir -p ${home}/.t3
+          run install -d -m 0700 ${home}/.t3/userdata
+        ''
+        + mergeConfig {
+          name = "agent-vm-t3-code";
+          path = "${home}/.t3/userdata/settings.json";
+          settings.providerInstances = lib.genAttrs [ "pi" "opencode" ] (driver: {
+            inherit driver;
+            enabled = true;
+          });
+        }
+      );
       # The Mac's OpenCode Go default, theme and keybindings, with the key in
       # agent-proxy.
       piSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (

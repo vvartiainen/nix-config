@@ -92,6 +92,7 @@ in
       codexSkillsConfig
       piMcp
       piSettings
+      t3CodeSettings
       piWebSearch
       ;
   };

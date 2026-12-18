@@ -100,6 +100,8 @@ client sandboxes off. The proxy supplies credentials.
   auto-memory and code mode.
 - Codex shares web search, features, plugins, TUI and skill settings.
 - Pi shares its packages and model defaults. OpenCode follows Pi's model.
+- T3 Code in the guest lists Pi and OpenCode as providers next to Claude and
+  Codex.
 
 ## Rex
 
