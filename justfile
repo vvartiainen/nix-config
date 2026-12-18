@@ -338,8 +338,9 @@ agent-vm-restore-identity:
 
 # Bring a new VM to a working state: start, restore its identity, apply the guest config, grant proxy services, check the fence, hand T3 Code and Rex to their services.
 [group('agent-vm')]
-agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check agent-vm-t3-restart agent-vm-rex-restart
+agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check agent-vm-t3-service agent-vm-rex-restart
     nix/scripts/agent-vm-identity.sh save
+    nix/scripts/agent-vm-t3-pair.sh --once
 
 # Delete the agent VM and set up a fresh one.
 [group('agent-vm')]
@@ -379,7 +380,12 @@ agent-vm-tailnet-enrol:
 
 # Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's.
 [group('agent-vm')]
-agent-vm-t3-restart:
+agent-vm-t3-restart: agent-vm-t3-service
+    nix/scripts/agent-vm-t3-pair.sh --once
+
+# The restart alone, so setup can show the pairing code as its last output.
+[private]
+agent-vm-t3-service:
     nix/scripts/agent-vm-t3-restart.sh
 
 # Show a pairing code for a phone or other device to join the VM's T3 Code; needed again after a recreate.

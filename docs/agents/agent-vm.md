@@ -191,7 +191,10 @@ just agent-vm-t3-pair
 ```
 
 A recreated VM signs sessions with a new key, so the app reports that the
-VM "did not accept this device" until the phone pairs again.
+VM "did not accept this device" until the phone pairs again. Setup and
+`just agent-vm-t3-restart` print the code once on a new VM, as soon as its
+T3 Code service runs. The code needs no answer, so ignore it to skip
+pairing and run `just agent-vm-t3-pair` later.
 
 ### Rex on the iPhone
 
