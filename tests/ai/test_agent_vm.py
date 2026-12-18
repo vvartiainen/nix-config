@@ -354,7 +354,13 @@ class AgentVmTests(unittest.TestCase):
         self.assertTrue(settings["allowNonWorkspaceAccess"])
         self.assertFalse(settings["enableTerminalSandbox"])
         servers = self.read_json(".gemini/config/mcp_config.json")["mcpServers"]
-        self.assertEqual(servers["githits"], {"serverUrl": "https://mcp.githits.com"})
+        self.assertEqual(
+            servers["githits"],
+            {
+                "serverUrl": "https://mcp.githits.com",
+                "headers": {"Authorization": "Bearer proxy-managed"},
+            },
+        )
         self.assertEqual(servers["nixos"], {"serverUrl": "https://mcp-nixos.lab.vartiainen.io/mcp"})
         for name in ("playwright", "lsp-nix", "lsp-python", "lsp-typescript"):
             self.assertTrue(Path(servers[name]["command"]).exists(), name)
@@ -404,7 +410,15 @@ class AgentVmTests(unittest.TestCase):
         ):
             self.assertIn(name, servers)
             self.assertIn(servers[name]["type"], ("local", "remote"), name)
-        self.assertEqual(servers["githits"], {"type": "remote", "url": "https://mcp.githits.com"})
+        self.assertEqual(
+            servers["githits"],
+            {
+                "type": "remote",
+                "url": "https://mcp.githits.com",
+                "headers": {"Authorization": "Bearer proxy-managed"},
+                "oauth": False,
+            },
+        )
         self.assertEqual(servers["playwright"]["command"][1:], ["--headless", "--isolated"])
 
     def test_reviewed_skills_match_the_mac_selection(self):

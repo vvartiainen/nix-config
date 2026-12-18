@@ -377,7 +377,17 @@ in
               "*.env"
               "*.env.*"
             ];
-        mcp.servers = import ../clients/opencode/mcp-servers.nix { inherit lib config; };
+        mcp.servers =
+          let
+            servers = import ../clients/opencode/mcp-servers.nix { inherit lib config; };
+          in
+          # The proxy holds the GitHits login, so OpenCode skips its own OAuth.
+          servers
+          // {
+            githits = servers.githits // {
+              oauth = false;
+            };
+          };
       };
     };
 
@@ -387,6 +397,9 @@ in
         url = agentHubUrl;
         headers.Authorization = "Bearer ${agentHubToken}";
       };
+      # The Mac proxy holds the GitHits OAuth login and replaces this
+      # placeholder, so the clients skip their own sign-in.
+      githits.headers.Authorization = "Bearer proxy-managed";
     };
 
     # The guest holds no SSH key, so SSH remotes go over HTTPS, where the

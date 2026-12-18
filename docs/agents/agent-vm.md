@@ -250,11 +250,13 @@ the Mac and rerun `just agent-vm-proxy` with the full service list.
 Claude Code, Codex, Pi, OpenCode and Antigravity CLI share the workstation's
 [Playwright and language servers](config.md#browser-and-language-tools).
 Playwright runs in the guest and can reach a development server on the
-guest's loopback interface. The guest also registers GitHits, a hosted server
-with OAuth, and `agent-hub`, the hosted gateway at
-`https://mcp.lab.vartiainen.io/mcp`, in every client. The hub entry's
-`Authorization` header is `Bearer proxy-managed`; the Mac proxy replaces it
-only on `/mcp` and `/mcp/*`. The guest also installs `agentctl` with
+guest's loopback interface. The guest also registers GitHits and
+`agent-hub`, the hosted gateway at `https://mcp.lab.vartiainen.io/mcp`, in
+every client. Both entries send the header `Authorization: Bearer
+proxy-managed`. The Mac proxy replaces it on the hub's `/mcp` and `/mcp/*`
+routes and on `mcp.githits.com`, where it holds the GitHits OAuth login
+(`agent-proxy service login githits`), so the guest clients skip their own
+sign-in. OpenCode's entry also sets `oauth: false`. The guest also installs `agentctl` with
 `~/.config/agent-hub/config.json` pointing at
 `https://mcp.lab.vartiainen.io/mcp/machine` and a placeholder token file, so
 `agentctl` runs in hosted mode as machine `agent-vm` for hooks and
@@ -262,7 +264,7 @@ only on `/mcp` and `/mcp/*`. The guest also installs `agentctl` with
 `.codex/config.toml` or `.pi/mcp.json` work as on the Mac when their command
 exists in the guest, which has `mcp-nixos`, `node`/`npx`, `uv`/`uvx` and `bun`.
 
-OAuth sign-in for a hosted server runs in the guest and stores that server's
+OAuth sign-in for another hosted server runs in the guest and stores that server's
 token there, the one exception to the rule above. Its callback goes to a
 loopback port in the guest, so paste the callback URL into the client when it
 offers that, or [forward the port](#daily-use) while signing in.
