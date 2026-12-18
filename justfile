@@ -382,6 +382,11 @@ agent-vm-tailnet-enrol:
 agent-vm-t3-restart:
     nix/scripts/agent-vm-t3-restart.sh
 
+# Show a pairing code for a phone or other device to join the VM's T3 Code; needed again after a recreate.
+[group('agent-vm')]
+agent-vm-t3-pair label="iphone":
+    nix/scripts/agent-vm-t3-pair.sh {{ quote(label) }}
+
 # Hand Rex in the VM over to its service when a server the Mac app started holds the socket.
 [group('agent-vm')]
 agent-vm-rex-restart:

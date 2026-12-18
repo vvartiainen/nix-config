@@ -184,12 +184,14 @@ over the same way afterwards. After a desktop app update, connect once over
 SSH, which installs the new runtime, then run `just agent-vm-t3-restart`.
 Until then the apps report a version mismatch.
 
-Pair the iPhone from the VM with the runtime the service runs, then scan the
-code in the T3 Code app:
+Pair the iPhone, then scan the code in the T3 Code app:
 
 ```sh
-~/.t3/runtime/versions/VERSION/t3 pair --base-dir ~/.t3 --tailscale --label iphone
+just agent-vm-t3-pair
 ```
+
+A recreated VM signs sessions with a new key, so the app reports that the
+VM "did not accept this device" until the phone pairs again.
 
 ### Rex on the iPhone
 
