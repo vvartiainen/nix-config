@@ -10,7 +10,14 @@ if ! command -v docker >/dev/null || ! command -v nix >/dev/null; then
     nix-bin nix-setup-systemd zsh
 fi
 
+groups_before=$(id -nG '{{.User}}')
 usermod -aG docker,nix-users '{{.User}}'
+if [ "$(id -nG '{{.User}}')" != "$groups_before" ]; then
+  # On first boot Lima's SSH login starts the user manager before the groups
+  # exist. It keeps its old groups, and so would every user service and the
+  # agents they run, which then cannot reach the Nix daemon or Docker.
+  systemctl try-restart "user@$(id -u '{{.User}}').service"
+fi
 chsh -s /usr/bin/zsh '{{.User}}'
 # User services such as a T3 Code server outlive the SSH session.
 loginctl enable-linger '{{.User}}'

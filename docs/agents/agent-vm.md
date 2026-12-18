@@ -342,6 +342,10 @@ installation fails, activation prints a warning and a command to retry.
   `sudo launchctl bootstrap system /Library/LaunchDaemons/org.nixos.agent-vm.plist`.
 - A recreated VM has a new host key. `just agent-vm-destroy` removes
   `~/.ssh/known_hosts.agent-vm`, and the SSH block accepts a new key.
+- If an agent in T3 Code or Rex cannot reach the Nix daemon or Docker while
+  an SSH shell can, the user services lack the `nix-users` and `docker`
+  groups. Run `just agent-vm-restart`; a restarted VM starts them with the
+  groups.
 - If `just agent-vm-check` reports a reachable private address, pause agent
   work and save open files. Run `just agent-vm-restart` to reload the pf
   rules. Run `just agent-vm-check` again before resuming.
