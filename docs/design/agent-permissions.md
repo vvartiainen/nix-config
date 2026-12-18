@@ -20,9 +20,11 @@ files or the environment.
 Accepted gaps, kept because closing them costs more friction or complexity
 than they are worth under this model:
 
-- Claude runs read-only `gh` and `fj` commands on the host. A `gh api` read
-  can send a file it is pointed at. Git runs inside the sandbox with
-  read access to the agent tokens.
+- Claude runs Git, `gh` and `fj` inside the sandbox with read access to the
+  agent tokens. It asks for `gh api` calls that name a write method. A call
+  that writes through fields alone relies on the read-only token.
+- Claude's sandbox can reach the macOS trust service so `fj` and upstream Go
+  binaries can verify certificates. The sandbox already allows every domain.
 - Broad read grants such as `~/.config` rely on a deny list. Add a path to
   `homeSecrets` when a new tool stores a token there.
 - The macOS per-user temp directory is writable, as it is for every app the

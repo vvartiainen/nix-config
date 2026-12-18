@@ -100,8 +100,6 @@ in
   dockerHelper = "${config.home.path}/bin/docker-credential-osxkeychain";
   gh = "${config.home.path}/bin/gh";
   fj = "${config.home.path}/bin/fj";
-  # The agent-only SSH identity.
-  agentSshConfig = config.home.file.".ssh/agent-identity.conf".text;
   pi = builtins.fromJSON piPolicy;
   # The Safehouse launcher, which names Pi's generated sandbox spec.
   piLauncher = pkgs.lib.getExe config.programs.pi-coding-agent.package;

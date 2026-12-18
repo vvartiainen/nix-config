@@ -17,7 +17,6 @@ in
     ./shared/agent-audit/default.nix
     ./shared/agent-browser.nix
     ./shared/agent-hub.nix
-    ./shared/agent-ssh.nix
     ./shared/cleanup-agent-config.nix
     ./shared/skills/agent-skills.nix
     ./shared/validate-agent-config.nix

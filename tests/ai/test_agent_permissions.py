@@ -584,24 +584,31 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertEqual(socket_dirs, [f"{cache_root}/tofu"])
         claude = self.settings_file("claude", "claude-code-settings")
         self.assertTrue(claude["sandbox"]["enabled"])
-        self.assertIn("fj *", claude["sandbox"]["excludedCommands"])
-        for command in (
-            "pr search",
-            "pr view",
-            "pr status",
-            "issue search",
-            "issue view",
-            "repo view",
-        ):
-            self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["allow"])
+        # gh and fj run sandboxed with the agent logins, so reads need no
+        # allow rule. fj verifies certificates through trustd.
+        for excluded in claude["sandbox"]["excludedCommands"]:
+            self.assertFalse(excluded.startswith(("gh ", "fj ")), excluded)
+        self.assertTrue(claude["sandbox"]["enableWeakerNetworkIsolation"])
+        self.assertFalse(
+            [
+                rule
+                for rule in claude["permissions"]["allow"]
+                if rule.startswith(("Bash(gh ", "Bash(fj "))
+            ]
+        )
         self.assertIn("Bash(fj pr merge:*)", claude["permissions"]["ask"])
-        # GET-only API reads run without a prompt. A broad `gh api` ask would
-        # win over that allow; other calls ask as excluded commands, and a
-        # later method flag asks explicitly.
-        self.assertIn("Bash(gh api -X GET:*)", claude["permissions"]["allow"])
+        # A broad `gh api` ask would also catch the GET reads. Calls that
+        # name a write method ask, in either flag position.
         self.assertNotIn("Bash(gh api:*)", claude["permissions"]["ask"])
-        self.assertNotIn("Bash(gh api:*)", claude["permissions"]["allow"])
-        for rule in ("Bash(gh api -X GET * -X*)", "Bash(gh api --method GET * --method*)"):
+        for rule in (
+            "Bash(gh api -X GET * -X*)",
+            "Bash(gh api --method GET * --method*)",
+            "Bash(gh api -X POST*)",
+            "Bash(gh api * -X POST*)",
+            "Bash(gh api * -XDELETE*)",
+            "Bash(gh api --method PATCH*)",
+            "Bash(gh api * --method=PUT*)",
+        ):
             self.assertIn(rule, claude["permissions"]["ask"])
         for command in ("pr create", "issue create"):
             self.assertIn(f"Bash(fj {command}:*)", claude["permissions"]["ask"])
@@ -683,7 +690,6 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["allow"])
         self.assertIn("Bash(op read:*)", claude["permissions"]["deny"])
         # Release reads run unprompted; only the release writes ask.
-        self.assertIn("Bash(gh release view:*)", claude["permissions"]["allow"])
         self.assertNotIn("Bash(gh release:*)", claude["permissions"]["ask"])
         self.assertIn("Bash(gh release create:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
@@ -858,10 +864,8 @@ echo '{"Authorization":"Bearer fixture"}'
         )
         self.assertTrue(extensions[0].startswith(tuple(self.pi_spec()["readable"])))
 
-    def test_agent_sessions_offer_only_the_agent_ssh_key(self):
-        # Host-run ssh and Git inherit the session's environment. The marker
-        # selects the agent key, so the forge sees the agent account, not the
-        # user, and no other key is offered.
+    def test_agent_sessions_set_the_session_marker(self):
+        # Host tools tell agent sessions apart by the marker.
         marker = self.fixture["agentSessionMarker"]
         name, value = marker["name"], marker["value"]
         claude = self.settings_file("claude", "claude-code-settings")
@@ -874,13 +878,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertEqual(codex["shell_environment_policy"]["set"][name], value)
         self.assertIn(f"{name}={value}", self.fixture["launch"])
         self.assertEqual(self.pi_spec()["env"][name], value)
-        config = self.fixture["agentSshConfig"].splitlines()
-        self.assertIn(f'Match host git.lab.vartiainen.io exec "test x${name} = x{value}"', config)
-        self.assertIn("  IdentitiesOnly yes", config)
-        identity = next(
-            line.split()[1] for line in config if line.strip().startswith("IdentityFile")
-        )
-        self.assertRegex(identity, r"^/nix/store/[a-z0-9]+-agent-ssh-key\.pub$")
 
     def test_agents_cannot_write_user_tool_dirs_or_live_linked_dotfiles(self):
         # Host-run commands resolve through the user's install directories, and

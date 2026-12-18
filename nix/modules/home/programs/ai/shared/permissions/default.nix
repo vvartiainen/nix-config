@@ -8,8 +8,7 @@ let
   cacheRoot = "${config.xdg.cacheHome}/agents";
   pluginSocketDir = "${cacheRoot}/tofu";
   # Set in every agent session, including the commands that run on the host,
-  # so host tools can tell agent sessions apart. ssh uses it to offer agents
-  # only their own key (agent-ssh.nix).
+  # so host tools can tell agent sessions apart.
   agentSessionMarker = {
     name = "NIX_CONFIG_AGENT";
     value = "1";

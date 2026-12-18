@@ -73,6 +73,7 @@ in
   # fields as query parameters, so the call cannot write. Only Claude and Pi
   # can match mid-command, so only they allow these, and they ask again when a
   # later flag changes the method. Codex and Copilot keep asking for `gh api`.
+  # Claude runs gh in its sandbox and asks only for the write methods below.
   apiReads = argv [
     "gh api -X GET"
     "gh api --method GET"
@@ -81,6 +82,12 @@ in
   apiMethodFlags = [
     "-X*"
     "--method*"
+  ];
+  apiWriteMethods = [
+    "POST"
+    "PUT"
+    "PATCH"
+    "DELETE"
   ];
 
   # These invocations are allowed only where an adapter can match every argument.

@@ -147,9 +147,9 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
   and push without changing stored remotes. Other Git SSH transports are
   disabled in these sessions. Direct SSH is separate. Publish from a regular
   terminal. Copilot keeps its GitHub HTTPS proxy.
-- Claude runs Git remote commands inside the sandbox. Its shell can read
-  the dedicated agent tokens. Pushes still ask for approval. The `gh` and
-  `fj` commands retain their host rules.
+- Claude runs Git remote commands, `gh` and `fj` inside the sandbox. Its
+  shell can read the dedicated agent tokens. Pushes, forge writes and
+  `gh api` calls that name a write method still ask for approval.
 - Hosted Agent Hub uses the gateway and hooks. Agent sandboxes receive no
   extra write grant for the local tracker database. Run local database
   maintenance from a regular terminal.
@@ -208,9 +208,8 @@ key. `--apply` also runs the switch.
 ## Secrets
 
 Keep personal credentials in 1Password or Keychain. Use a
-[restricted forge token](../runbooks/forge-token.md) for agent HTTPS access
-and the [agent SSH identity](../runbooks/agent-ssh-key.md) for approved host
-SSH operations. Use a reviewed host command when a tool needs access to a
+[restricted forge token](../runbooks/forge-token.md) for agent HTTPS access.
+An approved `ssh` uses your own keys through 1Password. Use a reviewed host command when a tool needs access to a
 personal credential. Keep secrets out of environment variables, arguments,
 and readable project files.
 

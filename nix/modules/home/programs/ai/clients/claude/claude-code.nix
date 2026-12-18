@@ -34,11 +34,6 @@ let
   argv = map (lib.splitString " ");
   secretPatterns = paths.personalEnvPatterns ++ paths.personalKeyPatterns;
 
-  unsandboxedPrograms = [
-    "gh"
-    "fj"
-  ];
-
   # Reviewed commands that cannot work in the sandbox: they need the SSH
   # agent, root, the 1Password app, Launch Services or the Homebrew prefix.
   # Their review rules still ask, and an approved run goes to the host instead
@@ -62,17 +57,30 @@ let
   apiMethodChanges = lib.concatMap (
     cmd: map (flag: "Bash(${commandString cmd} * ${flag})") commands.apiMethodFlags
   ) commands.apiReads;
+  # A space before `*` is a word boundary, so the flag needs a rule for each
+  # position: first, and after other arguments.
+  apiWrites = lib.concatMap (
+    method:
+    lib.concatMap
+      (flag: [
+        "Bash(gh api ${flag}${method}*)"
+        "Bash(gh api * ${flag}${method}*)"
+      ])
+      [
+        "-X "
+        "-X"
+        "--method "
+        "--method="
+      ]
+  ) commands.apiWriteMethods;
 
   permissionSettings = {
-    # Allow rules only matter outside the sandbox, so keep them for the
-    # excluded programs and narrow host metadata calls. Broad runner allows
-    # would let a retry outside the sandbox read denied paths without a prompt.
+    # Allow rules only matter outside the sandbox, so keep them for narrow
+    # host metadata calls. `gh` and `fj` run sandboxed and need none. Broad
+    # runner allows would let a retry outside the sandbox read denied paths
+    # without a prompt.
     allow =
-      map (cmd: "Bash(${commandString cmd}:*)") (commands.hostReads ++ commands.apiReads)
-      ++ map (cmd: "Bash(${commandString cmd})") (
-        lib.filter (cmd: lib.elem (lib.head cmd) unsandboxedPrograms) commands.exact
-      )
-      ++ map (cmd: "Bash(${commandString cmd}:*)") (
+      map (cmd: "Bash(${commandString cmd}:*)") (
         lib.filter (cmd: lib.head cmd != "rex") commands.hostInspection
       )
       ++ map (cmd: "Bash(${commandString cmd})") (
@@ -87,9 +95,10 @@ let
         "WebSearch"
         "WebFetch"
       ];
-    # Ask wins over allow, so a `gh api` ask would also catch the GET reads.
-    # Other `gh api` calls still ask: `gh` is excluded from the sandbox, and
-    # an excluded command that no allow rule matches asks.
+    # Ask wins over the sandbox's automatic approval, so a `gh api` ask would
+    # also catch the GET reads. Calls that name a write method ask instead.
+    # A call that writes through `-f` fields or `--input` alone runs without
+    # a prompt and relies on the read-only agent token to refuse it.
     ask =
       map (cmd: "Bash(${commandString cmd}:*)") (
         lib.filter (
@@ -101,6 +110,7 @@ let
         ) commands.review
       )
       ++ apiMethodChanges
+      ++ apiWrites
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
     deny =
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied
@@ -159,26 +169,23 @@ let
       enabled = true;
       # Not the default since 2.1.325: without it sandboxed Bash prompts too.
       autoAllowBashIfSandboxed = true;
-      # Every other command runs sandboxed without a prompt. These run outside
+      # Every other command runs sandboxed without a prompt, including Git,
+      # gh and fj, which use the agent logins over HTTPS. These run outside
       # it, through the normal permission flow:
-      # - gh and fj use agent logins. Read-only
-      #   allow rules run them without a prompt, deny rules still apply and
-      #   everything else asks.
       # - Rex talks to the host terminal server, whose socket stays closed
       #   because it also accepts terminal input. Rex commands ask for approval.
-      # - Reviewed host commands ask once. Git stays sandboxed over HTTPS.
-      # Terraform and Go stay sandboxed. Upstream Go binaries, such as the one
-      # behind Terraform's provider downloads, fail TLS there and need an
-      # approved retry.
+      # - Reviewed host commands ask once.
       excludedCommands =
-        map (exe: "${exe} *") (unsandboxedPrograms ++ commands.rexExecutables)
+        map (exe: "${exe} *") commands.rexExecutables
         ++ lib.concatMap (cmd: [
           (commandString cmd)
           "${commandString cmd} *"
         ]) hostReview;
-      # Would let Go tools reach trustd inside the sandbox, at the cost of a
-      # possible exfiltration channel through it.
-      enableWeakerNetworkIsolation = false;
+      # Lets tools that verify certificates through macOS, such as fj and
+      # upstream Go binaries, reach trustd inside the sandbox. It is a
+      # possible exfiltration channel, which adds nothing here because the
+      # sandbox already allows every domain.
+      enableWeakerNetworkIsolation = true;
       filesystem = {
         # Projects and worktrees, so commits in another repository's worktree
         # reach its Git metadata. Claude keeps the session repository's other
