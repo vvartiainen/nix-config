@@ -15,7 +15,9 @@
     # desktop and the agent VM usable.
     cores = 6;
     memory = "12GiB";
-    diskSize = "50GiB";
+    # Sparse, so it costs only what the store holds. 50GiB was too little for
+    # the agent VM images: the builder's own GC deleted paths mid-build.
+    diskSize = "100GiB";
     # Preferred over a linux-builder without nested virtualization (1), below
     # one with it (4) for kvm builds.
     speedFactor = 2;
