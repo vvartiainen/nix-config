@@ -49,7 +49,6 @@ Pi and OpenCode default to `opencode-go/deepseek-v4.1-flash`, billed to the
 [OpenCode Go](https://opencode.ai) subscription. T3 Code's Pi favorite, commit
 messages and thread titles use the same model. The defaults live in
 [client-defaults.nix](../../nix/modules/home/programs/ai/shared/client-defaults.nix).
-The agent VM keeps the DeepSeek API, which its proxy serves.
 
 Each client keeps its own copy of the key. Create a key on opencode.ai, then
 sign in once in each client after `just switch`:
@@ -143,14 +142,13 @@ Put project-specific MCP servers in the client's project settings, such as
 
 On the MacBook, Codex stores CLI login and MCP OAuth tokens in the login
 Keychain (`cli_auth_credentials_store = "keyring"` and
-`mcp_oauth_credentials_store = "keyring"`). The agent VM keeps file storage
-because its credential proxy writes `~/.codex/auth.json`.
+`mcp_oauth_credentials_store = "keyring"`).
 
 Activation does not migrate logins. If needed, run `codex login` and
 `codex mcp login <server>` from a regular terminal. Restart T3 Code, start
 a fresh thread and check [CodexBar's CLI usage source](sessions.md#quotas).
 After verifying the new logins, remove obsolete Mac copies of
-`~/.codex/auth.json` and `~/.codex/.credentials.json`. Keep the VM files.
+`~/.codex/auth.json` and `~/.codex/.credentials.json`.
 
 ## Browser and language tools
 
@@ -159,9 +157,6 @@ All six Mac CLIs and Claude Desktop register Playwright, `nixos` and the
 keeps its native LSP integration. Desktop uses the configured nix-config
 checkout as its workspace. To use GitHits in Desktop, add
 `https://mcp.githits.com` as a custom connector and sign in.
-
-The [agent VM](agent-vm.md#mcp-servers) runs Playwright and the language
-servers in the guest and reaches `nixos` through the proxy.
 
 The [language tool packages](../../nix/modules/home/programs/language-tools.nix)
 also remain available from the shell.
@@ -191,8 +186,8 @@ Both clients set `PW_TEST_CONNECT_WS_ENDPOINT` for Playwright Test, and
 Playwright MCP server keeps its own browser. Pi and OpenCode launch Chromium
 in their own sandbox and do not use the service.
 
-The MacBook picks up changes with `just switch`. From the MacBook checkout,
-use `just agent-vm-apply` to update the guest, then start fresh agent sessions.
+The MacBook picks up changes with `just switch`. Then start fresh agent
+sessions.
 
 ## Global cleanup
 

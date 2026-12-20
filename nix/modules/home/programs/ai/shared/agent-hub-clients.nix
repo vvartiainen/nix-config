@@ -1,4 +1,4 @@
-# Agent Hub reporting and skill links shared by the Mac and VM.
+# Agent Hub reporting and skill links.
 {
   # Use the skill from the same flake input as agentctl.
   skillFiles = source: {

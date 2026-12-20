@@ -6,9 +6,6 @@
   repoRoot = "/Users/agent/prog/nix-config";
   nestedVirtualization = false;
   agentHub = true;
-  agentVm = true;
-  # Evaluates the guest's tailnet services as well.
-  agentVmModules = [ { agentVm.tailnet.enable = true; } ];
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |

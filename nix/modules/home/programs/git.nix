@@ -61,7 +61,7 @@
       pull.rebase = true;
       rebase.autoStash = true;
     }
-    # Linux hosts (the agent VM) have no keychain.
+    # Linux hosts have no keychain.
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       credential.helper = "osxkeychain";
     };

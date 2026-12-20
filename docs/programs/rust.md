@@ -15,7 +15,7 @@ global-credential-providers = ["cargo:token", "cargo:macos-keychain"]
 New logins use Keychain. Keeping `cargo:token` allows registry token
 environment variables and old plaintext entries to work when Keychain
 has no matching item. A stored Keychain item can take precedence over an
-environment token. The Linux VM keeps its own defaults.
+environment token.
 
 ## Migrate existing tokens
 

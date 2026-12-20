@@ -18,8 +18,6 @@ work-specific configuration.
   nestedVirtualization = true; # M3+ and macOS 15+; false on older Macs
   # Enable to install Agent Hub's agentctl and its agent monitoring.
   agentHub = false;
-  # Enable the agent VM and fetch its private sources from Forgejo.
-  agentVm = false;
   agentModelsMarkdown = ''
     | Role | Provider | Model ID | Effort |
     | --- | --- | --- | --- |
@@ -47,18 +45,12 @@ work-specific configuration.
 [model and effort policy](../agents/config.md#model-and-effort-policy) before
 the first switch.
 
-`agentVmModules` is a list of Home Manager modules that only the
-[agent VM](../agents/agent-vm.md) uses, for private things such as MCP servers
-on a local network. They are evaluated for `agentVmSystem`, which defaults to
-`aarch64-linux`; a [Windows PC](../agents/agent-vm-wsl.md) sets `x86_64-linux`.
-
-Leave both flags false on a Mac without Forgejo access. `agentHub` selects
-Agent Hub alone. `agentVm` selects Agent Hub, the secret proxy and the skills
-marketplace. The fixture enables both flags. All three are ordinary flake
-inputs fetched over SSH and locked in `flake.lock`. Nix fetches a locked input
-only when evaluation uses it, so a Mac with both flags off never contacts
-Forgejo. A bare `just up` likewise updates only the private inputs that the
-host data selects; naming an input updates it regardless.
+Leave `agentHub` false on a Mac without Forgejo access. It selects Agent Hub,
+an ordinary flake input fetched over SSH and locked in `flake.lock`. The
+fixture enables it. Nix fetches a locked input only when evaluation uses it,
+so a Mac with the flag off never contacts Forgejo. A bare `just up` likewise
+updates the Agent Hub input only when the host data selects it; naming an
+input updates it regardless.
 
 ## How it is passed in
 

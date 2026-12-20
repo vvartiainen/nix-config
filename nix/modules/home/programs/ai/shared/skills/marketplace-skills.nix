@@ -1,5 +1,5 @@
 let
-  # Only reviewed skills are exposed to Pi and the VM.
+  # Only reviewed skills are exposed to Pi.
   included = {
     dev-workflow = [
       "architect"
@@ -23,15 +23,6 @@ let
     ];
   };
 
-  # Skills that need macOS host tools. The Linux agent VM leaves these out.
-  macOnly = {
-    workstation = [ "mac-disk-cleanup" ];
-  };
-
-  withoutMacOnly = builtins.mapAttrs (
-    plugin: skills: builtins.filter (skill: !builtins.elem skill (macOnly.${plugin} or [ ])) skills
-  ) included;
-
   plugins = builtins.attrNames included;
 
   # `root` is the marketplace's plugins directory.
@@ -44,9 +35,6 @@ let
     );
 in
 {
-  inherit plugins withoutMacOnly;
+  inherit plugins;
   macPaths = paths included;
-
-  # The Mac installs Agent Hub separately.
-  vmPlugins = plugins ++ [ "agent-hub" ];
 }

@@ -21,7 +21,7 @@ in
     # cargo install still drops binaries here.
     sessionPath = [ cargoBin ];
 
-    # Linux hosts (the agent VM) have no keychain. Keep Cargo's default there.
+    # Linux hosts have no keychain. Keep Cargo's default there.
     activation.cargoCredentialProviders = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
       lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
         name = "cargo-config";

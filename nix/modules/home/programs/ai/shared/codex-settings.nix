@@ -1,5 +1,4 @@
-# Codex settings that are not permissions, shared by the Mac module and the
-# agent VM so the two stay in step.
+# Codex settings that are not permissions.
 {
   lib,
   homeDirectory,

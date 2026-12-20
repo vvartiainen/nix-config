@@ -130,7 +130,6 @@ in
   agentBrowser = config.launchd.agents.agent-browser.config;
   piHook = config.launchd.agents.agent-hub-pi-hook.config;
   opencodeHook = config.launchd.agents.agent-hub-opencode-hook.config;
-  agentVmTunnel = darwin.config.launchd.user.agents.agent-vm-proxy-tunnel.serviceConfig;
   codexSystemConfig = "${darwin.config.environment.etc."codex/config.toml".source}";
   desktop = config.home.activation.claudeDesktopConfig.data;
   copilot = config.home.activation.githubCopilotCliSettings.data;

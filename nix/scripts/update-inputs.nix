@@ -4,12 +4,8 @@
 # needs `nix eval --impure`.
 let
   host = import (/. + builtins.getEnv "HOST_DIR");
-  agentHub = host.agentHub or false;
-  agentVm = host.agentVm or false;
   enabled = {
-    agent-hub = agentHub || agentVm;
-    agent-secret-proxy = agentVm;
-    agent-skills = agentVm;
+    agent-hub = host.agentHub or false;
   };
   lock = builtins.fromJSON (builtins.readFile ../../flake.lock);
   names = builtins.attrNames lock.nodes.${lock.root}.inputs;

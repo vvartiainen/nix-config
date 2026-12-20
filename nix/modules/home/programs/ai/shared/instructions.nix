@@ -27,7 +27,6 @@ in
   # The clients' `context` options take inline content, so every client gets
   # the same rendered string. A generated store path cannot serve here,
   # because Claude and Codex only read files from values of the path type.
-  # This is the Mac's; the agent VM renders its own environment.
   text = render {
     environment = builtins.readFile ./instructions-workstation.md;
     sections = "\n" + builtins.readFile ./instructions-mcp.md;

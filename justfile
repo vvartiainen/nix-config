@@ -14,9 +14,6 @@ host := env("HOST", `hostname`)
 host_dir := home_directory() / ".config/nix-config-host"
 host_flags := "--override-input host 'path:" + host_dir + "'"
 fixture_flags := "--override-input host 'path:" + justfile_directory() + "/nix/fixtures/host'"
-# Credential proxy services the agent VM gets. Export AGENT_VM_SERVICES for
-# a different list.
-agent_vm_services := env("AGENT_VM_SERVICES", "claude-code,codex,deepseek,forgejo,opencode-go,agent-hub")
 
 # List recipes by group.
 [private]
@@ -55,9 +52,8 @@ init-host host=host:
       hostName = "$hostName";
       repoRoot = "$repoRoot";
       nestedVirtualization = $nested;
+      # Needs Forgejo access for agent-hub.
       agentHub = false;
-      # Needs Forgejo access for agent-secret-proxy, agent-hub and agent-skills.
-      agentVm = false;
       # Private modules that stay out of the repo.
       darwinModules = [ ];
       homeModules = [ ];
@@ -166,7 +162,6 @@ test-runtime:
 check-fixture:
     statix check .
     nix eval --raw '.#darwinConfigurations.agent-fixture.system.drvPath' {{ fixture_flags }}
-    nix eval --raw '.#homeConfigurations.agent-vm.activationPackage.drvPath' {{ fixture_flags }}
 
 # Build the public fixture without applying it or creating a result symlink.
 [group('check')]
@@ -291,112 +286,6 @@ clean-tm-snapshots:
       while read -r date; do
         sudo tmutil deletelocalsnapshots "$date"
       done
-
-# Start the agent VM, creating it on first use (docs/agents/agent-vm.md).
-[group('agent-vm')]
-agent-vm-start:
-    sudo launchctl kickstart system/org.nixos.agent-vm
-
-# Shut the agent VM down; its disk is kept.
-[group('agent-vm')]
-agent-vm-stop:
-    agent-vm-limactl stop agent
-
-# Restart the agent VM.
-[group('agent-vm')]
-agent-vm-restart: agent-vm-stop agent-vm-start
-
-# Delete the agent VM and its disk; the next start creates a fresh one.
-[group('agent-vm')]
-agent-vm-destroy:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # Setup gives the next VM the same host keys and tailnet node.
-    nix/scripts/agent-vm-identity.sh save ||
-      echo "The VM did not answer; keeping the identity saved earlier, if any." >&2
-    agent-vm-limactl delete --force agent
-    rm -f ~/.ssh/known_hosts.agent-vm
-    # The service exits once its instance is gone. launchd ignores a start
-    # that arrives before then, so wait here for the benefit of the next one.
-    for _ in {1..30}; do
-      state=$(launchctl print system/org.nixos.agent-vm)
-      grep -q $'^\tstate = running' <<<"$state" || exit 0
-      sleep 1
-    done
-    echo "The agent VM service is still running after 30 seconds." >&2
-    exit 1
-
-# Wait until the started VM has finished first boot and the proxy tunnel is up.
-[group('agent-vm')]
-agent-vm-wait:
-    nix/scripts/agent-vm-wait.sh
-
-# Give the VM back the SSH host keys and tailnet node saved from the previous one.
-[private]
-agent-vm-restore-identity:
-    nix/scripts/agent-vm-identity.sh restore
-
-# Bring a new VM to a working state: start, restore its identity, apply the guest config, grant proxy services, check the fence, hand T3 Code and Rex to their services.
-[group('agent-vm')]
-agent-vm-setup services=agent_vm_services: require-host agent-vm-start agent-vm-wait agent-vm-restore-identity agent-vm-apply (agent-vm-proxy services) agent-vm-check agent-vm-t3-service agent-vm-rex-restart
-    nix/scripts/agent-vm-identity.sh save
-    nix/scripts/agent-vm-t3-pair.sh --once
-
-# Delete the agent VM and set up a fresh one.
-[group('agent-vm')]
-agent-vm-recreate services=agent_vm_services: agent-vm-destroy (agent-vm-setup services)
-
-# Build this checkout's guest configuration inside the VM and activate it.
-[group('agent-vm')]
-agent-vm-apply: require-host
-    #!/usr/bin/env bash
-    set -euo pipefail
-    drv=$(nix eval --raw \
-      '.#homeConfigurations.agent-vm.activationPackage.drvPath' {{ host_flags }})
-    nix copy --derivation --to ssh-ng://agent-vm "$drv"
-    out=$(ssh agent-vm nix build --no-link --print-out-paths "$drv^out")
-    ssh agent-vm HOME_MANAGER_BACKUP_EXT=before-nix "$out/activate"
-
-# Grant the VM credential proxy services and give it a new token and the CA.
-[group('agent-vm')]
-agent-vm-proxy services=agent_vm_services:
-    nix/scripts/agent-vm-proxy.sh {{ quote(services) }}
-
-# Start the Mac's credential proxy admin UI; it comes from the activated system.
-[group('agent-vm')]
-agent-vm-proxy-ui:
-    agent-vm-proxy-ui
-
-# Verify from inside the VM that the Mac and private networks are unreachable.
-[group('agent-vm')]
-agent-vm-check:
-    nix/scripts/agent-vm-check.sh
-
-# Enrol the VM as the tagged tailnet node agent-vm; reads a one-time key from stdin.
-[group('agent-vm')]
-agent-vm-tailnet-enrol:
-    nix/scripts/agent-vm-tailnet-enrol.sh
-    nix/scripts/agent-vm-identity.sh save
-
-# Restart the VM's T3 Code server on the newest runtime, taking over from the desktop app's.
-[group('agent-vm')]
-agent-vm-t3-restart: agent-vm-t3-service
-    nix/scripts/agent-vm-t3-pair.sh --once
-
-# The restart alone, so setup can show the pairing code as its last output.
-[private]
-agent-vm-t3-service:
-    nix/scripts/agent-vm-t3-restart.sh
-
-# Show a pairing code for a phone or other device to join the VM's T3 Code; needed again after a recreate.
-[group('agent-vm')]
-agent-vm-t3-pair label="iphone":
-    nix/scripts/agent-vm-t3-pair.sh {{ quote(label) }}
-
-# Hand Rex in the VM over to its service when a server the Mac app started holds the socket.
-[group('agent-vm')]
-agent-vm-rex-restart:
-    nix/scripts/agent-vm-rex-restart.sh
 
 # Check global agent settings, using this checkout's validator even before a switch.
 [group('agents')]

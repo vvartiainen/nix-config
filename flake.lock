@@ -20,43 +20,6 @@
         "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git"
       }
     },
-    "agent-secret-proxy": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797604803,
-        "narHash": "sha256-liR+45F5JTAHM+Bbq3HPEBzIO1NlAdQ28Vut+YL1kzs=",
-        "ref": "refs/heads/main",
-        "rev": "5c6c19087d8ede9200adb2c66c73dac4d1ef9cbc",
-        "revCount": 229,
-        "type": "git",
-        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git"
-      },
-      "original": {
-        "type": "git",
-        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git"
-      }
-    },
-    "agent-skills": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797506747,
-        "narHash": "sha256-c/WrgiRGd4zvTouJvcBwbSZgFE0RmZ1qscAvHWIoa7I=",
-        "ref": "main",
-        "rev": "187fa20bb056d9382b0914b7621ba9f1a828f5d8",
-        "revCount": 156,
-        "type": "git",
-        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git"
-      }
-    },
     "cli-toolbox": {
       "inputs": {
         "nixpkgs": [
@@ -276,8 +239,6 @@
     "root": {
       "inputs": {
         "agent-hub": "agent-hub",
-        "agent-secret-proxy": "agent-secret-proxy",
-        "agent-skills": "agent-skills",
         "cli-toolbox": "cli-toolbox",
         "home-manager": "home-manager",
         "host": "host",

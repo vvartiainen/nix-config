@@ -1,4 +1,4 @@
-# Home settings that need no macOS, shared by the Mac and the agent VM.
+# Home settings that need no macOS.
 {
   pkgs,
   lib,

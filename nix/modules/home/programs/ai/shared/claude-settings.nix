@@ -1,6 +1,5 @@
-# Claude Code settings and files that the Mac's module and the agent VM both
-# apply, apart from permissions, sandboxing and auto mode, so the two stay in
-# step.
+# Claude Code settings and files, apart from permissions, sandboxing and auto
+# mode.
 { lib, pkgs }:
 let
   jsonFormat = pkgs.formats.json { };

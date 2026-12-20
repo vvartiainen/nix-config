@@ -1,4 +1,4 @@
-# The pipeline-status hook as an OpenCode plugin, for the Mac and the agent VM.
+# The pipeline-status hook as an OpenCode plugin.
 # OpenCode loads plugins from this directory beside the user's own.
 { pkgs, ... }:
 {

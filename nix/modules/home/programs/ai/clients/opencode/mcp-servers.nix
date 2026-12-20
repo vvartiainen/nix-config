@@ -1,5 +1,4 @@
-# Every server of programs.mcp.servers in OpenCode 2's form, for the Mac and
-# the agent VM.
+# Every server of programs.mcp.servers in OpenCode 2's form.
 { lib, config }:
 lib.mapAttrs (
   _: server:

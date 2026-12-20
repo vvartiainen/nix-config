@@ -129,7 +129,6 @@ def main():
                 "test_cleanup_agent_config.py",
                 "test_agent_permissions.py",
                 "test_agent_skills.py",
-                "test_agent_vm.py",
             ):
                 suite("ai", pattern)
             # Builds its scripts with Nix, which is too slow for the parallel

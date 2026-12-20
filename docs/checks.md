@@ -23,7 +23,7 @@ Lint, type checking and unit tests run even if an earlier check fails.
 | `just test [PART]...` | Run fast behavior tests and hook tests. |
 | `just check [PART]...` | Format the tree, lint and test selected parts offline. Type-check when `config` is included. |
 | `just check changed` | Run the [Stop hook checks](#hooks) for this branch. |
-| `just check-fixture` | After Nix module edits, run Statix and evaluate the synthetic Mac and agent VM. |
+| `just check-fixture` | After Nix module edits, run Statix and evaluate the synthetic Mac. |
 | `just build-fixture` | After package, dependency, activation or build changes, build the synthetic Mac without applying. |
 | `just integration` | Before a PR, run the unit, schema, policy and Kitty suites with the fixture. Requires Kitty on PATH. |
 | `just test-runtime` | Run [Safehouse and Neovim tests](maintenance.md#runtime-tests) on macOS with synthetic data. |

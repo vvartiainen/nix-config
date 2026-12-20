@@ -1,5 +1,5 @@
 # Model, effort and compaction defaults and extensions that the Mac's client
-# modules and the agent VM both apply, so the two stay in step.
+# modules apply, so they stay in step.
 {
   claude = {
     model = "opus";
@@ -17,8 +17,8 @@
 
   pi = {
     settings = {
-      # DeepSeek Flash through the OpenCode Go subscription. OpenCode, T3
-      # Code's Pi and the agent VM follow it.
+      # DeepSeek Flash through the OpenCode Go subscription. OpenCode and T3
+      # Code's Pi follow it.
       defaultProvider = "opencode-go";
       defaultModel = "deepseek-v4.1-flash";
       defaultThinkingLevel = "medium";

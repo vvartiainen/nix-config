@@ -24,23 +24,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Private Forgejo inputs, fetched over SSH. Nix fetches a locked input only
-    # when evaluation uses it, so only hosts whose data sets `agentHub` or
-    # `agentVm` need access. See docs/design/host-data.md.
+    # Private Forgejo input, fetched over SSH. Nix fetches a locked input only
+    # when evaluation uses it, so only hosts whose data sets `agentHub` need
+    # access. See docs/design/host-data.md.
     agent-hub = {
       url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    agent-secret-proxy = {
-      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-secret-proxy.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # The ville-skills marketplace for the agent VM.
-    agent-skills = {
-      url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-skills.git?ref=main";
-      flake = false;
     };
 
     # Track the preview channel; Nix locks the immutable release URL that it
@@ -105,28 +94,6 @@
       agentModelsMarkdown = host.agentModelsMarkdown or null;
 
       agentHub = host.agentHub or false;
-      agentVm = host.agentVm or false;
-      # The Mac's VM is aarch64-linux; the WSL guest on a PC is x86_64-linux.
-      agentVmSystem = host.agentVmSystem or "aarch64-linux";
-
-      # The agent VM's home. The tests evaluate it for the Mac, where they can
-      # build its generated files.
-      agentVmHome =
-        {
-          system,
-          modules ? [ ],
-        }:
-        home-manager.lib.homeManagerConfiguration {
-          pkgs = import nixpkgs {
-            inherit system;
-            config.allowUnfree = true;
-          };
-          modules = [ ./nix/hosts/agent-vm ] ++ host.agentVmModules or [ ] ++ modules;
-          extraSpecialArgs = {
-            inherit inputs agentModelsMarkdown;
-            repoRoot = self.outPath;
-          };
-        };
 
       # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
@@ -145,19 +112,12 @@
         test-repository = import ./nix/validation/repository-tests.nix {
           pkgs = nixpkgs.legacyPackages.aarch64-darwin;
           darwin = self.darwinConfigurations.${hostName};
-          inherit agentVmHome;
         };
       };
 
       devShells = nixpkgs.lib.genAttrs [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ] (system: {
         default = import ./nix/dev-shell.nix nixpkgs.legacyPackages.${system};
       });
-
-      # The dotfile links point into the flake source, so the VM needs no
-      # checkout of this repository.
-      homeConfigurations = nixpkgs.lib.optionalAttrs agentVm {
-        agent-vm = agentVmHome { system = agentVmSystem; };
-      };
 
       darwinConfigurations.${hostName} = nix-darwin.lib.darwinSystem {
         modules = [
@@ -178,7 +138,6 @@
             repoRoot
             agentModelsMarkdown
             agentHub
-            agentVm
             ;
         };
       };
