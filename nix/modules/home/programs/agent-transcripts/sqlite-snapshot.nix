@@ -1,6 +1,5 @@
 # Copy live SQLite session stores, such as OpenCode's opencode.db, into the
-# transcript archive. The Mac archive job and the agent VM both run it, so
-# the VM needs no sqlite3 of its own on PATH.
+# transcript archive.
 { pkgs }:
 pkgs.writeShellApplication {
   name = "agent-transcripts-sqlite-snapshot";

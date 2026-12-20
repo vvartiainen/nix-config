@@ -55,13 +55,7 @@ Restart the server to pick up the change. Other providers use the same
 After [setup](../runbooks/agent-transcript-uploads.md), uploads send the
 whole archive hourly, in the layout AgentsView reads for each agent. Sessions
 that Antigravity runs for T3 Code live in T3's private profile and are not
-archived. With the [agent VM](agent-vm.md) enabled, the archive job also
-pulls its Claude, Codex, Pi, OpenCode and Antigravity sessions over
-`ssh agent-vm` into `~/.local/share/agent-transcripts/agent-vm/`
-and uploads them as a separate machine when
-`~/.ssh/agent-transcripts-agent-vm` exists
-([setup](../runbooks/agent-transcript-uploads.md#add-the-agent-vm)). A stopped
-VM is skipped.
+archived.
 Uploads preserve remote files and skip unreachable servers. Check
 `~/Library/Logs/agent-transcripts-archive.log` and
 `~/Library/Logs/agent-transcripts-upload.log` for errors.
