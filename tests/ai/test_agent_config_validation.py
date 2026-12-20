@@ -19,7 +19,7 @@ spec = importlib.util.spec_from_file_location(
     "cleanup",
     os.environ.get("CLEANUP_AGENT_CONFIG")
     or Path(__file__).resolve().parents[2]
-    / "nix/modules/home/programs/ai/shared/cleanup-agent-config.py",
+    / "nix/modules/home/programs/ai/config/cleanup-agent-config.py",
 )
 cleanup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cleanup)
