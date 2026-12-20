@@ -9,7 +9,7 @@ let
   # only through the explicit skill paths below.
   root = "${config.programs.claude-code.configDir}/plugins/marketplaces/ville-skills/plugins";
   selection = import ./marketplace-skills.nix;
-  clients = import ../agent-hub-clients.nix;
+  clients = import ../agent-hub/agent-hub-clients.nix;
 in
 {
   # Shared sandbox read grant for the checkout.
@@ -17,5 +17,5 @@ in
   # Pi has no hook commands, so the agent-hub plugin ships an extension that
   # reports to Agent Hub. Like the skills, it is listed explicitly.
   extensions = [ (clients.piExtension root) ];
-  paths = selection.macPaths root;
+  paths = selection.paths root;
 }

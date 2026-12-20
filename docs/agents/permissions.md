@@ -20,7 +20,7 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   is still readable. See [Codex](#codex-limits), [Copilot](#copilot-limits)
   and [Antigravity](#antigravity-limits) for client limits.
 - Project hooks and Antigravity's MCP and plugin settings can run code on the
-  host. The [shared rules](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix)
+  host. The [shared rules](../../nix/modules/home/programs/ai/permissions/filesystem-permissions.nix)
   protect them from edits. OpenCode also protects `.opencode/` and
   `opencode.json(c)`. Pi and OpenCode allow scratch copies for tests and
   pre-commit checks.

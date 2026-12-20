@@ -8,8 +8,8 @@
   repoRoot,
 }:
 let
-  policy = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
-  forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
+  policy = import ../../permissions/default.nix { inherit lib config repoRoot; };
+  forge = import ../../forge/default.nix { inherit config lib pkgs; };
 in
 {
   inherit policy forge;

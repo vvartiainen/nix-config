@@ -16,7 +16,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BROKER = ROOT / "nix/modules/home/programs/ai/shared/agent-browser.py"
+BROKER = ROOT / "nix/modules/home/programs/ai/agent-browser/agent-browser.py"
 
 FAKE_NODE = """#!@PYTHON@
 import json

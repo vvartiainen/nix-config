@@ -8,15 +8,15 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
-  forge = import ../../shared/forge/default.nix { inherit config lib pkgs; };
+  permissions = import ../../permissions/default.nix { inherit lib config repoRoot; };
+  forge = import ../../forge/default.nix { inherit config lib pkgs; };
   # Codex keeps a profile's deny entries even for approved escalations and
   # allow rules, so nothing reaches the host's SSH agent. Like Pi, forge Git
   # goes over HTTPS with the agents' restricted token instead.
   denied = builtins.filter (path: path != forge.agentHome) paths.denied;
-  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
-  defaults = (import ../../shared/client-defaults.nix).codex;
-  sharedSettings = import ../../shared/codex-settings.nix {
+  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
+  defaults = (import ../defaults.nix).codex;
+  baseSettings = import ./settings.nix {
     inherit lib;
     homeDirectory = config.home.homeDirectory;
   };
@@ -170,7 +170,7 @@ let
   );
 
   settings = lib.recursiveUpdate permissionSettings (
-    sharedSettings
+    baseSettings
     // {
       # The Mac keeps Codex credentials in the login Keychain.
       cli_auth_credentials_store = "keyring";

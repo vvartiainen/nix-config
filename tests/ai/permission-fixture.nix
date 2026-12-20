@@ -3,7 +3,7 @@ darwin:
 let
   inherit (darwin) pkgs;
   config = darwin.config.home-manager.users.agent;
-  policy = import ../../nix/modules/home/programs/ai/shared/permissions/default.nix {
+  policy = import ../../nix/modules/home/programs/ai/permissions/default.nix {
     inherit config;
     inherit (darwin.pkgs) lib;
     inherit (import ../../nix/fixtures/host) repoRoot;
@@ -86,7 +86,7 @@ in
     builtins.readFile config.home.file.".pi/agent/themes/catppuccin-mocha.json".source
   );
   marketplacePlugins =
-    (import ../../nix/modules/home/programs/ai/shared/skills/marketplace-skills.nix).plugins;
+    (import ../../nix/modules/home/programs/ai/skills/marketplace-skills.nix).plugins;
   piSettings = {
     inherit (config.programs.pi-coding-agent.settings) defaultProvider defaultModel theme;
     models = builtins.attrNames config.programs.pi-coding-agent.settings.compaction.modelOverrides;

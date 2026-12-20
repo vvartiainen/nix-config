@@ -68,10 +68,12 @@ let
       tomli-w
       tomlkit
     ];
+    # The two packaged tests still use ai/shared/cleanup-agent-config.py
+    # outside the build. Its symlink keeps their source hashes unchanged.
     checkPhase = ''
       cp ${./agent_config_validation.py} agent_config_validation.py
       cp ${manifest} agent-config-schemas.json
-      cp ${../modules/home/programs/ai/shared/cleanup-agent-config.py} cleanup-agent-config.py
+      cp ${../modules/home/programs/ai/config/cleanup-agent-config.py} cleanup-agent-config.py
       cp ${../../tests/ai/test_cleanup_agent_config.py} test_cleanup_agent_config.py
       cp ${../../tests/ai/test_agent_config_validation.py} test_agent_config_validation.py
       export PYTHONPATH="$PWD''${PYTHONPATH:+:$PYTHONPATH}"

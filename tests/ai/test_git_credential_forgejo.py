@@ -11,7 +11,7 @@ import unittest
 
 HELPER = (
     Path(__file__).resolve().parents[2]
-    / "nix/modules/home/programs/ai/shared/forge/git-credential-forgejo.sh"
+    / "nix/modules/home/programs/ai/forge/git-credential-forgejo.sh"
 )
 
 

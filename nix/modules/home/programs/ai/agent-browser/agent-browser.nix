@@ -20,7 +20,7 @@ let
       repoRoot
       ;
   };
-  policy = import ./permissions/default.nix { inherit lib config repoRoot; };
+  policy = import ../permissions/default.nix { inherit lib config repoRoot; };
 
   # Unlike client specs, the browser service grants no projects or host
   # reads: only its own installs and Playwright's browser cache. The shared

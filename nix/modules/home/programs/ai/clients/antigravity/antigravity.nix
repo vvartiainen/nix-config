@@ -13,7 +13,7 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
+  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
   settings = import ./settings.nix {
     inherit
       lib

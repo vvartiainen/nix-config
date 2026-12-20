@@ -47,7 +47,7 @@ in
 lib.mkIf agentHub {
   home.packages = [ agentctl ];
 
-  # Pi discovers ~/.agents/skills on its own; see shared/skills/pi-skills.nix
+  # Pi discovers ~/.agents/skills on its own; see skills/pi-skills.nix
   # for the marketplace skills it lists explicitly.
   home.file = clients.skillFiles "${inputs.agent-hub}/skills/agent-hub";
 
@@ -137,7 +137,7 @@ lib.mkIf agentHub {
   # The hooks that register agents and record their commands come from the
   # `agent-hub` plugin of the ville-skills marketplace (install it in Claude
   # Code and Codex), and the Pi extension from the same checkout (see
-  # shared/skills/pi-skills.nix). This marker removes the handlers that
+  # skills/pi-skills.nix). This marker removes the handlers that
   # earlier versions installed in the global Claude config.
   agentHooks.commandMarkers = clients.commandMarkers;
 

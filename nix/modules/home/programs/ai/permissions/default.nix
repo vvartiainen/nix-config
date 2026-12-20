@@ -31,7 +31,7 @@ in
   # Where the agents may write code: the projects and every worktree root.
   codeRoots = [ projects ] ++ paths.worktreeRoots;
   # The live-linked dotfiles, the same root link-dotfiles.nix links from.
-  dotfiles = (import ../../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
+  dotfiles = (import ../../../link-dotfiles.nix { inherit lib config repoRoot; }).root;
 
   commands = import ./command-permissions.nix { inherit lib config; };
 

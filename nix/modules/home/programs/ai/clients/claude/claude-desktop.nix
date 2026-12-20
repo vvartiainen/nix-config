@@ -8,7 +8,7 @@
 let
   # Dock launches have no project working directory. Scope language tools
   # to the configuration checkout instead of indexing the home directory.
-  developerServers = import ../../shared/developer-servers.nix {
+  developerServers = import ../../mcp/developer-servers.nix {
     inherit lib pkgs;
     workspace = repoRoot;
   };

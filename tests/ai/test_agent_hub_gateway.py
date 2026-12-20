@@ -88,7 +88,7 @@ class AgentHubGatewayTests(unittest.TestCase):
         helper.write_text("#!/bin/sh\necho '{}'\n")
         helper.chmod(0o700)
         bridge = tmp / "bridge.py"
-        template = (ROOT / "nix/modules/home/programs/ai/shared/gateway.py").read_text()
+        template = (ROOT / "nix/modules/home/programs/ai/agent-hub/gateway.py").read_text()
         url = f"http://127.0.0.1:{self.server.server_port}/mcp"
         bridge.write_text(template.replace("@helper@", str(helper)).replace("@url@", url))
         self.client, host = socket.socketpair()

@@ -6,7 +6,7 @@
   ...
 }:
 let
-  permissions = import ./shared/permissions/default.nix { inherit lib config repoRoot; };
+  permissions = import ./permissions/default.nix { inherit lib config repoRoot; };
 in
 {
   imports = [
@@ -14,16 +14,16 @@ in
     ./clients/antigravity/antigravity.nix
     ./clients/claude/claude-desktop.nix
     ./clients/claude/claude-code.nix
-    ./shared/agent-audit/default.nix
-    ./shared/agent-browser.nix
-    ./shared/agent-hub.nix
-    ./shared/cleanup-agent-config.nix
-    ./shared/skills/agent-skills.nix
-    ./shared/validate-agent-config.nix
+    ./agent-audit/default.nix
+    ./agent-browser/agent-browser.nix
+    ./agent-hub/agent-hub.nix
+    ./config/cleanup-agent-config.nix
+    ./skills/agent-skills.nix
+    ./config/validate-agent-config.nix
     ./clients/codex/codex.nix
     ./clients/github-copilot-cli/github-copilot-cli.nix
-    ./shared/mcp.nix
-    ./shared/betterleaks/default.nix
+    ./mcp/mcp.nix
+    ./betterleaks/default.nix
     ./clients/pi/pi-coding-agent.nix
     ./clients/opencode/opencode.nix
     ./clients/t3-code/t3-code.nix

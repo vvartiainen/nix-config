@@ -164,7 +164,21 @@ available, read its full version in `principles/`, such as
 
 ## Workstation tools and permissions
 
-<!-- environment -->
+- Sessions run in an OS sandbox. Without prompts you can edit, build, test
+  and commit in the workspace, other repositories under `~/prog` and T3 and
+  Codex worktrees; use scratch space, the normal tool caches and the internet;
+  and run dev servers on local ports, bound to `127.0.0.1`. A commit in a
+  linked worktree also writes Git metadata in the main checkout, which may
+  require approval.
+- Keep an assigned checkout. For a new worktree use the client's launcher
+  before starting the sandbox so Git can populate protected hook files.
+  T3 owns `~/.t3/worktrees`. Terminal Codex uses `~/.codex/worktrees`.
+  Keep worktrees out of XDG state and temporary directories.
+- For disposable fixtures and clones use `mktemp -d "${TMPDIR:-/tmp}/agent.XXXXXX"`
+  and clean up afterwards. Repository fixtures may include synthetic keys
+  and environment files. Keep real credentials outside code roots.
+- Run remote Git commands, `gh` and `fj` separately. Chaining, piping or
+  adding `cd` can change which sandbox rules apply.
 - Scripts you give to me for running should be easy to read and understand, have short lines and proper line breaks
 - Prefer the repository's Nix shell and pinned tools. Use a temporary
   environment for one-off tools. Manage persistent tools through Nix.
@@ -174,3 +188,9 @@ available, read its full version in `principles/`, such as
   around denied operations.
 - If blocked, report what worked, the specific blocker, and any command the
   user needs to run with its working directory and expected result.
+
+## MCPs
+
+- If have access to various MCPs over MCP gateway agent-hub, use them when relevant
+- Use native T3Code wait tools for things
+- Use Agent Hub's own MCP to update your status and ask user for input using inbox

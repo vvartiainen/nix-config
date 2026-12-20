@@ -3,7 +3,7 @@
 { lib, pkgs }:
 let
   jsonFormat = pkgs.formats.json { };
-  defaults = (import ./client-defaults.nix).claude;
+  defaults = (import ../defaults.nix).claude;
 
   statusLine = pkgs.writeShellApplication {
     name = "claude-statusline";
@@ -12,7 +12,7 @@ let
       pkgs.git
       pkgs.jq
     ];
-    text = builtins.readFile ../clients/claude/claude-statusline.sh;
+    text = builtins.readFile ./claude-statusline.sh;
   };
 
   catppuccinMocha = jsonFormat.generate "claude-code-catppuccin-mocha.json" {

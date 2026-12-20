@@ -7,8 +7,8 @@
   ...
 }:
 let
-  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
-  claude = import ../../shared/claude-settings.nix { inherit lib pkgs; };
+  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
+  claude = import ./settings.nix { inherit lib pkgs; };
   # Keep Homebrew's release, but make config discovery independent of the
   # launching app's environment. Preserve explicit per-provider overrides.
   claudeLauncher = pkgs.writeShellScriptBin "claude" ''
@@ -18,8 +18,8 @@ let
     exec /opt/homebrew/bin/claude "$@"
   '';
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  forge = import ../../shared/forge { inherit config lib pkgs; };
-  permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
+  forge = import ../../forge { inherit config lib pkgs; };
+  permissions = import ../../permissions/default.nix { inherit lib config repoRoot; };
   inherit (permissions)
     commands
     dotfiles

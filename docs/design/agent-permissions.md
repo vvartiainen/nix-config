@@ -45,9 +45,9 @@ than they are worth under this model:
 
 ## One policy, one adapter per client
 
-The [shared policy](../../nix/modules/home/programs/ai/shared/permissions/default.nix)
-sets [command rules](../../nix/modules/home/programs/ai/shared/permissions/command-permissions.nix)
-and [filesystem rules](../../nix/modules/home/programs/ai/shared/permissions/filesystem-permissions.nix).
+The [shared policy](../../nix/modules/home/programs/ai/permissions/default.nix)
+sets [command rules](../../nix/modules/home/programs/ai/permissions/command-permissions.nix)
+and [filesystem rules](../../nix/modules/home/programs/ai/permissions/filesystem-permissions.nix).
 Each client translates them into its own permission settings. Shell, file-tool,
 and MCP access have separate boundaries. Skills grant no permissions.
 OpenCode takes its denies and review list as policies, the only rules that

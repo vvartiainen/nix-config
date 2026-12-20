@@ -7,7 +7,7 @@
 }:
 let
   jsonFormat = pkgs.formats.json { };
-  piDefaults = (import ../../shared/client-defaults.nix).pi.settings;
+  piDefaults = (import ../defaults.nix).pi.settings;
   # Pi's own default, so T3's Pi selections bill the same subscription.
   piModel = "${piDefaults.defaultProvider}/${piDefaults.defaultModel}";
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };

@@ -20,10 +20,10 @@ let
   # The Agent Hub plugin reports through the host's hook socket, as Pi's
   # extension does; null when Agent Hub is off.
   hookSocket = config.agentMcp.hookSockets.opencode or null;
-  clients = import ../../shared/agent-hub-clients.nix;
+  clients = import ../../agent-hub/agent-hub-clients.nix;
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
-  piDefaults = (import ../../shared/client-defaults.nix).pi.settings;
+  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
+  piDefaults = (import ../defaults.nix).pi.settings;
   home = config.home.homeDirectory;
   # OpenCode ignores XDG variables that Safehouse does not pass, so these are
   # the paths it uses inside the sandbox.

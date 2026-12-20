@@ -7,9 +7,9 @@
 }:
 let
   mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  agentSkills = import ../../shared/skills/pi-skills.nix { inherit config; };
-  instructions = import ../../shared/instructions.nix { inherit agentModelsMarkdown; };
-  defaults = (import ../../shared/client-defaults.nix).pi;
+  agentSkills = import ../../skills/pi-skills.nix { inherit config; };
+  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
+  defaults = (import ../defaults.nix).pi;
 in
 {
   imports = [ ./pi-sandbox.nix ];

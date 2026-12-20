@@ -50,7 +50,7 @@ in
       ginit = "git init && touch .gitignore && touch README.md && git add . && git commit -m 'chore: initial commit'";
     };
     # Agent sessions set NIX_CONFIG_AGENT (see agentSessionMarker in
-    # ai/shared/permissions). Agents write bash-style commands, so pass an
+    # ai/permissions). Agents write bash-style commands, so pass an
     # unmatched glob such as `--include=*.nix` through as bash does instead
     # of failing with "no matches found". .zshenv reaches every zsh,
     # including the `zsh -c` and `zsh -lc` shells that skip .zshrc.

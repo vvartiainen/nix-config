@@ -9,8 +9,8 @@
   repoRoot,
 }:
 let
-  permissions = import ../../shared/permissions/default.nix { inherit lib config repoRoot; };
-  forge = import ../../shared/forge { inherit config lib pkgs; };
+  permissions = import ../../permissions/default.nix { inherit lib config repoRoot; };
+  forge = import ../../forge { inherit config lib pkgs; };
   inherit (permissions)
     commands
     dotfiles

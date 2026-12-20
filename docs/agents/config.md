@@ -1,7 +1,7 @@
 # Agent configuration
 
 Claude Code, Codex, Copilot CLI, Pi, Antigravity CLI and OpenCode share the
-[global instructions](../../nix/modules/home/programs/ai/shared/instructions.md).
+[global instructions](../../nix/modules/home/programs/ai/instructions/instructions.md).
 Keep them applicable across projects.
 
 [Client comparison](comparison.md) · [Permissions](permissions.md) ·
@@ -48,7 +48,7 @@ testing. You can also load the table with `builtins.readFile ./agent-models.md`.
 Pi and OpenCode default to `opencode-go/deepseek-v4.1-flash`, billed to the
 [OpenCode Go](https://opencode.ai) subscription. T3 Code's Pi favorite, commit
 messages and thread titles use the same model. The defaults live in
-[client-defaults.nix](../../nix/modules/home/programs/ai/shared/client-defaults.nix).
+[defaults.nix](../../nix/modules/home/programs/ai/clients/defaults.nix).
 
 Each client keeps its own copy of the key. Create a key on opencode.ai, then
 sign in once in each client after `just switch`:
@@ -77,7 +77,7 @@ trees. You can give a worker the absolute path from either client. For a
 stable path across versions, use
 `~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/`.
 Pi loads marketplace skills listed in
-[pi-skills.nix](../../nix/modules/home/programs/ai/shared/skills/pi-skills.nix).
+[pi-skills.nix](../../nix/modules/home/programs/ai/skills/pi-skills.nix).
 Invoke a skill with `$skill-name` in Codex or `/skill-name` in Claude Code.
 
 ### Agent Hub hooks
@@ -169,7 +169,7 @@ so the language tools resolve the right files and project settings.
 ### Agent browser service
 
 Claude's and Codex's sandboxes [cannot launch Chromium](permissions.md#browsers-and-playwright).
-A launchd agent runs a [broker](../../nix/modules/home/programs/ai/shared/agent-browser.py)
+A launchd agent runs a [broker](../../nix/modules/home/programs/ai/agent-browser/agent-browser.py)
 on `127.0.0.1:39217`. A Playwright client names its version in the
 connection request, and the broker redirects it to a Playwright server of
 exactly that version. The first use of a version installs it and its Chromium

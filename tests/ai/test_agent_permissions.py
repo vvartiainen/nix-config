@@ -394,7 +394,7 @@ class AgentPermissionTests(unittest.TestCase):
                 )
 
         python, isolated, script = self.fixture["gateway"]["ProgramArguments"]
-        template = (ROOT / "nix/modules/home/programs/ai/shared/gateway.py").read_text()
+        template = (ROOT / "nix/modules/home/programs/ai/agent-hub/gateway.py").read_text()
         self.assertIn("https://mcp.lab.vartiainen.io/mcp", Path(script).read_text())
         with HTTPServer(("127.0.0.1", 0), Gateway) as server, tempfile.TemporaryDirectory() as tmp:
             threading.Thread(target=server.serve_forever, daemon=True).start()

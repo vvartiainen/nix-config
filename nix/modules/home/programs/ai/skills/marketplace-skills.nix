@@ -24,17 +24,14 @@ let
   };
 
   plugins = builtins.attrNames included;
-
-  # `root` is the marketplace's plugins directory.
-  paths =
-    selection: root:
-    builtins.concatLists (
-      builtins.map (plugin: map (skill: "${root}/${plugin}/skills/${skill}") selection.${plugin}) (
-        builtins.attrNames selection
-      )
-    );
 in
 {
   inherit plugins;
-  macPaths = paths included;
+
+  # `root` is the marketplace's plugins directory.
+  paths =
+    root:
+    builtins.concatMap (
+      plugin: map (skill: "${root}/${plugin}/skills/${skill}") included.${plugin}
+    ) plugins;
 }
