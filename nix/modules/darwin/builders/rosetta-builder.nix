@@ -9,10 +9,12 @@
   # dropping the import: only that removes its user and /var/lib/rosetta-builder.
   nix-rosetta-builder = {
     onDemand = true;
-    onDemandLingerMinutes = 30;
-    # Held only while the VM runs; cores also sets maxJobs.
-    cores = 10;
-    memory = "16GiB";
+    onDemandLingerMinutes = 10;
+    # Held only while the VM runs; cores also sets maxJobs. About half of
+    # the Mac's 11 cores and a third of its memory, so a build leaves the
+    # desktop and the agent VM usable.
+    cores = 6;
+    memory = "12GiB";
     diskSize = "50GiB";
     # Preferred over a linux-builder without nested virtualization (1), below
     # one with it (4) for kvm builds.
