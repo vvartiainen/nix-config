@@ -32,7 +32,9 @@ Agents follow [AGENTS.md](AGENTS.md).
 - `scripts/`: format, lint and test tiers, agent and Git hooks (see
   [checks](docs/checks.md))
 - `nix/validation/`: the packaged test runner and the agent config validator
-- `nix/modules/home/`: Home Manager and CLI program modules; AI tools group clients, agent tools, hooks, and shared tooling
+- `nix/modules/home/` contains Home Manager modules. See the
+  [AI module guide](docs/agents/config.md#where-to-make-changes) for client
+  settings, permissions, hooks and services.
 - `nix/modules/darwin/`: nix-darwin system and program modules, explicitly imported by hosts
 - `nix/modules/home/programs/darwin/`: macOS-only Home Manager program modules
 - `dotfiles/`: app configs, generally linked live with `mkOutOfStoreSymlink`

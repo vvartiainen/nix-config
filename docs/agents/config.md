@@ -7,6 +7,24 @@ Keep them applicable across projects.
 [Client comparison](comparison.md) · [Permissions](permissions.md) ·
 [Keybindings](keybindings.md) · [Quotas and session history](sessions.md)
 
+## Where to make changes
+
+Start with the [AI module](../../nix/modules/home/programs/ai/default.nix)
+to see which clients and services Home Manager loads. The paths below are
+relative to [the AI directory](../../nix/modules/home/programs/ai/).
+
+| To change | Edit |
+| --- | --- |
+| One client's settings | Its directory under `clients/`, such as [Claude Code](../../nix/modules/home/programs/ai/clients/claude/settings.nix) or [Codex](../../nix/modules/home/programs/ai/clients/codex/settings.nix) |
+| Startup models, effort and compaction | [`clients/defaults.nix`](../../nix/modules/home/programs/ai/clients/defaults.nix) |
+| Instructions for all six CLIs | [`instructions/instructions.md`](../../nix/modules/home/programs/ai/instructions/instructions.md) and the [host model table](#model-and-effort-policy) |
+| Command and filesystem rules | [`permissions/`](../../nix/modules/home/programs/ai/permissions/) and the [client-specific rules](permissions.md) |
+| Global hooks and pipeline checks | [`hooks/`](../../nix/modules/home/programs/ai/hooks/) |
+| MCP servers and client configuration | [`mcp/`](../../nix/modules/home/programs/ai/mcp/) |
+| Agent Hub connections and browser access | [`agent-hub/`](../../nix/modules/home/programs/ai/agent-hub/) and [`agent-browser/`](../../nix/modules/home/programs/ai/agent-browser/) |
+| Marketplace refresh and Pi skill selection | [`skills/`](../../nix/modules/home/programs/ai/skills/) |
+| Cleanup and validation during activation | [`config/`](../../nix/modules/home/programs/ai/config/) |
+
 ## Convert project hooks
 
 Home Manager installs `convert-claude-hooks` on Apple Silicon Macs.
@@ -26,9 +44,10 @@ does not port the scripts themselves or install global hooks.
 
 ## Model and effort policy
 
-Set the role table in `agentModelsMarkdown` in your
-[private host file](../design/host-data.md). Client startup defaults are set
-separately in their modules.
+Set `agentModelsMarkdown` in your [private host file](../design/host-data.md).
+Home Manager inserts this table into the global instructions. It guides model
+selection for delegated tasks. Changing it leaves client startup defaults
+unchanged.
 
 ```nix
 agentModelsMarkdown = ''
@@ -76,8 +95,9 @@ All six Mac CLIs can read both plugin caches and both `ville-skills` plugin
 trees. You can give a worker the absolute path from either client. For a
 stable path across versions, use
 `~/.claude/plugins/marketplaces/ville-skills/plugins/dev-workflow/`.
-Pi loads marketplace skills listed in
-[pi-skills.nix](../../nix/modules/home/programs/ai/skills/pi-skills.nix).
+[Pi](../../nix/modules/home/programs/ai/skills/pi-skills.nix) reads skills
+from the Claude Code checkout. To change which skills Pi loads, edit the
+[reviewed skill list](../../nix/modules/home/programs/ai/skills/marketplace-skills.nix).
 Invoke a skill with `$skill-name` in Codex or `/skill-name` in Claude Code.
 
 ### Agent Hub hooks
@@ -100,11 +120,11 @@ denies pipelines such as `pytest | tail` that hide a check's exit status.
 OpenCode runs the same script from a plugin in `~/.config/opencode/plugins/`,
 beside your own plugins.
 
-OpenCode keeps `~/.config/opencode/opencode.json` as your file, since it
-rewrites it itself. Home Manager writes the managed MCP servers, permission
-rules and policies to `home-manager.json` there, and the `opencode` launcher
-loads that layer after your file. Activation removes MCP servers from your
-file, as it does for the other clients.
+OpenCode rewrites `~/.config/opencode/opencode.json` at runtime. Keep your
+personal settings there. Home Manager writes managed MCP servers and
+permission rules to `home-manager.json` in the same directory. The `opencode`
+launcher loads that file after yours. Activation removes MCP servers from
+your global settings, so put project-specific servers in project settings.
 
 ### MCP servers
 
@@ -237,6 +257,11 @@ and set project-specific overrides in T3.
 
 ## Configuration validation
 
-Run `just validate-agent-config` to check installed global settings offline.
-`just check-host` and `just build` also run it. Test models, commands, and servers
-in the client.
+Home Manager [checks generated files](../../nix/modules/home/programs/ai/config/validate-agent-config.nix)
+during the build and validates installed settings during activation. The
+[validator](../../nix/validation/agent_config_validation.py) checks configuration
+files offline. It cannot confirm that a model, command or server works.
+
+Run `just validate-agent-config` from the repository root to recheck installed
+settings. Both `just check-host` and `just build` run this check too. Test the
+affected models, commands and servers in the client.
