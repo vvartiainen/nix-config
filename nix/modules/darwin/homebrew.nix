@@ -78,6 +78,7 @@
       "slack"
       "t3-code"
       "tidal"
+      "utm"
       "visual-studio-code"
       "vorssaint"
     ];
