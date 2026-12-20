@@ -28,6 +28,11 @@ _: {
       sandbox = false;
       fallback = true;
       connect-timeout = 5;
+      # Deduplicate each new store path as it is added, instead of a weekly
+      # `nix-store --optimise` that scans the whole store and ran for hours
+      # on a laptop that sleeps. nix-darwin asserts that the Nix package has
+      # the fix for the old macOS store corruption.
+      auto-optimise-store = true;
       min-free = 5 * 1024 * 1024 * 1024;
       max-free = 20 * 1024 * 1024 * 1024;
     };
@@ -36,15 +41,10 @@ _: {
       automatic = true;
       options = "--delete-older-than 1w";
     };
-    optimise.automatic = true;
   };
 
   launchd.daemons = {
     nix-gc.serviceConfig = {
-      ProcessType = "Background";
-      LowPriorityIO = true;
-    };
-    nix-optimise.serviceConfig = {
       ProcessType = "Background";
       LowPriorityIO = true;
     };
