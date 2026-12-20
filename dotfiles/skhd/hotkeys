@@ -19,9 +19,6 @@ $app - o : /usr/bin/open -b md.obsidian
 $app - m : /usr/bin/open -b com.apple.mail
 $app - e : /usr/bin/open -b com.apple.finder
 
-# Use the same microphone toggle and volume restoration as the menu bar.
-ctrl + cmd + shift - m : sketchybar --trigger mic_toggle
-
 # Next/previous tabs in Zen and conversations in Slack.
 ctrl + shift - j [
   "zen" | ctrl - tab

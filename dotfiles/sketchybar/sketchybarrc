@@ -44,7 +44,7 @@ sbar.add("bracket", "left_side", { [[/space\..*/]], "space_separator", "front_ap
 sbar.add(
 	"bracket",
 	"right_side",
-	{ "cpu", "ram", "battery", "volume", "mic", "vpn", "wifi", "calendar", "clock" },
+	{ "cpu", "ram", "battery", "volume", "vpn", "wifi", "calendar", "clock" },
 	pill
 )
 sbar.end_config()
