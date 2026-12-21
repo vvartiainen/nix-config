@@ -23,7 +23,11 @@ work-specific configuration.
     | --- | --- | --- | --- |
     | Research and mapping | Pi | `opencode-go/deepseek-v4.1-flash` | High |
     | Routine implementation | Pi | `opencode-go/deepseek-v4.1-flash` | High |
-    | UI and complex implementation | Claude | `claude-opus-5-5` | High |
+    | Routine implementation (alternative) | Antigravity | `gemini-helium` | High |
+    | UI implementation | Codex | `gpt-6.3-astra` | Low |
+    | UI implementation (alternative) | Claude | `claude-opus-5-6` | High |
+    | Complex implementation | Claude | `claude-opus-5-6` | High |
+    | Complex implementation (alternative) | Antigravity | `gemini-4-neon` | Medium |
   '';
   darwinModules = [ ];
   homeModules = [
