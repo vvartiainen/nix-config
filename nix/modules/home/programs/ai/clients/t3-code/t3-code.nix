@@ -196,23 +196,20 @@ let
           provider = "pi";
         }
         {
-          model = "gpt-6.2-sol";
-          provider = "codex";
-        }
-        {
           model = "gpt-6.3-astra";
           provider = "codex";
         }
         {
-          model = "claude-opus-5-5";
+          model = "claude-sonnet-5-6";
+          provider = "claudeAgent";
+        }
+
+        {
+          model = "claude-opus-5-6";
           provider = "claudeAgent";
         }
         {
           model = "claude-fable-5-2";
-          provider = "claudeAgent";
-        }
-        {
-          model = "claude-sonnet-5-5";
           provider = "claudeAgent";
         }
       ];
