@@ -236,6 +236,10 @@ let
           paths.nixDaemonSocket
         ]
         ++ caches.socketDirs
+        # Claude's own TMPDIR, where test servers put their sockets. Host
+        # daemons keep theirs elsewhere in /tmp. Entries take no globs, so
+        # name the user ID; 501 is the first macOS account.
+        ++ [ "/private/tmp/claude-${toString (if config.home.uid != null then config.home.uid else 501)}" ]
         # playwright-cli's daemon sockets; the browser itself runs in the
         # agent browser service.
         ++ lib.optional config.agentBrowser.enable config.agentBrowser.socketsDir;

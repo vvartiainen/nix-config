@@ -619,7 +619,12 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertFalse(claude["sandbox"]["network"]["allowAllUnixSockets"])
         self.assertEqual(
             claude["sandbox"]["network"]["allowUnixSockets"],
-            [socket, *socket_dirs, "/Users/agent/.cache/agents/playwright"],
+            [
+                socket,
+                *socket_dirs,
+                "/private/tmp/claude-501",
+                "/Users/agent/.cache/agents/playwright",
+            ],
         )
         self.assertTrue(claude["sandbox"]["network"]["allowLocalBinding"])
         self.assertIn("**/.git/config", claude["sandbox"]["filesystem"]["denyWrite"])
