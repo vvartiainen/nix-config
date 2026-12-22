@@ -124,7 +124,7 @@ class SafehouseTests(unittest.TestCase):
                     "denied": [str(cls.home / ".aws"), str(cls.home / ".ssh")],
                     "protected": [str(cls.policy)],
                     "codeRoots": [str(cls.work)],
-                    "projectHooks": [".claude/settings.json", ".github/hooks"],
+                    "projectConfig": [".opencode", "opencode.json"],
                     "personalKeyPatterns": [
                         f"{cls.home}/*.key",
                         f"{cls.home}/.config/**/*.key",
@@ -257,12 +257,12 @@ class SafehouseTests(unittest.TestCase):
         result = self.run_probe("from pathlib import Path; Path('/etc/profile').read_bytes()")
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_project_hook_files_are_writable_only_in_scratch(self):
+    def test_project_config_is_writable_only_in_scratch(self):
         # The pre-commit hook checks out the index into scratch, and tests write
-        # fake homes there. The workspace's own hook files stay read-only.
-        scratch = self.cache / "hook-scratch"
+        # fake homes there. The workspace's own client config stays read-only.
+        scratch = self.cache / "config-scratch"
         scratch.mkdir()
-        paths = [".claude/settings.json", ".github/hooks/pre-commit", ".pi/extensions/check.ts"]
+        paths = ["opencode.json", ".opencode/plugins/check.js", ".pi/extensions/check.ts"]
         targets = [scratch / path for path in paths]
         denied = [self.work / path for path in paths]
         try:

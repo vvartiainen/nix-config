@@ -66,7 +66,7 @@ in
             ]
             ++ [
               # The agent-only forge home. The sandbox's `fj` wrapper and git read
-              # the restricted token here instead of relying on the keychain or
+              # the agent token here instead of relying on the keychain or
               # SSH authentication.
               forge.keystoreDir
               forge.githubDir
@@ -86,7 +86,6 @@ in
           # The sandbox uses the agent forge token, through the keystore grant
           # above.
           denied = lib.subtractLists ([ forge.agentHome ] ++ ownSecrets) policy.paths.denied;
-          inherit (policy.paths) projectHooks;
           # Personal key and certificate files, as globs. Fixtures elsewhere,
           # including the Nix store's, stay readable for evaluation and tests.
           inherit (policy.paths) personalKeyPatterns;

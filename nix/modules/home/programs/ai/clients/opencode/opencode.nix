@@ -101,6 +101,7 @@ let
     # session allows everything; with nobody present it denies.
     ask "deny" (
       map shell (commands.review ++ map (exe: [ exe ]) (lib.concatMap spellings commands.hostExecutables))
+      ++ map (pattern: "shell:${pattern}") commands.reviewPatterns
     )
     # GET-only `gh api` reads, after the `gh api *` ask; a later method flag
     # asks again.
@@ -140,7 +141,7 @@ let
     ++ deny (
       map (resource: "edit:${resource}") (
         lib.concatMap anywhere paths.gitProtected
-        ++ lib.concatMap tree (paths.projectHooks ++ projectConfig)
+        ++ lib.concatMap tree projectConfig
         ++ [ "${policy.dotfiles}/*" ]
       )
     );

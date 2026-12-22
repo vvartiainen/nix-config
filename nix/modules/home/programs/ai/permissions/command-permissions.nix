@@ -73,7 +73,7 @@ in
   # fields as query parameters, so the call cannot write. Only Claude and Pi
   # can match mid-command, so only they allow these, and they ask again when a
   # later flag changes the method. Codex and Copilot keep asking for `gh api`.
-  # Claude runs gh in its sandbox and asks only for the write methods below.
+  # Claude runs gh in its sandbox and asks only for the write flags below.
   apiReads = argv [
     "gh api -X GET"
     "gh api --method GET"
@@ -88,6 +88,14 @@ in
     "PUT"
     "PATCH"
     "DELETE"
+  ];
+  # Without an explicit method, these make `gh api` send a POST.
+  apiBodyFlags = [
+    "-f"
+    "-F"
+    "--field"
+    "--raw-field"
+    "--input"
   ];
 
   # These invocations are allowed only where an adapter can match every argument.
@@ -141,6 +149,8 @@ in
   review = argv [
     # Publishing Git changes and Nix store or profile changes.
     "git push"
+    "git lfs push"
+    "git subtree push"
     "nix copy"
     "nix profile"
     "nix store"
@@ -155,25 +165,58 @@ in
     "python3 -m pip config"
     "uv tool update-shell"
 
-    # Review forge writes even when a sandbox already has credentials.
+    # Forge writes. The agent tokens can publish, so these prompts are what
+    # stops an unreviewed write.
     "fj issue create"
     "fj issue edit"
     "fj issue comment"
     "fj issue close"
+    "fj issue assign"
+    "fj issue unassign"
+    "fj issue depend add"
+    "fj issue depend remove"
+    "fj issue block add"
+    "fj issue block remove"
     "fj pr create"
     "fj pr edit"
     "fj pr comment"
     "fj pr close"
     "fj pr review request"
+    "fj pr assign"
+    "fj pr unassign"
+    "fj pr depend add"
+    "fj pr depend remove"
+    "fj pr block add"
+    "fj pr block remove"
     "fj auth add-token"
     "fj auth login"
     "fj auth logout"
     "fj auth use-ssh"
     "fj pr merge"
-    "fj release"
+    "fj release create"
+    "fj release edit"
+    "fj release delete"
+    "fj release asset create"
+    "fj release asset delete"
+    "fj tag create"
+    "fj tag delete"
+    "fj milestone create"
+    "fj milestone edit"
+    "fj milestone delete"
+    "fj actions dispatch"
+    "fj actions variables create"
+    "fj actions variables delete"
+    "fj actions secrets create"
+    "fj actions secrets delete"
     "fj repo create"
     "fj repo delete"
     "fj repo edit"
+    "fj repo fork"
+    "fj repo migrate"
+    "fj repo labels create"
+    "fj repo labels delete"
+    "fj repo labels edit"
+    "fj repo units"
     "gh api"
     "gh auth login"
     "gh auth logout"
@@ -186,6 +229,12 @@ in
     "gh issue close"
     "gh issue reopen"
     "gh issue delete"
+    "gh issue develop"
+    "gh issue lock"
+    "gh issue pin"
+    "gh issue transfer"
+    "gh issue unlock"
+    "gh issue unpin"
     "gh pr create"
     "gh pr edit"
     "gh pr comment"
@@ -194,11 +243,22 @@ in
     "gh pr reopen"
     "gh pr ready"
     "gh pr merge"
+    "gh pr lock"
+    "gh pr revert"
+    "gh pr unlock"
+    "gh pr update-branch"
+    "gh label clone"
+    "gh label create"
+    "gh label delete"
+    "gh label edit"
     "gh repo archive"
     "gh repo create"
     "gh repo delete"
     "gh repo edit"
+    "gh repo fork"
     "gh repo rename"
+    "gh repo sync"
+    "gh repo unarchive"
     # Only the release writes: the reads above run without a prompt in
     # every client.
     "gh release create"
@@ -206,8 +266,20 @@ in
     "gh release delete-asset"
     "gh release edit"
     "gh release upload"
+    "gh workflow disable"
+    "gh workflow enable"
     "gh workflow run"
+    "gh run cancel"
+    "gh run delete"
     "gh run rerun"
+    "gh cache delete"
+    "gh gist create"
+    "gh gist delete"
+    "gh gist edit"
+    "gh secret delete"
+    "gh secret set"
+    "gh variable delete"
+    "gh variable set"
     "cargo publish"
     "npm publish"
     "pnpm publish"
@@ -245,6 +317,14 @@ in
     "terraform destroy"
     "tofu apply"
     "tofu destroy"
+  ];
+  # Pushes with a global Git option first. Only adapters that match
+  # mid-command take these; Codex cannot, so there such a push runs unasked.
+  reviewPatterns = [
+    "git -C * push"
+    "git -C * push *"
+    "git -c * push"
+    "git -c * push *"
   ];
 
   # Command rules guard against common mistakes. The filesystem and socket

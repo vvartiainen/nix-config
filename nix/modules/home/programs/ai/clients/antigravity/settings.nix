@@ -33,7 +33,7 @@ let
   # regular expressions. The shared patterns use `*` for any text, so a
   # pattern with `*` becomes a regex and one without stays a prefix.
   # Unverified against the binary: whether a regex `.*` spans several words.
-  deniedPattern =
+  commandPattern =
     pattern:
     if lib.hasInfix "*" pattern then
       "command(regex:${lib.concatStringsSep ".*" (map lib.escapeRegex (lib.splitString "*" pattern))})"
@@ -69,10 +69,13 @@ let
       # domain, like the other clients' open network.
       ++ [ "read_url(*)" ];
     # `gh api` stays here, so its GET reads ask too, as in Codex and Copilot.
-    ask = map command commands.review ++ map (exe: "command(${exe})") commands.rexExecutables;
+    ask =
+      map command commands.review
+      ++ map commandPattern commands.reviewPatterns
+      ++ map (exe: "command(${exe})") commands.rexExecutables;
     deny =
       map command commands.denied
-      ++ map deniedPattern commands.deniedPatterns
+      ++ map commandPattern commands.deniedPatterns
       # Denying a read also denies the write. T3 runs Antigravity from its
       # profile there, with the skills, plans and artifacts the agent's own
       # file tools read and write, so that profile stays open to this client.
@@ -84,7 +87,7 @@ let
         "read_file(.env)"
         "write_file(${dotfiles})"
       ]
-      ++ map (path: "write_file(${path})") (paths.gitProtected ++ paths.projectHooks);
+      ++ map (path: "write_file(${path})") paths.gitProtected;
   };
 in
 {

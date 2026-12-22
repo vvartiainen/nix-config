@@ -1,22 +1,34 @@
-# Read-only forge tokens for agents
+# Forge tokens for agents
 
 Claude Code, Codex, Pi and OpenCode on macOS use separate agent credentials
 for GitHub and Forgejo. Git uses HTTPS for both. The Agent Hub gateway and
-T3 integrations have their own credentials. Publish from a regular terminal
-after reviewing the change. Approving a command cannot grant a token write
-access.
+T3 integrations have their own credentials. The tokens can publish, so agents
+push and open pull requests as you after you approve the
+[prompt](../agents/permissions.md#git-and-the-forge).
 
-These files are readable by sandboxed commands. Use dedicated accounts for
-a distinct audit identity and limit each token at the server. A token prefix
-cannot prove read-only access. Check permissions at creation and rotation.
+These files are readable by sandboxed commands, and a prompt can be missed.
+The server-side limits are the real boundary: select only the repositories
+agents work in, and protect branches that must not be force-pushed or
+deleted. To go back to read-only agents, replace a token with one that lacks
+the write permissions.
 
 ## GitHub
 
 Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new)
-for the required repositories under one resource owner. Grant read-only
-Contents, Issues, Pull requests and Actions as needed. Leave write access
-off. Choose an expiration date. A token tied to your personal account still
-acts as you within those grants.
+for the required repositories under one resource owner. Choose an expiration
+date and grant these repository permissions.
+
+| Permission | Access | Needed for |
+| --- | --- | --- |
+| Contents | Read and write | `git push`, releases |
+| Pull requests | Read and write | `gh pr` writes |
+| Issues | Read and write | `gh issue` writes, labels |
+| Actions | Read, or write to rerun and dispatch | `gh run`, `gh workflow` |
+| Workflows | Read and write, optional | Pushing changes to `.github/workflows` |
+
+Leave Administration, Secrets and account permissions off. A fine-grained
+token covers one owner, so open pull requests to other people's repositories
+from a regular terminal.
 
 In a regular Mac terminal, run the following under your normal login.
 Enter the GitHub account name and paste the token at the hidden prompt.
@@ -36,7 +48,7 @@ root.mkdir(mode=0o700, parents=True, exist_ok=True)
 with open("/dev/tty") as tty:
     print("GitHub account: ", end="", flush=True)
     user = tty.readline().strip()
-token = getpass.getpass("Read-only GitHub token: ")
+token = getpass.getpass("Agent GitHub token: ")
 if not user or not token.startswith("github_pat_"):
     raise SystemExit("Expected an account and a fine-grained GitHub token")
 with tempfile.NamedTemporaryFile(dir=root, mode="w", delete=False) as f:
@@ -70,10 +82,9 @@ Revoke the old token after checking the new one. Avoid `gh auth login` and
    repositories the account can access. For automatic coverage, use it only
    with a dedicated account whose access is limited to the intended repositories.
 
-3. Grant only `read:repository` and `read:issue`. Leave write permissions off.
-   See [Forgejo access token scopes](https://forgejo.org/docs/latest/user/authentication/token-scope/).
-   The token cannot publish through `fj` or HTTPS Git. Keep your personal
-   login in its normal home.
+3. Grant `write:repository` and `write:issue`, which include read access, and
+   no other scope. See [Forgejo access token scopes](https://forgejo.org/docs/latest/user/authentication/token-scope/).
+   Keep your personal login in its normal home.
 4. Generate the token yourself. In a regular Mac terminal, run the following
    command and enter it on stdin. Keep it out of command arguments, chat and
    project files.
@@ -93,7 +104,9 @@ Revoke the old token after checking the new one. Avoid `gh auth login` and
    git ls-remote https://git.lab.vartiainen.io/ville/agent-server.git HEAD
    ```
 
-6. Revoke the old agent token in Forgejo after verification. To revoke access
+6. To check write access, ask an agent to push a throwaway branch and delete
+   it again. Each push should prompt.
+7. Revoke the old agent token in Forgejo after verification. To revoke access
    later, remove the replacement agent token there too.
 
 For a separate gateway check, call `forgejo__repo_read` with method `get`,

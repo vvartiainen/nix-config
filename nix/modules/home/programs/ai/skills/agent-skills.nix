@@ -17,7 +17,7 @@ let
   inherit (config.home) homeDirectory;
   forge = import ../forge { inherit config lib pkgs; };
   # The marketplaces are registered with SSH URLs. The agents' Git config
-  # rewrites them to HTTPS with the read-only token, so activation needs
+  # rewrites them to HTTPS with the agent token, so activation needs
   # neither the SSH agent nor a 1Password prompt.
   forgeEnv = forge.env { GIT_CONFIG_COUNT = "0"; };
 in

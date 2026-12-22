@@ -174,21 +174,6 @@ rec {
   # run them. Relative to any repository root.
   gitProtected = [ ".git/config" ];
 
-  # Project hook config: Claude, Codex and Antigravity run these hooks outside
-  # the agent sandbox, so no client may write any client's hook files.
-  # Antigravity also starts workspace MCP servers and plugins on the host.
-  # Relative to any repository root.
-  projectHooks = [
-    ".agents/hooks.json"
-    ".agents/mcp_config.json"
-    ".agents/plugins"
-    ".claude/settings.json"
-    ".claude/settings.local.json"
-    ".codex/config.toml"
-    ".codex/hooks.json"
-    ".github/hooks"
-  ];
-
   # Extra home reads for clients that use this grant. Credential denies
   # still apply inside these directories.
   homeReadable = [

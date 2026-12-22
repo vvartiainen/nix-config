@@ -73,6 +73,10 @@ let
         "--method="
       ]
   ) commands.apiWriteMethods;
+  apiBodies = lib.concatMap (flag: [
+    "Bash(gh api ${flag}*)"
+    "Bash(gh api * ${flag}*)"
+  ]) commands.apiBodyFlags;
 
   permissionSettings = {
     # Allow rules only matter outside the sandbox, so keep them for narrow
@@ -96,9 +100,9 @@ let
         "WebFetch"
       ];
     # Ask wins over the sandbox's automatic approval, so a `gh api` ask would
-    # also catch the GET reads. Calls that name a write method ask instead.
-    # A call that writes through `-f` fields or `--input` alone runs without
-    # a prompt and relies on the read-only agent token to refuse it.
+    # also catch the plain reads. Calls that name a write method or send
+    # fields or a body ask instead. That includes GET calls with `-f` fields,
+    # because an allow rule cannot exempt them from an ask.
     ask =
       map (cmd: "Bash(${commandString cmd}:*)") (
         lib.filter (
@@ -111,6 +115,8 @@ let
       )
       ++ apiMethodChanges
       ++ apiWrites
+      ++ apiBodies
+      ++ map (pattern: "Bash(${pattern})") commands.reviewPatterns
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
     deny =
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied
@@ -121,17 +127,13 @@ let
         "Edit(**/.git/config)"
         "Edit(/${dotfiles}/**)"
       ]
-      ++ lib.concatMap (path: [
-        "Edit(**/${path})"
-        "Edit(**/${path}/**)"
-      ]) paths.projectHooks
       # The same in other checkouts, such as sibling worktrees.
       ++ lib.concatMap (
         root:
         lib.concatMap (path: [
           "Edit(/${root}/**/${path})"
           "Edit(/${root}/**/${path}/**)"
-        ]) (paths.gitProtected ++ paths.projectHooks)
+        ]) paths.gitProtected
       ) codeRoots
       # Claude also applies Read denies to sandboxed Git credential helpers.
       ++ map (path: "Read(~/${path})") (lib.remove ".local/share/agent-forge/**" paths.homeSecrets)
@@ -197,7 +199,7 @@ let
         # only matches under the working directory, so name each writable
         # root too; an absolute `**/` matches nested repositories.
         denyWrite =
-          lib.concatMap (root: map (path: "${root}/${path}") (paths.gitProtected ++ paths.projectHooks)) (
+          lib.concatMap (root: map (path: "${root}/${path}") paths.gitProtected) (
             [ "**" ] ++ map (root: "${root}/**") codeRoots
           )
           # Linked live into the home directory, so a write changes what the

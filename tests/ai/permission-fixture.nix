@@ -66,7 +66,6 @@ in
       knownHosts
       nixDaemonSocket
       personalKeyPatterns
-      projectHooks
       readable
       tmp
       personalEnvPatterns

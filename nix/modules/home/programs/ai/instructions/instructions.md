@@ -141,8 +141,13 @@ available, read its full version in `principles/`, such as
 - Match recent commits. Never bypass hooks or add attribution or trailers to
   commits or PRs. As orchestrator, commit locally unless the assignment forbids it.
   Report the branch and commit ID whenever you commit.
-- Show the destination and proposed change and get my approval for each
-  external write through any tool. Force pushes and merges need separate approval.
+- Show the destination and proposed change before each external write. The
+  client's permission prompt for that exact command counts as my approval.
+  Ask me first when no prompt will appear. Force pushes and merges need
+  separate approval.
+- Push with plain `git push origin <branch>`, without `git -C` or `-c`, so the
+  prompt appears. An "unable to write upstream branch configuration" error
+  after the push is harmless because `.git/config` is protected.
 - Check the push remote and PR base independently. Search open and closed
   issues before filing. Follow issue and PR templates and verify each write.
 - Check third-party repository size before cloning. Ask for approval if
@@ -161,7 +166,7 @@ Within the OS sandbox, you can usually do the following without approval.
 ### Worktrees and tools
 
 - Keep an assigned checkout. For a new worktree use the client's launcher
-  before starting the sandbox so Git can populate protected hook files.
+  before starting the sandbox so Git can populate files the client protects.
   T3 owns `~/.t3/worktrees`. Terminal Codex uses `~/.codex/worktrees`.
   Keep worktrees out of XDG state and temporary directories.
 - For disposable fixtures and clones use `mktemp -d "${TMPDIR:-/tmp}/agent.XXXXXX"`

@@ -342,11 +342,11 @@ class StartupTests(unittest.TestCase):
         )["env"]
         self.assertEqual(env["PATH"], f"{store_bin}:{plain}")
 
-    def test_project_hook_files_are_read_only_in_every_repository_but_scratch(self):
-        # Other clients run these hooks outside their sandbox, so the workspace
-        # and the code roots keep them read-only. Scratch copies are the
-        # agent's own: the pre-commit hook checks out the index there, and
-        # tests write fake homes with hook settings.
+    def test_project_config_is_read_only_in_every_repository_but_scratch(self):
+        # The client loads this config in later sessions, so the workspace and
+        # the code roots keep it read-only. Scratch copies are the agent's
+        # own: the pre-commit hook checks out the index there, and tests write
+        # fake homes.
         work = self.root / "work"
         work.mkdir()
         scratch = self.root / "scratch"
@@ -356,14 +356,14 @@ class StartupTests(unittest.TestCase):
             cwd=work,
             env={"TMPDIR": str(scratch)},
             codeRoots=[str(worktrees)],
-            projectHooks=[".claude/settings.json", ".github/hooks"],
+            projectConfig=[".opencode", "opencode.json"],
         )["profile"]
-        for regex in (r"/\.claude/settings\.json(/|$)", r"/\.github/hooks(/|$)"):
+        for regex in (r"/\.opencode(/|$)", r"/opencode\.json(/|$)"):
             with self.subTest(regex=regex):
                 rule = rule_matching(profile, regex)
                 self.assertTrue(rule.startswith("(deny file-write* "), rule)
                 # Worktree roots stay denied: `git worktree add` there writes
-                # the checkout's hook files too.
+                # the checkout's project config too.
                 self.assertCountEqual(
                     exemptions(rule), [str(scratch), str(self.user_tmp), "/tmp", "/private/tmp"]
                 )
@@ -623,13 +623,13 @@ class StartupTests(unittest.TestCase):
             str(work / "scratch"),
         ):
             with self.subTest(tmpdir=value):
-                profile = self.launch(
-                    cwd=work, env={"TMPDIR": value}, projectHooks=[".github/hooks"]
-                )["profile"]
+                profile = self.launch(cwd=work, env={"TMPDIR": value}, projectConfig=[".opencode"])[
+                    "profile"
+                ]
                 self.assertCountEqual(
                     re.findall(r"^  " + exception, profile, re.MULTILINE), writable
                 )
-                for pattern in (r"/\.env(", r"/\.github/hooks("):
+                for pattern in (r"/\.env(", r"/\.opencode("):
                     rule = next(line for line in profile.splitlines() if pattern in line)
                     self.assertCountEqual(re.findall(exception, rule), scratch)
 
@@ -649,13 +649,13 @@ class StartupTests(unittest.TestCase):
             cwd=work,
             env={"TMPDIR": str(inherited)},
             user_tmp=self.root / "var" / "folders" / "T",
-            projectHooks=[".github/hooks"],
+            projectConfig=[".opencode"],
         )["profile"]
         exception = r'\(require-not \(subpath "([^"]+)"\)\)'
         self.assertIn(str(real), re.findall(r"^  " + exception, profile, re.MULTILINE))
         self.assertNotIn(str(self.root / "var"), profile)
         # The same scratch exceptions as the inherited TMPDIR.
-        for pattern in (r"/\.env(", r"/\.github/hooks("):
+        for pattern in (r"/\.env(", r"/\.opencode("):
             self.assertIn(str(real), exemptions(rule_matching(profile, pattern)))
         # A per-user temp directory that holds the workspace adds nothing.
         profile = self.launch(cwd=work, user_tmp=self.root)["profile"]

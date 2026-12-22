@@ -99,6 +99,7 @@ class AgentPermissionTests(unittest.TestCase):
             (["kitty", "@", "send-text", "payload"], "prompt"),
             (["incus", "exec", "guest", "--", "id"], "prompt"),
             (["git", "push", "origin", "main"], "prompt"),
+            (["git", "lfs", "push", "origin", "main"], "prompt"),
             (["git", "fetch", "origin"], "allow"),
             (["git", "pull", "--ff-only"], "allow"),
             (["git", "merge", "--ff-only", "origin/main"], None),
@@ -113,6 +114,9 @@ class AgentPermissionTests(unittest.TestCase):
             (["fj", "issue", "create", "-r", "forge.example/owner/repo"], "prompt"),
             (["fj", "issue", "comment", "13"], "prompt"),
             (["fj", "pr", "merge", "13"], "prompt"),
+            (["fj", "tag", "create", "v1"], "prompt"),
+            (["fj", "release", "create", "v1"], "prompt"),
+            (["fj", "release", "list"], None),
             (["gh", "pr", "checks", "13"], "allow"),
             (["gh", "pr", "view", "--web", "13"], "allow"),
             (["gh", "issue", "list", "-w"], "allow"),
@@ -590,7 +594,8 @@ echo '{"Authorization":"Bearer fixture"}'
         )
         self.assertIn("Bash(fj pr merge:*)", claude["permissions"]["ask"])
         # A broad `gh api` ask would also catch the GET reads. Calls that
-        # name a write method ask, in either flag position.
+        # name a write method or send fields or a body ask, in either flag
+        # position.
         self.assertNotIn("Bash(gh api:*)", claude["permissions"]["ask"])
         for rule in (
             "Bash(gh api -X GET * -X*)",
@@ -600,6 +605,12 @@ echo '{"Authorization":"Bearer fixture"}'
             "Bash(gh api * -XDELETE*)",
             "Bash(gh api --method PATCH*)",
             "Bash(gh api * --method=PUT*)",
+            "Bash(gh api * -f*)",
+            "Bash(gh api * --field*)",
+            "Bash(gh api --input*)",
+            "Bash(git -C * push)",
+            "Bash(git -C * push *)",
+            "Bash(git -c * push *)",
         ):
             self.assertIn(rule, claude["permissions"]["ask"])
         for command in ("pr create", "issue create"):
@@ -1367,31 +1378,6 @@ echo '{"Authorization":"Bearer fixture"}'
             ]
             self.assertFalse([h for h in handlers if "just agent-" in h.get("command", "")])
 
-    def test_no_client_writes_project_hook_files(self):
-        hooks = self.fixture["paths"]["projectHooks"]
-        self.assertIn(".codex/hooks.json", hooks)
-        claude = self.settings_file("claude", "claude-code-settings")
-        copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
-        settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
-        codex = json.loads(Path(settings).read_text())["permissions"]
-        antigravity = self.settings_file("antigravity", "antigravity-cli-settings")["permissions"]
-        for name in (".agents/hooks.json", ".agents/mcp_config.json", ".agents/plugins"):
-            self.assertIn(name, hooks)
-        for path in hooks:
-            with self.subTest(path=path):
-                self.assertIn(f"**/{path}", claude["sandbox"]["filesystem"]["denyWrite"])
-                self.assertIn(
-                    f"/Users/agent/prog/**/{path}", claude["sandbox"]["filesystem"]["denyWrite"]
-                )
-                self.assertIn(f"Edit(**/{path})", claude["permissions"]["deny"])
-                # Other checkouts, such as sibling worktrees, too.
-                self.assertIn(f"Edit(//Users/agent/prog/**/{path})", claude["permissions"]["deny"])
-                self.assertIn(f"write(**/{path})", copilot)
-                self.assertIn(f"write_file({path})", antigravity["deny"])
-                for profile in ("workspace-only", "t3-workspace"):
-                    self.assertEqual(codex[profile]["filesystem"][":workspace_roots"][path], "read")
-        self.assertEqual(self.pi_spec()["projectHooks"], hooks)
-
     def test_antigravity_translates_the_shared_policy(self):
         settings = self.settings_file("antigravity", "antigravity-cli-settings")
         self.assertTrue(settings["enableTerminalSandbox"])
@@ -1431,6 +1417,7 @@ echo '{"Authorization":"Bearer fixture"}'
             "command(regex:dd .*of=/dev/.*)",
         ):
             self.assertIn(rule, rules["deny"])
+        self.assertIn("command(regex:git -C .* push .*)", rules["ask"])
         for rule in (
             "read_url(*)",
             "write_file(/Users/agent/prog)",
@@ -1619,6 +1606,11 @@ class OpenCodePermissionTests(unittest.TestCase):
             ("git status", None),
             ("git push", "ask"),
             ("git push origin main --force", "ask"),
+            ("git -C /Users/agent/prog/other push", "ask"),
+            ("git -C /Users/agent/prog/other push origin main", "ask"),
+            ("git -C /Users/agent/prog/other fetch", None),
+            ("fj tag create v1", "ask"),
+            ("fj release list", None),
             ("gh pr view 13", None),
             ("gh pr create", "ask"),
             ("gh api repos/o/r/pulls", "ask"),
@@ -1672,8 +1664,9 @@ class OpenCodePermissionTests(unittest.TestCase):
             ("edit", ".git/config", "deny"),
             ("edit", "/Users/agent/prog/other/.git/config", "deny"),
             ("edit", ".git/hooks/pre-commit", None),
-            ("edit", ".claude/settings.json", "deny"),
-            ("edit", ".github/hooks/hooks.json", "deny"),
+            # Project hooks are ordinary files; Git config is not.
+            ("edit", ".claude/settings.json", None),
+            ("edit", ".github/hooks/hooks.json", None),
             ("edit", ".opencode/plugins/example.js", "deny"),
             ("edit", "opencode.json", "deny"),
             ("edit", "/Users/agent/prog/nix-config/dotfiles/zsh/zshrc", "deny"),

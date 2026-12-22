@@ -84,6 +84,7 @@ let
         policy.commands.review
         ++ map (exe: [ exe ]) (lib.concatMap spellings policy.commands.hostExecutables)
       )
+      // lib.genAttrs policy.commands.reviewPatterns (_: "ask")
       # GET-only `gh api` reads, sorting after the `gh api *` ask; a later
       # method flag sorts after the allow and asks again.
       // rules "allow" policy.commands.apiReads

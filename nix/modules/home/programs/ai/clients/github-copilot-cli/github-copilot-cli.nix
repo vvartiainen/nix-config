@@ -51,10 +51,6 @@ let
       ++ [ "write(.env)" ]
       # Globs work in write().
       ++ map (path: "write(**/${path})") paths.gitProtected
-      ++ lib.concatMap (path: [
-        "write(**/${path})"
-        "write(**/${path}/**)"
-      ]) paths.projectHooks
       # Linked live into the home directory; see link-dotfiles.nix. The sandbox
       # keeps them read-only too.
       ++ [

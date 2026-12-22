@@ -20,9 +20,13 @@ files or the environment.
 Accepted gaps, kept because closing them costs more friction or complexity
 than they are worth under this model:
 
-- Claude runs Git, `gh` and `fj` inside the sandbox with read access to the
-  agent tokens. It asks for `gh api` calls that name a write method. A call
-  that writes through fields alone relies on the read-only token.
+- Claude, Codex, Pi and OpenCode can read agent tokens that can publish.
+  Read-only tokens meant the user ran every push and pull request by hand,
+  even after approving it. Prompts now catch the usual commands, and the
+  token's repositories and permissions limit what a missed one can do.
+- Project hook and MCP settings have no shared protection. Clients guard
+  their own files, so one client can still write a hook that another runs on
+  the host. Protecting them blocked checkouts and routine edits.
 - Claude's sandbox can reach the macOS trust service so `fj` and upstream Go
   binaries can verify certificates. The sandbox already allows every domain.
 - Broad read grants such as `~/.config` rely on a deny list. Add a path to
@@ -39,8 +43,7 @@ than they are worth under this model:
   OpenCode can also read ignored environment files in these directories.
   Keep live credentials in protected personal storage.
 - Antigravity's rules take exact paths and command prefixes, not globs.
-  Git config, project hook files and `.env` are protected only at the
-  workspace root. See [Antigravity
+  Git config and `.env` are protected only at the workspace root. See [Antigravity
   limits](../agents/permissions.md#antigravity-limits).
 
 ## One policy, one adapter per client
@@ -81,5 +84,5 @@ disables Nix's build sandbox because the generated profile exceeds macOS limits.
 A Rex, Kitty, or Incus socket can affect work outside the agent's checkout.
 Keep those sockets closed by default and grant a socket only for sessions
 that need it. Keep SSH keys and
-personal credentials in managed storage, and use the restricted Forgejo token
-for sandboxed Git.
+personal credentials in managed storage, and use the scoped agent tokens for
+sandboxed Git.

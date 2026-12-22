@@ -19,11 +19,12 @@ clear remembered approvals. See the [client comparison](comparison.md) and
   **Keep real secrets outside repositories.** A local file excluded by Git
   is still readable. See [Codex](#codex-limits), [Copilot](#copilot-limits)
   and [Antigravity](#antigravity-limits) for client limits.
-- Project hooks and Antigravity's MCP and plugin settings can run code on the
-  host. The [shared rules](../../nix/modules/home/programs/ai/permissions/filesystem-permissions.nix)
-  protect them from edits. OpenCode also protects `.opencode/` and
-  `opencode.json(c)`. Pi and OpenCode allow scratch copies for tests and
-  pre-commit checks.
+- The [shared rules](../../nix/modules/home/programs/ai/permissions/filesystem-permissions.nix)
+  protect `.git/config`, which can run code on the host. They leave project
+  hook and MCP settings such as `.claude/settings.json` to each client's own
+  protection, which covers only that client's files. Review changes to them
+  before starting a session. OpenCode protects `.opencode/` and
+  `opencode.json(c)`, and Pi protects `.pi/`, except for scratch copies.
 - Agents can read [shared plugins](config.md#skills-plugins-and-project-tools)
   and write development caches. Tool installation directories stay read-only.
   Pi can read the Agent Hub configuration and direnv's allow list.
@@ -120,7 +121,7 @@ outside it, unless a rule covers the command. Host reads such as `gh pr view`,
 `git fetch` and `git pull` run outside without a prompt; every `gh api` call
 asks. Its rules have no globs, so:
 
-- `.git/config`, the project hook files and `.env` are protected only at the
+- `.git/config` and `.env` are protected only at the
   workspace root, and the sandbox may ignore those relative rules. Nested
   repositories and other checkouts under the projects and worktree roots are
   not covered. The sandbox's own defaults block `.env` files.
@@ -142,14 +143,20 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
 - Run remote Git commands, `gh` and `fj` separately. Use `gh api -X GET <path>`
   for GitHub reads. For Forgejo, use Agent Hub where available and `fj`
   otherwise. MCP reads leave local Git refs unchanged.
-- Claude, Codex, Pi and OpenCode use [read-only agent tokens](../runbooks/forge-token.md)
-  for GitHub and Forgejo. Git rewrites common SSH URLs to HTTPS for fetch
-  and push without changing stored remotes. Other Git SSH transports are
-  disabled in these sessions. Direct SSH is separate. Publish from a regular
-  terminal. Copilot keeps its GitHub HTTPS proxy.
-- Claude runs Git remote commands, `gh` and `fj` inside the sandbox. Its
-  shell can read the dedicated agent tokens. Pushes, forge writes and
-  `gh api` calls that name a write method still ask for approval.
+- Claude, Codex, Pi and OpenCode publish with [agent tokens](../runbooks/forge-token.md)
+  for GitHub and Forgejo, which act as you. Git rewrites common SSH URLs to
+  HTTPS for fetch and push without changing stored remotes. Other Git SSH
+  transports are disabled in these sessions. Direct SSH is separate. Copilot
+  keeps its GitHub HTTPS proxy.
+- Pushes and forge writes ask first in every permission mode, including
+  Claude's auto mode. The prompts match the command as written, so they are
+  a checkpoint, not a boundary. A script or an unusual spelling can publish
+  without one, because sandboxed commands can read the agent tokens. Codex
+  matches only the start of a command and misses `git -C <dir> push`.
+- Claude asks for `gh api` calls that name a write method, or that send
+  fields or a body. Put query parameters in the URL to read without a prompt.
+- `.git/config` is protected, so a first push prints `unable to write upstream
+  branch configuration`. The push has still succeeded.
 - Hosted Agent Hub uses the gateway and hooks. Agent sandboxes receive no
   extra write grant for the local tracker database. Run local database
   maintenance from a regular terminal.
@@ -166,7 +173,7 @@ per session. Verify a launcher change with a fresh T3 Antigravity thread.
   and end sessions for that client. They cannot run steps or read the token
   through these sockets.
 - Confirm each external write, including pushes, comments, reviews, issues
-  and pull requests. Agents with write credentials may act without a prompt.
+  and pull requests. The prompt for the exact command counts as approval.
 - If protected Git config, hooks or client settings interrupt an operation,
   check the worktree for partial changes. Use an approved retry or a regular
   terminal for any remaining steps.
@@ -208,7 +215,7 @@ key. `--apply` also runs the switch.
 ## Secrets
 
 Keep personal credentials in 1Password or Keychain. Use a
-[restricted forge token](../runbooks/forge-token.md) for agent HTTPS access.
+[scoped forge token](../runbooks/forge-token.md) for agent HTTPS access.
 An approved `ssh` uses your own keys through 1Password. Use a reviewed host command when a tool needs access to a
 personal credential. Keep secrets out of environment variables, arguments,
 and readable project files.
@@ -233,7 +240,7 @@ starting. Restart T3 and open a fresh thread after changing the launcher.
 ## Worktrees
 
 Create the checkout before the sandbox starts. This lets Git populate
-tracked hook settings without granting agents permission to rewrite them.
+tracked files that a client protects, such as its own project settings.
 Keep the checkout the client assigns. T3 uses `~/.t3/worktrees`, terminal
 Codex uses `~/.codex/worktrees` and Claude uses the repository's own
 worktree directory. Existing Codex checkouts in XDG state stay in place.
@@ -278,9 +285,9 @@ Pi needs `~/.pi/agent/auth.json` and `~/.pi/agent/mcp-auth.json` to refresh
 logins. Its shell commands can read them even though file tools cannot.
 Load only trusted extensions.
 
-`git worktree add` fails in Pi when the new checkout contains project hook
-files or a tracked `.pi` directory because worktree roots keep them read-only. Create worktrees from
-T3 or a regular terminal.
+`git worktree add` fails in Pi when the new checkout contains a tracked
+`.pi` directory because worktree roots keep it read-only. Create such
+worktrees from T3 or a regular terminal.
 
 ## OpenCode
 

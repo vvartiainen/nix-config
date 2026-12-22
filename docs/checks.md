@@ -53,8 +53,8 @@ a `# shellcheck shell=` directive and list the file in `treefmt.toml`.
 | pre-commit | `scripts/git-hooks/pre-commit` (`just pre-commit`) | `git diff --cached --check`, the staged betterleaks scan, and `scripts/lint.sh` and `treefmt` on the staged files in a copy of the index |
 
 Claude runs the edit hook. Claude, Codex and Copilot run the Stop hook.
-Review new or changed Codex hooks in `/hooks`. The [sandbox rules](agents/permissions.md#files)
-protect project hooks because clients can execute them on the host.
+Review new or changed Codex hooks in `/hooks`. Clients can execute project
+hooks on the host, and agents can [edit some of them](agents/permissions.md#files).
 
 The Stop hook skips a previously passing worktree state. Otherwise it checks
 changes since the merge base with `origin/main` (or HEAD if unavailable),

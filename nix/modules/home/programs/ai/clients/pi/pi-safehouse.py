@@ -267,14 +267,13 @@ def make_profile(spec, workdir, tmpdirs, session_tmpdir=None, user_tmpdir=None):
         profile.append(f"(deny file-read* file-write* {subpath(path)})")
     for path in spec["protected"]:
         profile.append(f"(deny file-write* {subpath(path)})")
-    # Project hook config in any repository, which other clients run outside
-    # their sandbox, and the project config this client loads from any
-    # directory: plugins and permission rules for later sessions. Copies in
-    # scratch space are the agent's own, such as the index snapshot the
-    # pre-commit hook lints and the fake homes tests write. Worktree roots
-    # keep the deny, so `git worktree add` there fails.
+    # Project config this client loads from any directory: plugins and
+    # permission rules for later sessions. Copies in scratch space are the
+    # agent's own, such as the index snapshot the pre-commit hook lints and
+    # the fake homes tests write. Worktree roots keep the deny, so
+    # `git worktree add` there fails when the checkout tracks these files.
     outside_scratch = "".join(f" (require-not {subpath(root)})" for root in scratch)
-    for path in [*spec.get("projectHooks", []), *spec.get("projectConfig", [])]:
+    for path in spec.get("projectConfig", []):
         profile.append(
             f'(deny file-write* (require-all (regex #"/{re.escape(path)}(/|$)")'
             + outside_scratch

@@ -12,7 +12,7 @@ let
   forge = import ../../forge/default.nix { inherit config lib pkgs; };
   # Codex keeps a profile's deny entries even for approved escalations and
   # allow rules, so nothing reaches the host's SSH agent. Like Pi, forge Git
-  # goes over HTTPS with the agents' restricted token instead.
+  # goes over HTTPS with the agents' token instead.
   denied = builtins.filter (path: path != forge.agentHome) paths.denied;
   instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
   defaults = (import ../defaults.nix).codex;
@@ -51,8 +51,7 @@ let
     ":workspace_roots" = {
       "." = "write";
       ".git" = "write";
-    }
-    // lib.genAttrs paths.projectHooks (_: "read");
+    };
     # The main checkout's dotfiles are live-linked into the home directory.
     ${dotfiles} = "read";
   }
