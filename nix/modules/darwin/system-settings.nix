@@ -165,7 +165,7 @@ in
         "com.apple.trackpad.forceClick" = true;
         "com.apple.trackpad.scaling" = 0.8;
 
-        "com.apple.keyboard.fnState" = true;
+        "com.apple.keyboard.fnState" = false;
         AppleInterfaceStyle = "Dark";
         AppleKeyboardUIMode = 3; # preserve current Tab/Shift-Tab keyboard navigation
         ApplePressAndHoldEnabled = false;
