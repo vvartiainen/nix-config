@@ -298,6 +298,30 @@ cleanup-agent-config *args:
     cleanup-agent-config {{ args }}
     just validate-agent-config
 
+# Send "yo" to Claude Code, Codex and Antigravity, each on its cheapest model.
+# An empty directory keeps this repository's instructions and hooks out of it.
+[doc('Send "yo" to Claude Code, Codex and Antigravity to check that they work.')]
+[group('agents')]
+agent-ping:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    dir=$(mktemp -d) && cd "$dir" || exit 1
+    trap 'rm -rf "$dir"' EXIT
+    failed=()
+    ping() {
+      local name=$1
+      shift
+      echo "== $name"
+      "$@" </dev/null || failed+=("$name")
+    }
+    ping 'Claude Code' claude --print --model haiku --effort low --no-session-persistence yo
+    ping Codex codex exec --model gpt-6-luna -c model_reasoning_effort=low --ephemeral --skip-git-repo-check yo
+    ping Antigravity agy --model gemini-helium --effort low --print-timeout 2m --print yo
+    if ((${#failed[@]})); then
+      printf 'Failed: %s\n' "${failed[@]}" >&2
+      exit 1
+    fi
+
 # Update ville-skills and its plugins in Claude Code and Codex.
 # Claude Code applies its settings' env, which points Git at the agents'
 # Forgejo login. Pull its marketplace checkout with your own login instead.
