@@ -1,7 +1,7 @@
 // Run against the pinned extension and fixture-generated policy, without auth.
 // Arguments: Pi package directory, unpacked permission package, policy JSON.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -56,7 +56,11 @@ try {
   const { PermissionManager } = await jiti.import(
     join(extensionDir, "src/policy/permission-manager.ts"),
   );
-  const manager = new PermissionManager({ globalConfigPath: policyFile, agentsDir: scratch });
+  // The manager reads the policy from its fixed place in Pi's agent directory.
+  const configDir = join(scratch, "extensions/pi-permission-system");
+  mkdirSync(configDir, { recursive: true });
+  copyFileSync(policyFile, join(configDir, "config.json"));
+  const manager = new PermissionManager({ agentDir: scratch });
   for (const [command, expected] of [
     ["git status", "allow"],
     ["sed -n 1,80p docs/agent-permissions.md", "allow"],

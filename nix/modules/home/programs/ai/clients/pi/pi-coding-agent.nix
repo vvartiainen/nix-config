@@ -34,7 +34,7 @@ in
       skills = agentSkills.paths;
       inherit (agentSkills) extensions;
 
-      packages = [ "npm:@gotgenes/pi-permission-system@42.0.0" ] ++ defaults.packages;
+      packages = [ "npm:@gotgenes/pi-permission-system@52.1.0" ] ++ defaults.packages;
     };
 
     inherit (defaults) keybindings;

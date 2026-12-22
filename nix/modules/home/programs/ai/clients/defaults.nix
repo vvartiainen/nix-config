@@ -37,8 +37,8 @@
 
     # npm packages Pi installs on first launch.
     packages = [
-      "npm:pi-web-access@0.40.0"
-      "npm:@narumitw/pi-usage@0.64.1"
+      "npm:pi-web-access@0.48.0"
+      "npm:@narumitw/pi-usage@0.71.3"
     ];
 
     # pi-web-access's mutable config: no second review UI and no automatic
