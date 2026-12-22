@@ -133,6 +133,13 @@ class AgentHubGatewayTests(unittest.TestCase):
     def session(self, name):
         return [message for session, message in self.server.received if session == name]
 
+    def test_newer_clients_fall_back_to_initialize(self):
+        reply = self.call(0, "server/discover")
+        self.assertEqual((reply["id"], reply["error"]["code"]), (0, -32601))
+
+        self.initialize()
+        self.assertEqual(self.server.received[0][1]["method"], "initialize")
+
     def test_requests_survive_a_forgotten_session(self):
         self.initialize()
         self.server.sessions.clear()

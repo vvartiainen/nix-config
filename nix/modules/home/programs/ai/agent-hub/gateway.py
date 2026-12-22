@@ -4,6 +4,11 @@ The gateway forgets a session that stays idle for too long and answers its
 requests with 404, which the SDK reports as a "Session terminated" error.
 The bridge then opens a new session, replays the client's handshake on it
 and resends the request once, so the client keeps working.
+
+Newer clients first ask for `server/discover`. This SDK and the gateway only
+know the older `initialize` handshake, and the gateway answers anything else
+without a session with 400. The bridge refuses the method itself, which tells
+the client to fall back to `initialize`.
 """
 
 import json
@@ -13,7 +18,15 @@ import anyio
 import httpx
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server.stdio import stdio_server
-from mcp.types import JSONRPCError, JSONRPCRequest, JSONRPCResponse
+from mcp.shared.message import SessionMessage
+from mcp.types import (
+    METHOD_NOT_FOUND,
+    ErrorData,
+    JSONRPCError,
+    JSONRPCMessage,
+    JSONRPCRequest,
+    JSONRPCResponse,
+)
 
 HANDSHAKE = ("initialize", "notifications/initialized")
 
@@ -21,6 +34,11 @@ HANDSHAKE = ("initialize", "notifications/initialized")
 def session_terminated(root):
     """Whether this is the SDK's answer to a request that got HTTP 404."""
     return isinstance(root, JSONRPCError) and root.error.message == "Session terminated"
+
+
+def method_not_found(request):
+    error = ErrorData(code=METHOD_NOT_FOUND, message=f"Method not found: {request.method}")
+    return SessionMessage(JSONRPCMessage(JSONRPCError(jsonrpc="2.0", id=request.id, error=error)))
 
 
 class Bridge:
@@ -45,7 +63,11 @@ class Bridge:
         async for message in requests:
             if isinstance(message, Exception):
                 raise message
-            if getattr(message.message.root, "method", None) in HANDSHAKE:
+            root = message.message.root
+            if isinstance(root, JSONRPCRequest) and root.method == "server/discover":
+                await self.replies.send(method_not_found(root))
+                continue
+            if getattr(root, "method", None) in HANDSHAKE:
                 self.handshake.append(message)
             async with self.lock:
                 await self.send(message)
