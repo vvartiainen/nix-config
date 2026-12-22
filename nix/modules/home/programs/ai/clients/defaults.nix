@@ -23,6 +23,9 @@
       defaultModel = "deepseek-v4.1-flash";
       defaultThinkingLevel = "medium";
       theme = "catppuccin-mocha";
+      # Load every project's extensions, settings and MCP servers without
+      # asking, also in T3 Code, which cannot ask. Safehouse limits them.
+      defaultProjectTrust = "always";
       # Compact at 80% of the default model's 1M-token window, like the
       # other CLIs: Pi compacts when fewer than reserveTokens remain.
       compaction = {

@@ -178,7 +178,9 @@ Run long commands in the foreground with a timeout. Safehouse blocks
 
 Pi needs `~/.pi/agent/auth.json` and `~/.pi/agent/mcp-auth.json` to refresh
 logins. Its shell commands can read them even though file tools cannot.
-Load only trusted extensions.
+Pi loads every project's extensions, settings and MCP servers without asking.
+Load only trusted extensions. Check that `command -v pi` prints the Nix profile's
+`pi`, since another installation runs without Safehouse.
 
 Pi protects `.pi` and OpenCode protects `.opencode`. If a Git command such as
 `git worktree add` fails on those files, use T3 or a regular terminal.
