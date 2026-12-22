@@ -1,16 +1,11 @@
 # Forge tokens for agents
 
-Claude Code, Codex, Pi and OpenCode on macOS use separate agent credentials
-for GitHub and Forgejo. Git uses HTTPS for both. The Agent Hub gateway and
-T3 integrations have their own credentials. The tokens can publish, so agents
-push and open pull requests as you after you approve the
-[prompt](../agents/permissions.md#git-and-the-forge).
-
-These files are readable by sandboxed commands, and a prompt can be missed.
-The server-side limits are the real boundary: select only the repositories
-agents work in, and protect branches that must not be force-pushed or
-deleted. To go back to read-only agents, replace a token with one that lacks
-the write permissions.
+Create separate GitHub and Forgejo tokens for Claude Code, Codex, Pi and
+OpenCode on macOS. Sandboxed commands can read them and publish as you
+even if a [prompt](../agents/permissions.md#git-and-the-forge) is missed.
+Limit repository access and protect branches against force pushes and
+deletion. Replace tokens with read-only ones to disable writes.
+Agent Hub and T3 integrations use separate credentials.
 
 ## GitHub
 
@@ -18,22 +13,20 @@ Create a [fine-grained token](https://github.com/settings/personal-access-tokens
 for the required repositories under one resource owner. Choose an expiration
 date and grant these repository permissions.
 
-| Permission | Access | Needed for |
-| --- | --- | --- |
-| Contents | Read and write | `git push`, releases |
-| Pull requests | Read and write | `gh pr` writes |
-| Issues | Read and write | `gh issue` writes, labels |
-| Actions | Read, or write to rerun and dispatch | `gh run`, `gh workflow` |
-| Workflows | Read and write, optional | Pushing changes to `.github/workflows` |
+| Permission    | Access                               | Needed for                             |
+| ------------- | ------------------------------------ | -------------------------------------- |
+| Contents      | Read and write                       | `git push`, releases                   |
+| Pull requests | Read and write                       | `gh pr` writes                         |
+| Issues        | Read and write                       | `gh issue` writes, labels              |
+| Actions       | Read, or write to rerun and dispatch | `gh run`, `gh workflow`                |
+| Workflows     | Read and write, optional             | Pushing changes to `.github/workflows` |
 
 Leave Administration, Secrets and account permissions off. A fine-grained
 token covers one owner, so open pull requests to other people's repositories
 from a regular terminal.
 
-In a regular Mac terminal, run the following under your normal login.
-Enter the GitHub account name and paste the token at the hidden prompt.
-This writes JSON, which the pinned GitHub CLI reads as YAML. Keep this
-directory separate from the personal CLI login.
+In a regular Mac terminal, enter your GitHub account name and paste the
+token at the hidden prompt. Keep this login separate from your personal one.
 
 ```sh
 python3 - <<'PYTHON'
