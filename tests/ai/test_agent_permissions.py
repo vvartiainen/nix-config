@@ -32,14 +32,18 @@ def sandbox_path_covers(entries, path):
 
     Claude drops a trailing `/**` from each entry. What remains covers
     itself and everything beneath it if it is literal. A glob matches
-    exactly: `*` within one name, `**/` any directories and `**` across
-    names, so `dir/*` covers a child of dir but not a grandchild.
+    exactly: `*` within one name, `**/` any directories, `**` across names
+    and `[c]` that character, so `dir/*` covers a child of dir but not a
+    grandchild.
     """
     wildcards = {"**/": "(.*/)?", "**": ".*", "*": "[^/]*"}
     for entry in entries:
         entry = entry.removesuffix("/**") or "/"
-        parts = re.split(r"(\*\*/|\*\*|\*)", entry)
-        regex = "".join(wildcards.get(part, re.escape(part)) for part in parts)
+        parts = re.split(r"(\*\*/|\*\*|\*|\[\w\])", entry)
+        regex = "".join(
+            part if re.fullmatch(r"\[\w\]", part) else wildcards.get(part, re.escape(part))
+            for part in parts
+        )
         beneath = "" if len(parts) > 1 else "(/.*)?"
         if re.fullmatch(f"{regex}{beneath}", path):
             return True
@@ -809,6 +813,32 @@ echo '{"Authorization":"Bearer fixture"}'
             "/bin/agentctl agent activity idle --claude-hook",
         ):
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
+
+    def test_claude_reads_linked_package_manager_settings_and_saved_output(self):
+        # Claude resolves a literal grant for a link into the projects
+        # directory, which leaves the link itself unreadable, so npm missed
+        # `ignore-scripts`. Only a glob keeps the link's own path.
+        allow_read = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"][
+            "allowRead"
+        ]
+        globs = [entry for entry in allow_read if re.search(r"[*[]", entry)]
+        home = "/Users/agent"
+        output = f"{home}/.claude/projects/-Users-agent-prog-example/0f10/tool-results"
+        for path, readable in (
+            (f"{home}/.npmrc", True),
+            (f"{home}/.bunfig.toml", True),
+            (f"{home}/.yarnrc.yml", True),
+            (f"{home}/.npmrc.backup", False),
+            (f"{home}/.yarnrc", False),
+            (f"{output}/b1.txt", True),
+            (f"{output}/nested/b1.txt", True),
+            (f"{home}/.claude/projects/-Users-agent-prog-example/0f10.jsonl", False),
+            (f"{home}/.claude/projects/-Users-agent-prog-example/memory/notes.md", False),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(sandbox_path_covers(globs, path), readable)
+        for name in (".npmrc", ".bunfig.toml", ".yarnrc.yml"):
+            self.assertIn(f"{home}/{name}", self.pi_spec()["readable"])
 
     def test_pnpm_uses_one_store_with_or_without_xdg(self):
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]

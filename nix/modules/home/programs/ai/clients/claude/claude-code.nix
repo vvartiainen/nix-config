@@ -222,7 +222,20 @@ let
           "${config.programs.claude-code.configDir}/session-env"
           # Go's `go env -w` settings and telemetry mode (os.UserConfigDir).
           "${config.home.homeDirectory}/Library/Application Support/go"
+          # Long tool output, which Claude saves here and then reads in parts.
+          # `/**/*` because Claude matches a glob exactly, not as a subtree.
+          "${config.programs.claude-code.configDir}/projects/*/*/tool-results/**/*"
         ]
+        # Claude replaces a link into the projects directory with its target,
+        # which leaves the link unreadable: npm then ran install scripts. It
+        # keeps a glob as written, so bracket the last character.
+        ++ map (
+          path:
+          let
+            last = lib.stringLength path - 1;
+          in
+          "${lib.substring 0 last path}[${lib.substring last 1 path}]"
+        ) paths.dotfileLinks
         ++ paths.readable
         ++ caches.writePaths
         ++ caches.writeFiles;

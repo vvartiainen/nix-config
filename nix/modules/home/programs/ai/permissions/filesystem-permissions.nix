@@ -191,10 +191,6 @@ rec {
     ".zshenv"
     ".zprofile"
     ".zshrc"
-    ".bunfig.toml"
-    ".yarnrc.yml"
-    ".rgignore"
-    ".tmux.conf"
     ".nix-profile"
     ".nix-defexpr"
     # Toolchains.
@@ -205,12 +201,19 @@ rec {
     "bin"
   ];
 
-  hostShared = [
-    # Home Manager links these to credential-free files in dotfiles.
+  # Home Manager links these to credential-free files in dotfiles. The package
+  # managers' files hold the minimum release age and turn off install scripts.
+  dotfileLinks = [
+    "${home}/.bunfig.toml"
     "${home}/.npmrc"
+    "${home}/.rgignore"
+    "${home}/.tmux.conf"
+    "${home}/.yarnrc.yml"
     "${config.xdg.configHome}/pnpm/config.yaml"
     "${home}/Library/Preferences/pnpm/config.yaml"
+  ];
 
+  hostShared = dotfileLinks ++ [
     # Workers can receive absolute skill paths from a different client.
     "${home}/.agents"
     "${config.programs.claude-code.configDir}/plugins/cache"
