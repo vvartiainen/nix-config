@@ -55,6 +55,31 @@ let
         key = "ctrl+shift+x";
         command = "thread.stop";
       }
+      {
+        key = "ctrl+shift+n";
+        command = "thread.nextTurn";
+      }
+      {
+        key = "ctrl+shift+p";
+        command = "thread.previousTurn";
+      }
+      {
+        key = "ctrl+shift+h";
+        command = "navigation.back";
+      }
+      {
+        key = "ctrl+shift+l";
+        command = "navigation.forward";
+      }
+      {
+        key = "alt+c";
+        command = "chat.citeSelection";
+      }
+      {
+        # T3 derives the ID from the action name in a project's t3.json.
+        key = "alt+k";
+        command = "script.open-in-kitty.run";
+      }
     ]
   );
   mergeKeybindings = pkgs.writeShellScript "t3-code-keybindings" ''
@@ -257,6 +282,7 @@ let
       defaultRuntimeMode = "auto";
       enableAgentDeviceAccess = true;
       enableDeviceSupport = true;
+      fastWorktreeCheckout = true;
       linkedEnvironmentsEnabled = true;
       offeredSourceControlProviders = {
         forgejo = true;
@@ -411,7 +437,7 @@ in
         sidebarThreadSortOrder = "updated_at";
         sidebarWorkingShelfEnabled = true;
         snapShotAnimations = true;
-        snapShotEnabled = false;
+        snapShotEnabled = true;
         snapShotFlash = true;
         snapShotIncludeAccessibility = true;
         snapShotPlaySound = true;

@@ -196,6 +196,9 @@ and set project-specific overrides in T3.
 - Link pull requests to their threads for worktree cleanup. The global
   retention for settled worktrees is one day.
 - The default merge method is **Rebase and merge**.
+- New worktrees are cloned from a cache in the T3 home folder.
+- Press both Shift keys to attach the current window to your draft. Grant
+  Screen Recording and Accessibility in **Settings → SnapShots** first.
 
 ## Configuration validation
 

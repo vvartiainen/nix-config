@@ -66,12 +66,16 @@ terminal’s current directory in a new Kitty window.
 
 These shortcuts work while the T3 terminal and preview are unfocused.
 
-| Action                     | Binding                   |
-| -------------------------- | ------------------------- |
-| Next / previous thread     | Ctrl+Shift+J / K          |
-| Model picker               | Option+P                  |
-| Increase / decrease effort | Option+T / Option+Shift+T |
-| Stop current turn          | Ctrl+Shift+X              |
+| Action                                    | Binding                   |
+| ----------------------------------------- | ------------------------- |
+| Next / previous thread                    | Ctrl+Shift+J / K          |
+| Model picker                              | Option+P                  |
+| Increase / decrease effort                | Option+T / Option+Shift+T |
+| Stop current turn                         | Ctrl+Shift+X              |
+| Next / previous prompt in the thread      | Ctrl+Shift+N / P          |
+| Back / forward through visited pages      | Ctrl+Shift+H / L          |
+| Cite the selected reply text              | Option+C                  |
+| Run the imported **Open in Kitty** action | Option+K                  |
 
 Cmd+´ toggles the right panel, also from the terminal; skhd sends T3's default
 Cmd+Option+B.
