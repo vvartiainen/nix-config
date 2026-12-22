@@ -9,7 +9,7 @@ set -euo pipefail
 # Vendored Yazi flavours and plugins stay as upstream ships them, and
 # generated hook files as convert-claude-hooks writes them.
 vendored=(dotfiles/yazi/flavors dotfiles/yazi/plugins
-  .opencode/plugins/rulesync-hooks.js .pi/extensions/rulesync-hooks.ts)
+  .opencode/plugins/rulesync-hooks.js)
 
 # The shell a file runs in, in `kind`: from a `# shellcheck shell=` directive
 # or a shebang on its first line, else from its extension. Empty for other

@@ -62,12 +62,11 @@ a `# shellcheck shell=` directive and list the file in `treefmt.toml`.
 All six CLIs run the start, edit and Stop hooks. [.claude/settings.json](../.claude/settings.json)
 declares them. Copilot reads that file itself. After changing it, run
 [`convert-claude-hooks`](agents/config.md#convert-project-hooks) to write the
-files for Codex, Pi, OpenCode and Antigravity.
+files for Codex, OpenCode and Antigravity. Pi runs the same recipes from
+[repo-checks.ts](../.pi/extensions/repo-checks.ts).
 
 - [agent-hook-lib.sh](../scripts/agent-hook-lib.sh) translates between the
   clients' JSON formats.
-- Pi shows a failed edit check only to you. Its agent sees the problem when the
-  Stop hook runs.
 - Claude, Pi and OpenCode sessions have the pinned tools on `PATH`.
 
 Review new or changed Codex hooks in `/hooks`. Clients can execute project

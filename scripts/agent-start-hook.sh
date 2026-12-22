@@ -5,8 +5,8 @@ set -euo pipefail
 # shellcheck source=scripts/agent-hook-lib.sh
 . scripts/agent-hook-lib.sh
 
-# Claude runs this file before each of the session's shell commands. Pi and
-# OpenCode load agent-tools extensions instead.
+# Claude runs this file before each of the session's shell commands. Extensions
+# for Pi and OpenCode run `just agent-tools` instead.
 if [[ -n ${CLAUDE_ENV_FILE:-} ]]; then
   # shellcheck disable=SC2016 # The session's shell expands its own PATH.
   printf 'export PATH=%q:"$PATH"\n' "$NIX_CONFIG_DEV_TOOLS" >>"$CLAUDE_ENV_FILE"

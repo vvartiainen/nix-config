@@ -26,9 +26,14 @@ Run it from the target repository root. Omit `--dry-run` to write the files.
 convert-claude-hooks --dry-run
 ```
 
-Rerun after changing `.claude/settings.json`. It overwrites the hooks for Pi,
-OpenCode, Codex and Antigravity. Copilot runs `.claude/settings.json` itself, so
-hooks in `.github/hooks` as well would run twice.
+Rerun after changing `.claude/settings.json`. It overwrites the hooks for
+OpenCode, Codex, Antigravity and Pi. Two clients need care, or their hooks run
+twice:
+
+- Copilot runs `.claude/settings.json` itself. Leave `.github/hooks` empty.
+- For Pi, prefer [repo-checks.ts](../../.pi/extensions/repo-checks.ts), which also
+  gives the agent feedback on edits. The converter skips Pi when it exists.
+
 [Review hook changes before use](permissions.md#files).
 
 Write hooks that every client can run:

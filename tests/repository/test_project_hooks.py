@@ -36,15 +36,15 @@ class ProjectHookTest(unittest.TestCase):
         self.assertEqual(commands(codex), self.declared, regenerate)
         antigravity = json.loads((ROOT / ".agents/hooks.json").read_text())["rulesync"]
         self.assertEqual(commands(antigravity), self.declared, regenerate)
-        for path in (".pi/extensions/rulesync-hooks.ts", ".opencode/plugins/rulesync-hooks.js"):
-            source = (ROOT / path).read_text()
-            for [command] in self.declared.values():
-                self.assertIn(json.dumps(command), source, f"{path}: {regenerate}")
+        opencode = (ROOT / ".opencode/plugins/rulesync-hooks.js").read_text()
+        for [command] in self.declared.values():
+            self.assertIn(json.dumps(command), opencode, regenerate)
 
-    def test_copilot_has_no_second_copy(self):
-        # Copilot runs .claude/settings.json itself, so a file of its own would
-        # run every hook twice.
+    def test_no_client_runs_the_hooks_twice(self):
+        # Copilot runs .claude/settings.json itself, and Pi has repo-checks.ts.
         self.assertEqual(list((ROOT / ".github").glob("hooks/*.json")), [])
+        extensions = [path.name for path in (ROOT / ".pi/extensions").iterdir()]
+        self.assertEqual(extensions, ["repo-checks.ts"])
 
 
 if __name__ == "__main__":

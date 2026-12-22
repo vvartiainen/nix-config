@@ -35,7 +35,14 @@ pkgs.writeShellApplication {
       exit 1
     fi
 
-    # Copilot runs .claude/settings.json itself, so it needs no file.
+    # Copilot runs .claude/settings.json itself, so it needs no file. A
+    # hand-written Pi extension also gives the agent feedback on edits, which
+    # Rulesync's does not, and hooks from both would run twice.
+    targets=opencode,codexcli,antigravity-ide,antigravity-cli
+    if [[ ! -e .pi/extensions/repo-checks.ts ]]; then
+      targets+=,pi
+    fi
+
     # Rulesync splits --output-roots on commas.
     if [[ "$project" == *,* ]]; then
       echo "Rulesync cannot handle commas in the project path" >&2
@@ -52,7 +59,7 @@ pkgs.writeShellApplication {
       exit 1
     fi
     ${rulesync} generate --features hooks \
-      --targets pi,opencode,codexcli,antigravity-ide,antigravity-cli \
+      --targets "$targets" \
       --output-roots "$project" "$@"
   '';
 }

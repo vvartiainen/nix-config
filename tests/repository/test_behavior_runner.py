@@ -37,7 +37,7 @@ class BehaviorRunnerTests(unittest.TestCase):
         self.assertTrue(any("test_codex_worktree.py" in command for command in commands))
         self.assertIn(["node", "tests/yabai/test_mission_control_space.mjs"], commands)
         self.assertIn(["node", "tests/zen/test_zen_tab_shortcuts.mjs"], commands)
-        self.assertIn(["node", "tests/repository/test_agent_tools.mjs"], commands)
+        self.assertIn(["node", "tests/repository/test_agent_extensions.mjs"], commands)
         self.assertFalse(any("test_pi_safehouse.py" in command for command in commands))
 
     def test_every_test_file_belongs_to_a_suite(self):
