@@ -162,6 +162,7 @@ Within the OS sandbox, you can usually do the following without approval.
   write Git metadata in the main checkout.
 - Use scratch space, standard tool caches and the internet.
 - Run local development servers bound to `127.0.0.1`.
+- Always ask from user before opening a pull request or doing any kind of publishing
 
 ### Worktrees and tools
 
@@ -187,3 +188,6 @@ Within the OS sandbox, you can usually do the following without approval.
 - Use Agent Hub's own MCP to track tasks and progress, ask questions through
   the Inbox and provide commands only I can run.
 - In T3 Code, prefer its native wait tools for long-running background commands.
+  - Also use the integrated preview browser to show previes of UI changes for the user
+  - Integrated simulator device can be used too
+- Use Githits MCP if available and logged in for researching code and libraries you are unsure of
