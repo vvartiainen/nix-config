@@ -1,0 +1,11 @@
+{
+  "nix-config": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cd \"$(jq -r .cwd)\" && cd \"$(git rev-parse --show-toplevel)\" && just agent-start antigravity",
+        "timeout": 300
+      }
+    ]
+  }
+}

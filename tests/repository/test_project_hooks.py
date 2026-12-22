@@ -1,7 +1,10 @@
-"""Check the repository's project hook files for Claude, Codex and Copilot."""
+"""Check the repository's project hook files for each client."""
 
 import json
+import os
 from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 
 
@@ -49,6 +52,29 @@ class ProjectHookTest(unittest.TestCase):
             ".github/hooks/nix-config.json",
             {"sessionStart": GIT_ROOT + "agent-start", "agentStop": GIT_ROOT + "agent-stop"},
         )
+
+    def test_antigravity_starts_in_the_checkout_its_payload_names(self):
+        hooks = json.loads((ROOT / ".agents/hooks.json").read_text())["nix-config"]
+        [handler] = hooks["SessionStart"]
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            nested = root / "repo/some dir"
+            nested.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q", root / "repo"], check=True)
+            just = root / "bin/just"
+            just.parent.mkdir()
+            just.write_text('#!/bin/sh\necho "$PWD: $*"\n')
+            just.chmod(0o755)
+            result = subprocess.run(
+                ["sh", "-c", handler["command"]],
+                cwd=root,
+                env={**os.environ, "PATH": f"{just.parent}{os.pathsep}{os.environ['PATH']}"},
+                input=json.dumps({"hookEventName": "SessionStart", "cwd": str(nested)}),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+        self.assertEqual(result.stdout, f"{root / 'repo'}: agent-start antigravity\n")
 
 
 if __name__ == "__main__":

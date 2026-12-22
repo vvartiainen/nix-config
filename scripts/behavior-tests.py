@@ -123,6 +123,7 @@ def main():
         # Synthetic System Events objects; never sends Apple Events.
         commands.append(["node", "tests/yabai/test_mission_control_space.mjs"])
         commands.append(["node", "tests/zen/test_zen_tab_shortcuts.mjs"])
+        commands.append(["node", "tests/repository/test_pi_extension.mjs"])
         if args.full:
             for pattern in (
                 "test_agent_config_validation.py",

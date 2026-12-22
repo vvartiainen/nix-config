@@ -108,8 +108,8 @@ check *part:
 
 [private]
 [script]
-agent-start:
-    scripts/agent-start-hook.sh
+agent-start *client:
+    scripts/agent-start-hook.sh "$@"
 
 [private]
 [script]

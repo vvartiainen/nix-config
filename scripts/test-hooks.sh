@@ -30,11 +30,16 @@ printf '#!/bin/sh\necho pnpm-output\nexit "${PNPM_STATUS:-0}"\n' >.git/stub/pnpm
 chmod +x .git/stub/pnpm
 start() {
   PATH="$PWD/.git/stub:$PATH" NIX_CONFIG_DEV_TOOLS='/dev tools/bin' \
-    CLAUDE_ENV_FILE=.git/session-env just agent-start 2>/dev/null
+    CLAUDE_ENV_FILE=.git/session-env just agent-start "$@" 2>/dev/null
 }
 [[ -z $(start) ]]
 [[ $(zsh -fc 'PATH=/usr/bin; . .git/session-env; print -r -- $PATH') == '/dev tools/bin:/usr/bin' ]]
 [[ $(PNPM_STATUS=1 start) == *'just setup failed'*pnpm-output* ]]
+[[ $(start antigravity) == '{}' ]]
+PNPM_STATUS=1 start antigravity |
+  jq -e '.injectSteps[0].systemMessage.systemMessage | contains("pnpm-output")' >/dev/null
+start pi | jq -e '. == {tools: "/dev tools/bin", message: ""}' >/dev/null
+PNPM_STATUS=1 start pi | jq -e '.message | contains("pnpm-output")' >/dev/null
 
 # A second worktree runs its own hooks and keeps its own Stop stamp: the
 # hooks path is relative, and the stamp is in the worktree's Git directory.
