@@ -58,6 +58,7 @@
       "codex"
       "antigravity-cli"
       "drawio"
+      "google-gemini"
       "android-platform-tools"
       "android-studio"
       "devtoys"
