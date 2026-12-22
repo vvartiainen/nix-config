@@ -200,7 +200,8 @@ and set project-specific overrides in T3.
 ## Configuration validation
 
 Run `just validate-agent-config` at the repository root to check installed
-settings offline. `just check-host` and `just build` include this check.
+settings offline. `just check-host` includes this check. `just build` only
+warns when it fails, since the next switch may fix the installed files.
 Test changed models, commands and servers in a fresh session.
 
 Antigravity publishes no hook schema. Update

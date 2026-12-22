@@ -193,11 +193,13 @@ check-host host=host: require-host
     nix eval --raw '.#darwinConfigurations.{{ host }}.system.drvPath' {{ host_flags }}
     just validate-agent-config
 
-# Build without applying, showing package changes against the active system.
+# The installed agent settings predate this build, so problems there only warn;
+# the build checks the generated ones and activation checks the merged result.
+[doc('Build without applying, showing package changes against the active system.')]
 [group('system')]
 build host=host: require-host
     nh darwin build . --hostname '{{ host }}' --out-link result --diff always {{ host_flags }}
-    just validate-agent-config
+    @just validate-agent-config || echo "warning: installed agent settings failed validation; if this build changes them, switch and recheck" >&2
 
 # Apply the nix-darwin configuration (skip_homebrew=1 skips brew bundle).
 [group('system')]
