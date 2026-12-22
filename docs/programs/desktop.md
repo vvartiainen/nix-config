@@ -50,6 +50,17 @@ yabai -m config scroll_column_width 0.66  # 0.5 by default
 Windows slide only with the scripting addition loaded. Skip the fork's
 `try-layouts.sh`: it edits the linked `skhdrc` and takes over Ctrl+Alt+W.
 
+## Try the accordion layout
+
+**Ctrl+Alt+Cmd+A** expands the focused window on the current Space and leaves
+a strip of each other window visible above and below it. Focus windows with
+**Ctrl+Alt+J / K** or **Ctrl+Alt+P / N**; return to stack or bsp as in scroll.
+Resize, warp and zoom do not apply. Change the strip height, in points:
+
+```sh
+yabai -m config accordion_ribbon_width 32  # 24 by default
+```
+
 ## Try real fullscreen
 
 Real fullscreen covers the whole display, including the SketchyBar area and

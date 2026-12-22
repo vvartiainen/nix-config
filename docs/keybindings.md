@@ -19,6 +19,7 @@ Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
 | Ctrl+1–9 / Left / Right | Select Space / previous / next Space |
 | Ctrl+Alt+H/J/K/L | Focus window left/down/up/right |
 | Ctrl+Alt+Cmd+C | Scroll layout on this Space ([trial](programs/desktop.md#try-the-scroll-layout)) |
+| Ctrl+Alt+Cmd+A | Accordion layout on this Space ([trial](programs/desktop.md#try-the-accordion-layout)) |
 | Ctrl+Alt+Left / Right | Look along the row in scroll layout |
 | Ctrl+Alt+Cmd+Return | Toggle [real fullscreen](programs/desktop.md#try-real-fullscreen) in bsp, for loaded apps |
 | Ctrl+Alt+P/N | Previous / next window, including stacks |
