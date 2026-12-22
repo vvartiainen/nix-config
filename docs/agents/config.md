@@ -13,17 +13,17 @@ Start with the [AI module](../../nix/modules/home/programs/ai/default.nix)
 to see which clients and services Home Manager loads. The paths below are
 relative to [the AI directory](../../nix/modules/home/programs/ai/).
 
-| To change | Edit |
-| --- | --- |
-| One client's settings | Its directory under `clients/`, such as [Claude Code](../../nix/modules/home/programs/ai/clients/claude/settings.nix) or [Codex](../../nix/modules/home/programs/ai/clients/codex/settings.nix) |
-| Startup models, effort and compaction | [`clients/defaults.nix`](../../nix/modules/home/programs/ai/clients/defaults.nix) |
-| Instructions for all six CLIs | [`instructions/instructions.md`](../../nix/modules/home/programs/ai/instructions/instructions.md) and the [host model table](#model-and-effort-policy) |
-| Command and filesystem rules | [`permissions/`](../../nix/modules/home/programs/ai/permissions/) and the [client-specific rules](permissions.md) |
-| Global hooks and pipeline checks | [`hooks/`](../../nix/modules/home/programs/ai/hooks/) |
-| MCP servers and client configuration | [`mcp/`](../../nix/modules/home/programs/ai/mcp/) |
-| Agent Hub connections and browser access | [`agent-hub/`](../../nix/modules/home/programs/ai/agent-hub/) and [`agent-browser/`](../../nix/modules/home/programs/ai/agent-browser/) |
-| Marketplace refresh and Pi skill selection | [`skills/`](../../nix/modules/home/programs/ai/skills/) |
-| Cleanup and validation during activation | [`config/`](../../nix/modules/home/programs/ai/config/) |
+| To change                                  | Edit                                                                                                                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One client's settings                      | Its directory under `clients/`, such as [Claude Code](../../nix/modules/home/programs/ai/clients/claude/settings.nix) or [Codex](../../nix/modules/home/programs/ai/clients/codex/settings.nix) |
+| Startup models, effort and compaction      | [`clients/defaults.nix`](../../nix/modules/home/programs/ai/clients/defaults.nix)                                                                                                               |
+| Instructions for all six CLIs              | [`instructions/instructions.md`](../../nix/modules/home/programs/ai/instructions/instructions.md) and the [host model table](#model-and-effort-policy)                                          |
+| Command and filesystem rules               | [`permissions/`](../../nix/modules/home/programs/ai/permissions/) and the [client-specific rules](permissions.md)                                                                               |
+| Global hooks and pipeline checks           | [`hooks/`](../../nix/modules/home/programs/ai/hooks/)                                                                                                                                           |
+| MCP servers and client configuration       | [`mcp/`](../../nix/modules/home/programs/ai/mcp/)                                                                                                                                               |
+| Agent Hub connections and browser access   | [`agent-hub/`](../../nix/modules/home/programs/ai/agent-hub/) and [`agent-browser/`](../../nix/modules/home/programs/ai/agent-browser/)                                                         |
+| Marketplace refresh and Pi skill selection | [`skills/`](../../nix/modules/home/programs/ai/skills/)                                                                                                                                         |
+| Cleanup and validation during activation   | [`config/`](../../nix/modules/home/programs/ai/config/)                                                                                                                                         |
 
 ## Convert project hooks
 
@@ -108,13 +108,13 @@ Invoke a skill with `$skill-name` in Codex or `/skill-name` in Claude Code.
 
 Enable `agentHub` in your host data to report sessions and shell commands.
 
-| Client | Setup |
-| --- | --- |
-| Claude Code | Install `agent-hub@ville-skills`. The plugin runs the profile's `agentctl`. |
-| Codex | [System hooks](../../nix/modules/darwin/programs/codex-agent-hub-hooks.nix) run without repeated trust prompts. Remove a duplicate plugin with `codex plugin remove agent-hub@ville-skills`. |
-| Pi | The marketplace extension reports over `~/.agent-hub-hook.sock` via `AGENT_HUB_HOOK_SOCKET`. |
-| OpenCode | The managed plugin adds session context and reports over `~/.agent-hub-opencode-hook.sock`. |
-| Antigravity | Managed hooks report subagent commands on the parent session. Completed sessions stay idle until pruned because the CLI sends no end event. |
+| Client      | Setup                                                                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code | Install `agent-hub@ville-skills`. The plugin runs the profile's `agentctl`.                                                                                                                  |
+| Codex       | [System hooks](../../nix/modules/darwin/programs/codex-agent-hub-hooks.nix) run without repeated trust prompts. Remove a duplicate plugin with `codex plugin remove agent-hub@ville-skills`. |
+| Pi          | The marketplace extension reports over `~/.agent-hub-hook.sock` via `AGENT_HUB_HOOK_SOCKET`.                                                                                                 |
+| OpenCode    | The managed plugin adds session context and reports over `~/.agent-hub-opencode-hook.sock`.                                                                                                  |
+| Antigravity | Managed hooks report subagent commands on the parent session. Completed sessions stay idle until pruned because the CLI sends no end event.                                                  |
 
 ### Project checks and settings
 

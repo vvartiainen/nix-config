@@ -245,11 +245,11 @@ An explicit template respects the session directory on macOS, including
 Pi and OpenCode's private socket grants. Keep persistent worktrees outside
 scratch space.
 
-| Client | Entry point |
-| --- | --- |
-| Codex in zsh | `codex --worktree` or `codex exec --worktree` |
-| Claude Code | `claude --worktree [name]` or the EnterWorktree tool |
-| Copilot | `copilot --worktree[=name]` |
+| Client       | Entry point                                          |
+| ------------ | ---------------------------------------------------- |
+| Codex in zsh | `codex --worktree` or `codex exec --worktree`        |
+| Claude Code  | `claude --worktree [name]` or the EnterWorktree tool |
+| Copilot      | `copilot --worktree[=name]`                          |
 
 In T3, attach each thread to its own worktree. Claude protects sibling
 worktrees in the session repository. In terminal Codex, start from zsh so

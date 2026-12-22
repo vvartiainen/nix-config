@@ -122,6 +122,12 @@ printf 'export const answer = {a:1}\n' >example.ts
 jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/example.ts" '{tool_input:{file_path:$path}}' |
   just agent-edit
 oxfmt --check example.ts
+
+# Markdown goes through oxfmt too, which keeps prose line breaks.
+printf '# Example\n\nOne\ntwo.\n\n* item\n' >example.md
+jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/example.md" '{tool_input:{file_path:$path}}' |
+  just agent-edit
+diff <(printf '# Example\n\nOne\ntwo.\n\n- item\n') example.md
 printf 'const unused = 1;\n' >unused.ts
 status=0
 jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/unused.ts" '{tool_input:{file_path:$path}}' |

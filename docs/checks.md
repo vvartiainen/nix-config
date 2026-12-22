@@ -15,18 +15,18 @@ Run `just check` after edits. It formats the whole tree in place, including
 untracked files. If formatting changes a file, review the diff and rerun.
 Lint, type checking and unit tests run even if an earlier check fails.
 
-| Command | What it checks |
-| --- | --- |
-| `just fmt [PATH]...` | Format files or directories with [treefmt](../treefmt.toml). |
-| `just lint [PART\|FILE]...` | Run [file linters](../scripts/lint.sh), including offline Markdown links and anchors. |
-| `just typecheck` | Check both Vicinae extensions with `tsc --noEmit`. |
-| `just test [PART]...` | Run fast behavior tests and hook tests. |
-| `just check [PART]...` | Format the tree, lint and test selected parts offline. Type-check when `config` is included. |
-| `just check changed` | Run the [Stop hook checks](#hooks) for this branch. |
-| `just check-fixture` | After Nix module edits, run Statix and evaluate the synthetic Mac. |
-| `just build-fixture` | After package, dependency, activation or build changes, build the synthetic Mac without applying. |
-| `just integration` | Before a PR, run the unit, schema, policy and Kitty suites with the fixture. Requires Kitty on PATH. |
-| `just test-runtime` | Run [Safehouse and Neovim tests](maintenance.md#runtime-tests) on macOS with synthetic data. |
+| Command                     | What it checks                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `just fmt [PATH]...`        | Format files or directories with [treefmt](../treefmt.toml).                                         |
+| `just lint [PART\|FILE]...` | Run [file linters](../scripts/lint.sh), including offline Markdown links and anchors.                |
+| `just typecheck`            | Check both Vicinae extensions with `tsc --noEmit`.                                                   |
+| `just test [PART]...`       | Run fast behavior tests and hook tests.                                                              |
+| `just check [PART]...`      | Format the tree, lint and test selected parts offline. Type-check when `config` is included.         |
+| `just check changed`        | Run the [Stop hook checks](#hooks) for this branch.                                                  |
+| `just check-fixture`        | After Nix module edits, run Statix and evaluate the synthetic Mac.                                   |
+| `just build-fixture`        | After package, dependency, activation or build changes, build the synthetic Mac without applying.    |
+| `just integration`          | Before a PR, run the unit, schema, policy and Kitty suites with the fixture. Requires Kitty on PATH. |
+| `just test-runtime`         | Run [Safehouse and Neovim tests](maintenance.md#runtime-tests) on macOS with synthetic data.         |
 
 Omit `PART` to check both parts.
 
@@ -37,16 +37,19 @@ Omit `PART` to check both parts.
   untracked files. Diff diagnostics omit source lines to keep secrets out of
   agent messages.
 
+Oxfmt formats Markdown as well as JavaScript and TypeScript. It aligns tables
+and keeps your prose line breaks.
+
 Formatting and linting skip vendored Yazi files. Linting also skips symlinks,
 keys and environment files. For extensionless shell scripts, use a shebang or
 a `# shellcheck shell=` directive and list the file in `treefmt.toml`.
 
 ## Hooks
 
-| Hook | Script | Runs |
-| --- | --- | --- |
-| edit | `scripts/agent-edit-hook.sh` (`just agent-edit`) | `treefmt FILE`, then `scripts/lint.sh FILE` |
-| Stop | `scripts/agent-stop-hook.sh` (`just agent-stop`) | `scripts/check.sh changed` |
+| Hook       | Script                                             | Runs                                                                                                                       |
+| ---------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| edit       | `scripts/agent-edit-hook.sh` (`just agent-edit`)   | `treefmt FILE`, then `scripts/lint.sh FILE`                                                                                |
+| Stop       | `scripts/agent-stop-hook.sh` (`just agent-stop`)   | `scripts/check.sh changed`                                                                                                 |
 | pre-commit | `scripts/git-hooks/pre-commit` (`just pre-commit`) | `git diff --cached --check`, the staged betterleaks scan, and `scripts/lint.sh` on the staged files in a copy of the index |
 
 Claude runs the edit hook. Claude, Codex and Copilot run the Stop hook.

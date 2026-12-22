@@ -32,6 +32,7 @@ Activation leaves stored tokens alone. Work in a regular terminal.
 
    A `CREDENTIAL_PROVIDER` or `GLOBAL_CREDENTIAL_PROVIDERS` variable or
    a registry-specific provider sends the login elsewhere. Resolve it first.
+
 2. Run `cargo login` for crates.io or `cargo login --registry <name>` for
    another registry. Enter the token at the prompt.
 3. Confirm that Keychain holds the item. Its service is
@@ -45,6 +46,7 @@ Activation leaves stored tokens alone. Work in a regular terminal.
 
    A successful authenticated request does not prove this. While
    `cargo:token` stays in the list, Cargo falls back to the plaintext file.
+
 4. Remove the matching plaintext entry from `~/.cargo/credentials.toml`
    and the legacy `~/.cargo/credentials` if present. Avoid `cargo logout`
    for this cleanup because it can remove the new Keychain entry.

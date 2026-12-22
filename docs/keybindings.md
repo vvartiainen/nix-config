@@ -8,27 +8,27 @@ Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
 
 ## Global shortcuts
 
-| Key | Action |
-| --- | --- |
-| Left Cmd+Option+Space | Open Spotlight |
-| Ctrl+Cmd+Z / K / C / O / M / E | Open or focus Zen / Kitty / Calendar / Obsidian / Mail / Finder |
-| Ctrl+Shift+Space | Toggle the quick-access terminal |
-| Cmd+Space | Toggle Vicinae (see [Vicinae](programs/desktop.md#vicinae)) |
-| Ctrl+Cmd+U | Toggle CodexBar's usage menu |
-| Globe (Fn), hold | Dictate with Wispr Flow (see [dictation](programs/dictation.md)) |
-| Ctrl+1–9 / Left / Right | Select Space / previous / next Space |
-| Ctrl+Alt+H/J/K/L | Focus window left/down/up/right |
-| Ctrl+Alt+Cmd+C | Scroll layout on this Space ([trial](programs/desktop.md#try-the-scroll-layout)) |
-| Ctrl+Alt+Cmd+A | Accordion layout on this Space ([trial](programs/desktop.md#try-the-accordion-layout)) |
-| Ctrl+Alt+Left / Right | Look along the row in scroll layout |
-| Ctrl+Alt+Cmd+Return | Toggle [real fullscreen](programs/desktop.md#try-real-fullscreen) in bsp, for loaded apps |
-| Ctrl+Alt+P/N | Previous / next window, including stacks |
-| Cmd+Tab | Cycle yabai windows |
-| Cmd+Left Option+H/J/K/L | Resize the focused window; in scroll layout, H/L resizes all columns |
-| Ctrl+N/P in Vicinae | Next / previous result |
-| Ctrl+N/P in Slack | Down / up in menus, search and message editing |
-| Ctrl+Shift+J/K in Slack | Next / previous channel or DM |
-| Right Option+1–9 in Kitty (including the quick-access window) or Rex | Jump to tab; other apps and Left Option keep typing characters |
+| Key                                                                  | Action                                                                                    |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Left Cmd+Option+Space                                                | Open Spotlight                                                                            |
+| Ctrl+Cmd+Z / K / C / O / M / E                                       | Open or focus Zen / Kitty / Calendar / Obsidian / Mail / Finder                           |
+| Ctrl+Shift+Space                                                     | Toggle the quick-access terminal                                                          |
+| Cmd+Space                                                            | Toggle Vicinae (see [Vicinae](programs/desktop.md#vicinae))                               |
+| Ctrl+Cmd+U                                                           | Toggle CodexBar's usage menu                                                              |
+| Globe (Fn), hold                                                     | Dictate with Wispr Flow (see [dictation](programs/dictation.md))                          |
+| Ctrl+1–9 / Left / Right                                              | Select Space / previous / next Space                                                      |
+| Ctrl+Alt+H/J/K/L                                                     | Focus window left/down/up/right                                                           |
+| Ctrl+Alt+Cmd+C                                                       | Scroll layout on this Space ([trial](programs/desktop.md#try-the-scroll-layout))          |
+| Ctrl+Alt+Cmd+A                                                       | Accordion layout on this Space ([trial](programs/desktop.md#try-the-accordion-layout))    |
+| Ctrl+Alt+Left / Right                                                | Look along the row in scroll layout                                                       |
+| Ctrl+Alt+Cmd+Return                                                  | Toggle [real fullscreen](programs/desktop.md#try-real-fullscreen) in bsp, for loaded apps |
+| Ctrl+Alt+P/N                                                         | Previous / next window, including stacks                                                  |
+| Cmd+Tab                                                              | Cycle yabai windows                                                                       |
+| Cmd+Left Option+H/J/K/L                                              | Resize the focused window; in scroll layout, H/L resizes all columns                      |
+| Ctrl+N/P in Vicinae                                                  | Next / previous result                                                                    |
+| Ctrl+N/P in Slack                                                    | Down / up in menus, search and message editing                                            |
+| Ctrl+Shift+J/K in Slack                                              | Next / previous channel or DM                                                             |
+| Right Option+1–9 in Kitty (including the quick-access window) or Rex | Jump to tab; other apps and Left Option keep typing characters                            |
 
 Global shortcuts override app shortcuts, so Ctrl+Shift+Space blocks
 JetBrains smart completion. Ctrl+Space reaches apps; macOS input-source
@@ -39,15 +39,15 @@ shortcuts are disabled.
 Press **Right Cmd+Right Option+W** (also Ctrl+Alt+W) for window mode.
 Release the modifiers, then use:
 
-| Key in window mode | Action |
-| --- | --- |
-| H / J / K / L | Focus left / down / up / right |
-| Shift+H/J/K/L | Move the window beside its neighbour |
-| Cmd+H/J/K/L | Resize by 100 pixels; add Shift for 25 pixels. In scroll layout, H/L resizes all columns by 5% or 1% of the screen |
-| B / Shift+B / S | Balance / BSP layout / stack layout |
-| F | Zoom within the current Space |
-| 1–6 | Move window to that Space and follow it |
-| R | Switch to resize mode |
+| Key in window mode | Action                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| H / J / K / L      | Focus left / down / up / right                                                                                     |
+| Shift+H/J/K/L      | Move the window beside its neighbour                                                                               |
+| Cmd+H/J/K/L        | Resize by 100 pixels; add Shift for 25 pixels. In scroll layout, H/L resizes all columns by 5% or 1% of the screen |
+| B / Shift+B / S    | Balance / BSP layout / stack layout                                                                                |
+| F                  | Zoom within the current Space                                                                                      |
+| 1–6                | Move window to that Space and follow it                                                                            |
+| R                  | Switch to resize mode                                                                                              |
 
 **Right Cmd+Right Option+R** (also Ctrl+Alt+R) enters resize mode: H/J/K/L
 resizes and W returns to window mode. Modes stay active until **Escape,
@@ -67,72 +67,72 @@ clicking a text field. SketchyBar must run for automatic exit on app switch.
 
 For folder and regular-tab shortcuts, see [Zen Browser](programs/zen.md).
 
-| Key in Zen mode | Action |
-| --- | --- |
-| H / L | Previous / next horizontal workspace |
-| J / K | Next / previous vertical tab |
-| N | Exit mode and open a new tab |
-| O | Exit mode and focus the address bar |
-| F | Exit mode and find in the page |
+| Key in Zen mode               | Action                                  |
+| ----------------------------- | --------------------------------------- |
+| H / L                         | Previous / next horizontal workspace    |
+| J / K                         | Next / previous vertical tab            |
+| N                             | Exit mode and open a new tab            |
+| O                             | Exit mode and focus the address bar     |
+| F                             | Exit mode and find in the page          |
 | Cmd+T / Cmd+L / Cmd+K / Cmd+F | Exit mode and perform the native action |
 
 ### Kitty
 
-| Key in Kitty mode | Action |
-| --- | --- |
-| H / L or Shift+H / L | Move tab backward / forward |
-| J / K | Next / previous window in the tab |
-| Shift+J / K | Move window forward / backward |
-| Ctrl+H / J / K / L | Swap window with its neighbour in that direction |
-| Cmd+H / J / K / L | Make window narrower / shorter / taller / wider; stay in mode |
-| B | Reset window sizes in the tab |
-| 1–9 | Jump to tab |
-| O | Next layout |
-| Z | Toggle stack layout |
-| N / T | New window / tab in the current directory |
-| Ctrl+N / Ctrl+T | Close window / tab; Kitty may ask to confirm closing a tab with running programs |
-| F | Exit mode and open the fuzzy tab switcher |
+| Key in Kitty mode    | Action                                                                           |
+| -------------------- | -------------------------------------------------------------------------------- |
+| H / L or Shift+H / L | Move tab backward / forward                                                      |
+| J / K                | Next / previous window in the tab                                                |
+| Shift+J / K          | Move window forward / backward                                                   |
+| Ctrl+H / J / K / L   | Swap window with its neighbour in that direction                                 |
+| Cmd+H / J / K / L    | Make window narrower / shorter / taller / wider; stay in mode                    |
+| B                    | Reset window sizes in the tab                                                    |
+| 1–9                  | Jump to tab                                                                      |
+| O                    | Next layout                                                                      |
+| Z                    | Toggle stack layout                                                              |
+| N / T                | New window / tab in the current directory                                        |
+| Ctrl+N / Ctrl+T      | Close window / tab; Kitty may ask to confirm closing a tab with running programs |
+| F                    | Exit mode and open the fuzzy tab switcher                                        |
 
 Outside mode:
 
-| Key | Action |
-| --- | --- |
-| Ctrl+Shift+J / K | Next / previous tab (in the current session; F7 → F reaches all) |
-| Ctrl+Shift+L / H | Move tab down / up |
-| Cmd+S | Toggle the tab bar in the current OS window |
-| Cmd+U / D | Scroll up / down by one line |
-| Cmd+Shift+U / D | Scroll up / down by half a page |
-| Cmd+Plus / Minus / 0 | Font size up / down / reset in the current OS window; add Shift for all windows |
-| F7 → key | Sessions and tools; F7 → R [restarts Kitty](programs/terminal.md#restore-and-restart-kitty), F7 → S saves a session |
+| Key                  | Action                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Ctrl+Shift+J / K     | Next / previous tab (in the current session; F7 → F reaches all)                                                    |
+| Ctrl+Shift+L / H     | Move tab down / up                                                                                                  |
+| Cmd+S                | Toggle the tab bar in the current OS window                                                                         |
+| Cmd+U / D            | Scroll up / down by one line                                                                                        |
+| Cmd+Shift+U / D      | Scroll up / down by half a page                                                                                     |
+| Cmd+Plus / Minus / 0 | Font size up / down / reset in the current OS window; add Shift for all windows                                     |
+| F7 → key             | Sessions and tools; F7 → R [restarts Kitty](programs/terminal.md#restore-and-restart-kitty), F7 → S saves a session |
 
 ### Rex
 
-| Key in Rex mode | Action |
-| --- | --- |
-| K / J | Previous / next tab |
-| H / L | Previous / next pane |
-| Ctrl+H / J / K / L | Focus pane left / down / up / right |
-| Cmd+H / J / K / L | Resize pane left / down / up / right by 5%; stay in mode |
-| 1–9 | Jump to tab |
-| T | New tab |
-| N or V / Shift+V | Split right / down |
+| Key in Rex mode             | Action                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| K / J                       | Previous / next tab                                                           |
+| H / L                       | Previous / next pane                                                          |
+| Ctrl+H / J / K / L          | Focus pane left / down / up / right                                           |
+| Cmd+H / J / K / L           | Resize pane left / down / up / right by 5%; stay in mode                      |
+| 1–9                         | Jump to tab                                                                   |
+| T                           | New tab                                                                       |
+| N or V / Shift+V            | Split right / down                                                            |
 | Cmd+Enter / Cmd+Shift+Enter | Split right / down without changing mode (also works outside navigation mode) |
-| Z / B | Zoom pane / balance splits |
-| Ctrl+N or Ctrl+V / Ctrl+T | Close pane / tab; stay in mode for repeated closes |
-| G or F / S | Exit mode and open command palette / session picker |
+| Z / B                       | Zoom pane / balance splits                                                    |
+| Ctrl+N or Ctrl+V / Ctrl+T   | Close pane / tab; stay in mode for repeated closes                            |
+| G or F / S                  | Exit mode and open command palette / session picker                           |
 
 Outside navigation mode:
 
-| Key | Action |
-| --- | --- |
-| Ctrl+Shift+K / J | Previous / next tab |
-| Ctrl+Shift+H / L | Previous / next pane |
-| Ctrl+Shift+1–9 | Jump to tab |
-| Cmd+1–9 | Jump to pane, counted in layout order (left/top first) |
-| Ctrl+Shift+F or Ctrl+Shift+Z | Toggle pane zoom |
-| Cmd+T | New tab |
-| Cmd+K | Send Ctrl+L to clear the screen and keep scrollback |
-| Cmd+Shift+K | Clear the pane and its scrollback |
+| Key                          | Action                                                 |
+| ---------------------------- | ------------------------------------------------------ |
+| Ctrl+Shift+K / J             | Previous / next tab                                    |
+| Ctrl+Shift+H / L             | Previous / next pane                                   |
+| Ctrl+Shift+1–9               | Jump to tab                                            |
+| Cmd+1–9                      | Jump to pane, counted in layout order (left/top first) |
+| Ctrl+Shift+F or Ctrl+Shift+Z | Toggle pane zoom                                       |
+| Cmd+T                        | New tab                                                |
+| Cmd+K                        | Send Ctrl+L to clear the screen and keep scrollback    |
+| Cmd+Shift+K                  | Clear the pane and its scrollback                      |
 
 Exit the mode before answering Rex's close confirmation. Remote hosts need
 the same Lua bindings.
