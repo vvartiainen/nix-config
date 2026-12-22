@@ -68,7 +68,7 @@ checksum = "sha256:7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8
 url = "https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip"
 
 [[tools."npm:@mermaid-js/mermaid-cli"]]
-version = "11.17.0"
+version = "11.17.1"
 backend = "npm:@mermaid-js/mermaid-cli"
 
 [[tools."npm:knip"]]

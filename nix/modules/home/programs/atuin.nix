@@ -4,13 +4,13 @@ let
   # bumps often land before Hydra has a darwin build cached, which means a
   # long source build that has failed for us. Homebrew already migrated the
   # history DB, so keep this at or above the version Homebrew last ran.
-  atuinVersion = "18.23.0";
+  atuinVersion = "18.28.0";
 
   system = pkgs.stdenv.hostPlatform.system;
   releaseAssets = {
     aarch64-darwin = {
       url = "https://github.com/atuinsh/atuin/releases/download/v${atuinVersion}/atuin-aarch64-apple-darwin.tar.gz";
-      hash = "sha256-gp2BsqiI8TQxzDdSLGq62so4HQaapdA7VFIfNVzn5b0=";
+      hash = "sha256-YL3xQ5KWipJoJfly4qcRnlK1jAjzPUWF3FO3Ijqw2Yg=";
     };
   };
   release = releaseAssets.${system} or (throw "No pinned atuin ${atuinVersion} binary for ${system}");
@@ -63,7 +63,6 @@ in
     package = atuin;
     settings = {
       enter_accept = true;
-      sync.records = true;
       update_check = false;
       # Inside a git repo, the workspace filter shows only that repo's commands.
       workspaces = true;

@@ -1,11 +1,11 @@
 { pkgs }:
 let
-  version = "49.0.0";
+  version = "50.0.0";
   rulesync = pkgs.fetchurl {
     url = "https://github.com/dyoshikawa/rulesync/releases/download/v${version}/rulesync-darwin-arm64";
     executable = true;
     recursiveHash = true;
-    hash = "sha256-6G1XovQQgrIoLuByB+eJ1+tetr2V9+JeEoGw96QAnpo=";
+    hash = "sha256-PJquw5GLjLF2AU2Qcit9TNff3q4hE3hYoTc3aKEjoU8=";
   };
 in
 pkgs.writeShellApplication {
