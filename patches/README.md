@@ -11,18 +11,6 @@ until the selected release runs the command in both paths. The pinned
 [v0.2.4](https://github.com/jackielii/skhd.zig/blob/v0.2.4/src/skhd.zig) still
 sets the default mode without running its command.
 
-## [yabai-disable-real-fullscreen.patch](yabai-disable-real-fullscreen.patch)
-
-Removes the fork's real fullscreen feature from the scripting addition.
-`sudo yabai --load-sa` no longer installs `rfs.dylib`, and `--load-rfs` exits
-without loading anything into an app. Real fullscreen injects that library
-into other apps as root, and our setup doesn't use it.
-
-Keep this in the [yabai module](../nix/modules/darwin/programs/yabai.nix)
-while the pinned source ships real fullscreen. The fork maintainer is
-discussing whether to keep it in yabai or move it out in
-[Christian-SC26/yabai#23](https://github.com/Christian-SC26/yabai/issues/23).
-
 ## [sbarlua-callbacks.patch](sbarlua-callbacks.patch)
 
 Releases one-shot callback references and pops callback errors from Lua's stack.

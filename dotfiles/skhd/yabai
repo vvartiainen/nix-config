@@ -10,6 +10,10 @@ $window - c : yabai -m space --layout scroll && "$HOME/.config/yabai/borders-lay
 $focus - left : yabai -m space --scroll -1
 $focus - right : yabai -m space --scroll 1
 
+# Real fullscreen, for apps loaded by hand (docs/programs/desktop.md). yabai
+# only releases the window in bsp; other layouts would keep moving it back.
+$window - return : [ "$(yabai -m query --spaces --space | jq -r .type)" = bsp ] && yabai -m window --toggle real-fullscreen
+
 $window - f : yabai -m query --windows --space | jq '.[].id' | xargs -I{} yabai -m window {} --toggle zoom-fullscreen
 
 # Space movement

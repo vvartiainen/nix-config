@@ -24,9 +24,6 @@ in
           in
           "${part "MAJOR"}.${part "MINOR"}.${part "PATCH"}";
         src = inputs.yabai-src;
-        # Real fullscreen injects a library into apps as root. Keep it out of
-        # the scripting addition and refuse `--load-rfs`.
-        patches = (old.patches or [ ]) ++ [ ../../../../patches/yabai-disable-real-fullscreen.patch ];
         # `--load-sa` runs these as root through a shell, and sudo can keep the
         # caller's PATH. Use full paths so PATH cannot choose what root runs.
         postPatch = (old.postPatch or "") + ''
@@ -83,6 +80,10 @@ in
   #       scripting addition, reinstall the addition. This restarts Dock.
   #    b. Stop the nix-darwin agent so KeepAlive restarts it. Its plist doesn't
   #       change when only the binary does, so launchd wouldn't restart it otherwise.
+  #
+  # `--load-rfs` (real fullscreen) injects a library into an app as root, so it
+  # deliberately has no passwordless rule. Never add the unpinned one the fork
+  # documents.
   #
   # Steps 1 and 2a are skipped while SIP is fully enabled, because the addition
   # can't be injected then. yabairc makes the same check at runtime.

@@ -47,6 +47,28 @@ yabai -m config scroll_column_width 0.66  # 0.5 by default
 Windows slide only with the scripting addition loaded. Skip the fork's
 `try-layouts.sh`: it edits the linked `skhdrc` and takes over Ctrl+Alt+W.
 
+## Try real fullscreen
+
+Real fullscreen covers the whole display, including the SketchyBar area and
+padding, without a new Space. It loads a library into the app as root, and the
+library stays there until the app quits. Load it by hand for each app:
+
+```sh
+yabai --check-rfs kitty
+sudo /opt/yabai/bin/yabai --load-rfs "$(pgrep -xo kitty)"
+```
+
+Then focus the app on a bsp Space and press **Ctrl+Alt+Cmd+Return** to enter
+or leave. While the library is loaded, the app's green button and Ctrl+Cmd+F
+also use real fullscreen; avoid them in stack and scroll, where yabai keeps
+moving the window back.
+
+Do not add the passwordless `--load-rfs` rule the fork documents, or set
+`amfi_get_out_of_my_way=1` for apps that refuse the library, such as Safari
+and Slack. Both weaken protection beyond this feature.
+
+To keep SketchyBar visible, use zoom instead (**Ctrl+Alt+Return** in bsp).
+
 ## Window borders
 
 JankyBorders outlines the focused window in bsp and scroll layouts only. After changing
