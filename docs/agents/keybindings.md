@@ -73,6 +73,9 @@ These shortcuts work while the T3 terminal and preview are unfocused.
 | Increase / decrease effort | Option+T / Option+Shift+T |
 | Stop current turn          | Ctrl+Shift+X              |
 
+Cmd+´ toggles the right panel, also from the terminal; skhd sends T3's default
+Cmd+Option+B.
+
 Both Option keys work in T3. Other actions keep T3's defaults, such as
 Cmd+K for the command palette, Cmd+J for the terminal and Cmd+D for the diff.
 If typing a question choice's number goes to the composer, Tab to the choice

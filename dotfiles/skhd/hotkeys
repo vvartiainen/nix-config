@@ -4,10 +4,12 @@ ctrl + shift - space : /bin/sh "$HOME/.config/kitty/quick-access.sh"
 # bundle, so app-specific bindings list that name next to "kitty".
 
 # Finnish ´ key (ANSI Equal position): sidebar/tab bar, retaining Cmd+S.
+# T3 Code stashes drafts with Cmd+S; Cmd+Option+B toggles its right panel.
 cmd - 0x18 [
   "zen" | cmd - s
   "kitty" | cmd - s
   "kitty-quick-access" | cmd - s
+  "T3 Code (Beta)" | cmd + alt - b
   * ~
 ]
 

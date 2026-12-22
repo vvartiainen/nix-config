@@ -5,6 +5,7 @@ characters. Agent prompt controls are in [agent CLI keybindings](agents/keybindi
 
 **Cmd+´** (the Finnish **´** key without Shift) toggles Zen's sidebar and
 Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
+In T3 Code it toggles the right panel, and **Cmd+S** stashes the draft.
 
 ## Global shortcuts
 
