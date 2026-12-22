@@ -251,6 +251,9 @@ rec {
     "${config.xdg.configHome}/git"
   ];
 
+  # The TLS roots agent sessions use, from modules/darwin/agent-ca-bundle.nix.
+  caBundle = "/etc/ssl/certs/agent-ca-bundle.crt";
+
   # Paths git and Nix probe at startup, for sandboxes that deny reads outside
   # their grants.
   runtime = [
@@ -268,6 +271,13 @@ rec {
     "/private/var/run/current-system"
     "/nix/var/nix/profiles"
     "/etc/nix"
+
+    # Links into the store, which need a grant in every spelling, like
+    # knownHosts above.
+    caBundle
+    "/private${caBundle}"
+    "/etc/static/ssl/certs/agent-ca-bundle.crt"
+    "/private/etc/static/ssl/certs/agent-ca-bundle.crt"
 
     # Startup reads that Pi's narrow grant misses: `agentctl` reads the hub
     # config, which holds only the hub URL and a helper path, and direnv

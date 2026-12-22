@@ -90,12 +90,9 @@ in
           # including the Nix store's, stay readable for evaluation and tests.
           inherit (policy.paths) personalKeyPatterns;
           protected = [ policy.dotfiles ] ++ protected;
-          # Nixpkgs' OpenSSL, which Node uses, has no roots when SSL_CERT_FILE is
-          # unreadable. Safehouse can't follow /etc/ssl/certs through /etc/static.
           env =
             forge.env policy.sandboxEnv
             // {
-              SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
               # Chrome's inner sandbox cannot start inside Safehouse's outer
               # Seatbelt sandbox, which still confines the browser; Claude and
               # Codex run Playwright outside their sandbox and keep it enabled.

@@ -98,6 +98,11 @@ class SafehouseTests(unittest.TestCase):
             check=True,
             capture_output=True,
         )
+        # A nix-darwin file with the same links as the agents' CA bundle.
+        cls.system_links = [
+            f"{root}/ssl/certs/ca-certificates.crt"
+            for root in ("/etc", "/private/etc", "/etc/static", "/private/etc/static")
+        ]
         cls.spec = cls.root / "spec.json"
         cls.spec.write_text(
             json.dumps(
@@ -111,6 +116,7 @@ class SafehouseTests(unittest.TestCase):
                         str(Path(sys.executable).resolve().parent.parent),
                         str(cls.home / ".config"),
                         str(cls.plugins),
+                        *cls.system_links,
                     ],
                     "writable": [
                         str(cls.agent),
@@ -252,6 +258,13 @@ class SafehouseTests(unittest.TestCase):
             self.assertEqual(target.read_text(), "fixture")
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
+
+    def test_linked_system_ca_bundle_is_readable(self):
+        bundle = self.system_links[0]
+        if not Path(bundle).is_symlink():
+            self.skipTest("requires the nix-darwin CA bundle")
+        result = self.run_probe(f"from pathlib import Path; Path({bundle!r}).read_bytes()")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_login_shell_profile_is_readable(self):
         result = self.run_probe("from pathlib import Path; Path('/etc/profile').read_bytes()")

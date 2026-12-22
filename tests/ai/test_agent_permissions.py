@@ -1185,6 +1185,26 @@ echo '{"Authorization":"Bearer fixture"}'
                     helper = run(env, "git", "config", "--get", f"credential.https://{host}.helper")
                     self.assertTrue(helper.endswith("/bin/git-credential-forgejo"))
 
+    def test_agent_ca_bundle_lists_each_tls_root_once(self):
+        # macOS's curl rejects the system bundle, which repeats every root as
+        # a TRUSTED CERTIFICATE.
+        plain = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", re.S)
+        system = Path(self.fixture["caBundles"]["system"]).read_text()
+        agent = Path(self.fixture["caBundles"]["agent"]).read_text()
+        roots = plain.findall(agent)
+        self.assertEqual(roots, plain.findall(system))
+        self.assertGreater(len(roots), 50)
+        self.assertEqual(len(roots), len(set(roots)))
+        self.assertNotIn("TRUSTED CERTIFICATE", agent)
+        bundle = self.fixture["paths"]["caBundle"]
+        claude = self.settings_file("claude", "claude-code-settings")["env"]
+        codex = self.settings_file("codex", "codex")["shell_environment_policy"]["set"]
+        for env in (claude, codex, self.pi_spec()["env"], self.opencode_spec()["env"]):
+            self.assertEqual(env["SSL_CERT_FILE"], bundle)
+        for path in (bundle, f"/private{bundle}"):
+            self.assertIn(path, self.pi_spec()["readable"])
+            self.assertIn(path, self.opencode_spec()["readable"])
+
     def test_system_known_hosts_are_readable_where_reads_are_denied(self):
         # Host verification uses the public system file the private darwin
         # module writes. Terminal Codex denies `:root`, so it needs the grant;

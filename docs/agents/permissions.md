@@ -324,6 +324,9 @@ command approval.
   `~/Library/Logs/agent-browser.log`.
 - For SSH agent errors or blocked macOS TLS trust services, use a reviewed
   retry through the appropriate client. Keep TLS verification enabled.
+- For `cert already in hash table` from `curl`, check that `SSL_CERT_FILE` names
+  `/etc/ssl/certs/agent-ca-bundle.crt`. The system bundle repeats each root in
+  a form macOS's `curl` rejects.
 - For a tty error, use the tool's non-interactive flags.
 - For stalled processes, inspect a specific PID without dumping arguments
   that may contain credentials.

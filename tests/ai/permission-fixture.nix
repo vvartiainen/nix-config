@@ -62,6 +62,7 @@ in
   # Export the path data the tests use. The policy also defines path builders.
   paths = {
     inherit (policy.paths)
+      caBundle
       denied
       knownHosts
       nixDaemonSocket
@@ -72,6 +73,10 @@ in
       ;
   };
   socketDirs = policy.caches.socketDirs;
+  caBundles = {
+    system = darwin.config.environment.etc."ssl/certs/ca-certificates.crt".source;
+    agent = darwin.config.environment.etc."ssl/certs/agent-ca-bundle.crt".source;
+  };
   pnpmConfigs = {
     ".config/pnpm/config.yaml" = config.xdg.configFile."pnpm/config.yaml".source;
     "Library/Preferences/pnpm/config.yaml" =

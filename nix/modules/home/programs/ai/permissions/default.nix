@@ -64,8 +64,9 @@ in
   sandboxEnv = {
     ${agentSessionMarker.name} = agentSessionMarker.value;
     PLUGIN_UNIX_SOCKET_DIR = pluginSocketDir;
-    # Go TLS verification needs a readable CA bundle in the sandbox.
-    SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
+    # Go TLS verification needs a readable CA bundle in the sandbox. macOS's
+    # curl reads this too; see modules/darwin/agent-ca-bundle.nix.
+    SSL_CERT_FILE = paths.caBundle;
     CHECKPOINT_DISABLE = "1";
     NVIM_LOG_FILE = "/dev/null";
     # Test runs leave no `__pycache__` to clean up afterwards. Pi asks before
