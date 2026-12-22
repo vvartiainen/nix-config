@@ -37,8 +37,11 @@ only, press **Ctrl+Alt+Cmd+C**. **Ctrl+Alt+Left / Right** looks along the row
 without changing focus. **Ctrl+Alt+Cmd+S** returns to stack and
 **Ctrl+Alt+Cmd+B** to bsp. Restarting yabai also resets the layout.
 
-Focus, swap and move-to-Space bindings also apply. Resize, warp and zoom do
-not. Change the width of all columns instead:
+Focus, swap and move-to-Space bindings also apply. Warp and zoom do not. All
+columns share one width, so **Cmd+Left Option+H / L** and the H / L resize
+keys in window and resize modes change every column at once, on all scroll
+Spaces. Columns are always full height. To keep a width after yabai restarts,
+set it in `yabairc`:
 
 ```sh
 yabai -m config scroll_column_width 0.66  # 0.5 by default

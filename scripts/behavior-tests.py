@@ -34,6 +34,7 @@ FAST = {
         "test_pi_worktrees.py",
         "test_t3_codex.py",
     ],
+    "yabai": ["test_resize.py"],
 }
 
 

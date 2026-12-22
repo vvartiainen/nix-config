@@ -23,7 +23,7 @@ Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
 | Ctrl+Alt+Cmd+Return | Toggle [real fullscreen](programs/desktop.md#try-real-fullscreen) in bsp, for loaded apps |
 | Ctrl+Alt+P/N | Previous / next window, including stacks |
 | Cmd+Tab | Cycle yabai windows |
-| Cmd+Left Option+H/J/K/L | Resize the focused window |
+| Cmd+Left Option+H/J/K/L | Resize the focused window; in scroll layout, H/L resizes all columns |
 | Ctrl+N/P in Vicinae | Next / previous result |
 | Ctrl+N/P in Slack | Down / up in menus, search and message editing |
 | Ctrl+Shift+J/K in Slack | Next / previous channel or DM |
@@ -42,7 +42,7 @@ Release the modifiers, then use:
 | --- | --- |
 | H / J / K / L | Focus left / down / up / right |
 | Shift+H/J/K/L | Move the window beside its neighbour |
-| Cmd+H/J/K/L | Resize by 100 pixels; add Shift for 25 pixels |
+| Cmd+H/J/K/L | Resize by 100 pixels; add Shift for 25 pixels. In scroll layout, H/L resizes all columns by 5% or 1% of the screen |
 | B / Shift+B / S | Balance / BSP layout / stack layout |
 | F | Zoom within the current Space |
 | 1–6 | Move window to that Space and follow it |
