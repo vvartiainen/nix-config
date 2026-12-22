@@ -51,7 +51,9 @@ softwareupdate --install-rosetta --agree-to-license
 - Add an [Xcode simulator](../programs/xcode.md) if you need one.
 - Grant Accessibility to `/opt/yabai/bin/yabai` and `/Applications/skhd.app` in
   System Settings → Privacy & Security. Grant skhd Input Monitoring if
-  requested.
+  requested. On macOS 27.3 and later, yabai needs **System & App Protection
+  Override → Override System Protections** instead; access to chosen apps is
+  not enough and yabai exits.
 - For the [create-Space fallback](../programs/desktop.md#create-spaces),
   allow skhd to control System Events (Privacy & Security → Automation). To
   run `create-space.sh --diagnose` from a terminal, grant the terminal app the

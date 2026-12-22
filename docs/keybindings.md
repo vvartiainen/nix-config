@@ -18,6 +18,8 @@ Kitty's tab bar, also in navigation mode; **Cmd+S** still works.
 | Globe (Fn), hold | Dictate with Wispr Flow (see [dictation](programs/dictation.md)) |
 | Ctrl+1–9 / Left / Right | Select Space / previous / next Space |
 | Ctrl+Alt+H/J/K/L | Focus window left/down/up/right |
+| Ctrl+Alt+Cmd+C | Scroll layout on this Space ([trial](programs/desktop.md#try-the-scroll-layout)) |
+| Ctrl+Alt+Left / Right | Look along the row in scroll layout |
 | Ctrl+Alt+P/N | Previous / next window, including stacks |
 | Cmd+Tab | Cycle yabai windows |
 | Cmd+Left Option+H/J/K/L | Resize the focused window |

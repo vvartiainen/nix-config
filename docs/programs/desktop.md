@@ -30,9 +30,26 @@ your Spaces before retrying after a timeout. Diagnose without adding a Space:
 SketchyBar shows Spaces 1–10. Remove Spaces in Mission Control when
 `yabai -m space --destroy` cannot.
 
+## Try the scroll layout
+
+Every Space starts in the stack layout. To try scrolling on the current Space
+only, press **Ctrl+Alt+Cmd+C**. **Ctrl+Alt+Left / Right** looks along the row
+without changing focus. **Ctrl+Alt+Cmd+S** returns to stack and
+**Ctrl+Alt+Cmd+B** to bsp. Restarting yabai also resets the layout.
+
+Focus, swap and move-to-Space bindings also apply. Resize, warp and zoom do
+not. Change the width of all columns instead:
+
+```sh
+yabai -m config scroll_column_width 0.66  # 0.5 by default
+```
+
+Windows slide only with the scripting addition loaded. Skip the fork's
+`try-layouts.sh`: it edits the linked `skhdrc` and takes over Ctrl+Alt+W.
+
 ## Window borders
 
-JankyBorders outlines the focused window in bsp layout only. After changing
+JankyBorders outlines the focused window in bsp and scroll layouts only. After changing
 layout outside the bindings, run `~/.config/yabai/borders-layout.sh`. Colours
 and width are in `nix/modules/home/programs/darwin/jankyborders.nix`. Restart it:
 

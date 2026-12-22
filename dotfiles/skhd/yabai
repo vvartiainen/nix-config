@@ -5,6 +5,11 @@ $focus  - return : yabai -m window --toggle zoom-fullscreen
 $window - b : yabai -m space --layout bsp && "$HOME/.config/yabai/borders-layout.sh"
 $window - s : yabai -m space --layout stack && "$HOME/.config/yabai/borders-layout.sh"
 
+# Trial: scroll layout for this Space; the bsp and stack bindings switch back.
+$window - c : yabai -m space --layout scroll && "$HOME/.config/yabai/borders-layout.sh"
+$focus - left : yabai -m space --scroll -1
+$focus - right : yabai -m space --scroll 1
+
 $window - f : yabai -m query --windows --space | jq '.[].id' | xargs -I{} yabai -m window {} --toggle zoom-fullscreen
 
 # Space movement

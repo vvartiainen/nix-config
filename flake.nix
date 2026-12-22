@@ -60,11 +60,9 @@
     };
 
     # asmvik/yabai fork with macOS 27 support. Pinned to a reviewed commit: the
-    # scripting addition from this source is injected into Dock as root.
-    # v7.11.0 plus 0003c8f, which fixes holes in BSP layouts with stacks
-    # (Christian-SC26/yabai#30).
+    # scripting addition from this source is injected into Dock as root. v7.12.0.
     yabai-src = {
-      url = "github:Christian-SC26/yabai/0003c8ffa06ff7c2bd52d054a61fe401dbe65a09";
+      url = "github:Christian-SC26/yabai/cff28413335516ff76ac8b3d6e14c90b81f9fa21";
       flake = false;
     };
 
