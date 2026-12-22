@@ -6,9 +6,7 @@
   config,
 }:
 let
-  python = pkgs.python3.withPackages (_: [
-    (import ../../validation/agent-config-validation.nix { inherit pkgs; })
-  ]);
+  validation = import ../../validation/agent-config-validation.nix { inherit pkgs; };
 in
 {
   name,
@@ -25,7 +23,7 @@ let
     flakeIgnore = [ "E501" ];
     libraries = [
       pkgs.python3Packages.tomli-w
-      (import ../../validation/agent-config-validation.nix { inherit pkgs; })
+      validation
     ]
     ++ lib.optional (format == "jsonlz4") pkgs.python3Packages.lz4;
   } ./merge-config.py;
@@ -34,11 +32,10 @@ let
     if schema == null then
       generated
     else
-      pkgs.runCommandLocal "${name}-validated.json" { } ''
-        ${python}/bin/python3 -c 'from agent_config_validation import load, validate; import sys; validate(load(sys.argv[1]), sys.argv[2], sys.argv[1])' \
-          ${generated} ${lib.escapeShellArg schema}
-        cp ${generated} "$out"
-      '';
+      validation.checkedJson {
+        inherit name schema;
+        file = generated;
+      };
 in
 ''
   run ${lib.getExe mergeConfig} ${

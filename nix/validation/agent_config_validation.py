@@ -99,6 +99,8 @@ def config_files(home):
     """Default locations managed by this repository; never auth or history."""
     files = [
         (home / ".codex/config.toml", "toml", "codex"),
+        # The same `hooks` table as in config.toml.
+        (home / ".codex/hooks.json", "json", "codex"),
         (home / ".claude/settings.json", "json", "claude"),
         (home / ".claude.json", "json", None),
         (home / ".claude/.claude.json", "json", None),
@@ -109,7 +111,7 @@ def config_files(home):
         (home / "Library/Application Support/Claude/claude_desktop_config.json", "json", None),
         (home / ".gemini/antigravity-cli/settings.json", "json", None),
         (home / ".gemini/config/mcp_config.json", "json", None),
-        (home / ".gemini/config/hooks.json", "json", None),
+        (home / ".gemini/config/hooks.json", "json", "antigravity-hooks"),
     ]
     for base in [home / ".pi/agent", home / ".copilot"]:
         name = "mcp-config.json" if base.name == ".copilot" else "mcp.json"

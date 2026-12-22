@@ -266,6 +266,12 @@ during the build and validates installed settings during activation. The
 [validator](../../nix/validation/agent_config_validation.py) checks configuration
 files offline. It cannot confirm that a model, command or server works.
 
+Generated Claude, Codex and Antigravity hooks are checked during the build and
+again after they are merged into the installed files. Antigravity publishes no
+schema, so [ours](../../nix/validation/antigravity-hooks.schema.json) follows
+its [hooks page](https://antigravity.google/docs/hooks). Update it when that
+format changes.
+
 Run `just validate-agent-config` from the repository root to recheck installed
 settings. Both `just check-host` and `just build` run this check too. Test the
 affected models, commands and servers in the client.

@@ -9,6 +9,7 @@ let
       url = "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/claude-code-settings.json";
       hash = "sha256-H7fVciYosxxgjKXC+GpD/7CSz+4yqbhzv6eAxuC4aT0=";
     };
+    antigravity-hooks = ./antigravity-hooks.schema.json;
     # The schema the installed OpenCode release ships.
     opencode = pkgs.opencode.passthru.jsonschema.config;
   }
@@ -80,6 +81,20 @@ let
       ${pkgs.python3.interpreter} -m unittest discover -v
     '';
     pythonImportsCheck = [ "agent_config_validation" ];
+    # Copy a generated JSON file, failing the build if it breaks the schema.
+    passthru.checkedJson =
+      {
+        name,
+        file,
+        schema,
+      }:
+      pkgs.runCommandLocal "${name}-validated.json" { } ''
+        ${
+          pkgs.python3.withPackages (_: [ validation ])
+        }/bin/python3 -c 'from agent_config_validation import load, validate; import sys; validate(load(sys.argv[1]), sys.argv[2], sys.argv[1])' \
+          ${file} ${pkgs.lib.escapeShellArg schema}
+        cp ${file} "$out"
+      '';
     passthru.validator =
       pkgs.writers.writePython3Bin "validate-agent-config"
         {

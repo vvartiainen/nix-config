@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Antigravity publishes no schema for hooks.json. Written from https://antigravity.google/docs/hooks for agy 1.6.1.",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "properties": {
+      "enabled": { "type": "boolean" },
+      "PreToolUse": { "$ref": "#/$defs/matcherGroups" },
+      "PostToolUse": { "$ref": "#/$defs/matcherGroups" },
+      "SessionStart": { "$ref": "#/$defs/handlers" },
+      "PreInvocation": { "$ref": "#/$defs/handlers" },
+      "PostInvocation": { "$ref": "#/$defs/handlers" },
+      "Stop": { "$ref": "#/$defs/handlers" }
+    },
+    "additionalProperties": false
+  },
+  "$defs": {
+    "handlers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": { "const": "command" },
+          "command": { "type": "string", "minLength": 1 },
+          "timeout": { "type": "integer" }
+        },
+        "required": ["command"]
+      }
+    },
+    "matcherGroups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "matcher": { "type": "string" },
+          "hooks": { "$ref": "#/$defs/handlers" }
+        },
+        "required": ["hooks"]
+      }
+    }
+  }
+}

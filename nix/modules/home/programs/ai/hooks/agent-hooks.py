@@ -11,7 +11,8 @@ def install(source, destination, *markers, table="hooks"):
     """Merge the source's events into the destination's `table` key.
 
     Claude, Codex and Copilot keep events under "hooks". Antigravity keys its
-    hooks.json by hook name, so its events go under one named entry.
+    hooks.json by hook name, so its events go under one named entry. The
+    source has the same layout as the destination.
     """
     if not markers or any(not marker for marker in markers):
         raise ValueError("managed hook command markers are required")
@@ -36,7 +37,7 @@ def install(source, destination, *markers, table="hooks"):
             elif not any(marker in group.get("command", "") for marker in markers):
                 kept.append(group)
         hooks[event] = kept
-    for event, groups in desired["hooks"].items():
+    for event, groups in desired[table].items():
         hooks.setdefault(event, []).extend(groups)
     # Drop events left without handlers, such as one whose hooks were retired.
     current[table] = {event: groups for event, groups in hooks.items() if groups}

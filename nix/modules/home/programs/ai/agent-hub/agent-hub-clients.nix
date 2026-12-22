@@ -15,20 +15,20 @@
 
   # Antigravity has no plugin to carry these hooks, and no session end event:
   # its sessions end when the hub prunes them. Only shell commands are
-  # recorded.
+  # recorded. Tool events nest handlers under a matcher; the others list them
+  # directly, and Antigravity rejects the whole file otherwise.
   antigravityHooks =
     agentctl:
     let
       hook = timeout: {
-        hooks = [
-          {
-            type = "command";
-            command = "${agentctl} hook antigravity";
-            inherit timeout;
-          }
-        ];
+        type = "command";
+        command = "${agentctl} hook antigravity";
+        inherit timeout;
       };
-      command = timeout: hook timeout // { matcher = "run_command"; };
+      command = timeout: {
+        matcher = "run_command";
+        hooks = [ (hook timeout) ];
+      };
     in
     {
       SessionStart = [ (hook 5) ];

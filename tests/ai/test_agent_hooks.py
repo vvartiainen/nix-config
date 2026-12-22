@@ -111,13 +111,14 @@ class AgentHooksTests(unittest.TestCase):
                     "rulesync": rulesync,
                     "nix-config": {
                         "PreToolUse": [{"matcher": "run_command", "hooks": [old, user]}],
-                        "Stop": [old],
+                        # Flat, and nested as earlier versions wrote it.
+                        "Stop": [old, {"hooks": [old]}],
                     },
                 }
             )
         )
         self.source.write_text(
-            json.dumps({"hooks": {"PreToolUse": [{"matcher": "run_command", "hooks": [new]}]}})
+            json.dumps({"nix-config": {"PreToolUse": [{"matcher": "run_command", "hooks": [new]}]}})
         )
         hooks.install(self.source, self.target, CHECK, table="nix-config")
         first = self.target.read_text()
@@ -137,7 +138,7 @@ class AgentHooksTests(unittest.TestCase):
         )
 
     def test_command_line_selects_the_table(self):
-        self.source.write_text(json.dumps({"hooks": {"Stop": [{"command": "/new" + CHECK}]}}))
+        self.source.write_text(json.dumps({"nix-config": {"Stop": [{"command": "/new" + CHECK}]}}))
         subprocess.run(
             [sys.executable, "-I", str(SCRIPT), "--table", "nix-config"]
             + [str(self.source), str(self.target), CHECK],

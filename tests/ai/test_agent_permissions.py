@@ -1516,15 +1516,16 @@ echo '{"Authorization":"Bearer fixture"}'
             ("PostToolUse", "run_command"),
         ]:
             with self.subTest(event=event):
-                groups = [
-                    group
-                    for group in hooks[event]
-                    if group["hooks"][0]["command"].endswith("agentctl hook antigravity")
+                # Only tool events nest their handlers under a matcher.
+                handlers = [
+                    handler
+                    for entry in hooks[event]
+                    if entry.get("matcher") == matcher
+                    for handler in (entry["hooks"] if matcher else [entry])
+                    if handler["command"].endswith("agentctl hook antigravity")
                 ]
-                self.assertEqual(len(groups), 1)
-                group = groups[0]
-                self.assertEqual(group.get("matcher"), matcher)
-                [handler] = group["hooks"]
+                self.assertEqual(len(handlers), 1)
+                [handler] = handlers
                 self.assertEqual(handler["type"], "command")
                 self.assertRegex(
                     handler["command"],

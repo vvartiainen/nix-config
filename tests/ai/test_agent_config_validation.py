@@ -105,6 +105,36 @@ class ValidationTest(unittest.TestCase):
             with self.subTest(hook=hook), self.assertRaises(ValueError):
                 validation.validate(settings(hook), "claude")
 
+    def test_antigravity_hooks_nest_only_tool_events(self):
+        handler = {"type": "command", "command": "true", "timeout": 3}
+        nested = [{"matcher": "run_command", "hooks": [handler]}]
+        validation.validate(
+            {"ours": {"PreToolUse": nested, "Stop": [handler]}, "theirs": {"enabled": False}},
+            "antigravity-hooks",
+        )
+        for hook in [
+            {"SessionStart": [{"hooks": [handler]}]},
+            {"PreToolUse": [handler]},
+            {"SessionEnd": [handler]},
+        ]:
+            with self.subTest(hook=hook), self.assertRaises(ValueError):
+                validation.validate({"ours": hook}, "antigravity-hooks")
+
+    def test_installed_hook_files_are_validated(self):
+        nested = [{"hooks": [{"type": "command", "command": "true"}]}]
+        self.write(self.home / ".codex/hooks.json", json.dumps({"hooks": {"Stop": nested}}))
+        antigravity = self.write(
+            self.home / ".gemini/config/hooks.json", json.dumps({"nix-config": {"Stop": nested}})
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            failures = validation.check_files(self.home)
+        self.assertEqual(len(failures), 1)
+        self.assertTrue(failures[0].startswith(f"{antigravity} (antigravity-hooks)"))
+
+        self.write(self.home / ".codex/hooks.json", '{"hooks": {"Stop": "wrong"}}')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(len(validation.check_files(self.home)), 2)
+
     def test_claude_model_switch_hooks_use_hook_matchers(self):
         for event in ["PreModelSwitch", "PostModelSwitch"]:
             with self.subTest(event=event):

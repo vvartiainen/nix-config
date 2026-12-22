@@ -10,19 +10,39 @@ let
   installer = pkgs.writeShellScriptBin "nix-config-install-agent-hooks" ''
     exec ${pkgs.python3}/bin/python3 ${./agent-hooks.py} "$@"
   '';
-  generate = agent: json.generate "${agent}-hooks.json" { hooks = cfg.${agent}; };
-  install = agent: destination: options: ''
-    run ${lib.getExe installer} ${
-      lib.escapeShellArgs (
-        options
-        ++ [
-          "${generate agent}"
-          destination
-        ]
-        ++ cfg.commandMarkers
-      )
-    }
-  '';
+  validation = import ../../../../../validation/agent-config-validation.nix { inherit pkgs; };
+  # `table` is the key that holds the events in the client's own file.
+  generate =
+    {
+      agent,
+      schema,
+      table,
+    }:
+    validation.checkedJson {
+      name = "${agent}-hooks";
+      inherit schema;
+      file = json.generate "${agent}-hooks.json" { ${table} = cfg.${agent}; };
+    };
+  install =
+    {
+      agent,
+      destination,
+      schema ? agent,
+      table ? "hooks",
+    }:
+    ''
+      run ${lib.getExe installer} ${
+        lib.escapeShellArgs (
+          [
+            "--table"
+            table
+            "${generate { inherit agent schema table; }}"
+            destination
+          ]
+          ++ cfg.commandMarkers
+        )
+      }
+    '';
 in
 {
   imports = [ ./pipeline-status.nix ];
@@ -70,13 +90,21 @@ in
           "antigravityConfig"
         ]
         (
-          install "claude" "${config.programs.claude-code.configDir}/settings.json" [ ]
-          + install "codex" "${config.home.homeDirectory}/.codex/hooks.json" [ ]
+          install {
+            agent = "claude";
+            destination = "${config.programs.claude-code.configDir}/settings.json";
+          }
+          + install {
+            agent = "codex";
+            destination = "${config.home.homeDirectory}/.codex/hooks.json";
+          }
           # Antigravity keys hooks.json by hook name; ours is one named entry.
-          + install "antigravity" "${config.home.homeDirectory}/.gemini/config/hooks.json" [
-            "--table"
-            "nix-config"
-          ]
+          + install {
+            agent = "antigravity";
+            destination = "${config.home.homeDirectory}/.gemini/config/hooks.json";
+            schema = "antigravity-hooks";
+            table = "nix-config";
+          }
         );
   };
 }
