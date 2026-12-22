@@ -14,9 +14,8 @@ sessions.
 
 ## Repository checks
 
-Run `just setup` in a new worktree, then `just check` after edits. See
-[Checks and hooks](checks.md) for individual checks, fixture builds and
-prerequisites. For Pyright, run `direnv allow` and start Neovim from the
+Run `just check` after edits. See [Checks and hooks](checks.md) for
+individual checks, fixture builds and prerequisites. For Pyright, run `direnv allow` and start Neovim from the
 checkout.
 
 ## Runtime tests

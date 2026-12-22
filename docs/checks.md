@@ -1,8 +1,9 @@
 # Checks and hooks
 
-Run `just setup` once per worktree and after dependency changes. It activates
-the tracked Git hooks and installs the locked TypeScript dependencies. The
-first install needs registry access unless the packages are cached.
+New worktrees need no setup or direnv. The first recipe that loads the Nix
+shell activates the tracked Git hooks, and `pnpm run` installs missing or
+outdated TypeScript dependencies. The first install needs registry access
+unless the packages are cached. `just setup` does both ahead of time.
 
 You need Git, Just, Nix flakes and access to the daemon. The fast checks,
 hooks and `just check-fixture` load the [pinned Nix shell](../nix/dev-shell.nix).

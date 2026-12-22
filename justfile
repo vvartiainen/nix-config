@@ -90,10 +90,6 @@ fmt *path:
 [group('check')]
 [script]
 typecheck:
-    if [[ ! -x node_modules/.bin/tsc ]]; then
-      echo "Missing TypeScript dependencies. Run just setup." >&2
-      exit 1
-    fi
     pnpm run typecheck
 
 # A part is config or repo.

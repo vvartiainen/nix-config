@@ -1,3 +1,5 @@
 allowBuilds:
   esbuild: false
-verifyDepsBeforeRun: false
+# `pnpm run` installs missing or outdated dependencies first, so checks work in
+# a new worktree without a setup step.
+verifyDepsBeforeRun: install

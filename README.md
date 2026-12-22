@@ -12,7 +12,6 @@ private modules live outside the repo in `~/.config/nix-config-host/`
 ## Everyday commands
 
 ```sh
-just setup                 # activate Git hooks and install TypeScript dependencies
 just check                 # format check, lint and fast tests
 just check-host <HOSTNAME> # lint, evaluate, validate installed agent config
 just build <HOSTNAME>      # build and show package changes
