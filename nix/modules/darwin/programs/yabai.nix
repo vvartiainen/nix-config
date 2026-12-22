@@ -27,6 +27,14 @@ in
         # Real fullscreen injects a library into apps as root. Keep it out of
         # the scripting addition and refuse `--load-rfs`.
         patches = (old.patches or [ ]) ++ [ ../../../../patches/yabai-disable-real-fullscreen.patch ];
+        # `--load-sa` runs these as root through a shell, and sudo can keep the
+        # caller's PATH. Use full paths so PATH cannot choose what root runs.
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/sa.m \
+            --replace-fail '"chmod +x"' '"/bin/chmod +x"' \
+            --replace-fail '"codesign -f -s -"' '"/usr/bin/codesign -f -s -"' \
+            --replace-fail '"rm -rf"' '"/bin/rm -rf"'
+        '';
         meta = old.meta // {
           homepage = "https://github.com/Christian-SC26/yabai";
         };
