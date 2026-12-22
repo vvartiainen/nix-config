@@ -2,13 +2,7 @@
 # nested calls reuse this worktree's shell. Host administration keeps the
 # caller's environment, including when bootstrapping or rolling back.
 set positional-arguments
-set script-interpreter := ["sh", "-c", '''
-  set -- bash -euo pipefail "$@"
-  if [ "${NIX_CONFIG_DEV_ROOT:-}" != "$(pwd -P)" ]; then
-    exec nix develop --option warn-dirty false --command "$@"
-  fi
-  exec "$@"
-''', "just"]
+set script-interpreter := ["sh", "-c", 'exec scripts/dev-shell.sh bash -euo pipefail "$@"', "just"]
 
 host := env("HOST", `hostname`)
 host_dir := home_directory() / ".config/nix-config-host"
@@ -111,6 +105,11 @@ test *part:
 [script]
 check *part:
     scripts/check.sh "$@"
+
+[private]
+[script]
+agent-start:
+    scripts/agent-start-hook.sh
 
 [private]
 [script]

@@ -21,6 +21,21 @@ git commit -qm initial
 scripts/git-hooks.sh
 [[ $(git config --local core.hooksPath) == scripts/git-hooks ]]
 
+# The start hook puts the tools on the session's PATH and is silent, or tells
+# the agent why the setup failed. This checkout has no package.json, so a stub
+# stands in for pnpm.
+mkdir .git/stub
+# shellcheck disable=SC2016 # The stub expands it.
+printf '#!/bin/sh\necho pnpm-output\nexit "${PNPM_STATUS:-0}"\n' >.git/stub/pnpm
+chmod +x .git/stub/pnpm
+start() {
+  PATH="$PWD/.git/stub:$PATH" NIX_CONFIG_DEV_TOOLS='/dev tools/bin' \
+    CLAUDE_ENV_FILE=.git/session-env just agent-start 2>/dev/null
+}
+[[ -z $(start) ]]
+[[ $(zsh -fc 'PATH=/usr/bin; . .git/session-env; print -r -- $PATH') == '/dev tools/bin:/usr/bin' ]]
+[[ $(PNPM_STATUS=1 start) == *'just setup failed'*pnpm-output* ]]
+
 # A second worktree runs its own hooks and keeps its own Stop stamp: the
 # hooks path is relative, and the stamp is in the worktree's Git directory.
 git worktree add -q "$tmp/worktree"

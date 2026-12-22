@@ -2,6 +2,13 @@
   "$schema": "https://t3.codes/schema/t3.json",
   "scripts": [
     {
+      "name": "Set up worktree",
+      "command": "just setup",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
       "name": "Open in Kitty",
       "command": "/usr/bin/open -na kitty --args --session=none --directory \"$PWD\""
     }

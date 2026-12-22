@@ -31,14 +31,24 @@ class ProjectHookTest(unittest.TestCase):
     def test_claude(self):
         self.assert_hooks(
             ".claude/settings.json",
-            {"PostToolUse": CLAUDE + "agent-edit", "Stop": CLAUDE + "agent-stop"},
+            {
+                "SessionStart": CLAUDE + "agent-start",
+                "PostToolUse": CLAUDE + "agent-edit",
+                "Stop": CLAUDE + "agent-stop",
+            },
         )
 
     def test_codex(self):
-        self.assert_hooks(".codex/hooks.json", {"Stop": GIT_ROOT + "agent-stop"})
+        self.assert_hooks(
+            ".codex/hooks.json",
+            {"SessionStart": GIT_ROOT + "agent-start", "Stop": GIT_ROOT + "agent-stop"},
+        )
 
     def test_copilot(self):
-        self.assert_hooks(".github/hooks/nix-config.json", {"agentStop": GIT_ROOT + "agent-stop"})
+        self.assert_hooks(
+            ".github/hooks/nix-config.json",
+            {"sessionStart": GIT_ROOT + "agent-start", "agentStop": GIT_ROOT + "agent-stop"},
+        )
 
 
 if __name__ == "__main__":

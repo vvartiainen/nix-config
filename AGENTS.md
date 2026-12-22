@@ -17,7 +17,8 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 
 - Documentation-only changes: review the diff and run `git diff --check`.
 - Development checks load their pinned Nix tools, activate the tracked Git
-  hooks and install TypeScript dependencies automatically.
+  hooks and install TypeScript dependencies automatically. Run any other
+  pinned tool that is missing from `PATH` with `scripts/dev-shell.sh COMMAND`.
 - Run `just check` after a change: format (treefmt, which rewrites
   unformatted files and then fails), lint and the fast behavior tests.
   `just check changed` runs what the Stop hook runs. Use `just fmt [PATH]...`,

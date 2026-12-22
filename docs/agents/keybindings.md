@@ -59,8 +59,9 @@ In Codex approval prompts from another thread, O opens that thread.
 
 ## T3 Code
 
-In this repository, import **Open in Kitty** from `t3.json` in the project
-scripts menu and run it from a local thread to open its working directory.
+In this repository, import the scripts from `t3.json` in the project scripts
+menu. **Set up worktree** then runs in each new worktree. Run **Open in Kitty**
+from a local thread to open its working directory.
 In any local project, press Cmd+J and run `kitty-here` in Zsh to open the
 terminal’s current directory in a new Kitty window.
 

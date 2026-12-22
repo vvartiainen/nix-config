@@ -35,6 +35,8 @@ pkgs.mkShellNoCC {
   # ships compiled modules.
   shellHook = ''
     export NIX_CONFIG_DEV_ROOT="$(pwd -P)"
+    # For agent sessions, which take the tools without the rest of the shell.
+    export NIX_CONFIG_DEV_TOOLS=${pkgs.lib.makeBinPath tools}
     mkdir -p .direnv
     ln -sfn ${pkgs.kitty.src} .direnv/kitty-src
     if [ -f scripts/git-hooks.sh ] && git rev-parse --show-toplevel >/dev/null 2>&1; then

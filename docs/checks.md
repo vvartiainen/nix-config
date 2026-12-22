@@ -3,7 +3,12 @@
 New worktrees need no setup or direnv. The first recipe that loads the Nix
 shell activates the tracked Git hooks, and `pnpm run` installs missing or
 outdated TypeScript dependencies. The first install needs registry access
-unless the packages are cached. `just setup` does both ahead of time.
+unless the packages are cached. `just setup` does both ahead of time, and the
+start hook and T3 Code's **Set up worktree** script run it for agents.
+
+Run any other pinned tool with `scripts/dev-shell.sh COMMAND`. It records the
+shell in `~/.cache/nix-config/dev-shell`, so all worktrees share one evaluation
+until the shell's Nix files change. Claude sessions have the tools on `PATH`.
 
 You need Git, Just, Nix flakes and access to the daemon. The fast checks,
 hooks and `just check-fixture` load the [pinned Nix shell](../nix/dev-shell.nix).
@@ -49,11 +54,13 @@ a `# shellcheck shell=` directive and list the file in `treefmt.toml`.
 
 | Hook       | Script                                             | Runs                                                                                                                                     |
 | ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| start      | `scripts/agent-start-hook.sh` (`just agent-start`) | `just setup`, and for Claude adds the tools to `PATH`                                                                                    |
 | edit       | `scripts/agent-edit-hook.sh` (`just agent-edit`)   | `treefmt FILE`, then `scripts/lint.sh FILE`                                                                                              |
 | Stop       | `scripts/agent-stop-hook.sh` (`just agent-stop`)   | `scripts/check.sh changed`                                                                                                               |
 | pre-commit | `scripts/git-hooks/pre-commit` (`just pre-commit`) | `git diff --cached --check`, the staged betterleaks scan, and `scripts/lint.sh` and `treefmt` on the staged files in a copy of the index |
 
-Claude runs the edit hook. Claude, Codex and Copilot run the Stop hook.
+Claude runs the edit hook. Claude, Codex and Copilot run the start and Stop
+hooks.
 Review new or changed Codex hooks in `/hooks`. Clients can execute project
 hooks on the host, and agents can [edit some of them](agents/permissions.md#files).
 
