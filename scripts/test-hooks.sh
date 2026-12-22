@@ -76,6 +76,27 @@ git hook run pre-commit 2>.git/error || {
 }
 git checkout -q broken.json
 
+# Unformatted staged content blocks the commit and is formatted in the
+# worktree, not in the index. Staging the result lets the commit through.
+printf '* item\n' >'format me.md'
+git add 'format me.md'
+blocks 'need formatting'
+[[ $(<'format me.md') == '- item' ]]
+[[ $(git show ':format me.md') == '* item' ]]
+git add 'format me.md'
+ln -s 'format me.md' link.md
+git add link.md
+git hook run pre-commit 2>.git/error || {
+  cat .git/error >&2; exit 1
+}
+# The index counts even when the worktree is already formatted.
+printf '* item\n' >'format me.md'
+git add 'format me.md'
+printf -- '- item\n' >'format me.md'
+blocks 'need formatting'
+git rm -qf --cached 'format me.md' link.md
+rm 'format me.md' link.md
+
 # A whitespace error names its line but does not echo the line's content.
 printf 'hidden-value \n' >spaces.txt
 git add spaces.txt

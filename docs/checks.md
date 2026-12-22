@@ -46,11 +46,11 @@ a `# shellcheck shell=` directive and list the file in `treefmt.toml`.
 
 ## Hooks
 
-| Hook       | Script                                             | Runs                                                                                                                       |
-| ---------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| edit       | `scripts/agent-edit-hook.sh` (`just agent-edit`)   | `treefmt FILE`, then `scripts/lint.sh FILE`                                                                                |
-| Stop       | `scripts/agent-stop-hook.sh` (`just agent-stop`)   | `scripts/check.sh changed`                                                                                                 |
-| pre-commit | `scripts/git-hooks/pre-commit` (`just pre-commit`) | `git diff --cached --check`, the staged betterleaks scan, and `scripts/lint.sh` on the staged files in a copy of the index |
+| Hook       | Script                                             | Runs                                                                                                                                     |
+| ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| edit       | `scripts/agent-edit-hook.sh` (`just agent-edit`)   | `treefmt FILE`, then `scripts/lint.sh FILE`                                                                                              |
+| Stop       | `scripts/agent-stop-hook.sh` (`just agent-stop`)   | `scripts/check.sh changed`                                                                                                               |
+| pre-commit | `scripts/git-hooks/pre-commit` (`just pre-commit`) | `git diff --cached --check`, the staged betterleaks scan, and `scripts/lint.sh` and `treefmt` on the staged files in a copy of the index |
 
 Claude runs the edit hook. Claude, Codex and Copilot run the Stop hook.
 Review new or changed Codex hooks in `/hooks`. The [sandbox rules](agents/permissions.md#files)
@@ -63,6 +63,9 @@ configuration, tests or their tooling also trigger `config` lint, type checks
 and tests. See [check.sh](../scripts/check.sh) for the exact paths. Hook tests
 run the Stop hook themselves, so they run only in the full or `repo` suite.
 A failure gives the agent one chance to fix it. A second failure only reports.
+
+If staged files need formatting, the pre-commit hook formats them in the
+worktree and stops the commit. Review and stage the changes, then commit again.
 
 Git resolves `scripts/git-hooks` in the committing worktree. If a custom
 `core.hooksPath` is set, `just setup` reports it and stops before installing
