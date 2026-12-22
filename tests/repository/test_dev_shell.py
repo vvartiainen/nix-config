@@ -16,13 +16,15 @@ echo "$*" >>"$NIX_LOG"
 if [ "$1" = print-dev-env ]; then
   ln -sf "$NIX_STORE_PATH" "$6"
   printf "BASH='%s'\\nexport FROM_SHELL=yes\\n" "$(command -v bash)"
+  echo 'export NIX_BUILD_TOP="$(mktemp -d -t nix-shell.XXXXXX)"'
+  echo 'export TMPDIR="$NIX_BUILD_TOP"'
   exit
 fi
 while [ "$1" != --command ]; do shift; done
 shift
 exec "$@"
 """
-SHOW = 'echo "$1 ${FROM_SHELL:-no}"'
+SHOW = 'echo "$1 ${FROM_SHELL:-no}"; echo "$TMPDIR" >"$TMPDIR_LOG"'
 
 
 class DevShellTest(unittest.TestCase):
@@ -64,6 +66,8 @@ class DevShellTest(unittest.TestCase):
                 "XDG_CACHE_HOME": str(self.cache),
                 "NIX_LOG": str(self.log),
                 "NIX_STORE_PATH": str(self.store),
+                "TMPDIR": str(self.root),
+                "TMPDIR_LOG": str(self.root / "tmpdir"),
                 **env,
             },
             text=True,
@@ -71,6 +75,8 @@ class DevShellTest(unittest.TestCase):
             check=True,
         )
         self.assertEqual(result.stdout, f"two words {loaded}\n")
+        # The command keeps the caller's temporary directory.
+        self.assertEqual((self.root / "tmpdir").read_text(), f"{self.root}\n")
         return [line.split()[0] for line in self.log.read_text().splitlines()]
 
     def test_checkouts_share_a_shell_until_its_files_change(self):
