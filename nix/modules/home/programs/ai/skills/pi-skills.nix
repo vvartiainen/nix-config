@@ -14,8 +14,12 @@ in
 {
   # Shared sandbox read grant for the checkout.
   inherit root;
-  # Pi has no hook commands, so the agent-hub plugin ships an extension that
-  # reports to Agent Hub. Like the skills, it is listed explicitly.
-  extensions = [ (clients.piExtension root) ];
+  # Pi has no hook commands, so the plugins ship extensions: one reports to
+  # Agent Hub, the other repeats dev-workflow's reminder after a compaction.
+  # Like the skills, they are listed explicitly.
+  extensions = [
+    (clients.piExtension root)
+    "${root}/dev-workflow/pi/compact-reminder.ts"
+  ];
   paths = selection.paths root;
 }

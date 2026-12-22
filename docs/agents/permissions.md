@@ -99,8 +99,8 @@ branch protection determine what the server accepts.
   the push succeeded but Git could not save the upstream locally.
 - For Forgejo reads, prefer Agent Hub. Restrict its gateway to reads because
   any process in Pi, OpenCode or Copilot can call exposed tools without asking.
-  Pi and OpenCode processes can also read session context and report commands
-  or end sessions for their client through its hook socket.
+  Pi, OpenCode and Copilot processes can also read session context and report
+  commands or end sessions for their client through its hook socket.
 
 ### Forgejo repository discovery
 

@@ -111,6 +111,7 @@ let
           paths.nixDaemonSocket
         ]
         ++ config.agentMcp.gatewaySockets
+        ++ lib.optional (config.agentMcp.hookSockets ? copilot) config.agentMcp.hookSockets.copilot
         ++ codeRoots
         # allowDevToolAccess grants a moved cache instead of its default
         # location, but only to its own ecosystem; mise has none.

@@ -112,10 +112,11 @@ Invoke a skill with `$skill-name` in Codex or `/skill-name` in Claude Code.
 
 Enable `agentHub` in your host data to report sessions and shell commands.
 
-Install `agent-hub@ville-skills` in Claude Code. Codex already has system
-hooks, so remove duplicates with `codex plugin remove agent-hub@ville-skills`.
-Pi, OpenCode and Antigravity report automatically. Antigravity sessions
-stay idle until pruned.
+Install `agent-hub@ville-skills` in Claude Code only. The other five clients
+report without it, so remove a duplicate from Codex with
+`codex plugin remove agent-hub@ville-skills`. Pi and OpenCode load the plugin's
+files from Claude Code's marketplace checkout. Antigravity sessions stay idle
+until pruned.
 
 ### Project checks and settings
 

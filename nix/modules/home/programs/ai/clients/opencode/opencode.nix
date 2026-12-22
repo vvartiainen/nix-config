@@ -215,9 +215,12 @@ in
   imports = [ ./pipeline-status.nix ];
 
   # OpenCode loads plugins from this directory beside the user's own. The
-  # Agent Hub plugin is installed only when the launcher grants its socket.
+  # Agent Hub plugin comes from the marketplace checkout, as Pi's extension
+  # does, and is installed only when the launcher grants its socket.
   xdg.configFile = lib.mkIf (hookSocket != null) {
-    "opencode/plugins/nix-config-agent-hub.js".source = clients.opencodePlugin;
+    "opencode/plugins/agent-hub.js".source = config.lib.file.mkOutOfStoreSymlink (
+      clients.opencodePlugin (import ../../skills/pi-skills.nix { inherit config; }).root
+    );
   };
 
   assertions = [

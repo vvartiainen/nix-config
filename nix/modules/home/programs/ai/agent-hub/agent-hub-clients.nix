@@ -6,12 +6,39 @@
     ".claude/skills/agent-hub".source = source;
   };
 
-  # `root` is the marketplace's plugins directory. Pi has no hook commands,
-  # so the agent-hub plugin ships an extension that reports to Agent Hub.
+  # `root` is the marketplace's plugins directory. Pi and OpenCode have no
+  # hook commands, so the agent-hub plugin ships an extension and a plugin
+  # that report to Agent Hub.
   piExtension = root: "${root}/agent-hub/pi/agent-hub.ts";
+  opencodePlugin = root: "${root}/agent-hub/opencode/agent-hub.js";
 
-  # OpenCode loads the plugin from the plugins directory beside the user's.
-  opencodePlugin = ../clients/opencode/agent-hub.js;
+  # The events of the agent-hub plugin's hooks/copilot.json. Copilot runs
+  # hooks inside its sandbox, so they report through a host socket. It denies
+  # a command whose hook fails, hence `|| true`.
+  copilotHooks =
+    socket:
+    let
+      hook = timeout: {
+        hooks = [
+          {
+            type = "command";
+            command = "/usr/bin/nc -U '${socket}' || true";
+            inherit timeout;
+          }
+        ];
+      };
+      bash = hook 5 // {
+        matcher = "Bash";
+      };
+    in
+    {
+      SessionStart = [ (hook 10) ];
+      SessionEnd = [ (hook 5) ];
+      UserPromptSubmit = [ (hook 5) ];
+      Stop = [ (hook 5) ];
+      PreToolUse = [ bash ];
+      PostToolUse = [ bash ];
+    };
 
   # Antigravity has no plugin to carry these hooks, and no session end event:
   # its sessions end when the hub prunes them. Only shell commands are

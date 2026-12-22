@@ -33,11 +33,12 @@ let
     helper = lib.getExe gatewayHeaders;
     url = gatewayUrl;
   };
-  # Sandboxed clients whose Agent Hub plugin reports through a host socket,
-  # with the socket each one is granted.
+  # Clients whose Agent Hub hooks run sandboxed and report through a host
+  # socket, with the socket each one is granted.
   hookSockets = {
     pi = hookSocket;
     opencode = "${config.home.homeDirectory}/.agent-hub-opencode-hook.sock";
+    copilot = "${config.home.homeDirectory}/.agent-hub-copilot-hook.sock";
   };
   # The hosted hub's endpoint for this machine's agentctl: its hooks and
   # `agentctl step run`. Agents use the hub__ tools on gatewayUrl instead.
@@ -72,9 +73,9 @@ lib.mkIf agentHub {
         };
       };
     }
-    # Pi's extension and OpenCode's plugin run inside Safehouse, which hides
-    # the Keychain that the headers helper reads. Each sends its events to
-    # its own socket instead, and launchd runs one `agentctl hook <harness>`
+    # Pi's extension and OpenCode's plugin run inside Safehouse, and
+    # Copilot's hooks inside its own sandbox, which hide the Keychain that
+    # the headers helper reads. Each sends its events to its own socket instead, and launchd runs one `agentctl hook <harness>`
     # per connection with the event on stdin. The fixed arguments allow only
     # that harness's session, activity and command reports: no `--agent`,
     # step runs or dashboard reads.
@@ -134,16 +135,21 @@ lib.mkIf agentHub {
     };
   };
 
-  # The hooks that register agents and record their commands come from the
-  # `agent-hub` plugin of the ville-skills marketplace (install it in Claude
-  # Code and Codex), and the Pi extension from the same checkout (see
-  # skills/pi-skills.nix). This marker removes the handlers that
-  # earlier versions installed in the global Claude config.
-  agentHooks.commandMarkers = clients.commandMarkers;
+  agentHooks = {
+    # The hooks that register agents and record their commands come from the
+    # `agent-hub` plugin of the ville-skills marketplace (install it in
+    # Claude Code), and the Pi extension and OpenCode plugin from the same
+    # checkout (see skills/pi-skills.nix and clients/opencode/opencode.nix).
+    # This marker removes the handlers that earlier versions installed in the
+    # global Claude config.
+    inherit (clients) commandMarkers;
 
-  # Antigravity runs its hooks on the host, outside its sandbox, with the
-  # profile's agentctl.
-  agentHooks.antigravity = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
-    clients.antigravityHooks (lib.getExe' agentctl "agentctl")
-  );
+    copilot = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (clients.copilotHooks hookSockets.copilot);
+
+    # Antigravity runs its hooks on the host, outside its sandbox, with the
+    # profile's agentctl.
+    antigravity = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+      clients.antigravityHooks (lib.getExe' agentctl "agentctl")
+    );
+  };
 }

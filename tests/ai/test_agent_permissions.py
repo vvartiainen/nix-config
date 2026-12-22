@@ -895,12 +895,16 @@ echo '{"Authorization":"Bearer fixture"}'
         # Pi has no hook commands; the plugin's extension reports instead. It
         # sits under the checkout that Pi's sandbox may read.
         extensions = self.fixture["piExtensions"]
-        self.assertEqual(len(extensions), 1)
-        self.assertRegex(
-            extensions[0],
-            r"/\.claude/plugins/marketplaces/ville-skills/plugins/agent-hub/pi/agent-hub\.ts$",
+        plugins = "/Users/agent/.claude/plugins/marketplaces/ville-skills/plugins"
+        self.assertEqual(
+            extensions,
+            [
+                f"{plugins}/agent-hub/pi/agent-hub.ts",
+                # Repeats dev-workflow's reminder after a compaction.
+                f"{plugins}/dev-workflow/pi/compact-reminder.ts",
+            ],
         )
-        self.assertTrue(extensions[0].startswith(tuple(self.pi_spec()["readable"])))
+        self.assertIn(plugins, self.pi_spec()["readable"])
 
     def test_agent_sessions_set_the_session_marker(self):
         # Host tools tell agent sessions apart by the marker.
@@ -1545,6 +1549,30 @@ echo '{"Authorization":"Bearer fixture"}'
             "nix-config-pipeline-status-antigravity", self.fixture["hooks"]["commandMarkers"]
         )
 
+    def test_copilot_reports_sessions_and_commands_through_its_own_socket(self):
+        # Copilot runs hooks inside its sandbox, which may write this socket
+        # to connect. The host answers with a fixed `agentctl hook copilot`.
+        hook = self.fixture["copilotHook"]
+        self.assertEqual(hook["ProgramArguments"][1:], ["hook", "copilot"])
+        listener = hook["Sockets"]["listener"]
+        self.assertEqual(listener["SockPathMode"], 0o600)
+        socket = listener["SockPathName"]
+        filesystem = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"][
+            "userPolicy"
+        ]["filesystem"]
+        self.assertIn(socket, filesystem["readwritePaths"])
+        hooks = self.fixture["hooks"]["copilot"]
+        self.assertEqual(
+            set(hooks),
+            {"SessionStart", "SessionEnd", "UserPromptSubmit", "Stop", "PreToolUse", "PostToolUse"},
+        )
+        for event, [group] in hooks.items():
+            with self.subTest(event=event):
+                self.assertEqual(group.get("matcher"), "Bash" if "Tool" in event else None)
+                [handler] = group["hooks"]
+                # Copilot denies a command whose hook fails.
+                self.assertEqual(handler["command"], f"/usr/bin/nc -U '{socket}' || true")
+
     def test_antigravity_reports_sessions_and_commands_to_agent_hub(self):
         # Antigravity has hook commands but no plugin, and its hooks run on
         # the host, outside its sandbox: the store agentctl reports directly.
@@ -1650,7 +1678,13 @@ class OpenCodePermissionTests(unittest.TestCase):
         self.assertEqual(spec["env"]["AGENT_HUB_HOOK_SOCKET"], socket)
         self.assertIn(socket, spec["hostSockets"])
         self.assertIn("/Users/agent/.agent-hub-mcp.sock", spec["hostSockets"])
-        self.assertRegex(self.opencode["plugin"], r"-agent-hub\.js$")
+        # The plugin comes from the marketplace checkout, which the sandbox
+        # may read and no client may write.
+        plugins = "/Users/agent/.claude/plugins/marketplaces/ville-skills/plugins"
+        self.assertEqual(
+            os.readlink(self.opencode["plugin"]), f"{plugins}/agent-hub/opencode/agent-hub.js"
+        )
+        self.assertIn(plugins, spec["readable"])
         # Each socket runs only its own harness, not the other client's.
         self.assertEqual(self.fixture["piHook"]["ProgramArguments"][1:], ["hook", "pi"])
 
