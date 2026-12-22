@@ -28,6 +28,14 @@ pkgs.writeShellApplication {
       exit 1
     fi
 
+    # shellcheck disable=SC2016 # The literal text to look for.
+    if jq -e '[.hooks[]?[]?.hooks[]?.command? // empty] | any(contains("''${"))' \
+      .claude/settings.json >/dev/null; then
+      echo 'Rulesync breaks "''${" for OpenCode, whose hook then fails silently. Use $VAR.' >&2
+      exit 1
+    fi
+
+    # Copilot runs .claude/settings.json itself, so it needs no file.
     # Rulesync splits --output-roots on commas.
     if [[ "$project" == *,* ]]; then
       echo "Rulesync cannot handle commas in the project path" >&2

@@ -108,8 +108,14 @@ check *part:
 
 [private]
 [script]
-agent-start *client:
-    scripts/agent-start-hook.sh "$@"
+agent-start:
+    scripts/agent-start-hook.sh
+
+# The pinned tools' directories, for clients that extend their own PATH.
+[private]
+[script]
+agent-tools:
+    echo "$NIX_CONFIG_DEV_TOOLS"
 
 [private]
 [script]

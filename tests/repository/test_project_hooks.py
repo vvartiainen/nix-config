@@ -1,80 +1,50 @@
-"""Check the repository's project hook files for each client."""
+"""Check that every client gets the hooks that .claude/settings.json declares."""
 
 import json
-import os
 from pathlib import Path
-import subprocess
-import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-# Each client starts the hook from the checkout's root, so `just` finds this
-# worktree's justfile and scripts.
-CLAUDE = 'cd "$CLAUDE_PROJECT_DIR" && just '
-GIT_ROOT = 'cd "$(git rev-parse --show-toplevel)" && just '
+EVENTS = {"SessionStart": "agent-start", "PostToolUse": "agent-edit", "Stop": "agent-stop"}
 
 
-def handlers(path):
-    hooks = json.loads((ROOT / path).read_text())["hooks"]
+def commands(hooks):
+    """Map each event to its commands, whether or not they are in matcher groups."""
     return {
-        event: [handler for group in groups for handler in group.get("hooks", [group])]
+        event: [handler["command"] for group in groups for handler in group.get("hooks", [group])]
         for event, groups in hooks.items()
     }
 
 
 class ProjectHookTest(unittest.TestCase):
-    def assert_hooks(self, path, expected):
-        found = handlers(path)
-        self.assertEqual(
-            {event: [h["command"] for h in hs] for event, hs in found.items()},
-            {event: [command] for event, command in expected.items()},
-        )
+    def setUp(self):
+        settings = json.loads((ROOT / ".claude/settings.json").read_text())
+        self.declared = commands(settings["hooks"])
 
-    def test_claude(self):
-        self.assert_hooks(
-            ".claude/settings.json",
-            {
-                "SessionStart": CLAUDE + "agent-start",
-                "PostToolUse": CLAUDE + "agent-edit",
-                "Stop": CLAUDE + "agent-stop",
-            },
-        )
+    def test_claude_declares_each_hook_once(self):
+        self.assertEqual(set(self.declared), set(EVENTS))
+        for event, recipe in EVENTS.items():
+            [command] = self.declared[event]
+            self.assertIn(f"just {recipe}", command)
+            # Rulesync escapes it for OpenCode, whose hook then fails silently.
+            self.assertNotIn("${", command)
 
-    def test_codex(self):
-        self.assert_hooks(
-            ".codex/hooks.json",
-            {"SessionStart": GIT_ROOT + "agent-start", "Stop": GIT_ROOT + "agent-stop"},
-        )
+    def test_generated_files_run_the_declared_commands(self):
+        regenerate = "run convert-claude-hooks"
+        codex = json.loads((ROOT / ".codex/hooks.json").read_text())["hooks"]
+        self.assertEqual(commands(codex), self.declared, regenerate)
+        antigravity = json.loads((ROOT / ".agents/hooks.json").read_text())["rulesync"]
+        self.assertEqual(commands(antigravity), self.declared, regenerate)
+        for path in (".pi/extensions/rulesync-hooks.ts", ".opencode/plugins/rulesync-hooks.js"):
+            source = (ROOT / path).read_text()
+            for [command] in self.declared.values():
+                self.assertIn(json.dumps(command), source, f"{path}: {regenerate}")
 
-    def test_copilot(self):
-        self.assert_hooks(
-            ".github/hooks/nix-config.json",
-            {"sessionStart": GIT_ROOT + "agent-start", "agentStop": GIT_ROOT + "agent-stop"},
-        )
-
-    def test_antigravity_starts_in_the_checkout_its_payload_names(self):
-        hooks = json.loads((ROOT / ".agents/hooks.json").read_text())["nix-config"]
-        [handler] = hooks["SessionStart"]
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch).resolve()
-            nested = root / "repo/some dir"
-            nested.mkdir(parents=True)
-            subprocess.run(["git", "init", "-q", root / "repo"], check=True)
-            just = root / "bin/just"
-            just.parent.mkdir()
-            just.write_text('#!/bin/sh\necho "$PWD: $*"\n')
-            just.chmod(0o755)
-            result = subprocess.run(
-                ["sh", "-c", handler["command"]],
-                cwd=root,
-                env={**os.environ, "PATH": f"{just.parent}{os.pathsep}{os.environ['PATH']}"},
-                input=json.dumps({"hookEventName": "SessionStart", "cwd": str(nested)}),
-                text=True,
-                capture_output=True,
-                check=True,
-            )
-        self.assertEqual(result.stdout, f"{root / 'repo'}: agent-start antigravity\n")
+    def test_copilot_has_no_second_copy(self):
+        # Copilot runs .claude/settings.json itself, so a file of its own would
+        # run every hook twice.
+        self.assertEqual(list((ROOT / ".github").glob("hooks/*.json")), [])
 
 
 if __name__ == "__main__":

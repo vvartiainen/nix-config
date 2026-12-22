@@ -26,9 +26,20 @@ Run it from the target repository root. Omit `--dry-run` to write the files.
 convert-claude-hooks --dry-run
 ```
 
-Rerun after changing `.claude/settings.json`. Review overwritten hooks in Pi,
-OpenCode, Codex and Antigravity. Port scripts separately and test blocking
-behavior in each client. [Review hook changes before use](permissions.md#files).
+Rerun after changing `.claude/settings.json`. It overwrites the hooks for Pi,
+OpenCode, Codex and Antigravity. Copilot runs `.claude/settings.json` itself, so
+hooks in `.github/hooks` as well would run twice.
+[Review hook changes before use](permissions.md#files).
+
+Write hooks that every client can run:
+
+- Use the matcher `Edit|Write|patch`. Codex and OpenCode can edit with patches.
+- Only Claude and Copilot set `CLAUDE_PROJECT_DIR`. Use
+  `sh -c '[ -z "$CLAUDE_PROJECT_DIR" ] || cd "$CLAUDE_PROJECT_DIR" && just RECIPE'`.
+  Just finds the repository from any directory in it.
+- Avoid `${`, which Rulesync breaks for OpenCode.
+- Copilot and Antigravity accept feedback only as their own JSON.
+  [agent-hook-lib.sh](../../scripts/agent-hook-lib.sh) handles both.
 
 ## Model and effort policy
 

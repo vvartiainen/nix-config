@@ -1,10 +1,29 @@
 {
-  "nix-config": {
+  "rulesync": {
     "SessionStart": [
       {
         "type": "command",
-        "command": "cd \"$(jq -r .cwd)\" && cd \"$(git rev-parse --show-toplevel)\" && just agent-start antigravity",
+        "command": "sh -c '[ -z \"$CLAUDE_PROJECT_DIR\" ] || cd \"$CLAUDE_PROJECT_DIR\" && just agent-start'",
         "timeout": 300
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "(?:edit_file|replace_file_content)|(?:write_file|write_to_file)|patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c '[ -z \"$CLAUDE_PROJECT_DIR\" ] || cd \"$CLAUDE_PROJECT_DIR\" && just agent-edit'",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "sh -c '[ -z \"$CLAUDE_PROJECT_DIR\" ] || cd \"$CLAUDE_PROJECT_DIR\" && just agent-stop'",
+        "timeout": 900
       }
     ]
   }

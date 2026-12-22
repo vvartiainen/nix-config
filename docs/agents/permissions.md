@@ -180,7 +180,8 @@ Pi needs `~/.pi/agent/auth.json` and `~/.pi/agent/mcp-auth.json` to refresh
 logins. Its shell commands can read them even though file tools cannot.
 Load only trusted extensions.
 
-If `git worktree add` fails on tracked `.pi` files, use T3 or a regular terminal.
+Pi protects `.pi` and OpenCode protects `.opencode`. If a Git command such as
+`git worktree add` fails on those files, use T3 or a regular terminal.
 
 ## OpenCode
 

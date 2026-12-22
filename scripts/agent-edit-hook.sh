@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
-# The agent client's hook after it edits a file: format the file in place,
-# then lint it. Reads the client's JSON on stdin. Exit 2 sends stderr back to
-# the agent.
+# The agent client's hook after it edits files: format them in place, then
+# lint them.
 set -euo pipefail
+# shellcheck source=scripts/agent-hook-lib.sh
+. scripts/agent-hook-lib.sh
 
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 export NO_COLOR=1
 
-f=$(jq -r '.tool_input.file_path // .tool_input.path // empty')
-[[ -n $f && -f $f ]] || exit 0
-f=$(realpath "$f")
-[[ $f == "$root"/* ]] || exit 0
-f=${f#"$root"/}
+# A tool names one path, or lists its files in the headers of a patch.
+edited=$(jq -r '
+  (.tool_input // .toolCall.args // .toolArgs // {})
+  | if type == "string" then (fromjson? // {patchText: .}) else . end
+  | (.file_path // .path // .Path // empty),
+    ((.patchText // .command // "") | split("\n")[]
+      | capture("^\\*\\*\\* (Add File|Update File|Move to): (?<path>.+)$").path)
+' <<<"$payload")
+cwd=$(jq -r '.cwd // empty' <<<"$payload")
+
+files=()
+while IFS= read -r f; do
+  [[ $f == /* ]] || f=${cwd:-$root}/$f
+  [[ -f $f ]] || continue
+  f=$(realpath "$f")
+  [[ $f != "$root"/* ]] || files+=("${f#"$root"/}")
+done <<<"$edited"
+((${#files[@]})) || answer edit
 
 status=0
-treefmt --quiet "$f" >&2 || status=1
-scripts/lint.sh "$f" || status=1
-if ((status)); then
-  echo "Checks failed for $f. Fix the problems above; formatting was already applied." >&2
-  exit 2
-fi
+output=$({ treefmt --quiet "${files[@]}" && scripts/lint.sh "${files[@]}"; } 2>&1) || status=1
+((! status)) || answer edit "Checks failed for ${files[*]}. Fix the problems below; formatting was already applied.
+$output"
+answer edit

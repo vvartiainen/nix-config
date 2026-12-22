@@ -5,8 +5,20 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$(git rev-parse --show-toplevel)\" && just agent-start",
+            "command": "sh -c '[ -z \"$CLAUDE_PROJECT_DIR\" ] || cd \"$CLAUDE_PROJECT_DIR\" && just agent-start'",
             "timeout": 300
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c '[ -z \"$CLAUDE_PROJECT_DIR\" ] || cd \"$CLAUDE_PROJECT_DIR\" && just agent-edit'",
+            "timeout": 120
           }
         ]
       }
@@ -16,8 +28,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$(git rev-parse --show-toplevel)\" && just agent-stop",
-            "timeout": 600
+            "command": "sh -c '[ -z \"$CLAUDE_PROJECT_DIR\" ] || cd \"$CLAUDE_PROJECT_DIR\" && just agent-stop'",
+            "timeout": 900
           }
         ]
       }

@@ -4,8 +4,13 @@
 # Files no formatter claims are not worth a log line.
 on-unmatched = "debug"
 
-# Vendored Yazi flavours and plugins stay as upstream ships them.
-excludes = ["dotfiles/yazi/flavors/**", "dotfiles/yazi/plugins/**"]
+# Vendored Yazi flavours and plugins stay as upstream ships them, and generated
+# hook files as convert-claude-hooks writes them.
+excludes = [
+  "dotfiles/yazi/flavors/**",
+  "dotfiles/yazi/plugins/**",
+  "**/rulesync-hooks.*",
+]
 
 [formatter.nixfmt]
 command = "nixfmt"

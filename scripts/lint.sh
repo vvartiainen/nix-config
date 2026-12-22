@@ -6,8 +6,10 @@ set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . scripts/lib.sh
 
-# Vendored Yazi flavours and plugins stay as upstream ships them.
-vendored=(dotfiles/yazi/flavors dotfiles/yazi/plugins)
+# Vendored Yazi flavours and plugins stay as upstream ships them, and
+# generated hook files as convert-claude-hooks writes them.
+vendored=(dotfiles/yazi/flavors dotfiles/yazi/plugins
+  .opencode/plugins/rulesync-hooks.js .pi/extensions/rulesync-hooks.ts)
 
 # The shell a file runs in, in `kind`: from a `# shellcheck shell=` directive
 # or a shebang on its first line, else from its extension. Empty for other
@@ -171,7 +173,7 @@ lint_file() {
   local f=$1 p
   [[ ! -L $f ]] || return 0
   for p in "${vendored[@]}"; do
-    [[ $f != "$p"/* ]] || return 0
+    [[ $f != "$p" && $f != "$p"/* ]] || return 0
   done
   lint_files "$f"
 }

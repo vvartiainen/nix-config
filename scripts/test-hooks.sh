@@ -30,16 +30,20 @@ printf '#!/bin/sh\necho pnpm-output\nexit "${PNPM_STATUS:-0}"\n' >.git/stub/pnpm
 chmod +x .git/stub/pnpm
 start() {
   PATH="$PWD/.git/stub:$PATH" NIX_CONFIG_DEV_TOOLS='/dev tools/bin' \
-    CLAUDE_ENV_FILE=.git/session-env just agent-start "$@" 2>/dev/null
+    CLAUDE_ENV_FILE=.git/session-env just agent-start 2>/dev/null <<<"${1:-}"
 }
 [[ -z $(start) ]]
 [[ $(zsh -fc 'PATH=/usr/bin; . .git/session-env; print -r -- $PATH') == '/dev tools/bin:/usr/bin' ]]
-[[ $(PNPM_STATUS=1 start) == *'just setup failed'*pnpm-output* ]]
-[[ $(start antigravity) == '{}' ]]
-PNPM_STATUS=1 start antigravity |
+[[ $(PNPM_STATUS=1 start '{}') == 'just setup failed'*pnpm-output* ]]
+
+# Copilot and Antigravity take a message only as JSON, in their own fields.
+antigravity='{"conversationId":"c","cwd":"/elsewhere"}'
+[[ $(start "$antigravity") == '{}' ]]
+PNPM_STATUS=1 start "$antigravity" |
   jq -e '.injectSteps[0].systemMessage.systemMessage | contains("pnpm-output")' >/dev/null
-start pi | jq -e '. == {tools: "/dev tools/bin", message: ""}' >/dev/null
-PNPM_STATUS=1 start pi | jq -e '.message | contains("pnpm-output")' >/dev/null
+[[ $(COPILOT_PROJECT_DIR=$PWD start '{}') == '{}' ]]
+COPILOT_PROJECT_DIR=$PWD PNPM_STATUS=1 start '{}' |
+  jq -e '.additionalContext | contains("pnpm-output")' >/dev/null
 
 # A second worktree runs its own hooks and keeps its own Stop stamp: the
 # hooks path is relative, and the stamp is in the worktree's Git directory.
@@ -144,6 +148,15 @@ just agent-stop <<<'{}' 2>.git/error || status=$?
 [[ $status == 2 ]]
 grep -q 'trailing whitespace' .git/error
 just agent-stop <<<'{"stop_hook_active":true}' 2>.git/error | jq -e '.systemMessage != null' >/dev/null
+COPILOT_PROJECT_DIR=$PWD just agent-stop <<<'{}' 2>/dev/null |
+  jq -e '.decision == "block" and (.reason | contains("trailing whitespace"))' >/dev/null
+just agent-stop <<<"$antigravity" 2>/dev/null |
+  jq -e '.decision == "continue" and (.reason | contains("trailing whitespace"))' >/dev/null
+# Neither restarts an agent that already had its corrective turn, nor one that
+# the user stopped.
+[[ $(COPILOT_PROJECT_DIR=$PWD just agent-stop <<<'{"stop_hook_active":true}' 2>/dev/null) == '{}' ]]
+[[ $(just agent-stop <<<'{"conversationId":"c","continuationActive":true}' 2>/dev/null) == '{}' ]]
+[[ $(just agent-stop <<<'{"conversationId":"c","terminationReason":"USER_CANCELED"}') == '{}' ]]
 git checkout -q treefmt.toml
 
 # The edit hook formats the file, then lints it.
@@ -175,3 +188,23 @@ jq -cn --arg path "$NIX_CONFIG_DEV_ROOT/unused.ts" '{tool_input:{file_path:$path
   just agent-edit 2>.git/error || status=$?
 [[ $status == 2 ]]
 grep -q 'unused' .git/error
+
+# Each client names the edited files in its own way: a relative path, a patch
+# (Codex and OpenCode) or Antigravity's tool call.
+edited() {
+  status=0
+  just agent-edit <<<"$1" >.git/output 2>.git/error || status=$?
+}
+printf '#!/bin/sh\nif then\n' >broken.sh
+patch='*** Begin Patch\n*** Update File: broken.sh\n@@\n*** End Patch'
+for input in '{"path":"broken.sh"}' "{\"command\":\"$patch\"}" "{\"patchText\":\"$patch\"}"; do
+  edited "{\"cwd\":\"$NIX_CONFIG_DEV_ROOT\",\"tool_input\":$input}"
+  [[ $status == 2 ]]
+  grep -q 'Checks failed for broken.sh' .git/error
+done
+edited '{"conversationId":"c","toolCall":{"args":{"Path":"broken.sh"}},"result":"File written"}'
+[[ $status == 0 ]]
+jq -e '.overwriteResult | startswith("File written") and contains("Checks failed for broken.sh")' \
+  .git/output >/dev/null
+COPILOT_PROJECT_DIR=$PWD edited '{"tool_input":{"path":"broken.sh"}}'
+jq -e '.additionalContext | contains("Checks failed for broken.sh")' .git/output >/dev/null
