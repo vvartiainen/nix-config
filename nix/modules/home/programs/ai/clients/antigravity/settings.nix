@@ -74,7 +74,7 @@ let
       ++ map commandPattern commands.reviewPatterns
       ++ map (exe: "command(${exe})") commands.rexExecutables;
     deny =
-      map command commands.denied
+      map command (commands.denied ++ commands.deniedExact)
       ++ map commandPattern commands.deniedPatterns
       # Denying a read also denies the write. T3 runs Antigravity from its
       # profile there, with the skills, plans and artifacts the agent's own

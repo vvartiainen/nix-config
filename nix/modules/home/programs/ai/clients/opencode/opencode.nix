@@ -117,7 +117,11 @@ let
       ++ map (cmd: "shell:${commandString cmd}") commands.hostExact
     )
     ++ ask "deny" t3Asks
-    ++ deny (map shell commands.denied ++ map (pattern: "shell:${pattern}") commands.deniedPatterns)
+    ++ deny (
+      map shell commands.denied
+      ++ map (cmd: "shell:${commandString cmd}") commands.deniedExact
+      ++ map (pattern: "shell:${pattern}") commands.deniedPatterns
+    )
     # Safehouse denies these to every command; this keeps the file tools off
     # OpenCode's own secrets, which the sandbox lets it read. Key files outside
     # scratch space are denied by the sandbox alone.

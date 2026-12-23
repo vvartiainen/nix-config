@@ -164,7 +164,7 @@ let
     + "\n"
     + lib.concatMapStringsSep "\n" (toCodexRule "allow") (commands.hostReads ++ remoteReads)
     + "\n"
-    + lib.concatMapStringsSep "\n" (toCodexRule "forbidden") commands.denied
+    + lib.concatMapStringsSep "\n" (toCodexRule "forbidden") (commands.denied ++ commands.deniedExact)
     + "\n"
   );
 

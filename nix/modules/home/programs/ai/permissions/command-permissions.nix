@@ -362,11 +362,15 @@ in
     "diskutil secureErase"
     "diskutil apfs deleteContainer"
     "diskutil apfs deleteVolume"
-    "rm -rf /"
-    "rm -fr /"
     "newfs_apfs"
     "newfs_hfs"
     "mkfs"
+  ];
+  # Exact invocations that must not prefix-match longer absolute paths such as
+  # `rm -rf /tmp/agent.XXXXXX`.
+  deniedExact = argv [
+    "rm -rf /"
+    "rm -fr /"
   ];
   deniedPatterns = [
     "gh auth status *--show-token*"

@@ -120,6 +120,7 @@ let
       ++ map (exe: "Bash(${exe} *)") commands.rexExecutables;
     deny =
       map (cmd: "Bash(${commandString cmd}:*)") commands.denied
+      ++ map (cmd: "Bash(${commandString cmd})") commands.deniedExact
       ++ map (pattern: "Bash(${pattern})") commands.deniedPatterns
       ++ [
         # The sandbox's denyWrite covers only shell commands; Edit and Write

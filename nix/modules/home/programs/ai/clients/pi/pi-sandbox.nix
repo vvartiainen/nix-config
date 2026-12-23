@@ -97,6 +97,7 @@ let
       // rules "allow" policy.commands.hostInspection
       // lib.genAttrs (map commandString policy.commands.hostExact) (_: "allow")
       // rules "deny" policy.commands.denied
+      // lib.genAttrs (map commandString policy.commands.deniedExact) (_: "deny")
       // lib.genAttrs policy.commands.deniedPatterns (_: "deny");
       # Safehouse denies secret files; Pi's own credentials sit in its
       # writable state, so keep model tools away from them here.

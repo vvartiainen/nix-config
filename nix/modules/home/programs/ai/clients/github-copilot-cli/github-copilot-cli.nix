@@ -48,6 +48,7 @@ let
     # A relative write() path matches trailing components in any directory.
     denyTools =
       map (cmd: "shell(${commandString cmd}:*)") commands.denied
+      ++ map (cmd: "shell(${commandString cmd})") commands.deniedExact
       ++ [ "write(.env)" ]
       # Globs work in write().
       ++ map (path: "write(**/${path})") paths.gitProtected
