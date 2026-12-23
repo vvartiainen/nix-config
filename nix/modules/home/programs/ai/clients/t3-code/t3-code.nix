@@ -194,7 +194,7 @@ let
       defaultAutoPull = true;
       defaultModelSelection = {
         instanceId = "claudeAgent";
-        model = "claude-opus-5-5";
+        model = "claude-opus-5-6";
       };
       defaultThreadEnvMode = "worktree";
       # Clients adopt the published Catppuccin Mocha theme once and keep their
