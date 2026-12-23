@@ -13,6 +13,13 @@
   repoRoot,
 }:
 let
+  permissions = import ../../permissions/default.nix {
+    inherit
+      lib
+      config
+      repoRoot
+      ;
+  };
   settings = import ./settings.nix {
     inherit
       lib
@@ -23,6 +30,11 @@ let
   };
   managed = (pkgs.formats.json { }).generate "antigravity-profile-settings.json" settings.sandbox;
   hooks = "${config.home.homeDirectory}/.gemini/config/hooks.json";
+  sandboxExports = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (
+      name: value: "export ${name}=${lib.escapeShellArg value}"
+    ) permissions.sandboxEnv
+  );
 in
 pkgs.writeShellScriptBin "agy" ''
   set -euo pipefail
@@ -57,5 +69,6 @@ pkgs.writeShellScriptBin "agy" ''
       fi
     fi
   fi
+  ${sandboxExports}
   exec /opt/homebrew/bin/agy "$@"
 ''
