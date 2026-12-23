@@ -184,9 +184,13 @@ Within the OS sandbox, you can usually do the following without approval.
 
 ### Agent Hub and T3 Code
 
-- Use relevant MCP tools available through the Agent Hub gateway.
-- Use Agent Hub's own MCP to track tasks and progress, ask questions through
-  the Inbox and provide commands only I can run.
+- Upstream homelab and platform MCP servers are exposed through the single
+  `agent-hub` MCP server with tool names prefixed `<server>__<tool>` (such as
+  `agentsview__*`, `forgejo__*`, `grafana__*`, `hub__*`, `knowledge__*`,
+  `nixos__*` and `temporal__*`). Look under `agent-hub` instead of searching
+  for separate top-level MCP servers.
+- Use Agent Hub's `hub__*` tools to track tasks and progress, ask questions
+  through the Inbox and provide commands only I can run.
 - In T3 Code, prefer its native wait tools for long-running background commands.
   - Also use the integrated preview browser to show previes of UI changes for the user
   - Integrated simulator device can be used too
