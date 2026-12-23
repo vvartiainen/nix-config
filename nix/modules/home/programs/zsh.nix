@@ -82,6 +82,11 @@ in
         bindkey ' ' magic-space
         bindkey '^ ' autosuggest-accept
 
+        # Try an exact match first, then ignore case, then match partial words
+        # around `.`, `_` and `-`.
+        zstyle ':completion:*' matcher-list \
+          "" 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
+
         if (( $+commands[mise] )); then
           eval "$(mise activate zsh)"
         fi
@@ -101,6 +106,22 @@ in
           fi
         done
         unset tf_cmd
+
+        # uv from mise does not install its completions. Load them on first use.
+        _uv_load_completion() {
+          local completion
+          case $service in
+            uv) completion=$(command uv generate-shell-completion zsh 2>/dev/null) ;;
+            uvx) completion=$(command uvx --generate-shell-completion zsh 2>/dev/null) ;;
+          esac
+          if [[ $completion == "#compdef $service"$'\n'* ]]; then
+            eval "$completion"
+            "_$service" "$@"
+          else
+            _files
+          fi
+        }
+        compdef _uv_load_completion uv uvx
 
         if [[ -n "$ZSH_PROFILE" ]]; then
           zprof

@@ -4,6 +4,25 @@ Kitty is the terminal, Yazi the file manager and [Neovim](neovim.md) the
 editor. See the [Kitty](../keybindings.md#kitty) shortcuts. In zsh, press
 **Ctrl+G** to open the CLI Toolbox launcher or run `ct` to use its CLI.
 
+## Completions and suggestions
+
+Tab completion ignores case and matches partial words when there is no exact
+match, so `ls dow` finds `Downloads/`. **Ctrl+Space** accepts the grey
+suggestion from Atuin history, which skips commands that were not found.
+
+**Shift+Tab** shows the same completions in a searchable fzf picker
+([fzf-tab](https://github.com/Aloxaf/fzf-tab)). If the matches share a longer
+prefix, the first press fills it in and the second opens the picker.
+
+| Key             | Action                                           |
+| --------------- | ------------------------------------------------ |
+| Type            | Filter the list                                  |
+| Tab / Shift+Tab | Next / previous item                             |
+| Enter           | Insert the selection                             |
+| Ctrl+Space      | Select several items                             |
+| `/`             | Insert the item and complete the next path level |
+| Esc             | Cancel                                           |
+
 ## Opening files and directories
 
 Text, code and config files open in Kitty with Neovim

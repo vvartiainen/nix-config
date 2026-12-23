@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
   # Use the upstream release binary instead of pkgs.atuin. nixpkgs atuin
   # bumps often land before Hydra has a darwin build cached, which means a
@@ -56,6 +56,16 @@ in
     pkgs.gitleaks
     atuinSecrets
   ];
+
+  # Replace the strategy from `atuin init`, which also suggests mistyped
+  # commands. Exit code 127 means "command not found". Other failures stay,
+  # since valid commands often exit nonzero, such as after Ctrl-C.
+  programs.zsh.initContent = lib.mkAfter ''
+    _zsh_autosuggest_strategy_atuin() {
+      suggestion=$(ATUIN_QUERY="$1" atuin search --cmd-only --author '$all-user' \
+        --exclude-exit 127 --limit 1 --search-mode prefix 2>/dev/null)
+    }
+  '';
 
   programs.atuin = {
     enable = true;
