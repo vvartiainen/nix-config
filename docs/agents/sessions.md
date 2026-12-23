@@ -54,8 +54,9 @@ Restart the server to pick up the change. Other providers use the same
 
 After [setup](../runbooks/agent-transcript-uploads.md), uploads send the
 whole archive hourly, in the layout AgentsView reads for each agent. Sessions
-that Antigravity runs for T3 Code live in T3's private profile and are not
-archived.
+that Antigravity runs for T3 Code under `~/.t3/userdata/providers/antigravity/`
+are merged into `antigravity-cli` (session files only; settings and tokens stay
+on the machine).
 Uploads preserve remote files and skip unreachable servers. Check
 `~/Library/Logs/agent-transcripts-archive.log` and
 `~/Library/Logs/agent-transcripts-upload.log` for errors.

@@ -59,9 +59,13 @@ cd "$FAKE_UPLOAD_ROOT/$(basename "$key")" && exec sh -c "$*"
 ANTIGRAVITY = [
     "antigravity-cli/brain/c1/.system_generated/logs/transcript.jsonl",
     "antigravity-cli/brain/c1/plan.md",
+    "antigravity-cli/brain/t3c1/.system_generated/logs/transcript.jsonl",
+    "antigravity-cli/brain/t3c1/plan.md",
     "antigravity-cli/conversation_summaries.db",
     "antigravity-cli/conversations/c0.pb",
     "antigravity-cli/conversations/c1.db",
+    "antigravity-cli/conversations/t3c1.db",
+    "antigravity-cli/conversations/t3c1.pb",
     "antigravity-cli/history.jsonl",
 ]
 
@@ -159,6 +163,21 @@ class AgentTranscriptsTests(unittest.TestCase):
             "settings.json",
         ):
             self.write(agy / name, "mac")
+        # T3 Code's Antigravity ACP profile: session files merge in, but
+        # profile settings, tokens and index files stay out.
+        t3_acp = self.home / ".t3/userdata/providers/antigravity/profile1/antigravity-acp"
+        self.live_db(t3_acp / "conversations/t3c1.db", "t3")
+        self.live_db(t3_acp / "conversation_summaries.db", "t3")
+        for name in (
+            "history.jsonl",
+            "conversations/t3c1.pb",
+            "brain/t3c1/plan.md",
+            "brain/t3c1/.system_generated/logs/transcript.jsonl",
+            "brain/t3c1/scratch/notes.md",
+            "settings.json",
+        ):
+            self.write(t3_acp / name, "t3")
+        self.write(t3_acp.parent / "oauth_creds.json", "secret")
 
     def uploaded(self):
         return sorted(
@@ -198,15 +217,18 @@ class AgentTranscriptsTests(unittest.TestCase):
                 "opencode/opencode.db",
             ],
         )
+        history = self.home / ".local/share/agent-transcripts/mac/antigravity-cli/history.jsonl"
+        self.assertEqual(history.read_text(), "mac")
 
     def test_sqlite_snapshots_open_read_only_without_their_wal(self):
         self.other_agents()
         self.run_script(self.archive)
         base = self.home / ".local/share/agent-transcripts/mac"
-        for path in (
-            "opencode/opencode.db",
-            "antigravity-cli/conversations/c1.db",
-            "antigravity-cli/conversation_summaries.db",
+        for path, expected in (
+            ("opencode/opencode.db", "mac"),
+            ("antigravity-cli/conversations/c1.db", "mac"),
+            ("antigravity-cli/conversations/t3c1.db", "t3"),
+            ("antigravity-cli/conversation_summaries.db", "mac"),
         ):
             store = base / path
             # AgentsView reads uploads from a directory it cannot write.
@@ -214,7 +236,7 @@ class AgentTranscriptsTests(unittest.TestCase):
             self.addCleanup(store.parent.chmod, 0o700)
             db = sqlite3.connect(f"file:{store}?mode=ro", uri=True)
             self.addCleanup(db.close)
-            self.assertEqual(db.execute("SELECT title FROM session").fetchall(), [("mac",)])
+            self.assertEqual(db.execute("SELECT title FROM session").fetchall(), [(expected,)])
             self.assertEqual(db.execute("PRAGMA journal_mode").fetchone(), ("delete",))
 
     def test_opencode_snapshot_keeps_only_what_agentsview_reads(self):

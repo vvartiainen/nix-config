@@ -31,9 +31,7 @@ let
       jsonl=(--include='*/' --include='*.jsonl' --exclude='*')
       # The Antigravity CLI files AgentsView reads, besides the SQLite stores
       # snapshotted below. Its settings and other state stay put.
-      antigravity=(
-        --include='/history.jsonl'
-        --include='/cache/' --include='/cache/last_conversations.json'
+      antigravity_sessions=(
         --include='/annotations/' --include='/annotations/*.pbtxt'
         --include='/conversations/' --include='/conversations/*.pb'
         --include='/conversations/*.trajectory.json'
@@ -45,6 +43,11 @@ let
         --include='/brain/*/.system_generated/logs/'
         --include='/brain/*/.system_generated/logs/transcript.jsonl'
         --exclude='*'
+      )
+      antigravity=(
+        --include='/history.jsonl'
+        --include='/cache/' --include='/cache/last_conversations.json'
+        "''${antigravity_sessions[@]}"
       )
 
       # $1 is the archive directory, $2 the source; the rest are filters.
@@ -78,6 +81,15 @@ let
       copy antigravity-cli "$agy" "''${antigravity[@]}" || status=$?
       snapshot antigravity-cli "$agy" conversation_summaries.db || status=$?
       snapshot antigravity-cli/conversations "$agy/conversations" '*.db' || status=$?
+      # T3 Code runs Antigravity ACP in per-profile app-data directories. Merge
+      # only their UUID-keyed session files into antigravity-cli so profile
+      # settings, tokens and the CLI's own index files stay untouched.
+      shopt -s nullglob
+      for acp in "${home}/.t3/userdata/providers/antigravity"/*/antigravity-acp; do
+        [ -d "$acp" ] || continue
+        copy antigravity-cli "$acp" "''${antigravity_sessions[@]}" || status=$?
+        snapshot antigravity-cli/conversations "$acp/conversations" '*.db' || status=$?
+      done
       exit "$status"
     '';
   };
