@@ -71,6 +71,7 @@ in
 {
   # Exact gateway tool names. New operations need review before auto-approval.
   mcpReads = map (name: "forgejo__${name}") [
+    "actions_run_read"
     "branch_read"
     "commit_read"
     "get_dir_contents"
@@ -82,6 +83,9 @@ in
     "list_issues"
     "list_pull_requests"
     "milestone_read"
+    "project_read"
+    "pull_request_read"
+    "release_read"
     "repo_read"
     "search_issues"
     "search_repos"
