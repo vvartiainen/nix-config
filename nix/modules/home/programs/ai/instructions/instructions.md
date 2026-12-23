@@ -141,10 +141,11 @@ available, read its full version in `principles/`, such as
 - Match recent commits. Never bypass hooks or add attribution or trailers to
   commits or PRs. As orchestrator, commit locally unless the assignment forbids it.
   Report the branch and commit ID whenever you commit.
-- Show the destination and proposed change before each external write. The
-  client's permission prompt for that exact command counts as my approval.
-  Ask me first when no prompt will appear. Force pushes and merges need
-  separate approval.
+- Show the destination and proposed change before each external write. Ask me
+  before opening a pull request or publishing; for other external writes, the
+  client's permission prompt for that exact command counts as my approval (ask me
+  first when no prompt will appear). Force pushes and merges need separate
+  approval.
 - Push with plain `git push origin <branch>`, without `git -C` or `-c`, so the
   prompt appears. An "unable to write upstream branch configuration" error
   after the push is harmless because `.git/config` is protected.
@@ -162,7 +163,6 @@ Within the OS sandbox, you can usually do the following without approval.
   write Git metadata in the main checkout.
 - Use scratch space, standard tool caches and the internet.
 - Run local development servers bound to `127.0.0.1`.
-- Always ask from user before opening a pull request or doing any kind of publishing
 
 ### Worktrees and tools
 
@@ -171,16 +171,16 @@ Within the OS sandbox, you can usually do the following without approval.
   T3 owns `~/.t3/worktrees`. Terminal Codex uses `~/.codex/worktrees`.
   Keep worktrees out of XDG state and temporary directories.
 - For disposable fixtures and clones use `mktemp -d "${TMPDIR:-/tmp}/agent.XXXXXX"`
-  and clean up afterwards. Repository fixtures may include synthetic keys
+  and clean up afterwards (run each `rm` on a literal full path without shell
+  variables or wildcards). Repository fixtures may include synthetic keys
   and environment files. Keep real credentials outside code roots.
 - Run remote Git commands, `gh` and `fj` separately. Chaining, piping or
   adding `cd` can change which sandbox rules apply.
 - Prefer the repository's Nix shell and pinned tools. Use a temporary
   environment for one-off tools. Manage persistent tools through Nix.
 - Keep credentials in managed tools and secrets out of command arguments,
-  logs, and version control. Run system applies, live tests in the user's
-  environment and production actions only when the user asks. Don't work
-  around denied operations.
+  logs, and version control. Run system applies, live tests in my environment
+  and production actions only when I ask. Don't work around denied operations.
 
 ### Agent Hub and T3 Code
 
@@ -192,6 +192,7 @@ Within the OS sandbox, you can usually do the following without approval.
 - Use Agent Hub's `hub__*` tools to track tasks and progress, ask questions
   through the Inbox and provide commands only I can run.
 - In T3 Code, prefer its native wait tools for long-running background commands.
-  - Also use the integrated preview browser to show previes of UI changes for the user
-  - Integrated simulator device can be used too
-- Use Githits MCP if available and logged in for researching code and libraries you are unsure of
+  - Use the integrated preview browser when UI previews or browser verification
+    are requested, and the integrated simulator device for mobile work.
+- Use GitHits MCP if available and logged in for researching code and libraries
+  you are unsure of.
