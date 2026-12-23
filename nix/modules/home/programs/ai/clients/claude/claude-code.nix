@@ -155,6 +155,7 @@ let
       "A personal macOS workstation managed by nix-darwin and Home Manager."
       "Nix eval, build and develop through the local Nix daemon, and fetches from cache.nixos.org and GitHub for flake inputs, are routine development work."
       "Git worktrees under ~/.t3/worktrees and checkouts under ~/prog are the user's own repositories."
+      "Editing and testing agent hooks, permission modules, and running `just check` or `just test-hooks` in nix-config are routine development work."
     ];
     env =
       claude.settings.env
