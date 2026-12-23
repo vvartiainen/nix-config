@@ -64,6 +64,9 @@ and Git delivery.
   evidence gathering, well-scoped changes and test runs with lengthy output.
 - Run independent tasks in parallel as they become ready. Keep tightly
   coupled work sequential. Limit concurrency to what you can integrate.
+- Use `isolation: "worktree"` when running parallel implementers in the same
+  repository; keep `shared` for read-only work, sequential edits or parallel
+  workers in separate repositories.
 - Start each assignment with `Role: worker (<role>)`, such as
   `Role: worker (implementer)`. Specify the objective, scope, decision
   authority, relevant context and who owns implementation and testing.
