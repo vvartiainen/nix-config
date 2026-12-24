@@ -34,7 +34,10 @@ let
     probeHost = "true";
     sshProgram = env "T_SSH";
   };
-in pkgs.linkFarm "agent-transcripts" { inherit (commands) archive upload; }
+in pkgs.linkFarm "agent-transcripts" {
+  inherit (commands) archive upload;
+  zstd = pkgs.zstd.bin;
+}
 """
 
 # Every host is an upload target that records the key it was reached with.
@@ -110,6 +113,7 @@ class AgentTranscriptsTests(unittest.TestCase):
             raise RuntimeError(built.stderr)
         out = Path(built.stdout.strip())
         cls.archive = out / "archive/bin/agent-transcripts-archive"
+        cls.zstd = out / "zstd/bin/zstd"
         cls.upload = out / "upload/bin/agent-transcripts-upload"
 
     def setUp(self):
@@ -124,6 +128,20 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.write(self.home / ".config/sqlite3/sqliterc", ".headers on\n.mode column\n")
         self.write(self.home / ".claude/projects/p/mac.jsonl", "mac")
         self.write(self.home / ".claude/projects/p/ignored.txt", "no")
+
+    def compress(self, path):
+        """Replace a rollout with its compressed form and time, as Codex does."""
+        packed = path.with_name(path.name + ".zst")
+        subprocess.run([self.zstd, "-q", path, "-o", packed], check=True)
+        stat = path.stat()
+        os.utime(packed, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        path.unlink()
+        return packed
+
+    def codex_copy(self, name):
+        year, month, day = name[8:18].split("-")
+        base = self.home / ".local/share/agent-transcripts/mac/codex"
+        return base / year / month / day / name
 
     def write(self, path, text):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -247,7 +265,7 @@ class AgentTranscriptsTests(unittest.TestCase):
     def test_codex_session_keeps_one_full_copy_when_it_moves(self):
         live = self.home / ".codex/sessions/2026/12/24" / ROLLOUT
         moved = self.home / ".codex/archived_sessions" / ROLLOUT
-        copy = self.home / ".local/share/agent-transcripts/mac/codex/2026/12/24" / ROLLOUT
+        copy = self.codex_copy(ROLLOUT)
 
         def check(expected):
             result = self.run_script(self.archive)
@@ -274,13 +292,14 @@ class AgentTranscriptsTests(unittest.TestCase):
 
     def test_unexpected_codex_archive_names_are_reported(self):
         archived = self.home / ".codex/archived_sessions"
-        for name in (ROLLOUT, "notes.jsonl", f"{ROLLOUT}.zst"):
+        for name in (ROLLOUT, "notes.jsonl", "notes.jsonl.zst", "rollout-compress-locked-x.tmp"):
             self.write(archived / name, "x")
         self.write(self.home / ".pi/agent/sessions/s.jsonl", "pi")
         result = self.run_script(self.archive)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(f"{archived}/notes.jsonl", result.stderr)
-        self.assertIn(f"{archived}/{ROLLOUT}.zst", result.stderr)
+        self.assertIn(f"{archived}/notes.jsonl.zst", result.stderr)
+        self.assertNotIn(".tmp", result.stderr)
         # The valid session and the providers after Codex still arrive.
         self.assertEqual(
             self.archived("mac"),
@@ -297,6 +316,90 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(str(archived), result.stderr)
         self.assertIn("pi/s.jsonl", self.archived("mac"))
+
+    def test_compressed_codex_sessions_are_archived_plain(self):
+        live = self.home / ".codex/sessions/2026/12/24" / ROLLOUT
+        moved = self.home / ".codex/archived_sessions" / REVERTED
+        for path in (live, moved):
+            self.write(path, path.name)
+            self.compress(path)
+        result = self.run_script(self.archive)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(
+            self.archived("mac"),
+            sorted(["claude/p/mac.jsonl", *(f"codex/2026/12/24/{p.name}" for p in (live, moved))]),
+        )
+        for path in (live, moved):
+            self.assertEqual(self.codex_copy(path.name).read_text(), path.name)
+
+    def test_compressed_codex_session_only_extends_its_copy(self):
+        for directory in ("sessions/2026/12/24", "archived_sessions"):
+            for before, source, expected in (
+                ("1\n", "1\n2\n", "1\n2\n"),
+                ("1\n2\n3\n", "1\n2\n", "1\n2\n3\n"),
+            ):
+                with self.subTest(directory=directory, before=before):
+                    copy = self.codex_copy(ROLLOUT)
+                    self.write(copy, before)
+                    os.utime(copy, (1, 1))
+                    path = self.home / ".codex" / directory / ROLLOUT
+                    self.write(path, source)
+                    packed = self.compress(path)
+                    result = self.run_script(self.archive)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(copy.read_text(), expected)
+                    packed.unlink()
+
+    def test_unchanged_compressed_codex_sessions_are_not_read_again(self):
+        # One copied before Codex compressed it, one first seen compressed and
+        # one shorter than its copy.
+        names = [ROLLOUT, REVERTED, ROLLOUT.replace("2026-12-24", "2025-01-02")]
+        paths = [self.home / ".codex/archived_sessions" / name for name in names]
+        self.write(paths[0], "plain")
+        self.run_script(self.archive)
+        self.write(paths[1], "packed")
+        self.write(paths[2], "short")
+        self.write(self.codex_copy(names[2]), "longer copy")
+        packed = [self.compress(path) for path in paths]
+        # The first needs no reading even now, so it can already be unreadable.
+        packed[0].chmod(0)
+        self.assertEqual(self.run_script(self.archive).returncode, 0)
+        before = [self.codex_copy(name).stat() for name in names]
+        for path in packed:
+            path.chmod(0)
+        result = self.run_script(self.archive)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        for name, old in zip(names, before, strict=True):
+            new = self.codex_copy(name).stat()
+            self.assertEqual((old.st_ino, old.st_mtime_ns), (new.st_ino, new.st_mtime_ns))
+
+    def test_corrupt_compressed_codex_session_is_reported(self):
+        archived = self.home / ".codex/archived_sessions"
+        names = [ROLLOUT.replace("T00-26-02", f"T00-26-0{n}") for n in range(4)]
+        for name in names:
+            self.write(archived / name, name * 100)
+            self.compress(archived / name)
+        cut, empty = (archived / f"{name}.zst" for name in names[:2])
+        cut.write_bytes(cut.read_bytes()[:-20])
+        empty.write_bytes(b"")
+        self.write(self.codex_copy(names[0]), "1\n")
+        self.write(self.home / ".pi/agent/sessions/s.jsonl", "pi")
+        result = self.run_script(self.archive)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"Cannot decompress {cut}", result.stderr)
+        self.assertIn(f"Cannot decompress {empty}", result.stderr)
+        # The earlier copy stays, no partial file does and the rest arrives.
+        self.assertEqual(self.codex_copy(names[0]).read_text(), "1\n")
+        self.assertEqual(
+            self.archived("mac"),
+            sorted(
+                [
+                    "claude/p/mac.jsonl",
+                    "pi/s.jsonl",
+                    *(f"codex/2026/12/24/{name}" for name in (names[0], *names[2:])),
+                ]
+            ),
+        )
 
     def test_sqlite_snapshots_open_read_only_without_their_wal(self):
         self.other_agents()
@@ -345,6 +448,9 @@ class AgentTranscriptsTests(unittest.TestCase):
         (self.home / ".ssh/agent-transcripts").write_text("key")
         self.other_agents()
         self.write(self.home / ".codex/archived_sessions" / ROLLOUT, "codex")
+        self.compress(self.home / ".codex/archived_sessions" / ROLLOUT)
+        # Left by a run that was killed while decompressing: never sent.
+        self.write(self.home / ".local/share/agent-transcripts/mac/.codex.abc123", "partial")
         # Archived before Copilot moved under session-state/: never sent.
         self.write(self.home / ".local/share/agent-transcripts/mac/copilot/s0/events.jsonl", "old")
         result = self.run_script(self.upload)
