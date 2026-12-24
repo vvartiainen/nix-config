@@ -59,6 +59,38 @@ let
         rsync -a --prune-empty-dirs "$@" "$src/" "$dest/$name/"
       }
 
+      # Codex sessions move between directories, so extend a shorter copy but
+      # leave one alone that is already as long or longer than its source.
+      codex=(--append-verify)
+
+      # Codex moves a rollout from sessions/YYYY/MM/DD/ into this flat
+      # directory when its thread is archived. File it under the date in its
+      # name, where Codex restores it to, so it updates any earlier copy.
+      # AgentsView prefers a dated copy to a flat one, even a shorter one.
+      copy_codex_archived() {
+        local src=$1 file day failed=0
+        local -A days=()
+        [ -d "$src" ] || return 0
+        if [ ! -r "$src" ]; then
+          echo "Cannot read $src" >&2
+          return 1
+        fi
+        for file in "$src"/*; do
+          if [ -f "$file" ] &&
+            [[ "''${file##*/}" =~ ^rollout-([0-9]{4})-([0-9]{2})-([0-9]{2})T.*\.jsonl$ ]]; then
+            days["''${BASH_REMATCH[1]}/''${BASH_REMATCH[2]}/''${BASH_REMATCH[3]}"]=1
+          else
+            echo "Not archived, expected rollout-YYYY-MM-DDT*.jsonl: $file" >&2
+            failed=1
+          fi
+        done
+        for day in "''${!days[@]}"; do
+          copy "codex/$day" "$src" "''${codex[@]}" \
+            --include="/rollout-''${day//\//-}T*.jsonl" --exclude='*' || failed=$?
+        done
+        return "$failed"
+      }
+
       # Agents that rewrite a database in place keep their latest snapshot.
       # Arguments: archive directory, source directory, pattern, then the
       # tables to keep and SQL to run, as for the snapshot script.
@@ -69,8 +101,10 @@ let
       # Each archive directory is the root AgentsView reads for that agent.
       # One failed copy does not stop the others; the exit status shows it.
       status=0
+      shopt -s nullglob
       copy claude "${home}/.claude/projects" "''${jsonl[@]}" || status=$?
-      copy codex "${home}/.codex/sessions" "''${jsonl[@]}" || status=$?
+      copy codex "${home}/.codex/sessions" "''${codex[@]}" "''${jsonl[@]}" || status=$?
+      copy_codex_archived "${home}/.codex/archived_sessions" || status=$?
       copy copilot/session-state "${home}/.copilot/session-state" "''${jsonl[@]}" \
         || status=$?
       copy pi "${home}/.pi/agent/sessions" "''${jsonl[@]}" || status=$?
@@ -84,7 +118,6 @@ let
       # T3 Code runs Antigravity ACP in per-profile app-data directories. Merge
       # only their UUID-keyed session files into antigravity-cli so profile
       # settings, tokens and the CLI's own index files stay untouched.
-      shopt -s nullglob
       for acp in "${home}/.t3/userdata/providers/antigravity"/*/antigravity-acp; do
         [ -d "$acp" ] || continue
         copy antigravity-cli "$acp" "''${antigravity_sessions[@]}" || status=$?

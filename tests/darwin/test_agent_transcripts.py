@@ -70,6 +70,11 @@ ANTIGRAVITY = [
 ]
 
 
+# A reverted Codex thread adds the rollout's own ID to the name.
+ROLLOUT = "rollout-2026-12-24T00-26-02-01a2a502-efd0-7991-8366-82808c579bfd.jsonl"
+REVERTED = ROLLOUT.replace(".jsonl", "_01a2a502-efd0-7991-8366-82808c579bfe.jsonl")
+
+
 @unittest.skipUnless(shutil.which("nix"), "requires nix to build the scripts")
 class AgentTranscriptsTests(unittest.TestCase):
     @classmethod
@@ -220,6 +225,79 @@ class AgentTranscriptsTests(unittest.TestCase):
         history = self.home / ".local/share/agent-transcripts/mac/antigravity-cli/history.jsonl"
         self.assertEqual(history.read_text(), "mac")
 
+    def test_archived_codex_sessions_are_filed_by_date(self):
+        archived = self.home / ".codex/archived_sessions"
+        other_day = ROLLOUT.replace("2026-12-24", "2025-01-02")
+        for name in (ROLLOUT, REVERTED, other_day):
+            self.write(archived / name, name)
+        result = self.run_script(self.archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.archived("mac"),
+            sorted(
+                [
+                    "claude/p/mac.jsonl",
+                    f"codex/2025/01/02/{other_day}",
+                    f"codex/2026/12/24/{ROLLOUT}",
+                    f"codex/2026/12/24/{REVERTED}",
+                ]
+            ),
+        )
+
+    def test_codex_session_keeps_one_full_copy_when_it_moves(self):
+        live = self.home / ".codex/sessions/2026/12/24" / ROLLOUT
+        moved = self.home / ".codex/archived_sessions" / ROLLOUT
+        copy = self.home / ".local/share/agent-transcripts/mac/codex/2026/12/24" / ROLLOUT
+
+        def check(expected):
+            result = self.run_script(self.archive)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(copy.read_text(), expected)
+            self.assertEqual(list(copy.parents[3].rglob("*.jsonl")), [copy])
+
+        self.write(live, "1\n")
+        check("1\n")
+        # Grown, then archived before the next run.
+        self.write(live, "1\n2\n")
+        moved.parent.mkdir()
+        live.rename(moved)
+        check("1\n2\n")
+        # Restored and continued.
+        moved.rename(live)
+        self.write(live, "1\n2\n3\n")
+        check("1\n2\n3\n")
+        # A shorter file in either directory does not cut the copy.
+        self.write(live, "1\n")
+        check("1\n2\n3\n")
+        live.rename(moved)
+        check("1\n2\n3\n")
+
+    def test_unexpected_codex_archive_names_are_reported(self):
+        archived = self.home / ".codex/archived_sessions"
+        for name in (ROLLOUT, "notes.jsonl", f"{ROLLOUT}.zst"):
+            self.write(archived / name, "x")
+        self.write(self.home / ".pi/agent/sessions/s.jsonl", "pi")
+        result = self.run_script(self.archive)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"{archived}/notes.jsonl", result.stderr)
+        self.assertIn(f"{archived}/{ROLLOUT}.zst", result.stderr)
+        # The valid session and the providers after Codex still arrive.
+        self.assertEqual(
+            self.archived("mac"),
+            ["claude/p/mac.jsonl", f"codex/2026/12/24/{ROLLOUT}", "pi/s.jsonl"],
+        )
+
+    def test_unreadable_codex_archive_does_not_stop_other_agents(self):
+        archived = self.home / ".codex/archived_sessions"
+        self.write(archived / ROLLOUT, "x")
+        archived.chmod(0)
+        self.addCleanup(archived.chmod, 0o700)
+        self.write(self.home / ".pi/agent/sessions/s.jsonl", "pi")
+        result = self.run_script(self.archive)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(str(archived), result.stderr)
+        self.assertIn("pi/s.jsonl", self.archived("mac"))
+
     def test_sqlite_snapshots_open_read_only_without_their_wal(self):
         self.other_agents()
         self.run_script(self.archive)
@@ -266,6 +344,7 @@ class AgentTranscriptsTests(unittest.TestCase):
     def test_upload_sends_every_agent_in_its_layout(self):
         (self.home / ".ssh/agent-transcripts").write_text("key")
         self.other_agents()
+        self.write(self.home / ".codex/archived_sessions" / ROLLOUT, "codex")
         # Archived before Copilot moved under session-state/: never sent.
         self.write(self.home / ".local/share/agent-transcripts/mac/copilot/s0/events.jsonl", "old")
         result = self.run_script(self.upload)
@@ -276,6 +355,7 @@ class AgentTranscriptsTests(unittest.TestCase):
                 [
                     *(f"agent-transcripts/{p}" for p in ANTIGRAVITY),
                     "agent-transcripts/claude/p/mac.jsonl",
+                    f"agent-transcripts/codex/2026/12/24/{ROLLOUT}",
                     "agent-transcripts/copilot/session-state/s1/events.jsonl",
                     "agent-transcripts/opencode/opencode.db",
                 ]

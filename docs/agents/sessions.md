@@ -25,6 +25,12 @@ the archive holds a snapshot of each, replaced when the database changes,
 so a session deleted in the agent leaves the archive at the next change.
 OpenCode's `auth.json` and Antigravity's settings are not copied.
 
+Codex moves a session to the flat `~/.codex/archived_sessions/` when its
+thread is archived. The archive files it under `codex/YYYY/MM/DD/` like a
+live session, by the date in its name, and never replaces a longer copy with
+a shorter one. Files with other names, such as compressed `.jsonl.zst`
+sessions, are not copied; the log lists them.
+
 ```sh
 agent-transcripts-archive              # sync now
 agent-transcripts-upload --dry-run     # preview the homelab upload
