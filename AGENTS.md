@@ -10,8 +10,9 @@ Declarative macOS configuration using Nix, nix-darwin and Home Manager.
 - Update `flake.lock` for intentional input changes. Keep real host identity,
   private modules and credentials outside this repository.
 - Update the relevant page in `docs/programs/` or `docs/agents/` when setup
-  or usage changes. Use `docs/design/` for rationale and `docs/runbooks/`
-  for infrequent procedures.
+  or usage changes. Keep these docs to setup, everyday use and rules someone
+  would otherwise break. Put background, decisions, edge cases and rare
+  procedures in the knowledge base (`ville/knowledge`, under `nix-config/`).
 
 ## Validation commands (no apply)
 

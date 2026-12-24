@@ -9,27 +9,27 @@ In T3 Code it toggles the right panel, and **Cmd+S** stashes the draft.
 
 ## Global shortcuts
 
-| Key                                                                  | Action                                                                                    |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Left Cmd+Option+Space                                                | Open Spotlight                                                                            |
-| Ctrl+Cmd+Z / K / C / O / M / E                                       | Open or focus Zen / Kitty / Calendar / Obsidian / Mail / Finder                           |
-| Ctrl+Shift+Space                                                     | Toggle the quick-access terminal                                                          |
-| Cmd+Space                                                            | Toggle Vicinae (see [Vicinae](programs/desktop.md#vicinae))                               |
-| Ctrl+Cmd+U                                                           | Toggle CodexBar's usage menu                                                              |
-| Globe (Fn), hold                                                     | Dictate with Wispr Flow (see [dictation](programs/dictation.md))                          |
-| Ctrl+1–9 / Left / Right                                              | Select Space / previous / next Space                                                      |
-| Ctrl+Alt+H/J/K/L                                                     | Focus window left/down/up/right                                                           |
-| Ctrl+Alt+Cmd+C                                                       | Scroll layout on this Space ([trial](programs/desktop.md#try-the-scroll-layout))          |
-| Ctrl+Alt+Cmd+A                                                       | Accordion layout on this Space ([trial](programs/desktop.md#try-the-accordion-layout))    |
-| Ctrl+Alt+Left / Right                                                | Look along the row in scroll layout                                                       |
-| Ctrl+Alt+Cmd+Return                                                  | Toggle [real fullscreen](programs/desktop.md#try-real-fullscreen) in bsp, for loaded apps |
-| Ctrl+Alt+P/N                                                         | Previous / next window, including stacks                                                  |
-| Cmd+Tab                                                              | Cycle yabai windows                                                                       |
-| Cmd+Left Option+H/J/K/L                                              | Resize the focused window; in scroll layout, H/L resizes all columns                      |
-| Ctrl+N/P in Vicinae                                                  | Next / previous result                                                                    |
-| Ctrl+N/P in Slack                                                    | Down / up in menus, search and message editing                                            |
-| Ctrl+Shift+J/K in Slack                                              | Next / previous channel or DM                                                             |
-| Right Option+1–9 in Kitty (including the quick-access window) or Rex | Jump to tab; other apps and Left Option keep typing characters                            |
+| Key                                                                  | Action                                                                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Left Cmd+Option+Space                                                | Open Spotlight                                                                        |
+| Ctrl+Cmd+Z / K / C / O / M / E                                       | Open or focus Zen / Kitty / Calendar / Obsidian / Mail / Finder                       |
+| Ctrl+Shift+Space                                                     | Toggle the quick-access terminal                                                      |
+| Cmd+Space                                                            | Toggle Vicinae (see [Vicinae](programs/desktop.md#vicinae))                           |
+| Ctrl+Cmd+U                                                           | Toggle CodexBar's usage menu                                                          |
+| Globe (Fn), hold                                                     | Dictate with Wispr Flow (see [dictation](programs/dictation.md))                      |
+| Ctrl+1–9 / Left / Right                                              | Select Space / previous / next Space                                                  |
+| Ctrl+Alt+H/J/K/L                                                     | Focus window left/down/up/right                                                       |
+| Ctrl+Alt+Cmd+C                                                       | Scroll layout on this Space ([layouts](programs/desktop.md#layouts))                  |
+| Ctrl+Alt+Cmd+A                                                       | Accordion layout on this Space ([layouts](programs/desktop.md#layouts))               |
+| Ctrl+Alt+Left / Right                                                | Look along the row in scroll layout                                                   |
+| Ctrl+Alt+Cmd+Return                                                  | Toggle [real fullscreen](programs/desktop.md#real-fullscreen) in bsp, for loaded apps |
+| Ctrl+Alt+P/N                                                         | Previous / next window, including stacks                                              |
+| Cmd+Tab                                                              | Cycle yabai windows                                                                   |
+| Cmd+Left Option+H/J/K/L                                              | Resize the focused window; in scroll layout, H/L resizes all columns                  |
+| Ctrl+N/P in Vicinae                                                  | Next / previous result                                                                |
+| Ctrl+N/P in Slack                                                    | Down / up in menus, search and message editing                                        |
+| Ctrl+Shift+J/K in Slack                                              | Next / previous channel or DM                                                         |
+| Right Option+1–9 in Kitty (including the quick-access window) or Rex | Jump to tab; other apps and Left Option keep typing characters                        |
 
 Global shortcuts override app shortcuts, so Ctrl+Shift+Space blocks
 JetBrains smart completion. Ctrl+Space reaches apps; macOS input-source
@@ -66,8 +66,6 @@ clicking a text field. SketchyBar must run for automatic exit on app switch.
 
 ### Zen
 
-For folder and regular-tab shortcuts, see [Zen Browser](programs/zen.md).
-
 | Key in Zen mode               | Action                                  |
 | ----------------------------- | --------------------------------------- |
 | H / L                         | Previous / next horizontal workspace    |
@@ -76,6 +74,21 @@ For folder and regular-tab shortcuts, see [Zen Browser](programs/zen.md).
 | O                             | Exit mode and focus the address bar     |
 | F                             | Exit mode and find in the page          |
 | Cmd+T / Cmd+L / Cmd+K / Cmd+F | Exit mode and perform the native action |
+
+Outside mode:
+
+| Key                    | Action                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| Ctrl+Shift+G           | Collapse or expand all folders in the current Space                            |
+| Ctrl+Shift+P           | Collapse or show the current Space's pinned tabs and folder rows               |
+| Ctrl+Shift+H / L       | Previous / next Space                                                          |
+| Ctrl+Shift+Cmd+H / L   | Move the active or selected tabs to the previous / next Space and follow them  |
+| Cmd+Shift+Option+K / J | Move the active tab up / down within the current Space                         |
+| Cmd+0                  | Select the first regular tab in the Space, skipping Essentials and pinned tabs |
+| Cmd+9                  | Select the last visible tab                                                    |
+| Cmd+Option+0           | Reset page zoom                                                                |
+
+Rebind the tab shortcuts under **Manage Extension Shortcuts** in `about:addons`.
 
 ### Kitty
 

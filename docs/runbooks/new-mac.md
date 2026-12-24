@@ -48,7 +48,7 @@ softwareupdate --install-rosetta --agree-to-license
 
 ## After the first activation
 
-- Add an [Xcode simulator](../programs/xcode.md) if you need one.
+- Follow the first steps for the [smaller apps](../programs/apps.md).
 - Grant Accessibility to `/opt/yabai/bin/yabai` and `/Applications/skhd.app` in
   System Settings → Privacy & Security. Grant skhd Input Monitoring if
   requested. On macOS 27.3 and later, yabai needs **System & App Protection
@@ -64,10 +64,11 @@ softwareupdate --install-rosetta --agree-to-license
 - Complete Vicinae's onboarding and grant the permissions it asks for.
 - [Select the Rex theme](../programs/rex.md#theme) and follow the
   [remote access setup](../programs/rex.md#remote-access) if needed.
-- Open T3 Code and sign in to the providers you use
-  ([permission modes](../agents/permissions.md#t3-code-permission-modes)).
-- Sign in to Codex and Claude Code so [CodexBar](../agents/sessions.md#quotas)
-  can read quotas.
+- [Sign in to the agent clients](../agents/config.md#sign-in) and to the
+  providers you use in T3 Code. [CodexBar](../agents/sessions.md#quotas) reads
+  quotas from Codex and Claude Code.
+- Set up [transcript uploads](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/agent-transcripts.md) if the homelab should
+  receive this Mac's agent sessions.
 - Install the [Apple Intelligence profile](#apple-intelligence-profile).
 
 ## Apple Intelligence profile

@@ -45,6 +45,8 @@ update steps for [Rosetta](programs/linux-builders.md#update-the-rosetta-image),
 [Neovim nightly](programs/neovim.md#change-or-update-nightly), and
 [Rex](programs/rex.md#update).
 
+To free disk space, see [disk cleanup](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/disk-cleanup.md).
+
 Manage mise tools separately from Nix
 ([tool ownership](design/tool-ownership.md)).
 

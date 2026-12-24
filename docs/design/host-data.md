@@ -49,12 +49,8 @@ work-specific configuration.
 [model and effort policy](../agents/config.md#model-and-effort-policy) before
 the first switch.
 
-Leave `agentHub` false on a Mac without Forgejo access. It selects Agent Hub,
-an ordinary flake input fetched over SSH and locked in `flake.lock`. The
-fixture enables it. Nix fetches a locked input only when evaluation uses it,
-so a Mac with the flag off never contacts Forgejo. A bare `just up` likewise
-updates the Agent Hub input only when the host data selects it; naming an
-input updates it regardless.
+Leave `agentHub` false on a Mac without Forgejo access. With the flag off, Nix
+never fetches Agent Hub, and a bare `just up` skips it.
 
 ## How it is passed in
 

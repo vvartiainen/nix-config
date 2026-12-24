@@ -53,6 +53,9 @@ the workstation configuration.
 - [Program guides](docs/programs/) cover setup and everyday use.
 - [Agent configuration](docs/agents/config.md) covers CLI and T3 Code settings
   and links to permissions, shortcuts and session history.
-- [Runbooks](docs/runbooks/) cover new Macs, the Forgejo token, the agents'
-  SSH key, transcript uploads and disk cleanup.
-- [Design notes](docs/design/) explain host data, modules and policy choices.
+- [Runbooks](docs/runbooks/) cover new Macs and the agents' forge tokens.
+- [Design notes](docs/design/) explain host data, modules and tool ownership.
+
+Details, rare procedures and reasons are in the platform's knowledge base,
+starting from [the workstation](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/workstation.md). It is private, so the
+setup steps here do not depend on it.

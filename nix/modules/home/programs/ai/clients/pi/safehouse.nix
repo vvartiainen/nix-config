@@ -30,7 +30,7 @@ in
 
   # ownSecrets: the client's own login and state, which it reads at startup
   # and refreshes while running. Its permission rules keep model tools away
-  # from them; a shell command can still read them (docs/agents/permissions.md).
+  # from them; a shell command can still read them.
   mkSpec =
     fileName:
     {

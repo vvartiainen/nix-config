@@ -24,9 +24,8 @@ agent in 1Password before connecting.
 
 ## Agents
 
-Use Agent Hub for agent monitoring and log views. See
-[agent permissions](../agents/permissions.md#terminal-and-vm-control) for
-direct terminal access.
+Use Agent Hub for agent monitoring and log views. Agent sandboxes cannot reach
+Rex's socket, so direct terminal access needs approval.
 
 ## Update
 

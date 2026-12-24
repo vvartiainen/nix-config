@@ -1049,7 +1049,6 @@ echo '{"Authorization":"Bearer fixture"}'
         root = Path(__file__).resolve().parents[2]
         tables = {
             "host fixture": self.fixture["agentModelsMarkdown"],
-            "config.md": (root / "docs/agents/config.md").read_text(),
             "host-data.md": (root / "docs/design/host-data.md").read_text(),
         }
         for name, text in tables.items():

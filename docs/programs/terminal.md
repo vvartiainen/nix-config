@@ -10,18 +10,9 @@ Tab completion ignores case and matches partial words when there is no exact
 match, so `ls dow` finds `Downloads/`. **Ctrl+Space** accepts the grey
 suggestion from Atuin history, which skips commands that were not found.
 
-**Shift+Tab** shows the same completions in a searchable fzf picker
-([fzf-tab](https://github.com/Aloxaf/fzf-tab)). If the matches share a longer
-prefix, the first press fills it in and the second opens the picker.
-
-| Key             | Action                                           |
-| --------------- | ------------------------------------------------ |
-| Type            | Filter the list                                  |
-| Tab / Shift+Tab | Next / previous item                             |
-| Enter           | Insert the selection                             |
-| Ctrl+Space      | Select several items                             |
-| `/`             | Insert the item and complete the next path level |
-| Esc             | Cancel                                           |
+**Shift+Tab** shows the same completions in a searchable picker
+([fzf-tab](https://github.com/Aloxaf/fzf-tab)). There, **Ctrl+Space** selects
+several items and `/` completes the next path level.
 
 ## Opening files and directories
 

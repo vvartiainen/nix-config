@@ -67,7 +67,7 @@ let
     permissions = {
       workspace-only = {
         # Built-in workspace writes; our :root deny replaces its whole-disk
-        # reads. See docs/agents/permissions.md.
+        # reads.
         extends = ":workspace";
         network = {
           enabled = true;
@@ -96,7 +96,7 @@ let
           ":root" = "deny";
           # Codex's platform runtime bundle, not just ordinary read paths.
           # On macOS this includes /Applications reads and process scratch
-          # writes under /tmp and /var/tmp. See docs/agents/permissions.md.
+          # writes under /tmp and /var/tmp.
           ":minimal" = "read";
           # `:workspace` grants these, but keep them explicit next to the
           # `:root` deny.

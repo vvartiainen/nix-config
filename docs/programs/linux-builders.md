@@ -21,40 +21,18 @@ Stopped VZ builders can cause KVM tests to fall back to slow emulation.
 Nested virtualization requires M3+ and macOS 15+; only aarch64 guests are
 accelerated.
 
-## Docker and Podman
+## Docker
 
-Use the Homebrew `docker` CLI with Colima for Docker projects, including local
-Cloudflare Containers. Start the default Colima VM and select its Docker context.
-Buildx and Compose are installed as Docker CLI plugins.
+Use the Homebrew `docker` CLI with Colima:
 
 ```sh
 colima start --vm-type vz --vz-rosetta
 docker context use colima
-docker compose version
 ```
 
-Start Podman separately with `podman machine start` and use `podman` or
-`podman compose` for its containers. Both VMs can run at once. Each VM has its
-own images, containers, and volumes. Stop them with `colima stop` or
-`podman machine stop`.
-
-Lazydocker shows one Docker API endpoint per session. Plain `lazydocker` follows
-the active Docker context. Open two terminals to view both VMs side by side.
-
-```sh
-DOCKER_CONTEXT=colima lazydocker
-DOCKER_CONTEXT=podman lazydocker
-```
-
-If the `podman` context is missing, create it using the socket reported by Podman.
-If the socket path changes, update the existing context with `docker context update`.
-
-```sh
-docker context create podman --docker "host=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
-```
-
-If Wrangler needs an explicit target, run
-`DOCKER_CONTEXT=colima pnpm exec wrangler dev` from the project directory.
+Stop it with `colima stop`. The knowledge base covers
+[running Podman beside it and which builder takes a build](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/containers.md),
+and [freeing disk space](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/disk-cleanup.md).
 
 ## Bootstrap the Linux builders
 

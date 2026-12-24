@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 
 # The scripting addition needs SIP partially disabled; with SIP fully enabled,
-# space focus falls back to synthesized gestures (docs/maintenance.md).
+# space focus falls back to synthesized gestures.
 if ! /usr/bin/csrutil status | grep -q 'status: enabled'; then
   yabai -m signal --add label=load_sa event=dock_did_restart action="sudo -n yabai --load-sa"
   sudo -n yabai --load-sa

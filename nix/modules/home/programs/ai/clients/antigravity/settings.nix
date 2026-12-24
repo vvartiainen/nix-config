@@ -81,8 +81,7 @@ let
       # file tools read and write, so that profile stays open to this client.
       ++ map (path: "read_file(${path})") (lib.filter (path: path != t3Profiles) paths.denied)
       # Relative targets resolve against the workspace roots. Nested
-      # repositories and other checkouts cannot be named; see
-      # docs/agents/permissions.md.
+      # repositories and other checkouts cannot be named.
       ++ [
         "read_file(.env)"
         "write_file(${dotfiles})"

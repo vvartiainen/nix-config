@@ -4,7 +4,7 @@
     if agentModelsMarkdown == null then
       throw ''
         agent instructions: the private host input does not define `agentModelsMarkdown`.
-        Add the model and effort table from docs/agents/config.md to the host
+        Add the model and effort table from docs/design/host-data.md to the host
         file, then switch again.''
     else
       builtins.replaceStrings [ "<!-- agent-models -->" ] [ agentModelsMarkdown ] (

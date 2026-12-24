@@ -242,8 +242,7 @@ let
       newWorktreesStartFromOrigin = true;
       projectSettingsFolded = true;
       # The forge allows rebase merges only, so every client rebases; this
-      # declares the intent and covers other hosts and projects. See
-      # docs/design/t3-code.md.
+      # declares the intent and covers other hosts and projects.
       pullRequestMergeMethod = "rebase";
       removeAgentCreditsOnMerge = true;
       reviewGuideModelSelection = {
