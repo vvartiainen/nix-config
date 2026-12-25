@@ -1,10 +1,20 @@
 # Modules and dotfiles
 
 Compose the machine in `nix/hosts/mbp/` using
-[private host data](host-data.md). Put reusable Home Manager program modules
-under `nix/modules/home/programs/`, macOS-only Home Manager modules in its
-`darwin/` subdirectory, and nix-darwin modules in `nix/modules/darwin/`.
-Keep individual program modules importable.
+[private host data](host-data.md). It lists every nix-darwin module.
+
+| Directory                          | Holds                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `nix/modules/darwin/`              | System modules; one program each in `programs/`                                                                                            |
+| `nix/modules/home/programs/`       | Home Manager program modules; macOS-only ones in `darwin/`                                                                                 |
+| `nix/modules/home/programs/ai/`    | Agent [clients](../../nix/modules/home/programs/ai/clients/) and what they share: permissions, sandbox, forge login, hooks, MCP and skills |
+| `nix/lib/`                         | Helpers that both module trees use                                                                                                         |
+| `nix/packages/`, `nix/validation/` | Packages the flake exports; the config validator and test runner                                                                           |
+
+- Keep individual program modules importable: import helpers explicitly.
+- A program is `name.nix`, with its own files in `name/`. Under `ai/`, a
+  directory's entry module is `default.nix`.
+- What several agent clients use belongs beside `clients/`, not in one of them.
 
 Declare Homebrew packages in the [bundle](../../nix/modules/darwin/homebrew.nix)
 or the program's module. Keep local upstream patches in
