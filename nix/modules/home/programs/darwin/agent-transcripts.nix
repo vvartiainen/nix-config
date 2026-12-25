@@ -26,28 +26,25 @@ in
     upload
   ];
 
-  launchd.agents.agent-transcripts-archive = {
-    enable = true;
-    config = {
-      ProgramArguments = [ (lib.getExe archive) ];
-      RunAtLoad = true;
-      StartInterval = 3600;
-      ProcessType = "Background";
-      LowPriorityIO = true;
-      StandardErrorPath = "${home}/Library/Logs/agent-transcripts-archive.log";
+  launchd.agents =
+    let
+      agent = name: package: extraConfig: {
+        enable = true;
+        config = {
+          ProgramArguments = [ (lib.getExe package) ];
+          RunAtLoad = true;
+          StartInterval = 3600;
+          ProcessType = "Background";
+          LowPriorityIO = true;
+          StandardErrorPath = "${home}/Library/Logs/${name}.log";
+        }
+        // extraConfig;
+      };
+    in
+    {
+      agent-transcripts-archive = agent "agent-transcripts-archive" archive { };
+      agent-transcripts-upload = agent "agent-transcripts-upload" upload {
+        StandardOutPath = "${home}/Library/Logs/agent-transcripts-upload.log";
+      };
     };
-  };
-
-  launchd.agents.agent-transcripts-upload = {
-    enable = true;
-    config = {
-      ProgramArguments = [ (lib.getExe upload) ];
-      RunAtLoad = true;
-      StartInterval = 3600;
-      ProcessType = "Background";
-      LowPriorityIO = true;
-      StandardOutPath = "${home}/Library/Logs/agent-transcripts-upload.log";
-      StandardErrorPath = "${home}/Library/Logs/agent-transcripts-upload.log";
-    };
-  };
 }

@@ -46,7 +46,6 @@ in
       lychee
       nh
       nixfmt
-      ruff
       shellcheck
       shfmt
       statix

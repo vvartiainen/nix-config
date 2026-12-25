@@ -211,8 +211,8 @@ let
       # Authentication and transfer errors after this check remain visible.
       ${probeHost} "$upload_host" 2223 >/dev/null 2>&1 || exit 0
 
-      # A failed archive, such as a VM pull cut off mid-transfer, still
-      # uploads what is archived and fails the run afterwards.
+      # A failed archive still uploads what is archived and fails the run
+      # afterwards.
       status=0
       ${lib.getExe archive} || status=$?
 
