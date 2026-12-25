@@ -8,19 +8,13 @@ import subprocess
 import tempfile
 import unittest
 
+from support import bash
+
 
 HELPER = (
     Path(__file__).resolve().parents[2]
     / "nix/modules/home/programs/ai/forge/git-credential-forgejo.sh"
 )
-
-
-def bash():
-    """Return the bash on PATH; the test process must have one."""
-    path = shutil.which("bash")
-    if path is None:
-        raise RuntimeError("bash must be on PATH to run the credential helper")
-    return path
 
 
 class ForgejoCredentialTests(unittest.TestCase):

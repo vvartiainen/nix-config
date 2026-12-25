@@ -1,6 +1,5 @@
 """Check launch-path validation without credentials or a nested OS sandbox."""
 
-import importlib.util
 import io
 import json
 import os
@@ -12,13 +11,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from support import ROOT, load_script
 
-module_spec = importlib.util.spec_from_file_location(
-    "pi_safehouse",
-    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/sandbox/safehouse.py",
-)
-launcher = importlib.util.module_from_spec(module_spec)
-module_spec.loader.exec_module(launcher)
+
+launcher = load_script("pi_safehouse", ROOT / "nix/modules/home/programs/ai/sandbox/safehouse.py")
 
 
 def option(command, name):

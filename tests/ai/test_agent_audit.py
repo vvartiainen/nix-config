@@ -1,7 +1,6 @@
 """Agent audit report from synthetic transcripts, repositories and install directories."""
 
 from datetime import datetime, timedelta, timezone
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -11,13 +10,10 @@ import tempfile
 import unittest
 from unittest import mock
 
+from support import ROOT, load_script
+
 sys.dont_write_bytecode = True
-spec = importlib.util.spec_from_file_location(
-    "agent_audit",
-    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/agent-audit/agent-audit.py",
-)
-audit = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(audit)
+audit = load_script("agent_audit", ROOT / "nix/modules/home/programs/ai/agent-audit/agent-audit.py")
 
 NOW = datetime.now(timezone.utc)
 RECENT = (NOW - timedelta(hours=1)).isoformat().replace("+00:00", "Z")
