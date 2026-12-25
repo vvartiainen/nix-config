@@ -16,13 +16,13 @@ reloadskhd       # restart skhd
 reloadsketchybar # after editing linked SketchyBar files
 ```
 
-JankyBorders restarts during activation. The configuration manages the skhd
-service.
+JankyBorders restarts during activation when its settings change. The
+configuration manages the skhd service.
 
 ## Create Spaces
 
-The create-Space shortcut can use Mission Control with SIP enabled. Check
-your Spaces before retrying after a timeout. Diagnose without adding a Space:
+**Ctrl+Alt+Cmd+N** creates a Space. With SIP enabled it uses Mission Control.
+Check your Spaces before retrying after a timeout. Diagnose without adding a Space:
 
 ```sh
 ~/.config/yabai/create-space.sh --diagnose
@@ -66,7 +66,8 @@ Do not add a passwordless `--load-rfs` sudo rule or set
 `nix/modules/darwin/programs/vicinae.nix` and override GUI settings;
 extensions and sign-ins stay local. It has custom commands to ask AI, open T3
 worktrees and copied paths in Kitty, eject disks, toggle function keys and run
-Time Machine. The Time Machine commands need Full Disk Access.
+Time Machine. The Time Machine commands need Full Disk Access. The T3 worktree
+picker needs the T3 Code CLI at `~/.local/bin/t3`.
 
 Clipboard commands send text only when you submit. Avoid sensitive text.
 

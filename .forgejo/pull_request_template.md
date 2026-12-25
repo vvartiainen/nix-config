@@ -16,7 +16,7 @@
 
 ## Deviations
 
-<!-- Deviations from earlier decisions in docs/design/ or AGENTS.md, and why. Write "None" if not. -->
+<!-- Deviations from docs/design/ or AGENTS.md, and why. Write "None" if not. -->
 
 ## Manual steps
 

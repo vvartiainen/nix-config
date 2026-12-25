@@ -1,6 +1,6 @@
 # Rex
 
-The Rex GUI app runs the server; this flake supplies the CLI and terminfo.
+Nix installs the Rex app, which runs the server, plus the CLI and terminfo.
 Keybindings are in [keybindings](../keybindings.md#rex).
 
 ## Reload

@@ -27,11 +27,12 @@ Agents follow [AGENTS.md](AGENTS.md).
 ## Repository layout
 
 - `flake.nix` / `flake.lock`: entrypoint and pinned inputs
-- `nix/hosts/`: host identity and composition roots
+- `nix/hosts/`: composition roots; host identity stays outside the repo
 - `scripts/`: format, lint and test tiers, agent and Git hooks (see
   [checks](docs/checks.md)), and host data tools in `scripts/host/`
 - `nix/lib/`: helpers that Home Manager and nix-darwin modules share
 - `nix/validation/`: the packaged test runner and the agent config validator
+- `nix/packages/`: packages the flake exports
 - `nix/modules/home/` contains Home Manager modules. See the
   [AI module guide](docs/agents/config.md#where-to-make-changes) for client
   settings, permissions, hooks and services.

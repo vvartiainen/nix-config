@@ -49,18 +49,25 @@ softwareupdate --install-rosetta --agree-to-license
 ## After the first activation
 
 - Follow the first steps for the [smaller apps](../programs/apps.md).
+- Install the mise runtimes with `mise -C ~ install`.
+- Install the 1Password app and follow its
+  [manual steps](../programs/1password.md#manual-steps).
+- For tmux, [install TPM](../programs/terminal.md#tmux).
 - Grant Accessibility to `/opt/yabai/bin/yabai` and `/Applications/skhd.app` in
   System Settings → Privacy & Security. Grant skhd Input Monitoring if
   requested. On macOS 27.3 and later, yabai needs **System & App Protection
   Override → Override System Protections** instead; access to chosen apps is
   not enough and yabai exits.
+- With SIP fully enabled, activation skips yabai's scripting addition and
+  Space focus uses synthesized gestures.
 - For the [create-Space fallback](../programs/desktop.md#create-spaces),
   allow skhd to control System Events (Privacy & Security → Automation). To
   run `create-space.sh --diagnose` from a terminal, grant the terminal app the
   same Accessibility and Automation access. Do not grant Dock or
   WindowManager.
-- Create missing Mission Control Spaces before relying on yabai routing:
-  Notes apps use Space 5; Mail and Calendar use Space 6.
+- Create six Mission Control Spaces before relying on yabai routing. Browsers
+  and Slack use Space 1; chat, music and T3 Code use 4; notes apps and Rex use
+  5; Mail and Calendar use 6.
 - Complete Vicinae's onboarding and grant the permissions it asks for.
 - [Select the Rex theme](../programs/rex.md#theme) and follow the
   [remote access setup](../programs/rex.md#remote-access) if needed.
@@ -74,6 +81,7 @@ softwareupdate --install-rosetta --agree-to-license
 ## Apple Intelligence profile
 
 Open `/etc/apple-intelligence.mobileconfig` and approve it under System
-Settings → General → Device Management. It disables Apple Intelligence and
-Siri features and blocks new model downloads. Reinstall after profile changes
+Settings → General → Device Management. It disables Apple Intelligence, Siri,
+Mac Analytics, personalized ads and search sharing, and blocks model
+downloads. Reinstall after profile changes
 and remove the installed profile if you drop its module.

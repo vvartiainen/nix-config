@@ -13,14 +13,16 @@ Mason for formatter and debugger fallbacks.
 
 ## Language tools and formatting
 
-Nix provides the common language servers and mise the runtimes
-([tool ownership](../design/tool-ownership.md)). Both editors use the project's
+Nix provides the common language servers, Go and Rust; mise provides the other
+runtimes ([tool ownership](../design/tool-ownership.md)). Both editors use the project's
 `PATH`, so a project or dev shell can override them; project-only formatters,
 debuggers and test runners come from the project.
 
 ```sh
 type -a tsc typescript-language-server nil ruff   # which binary wins
 ```
+
+Copilot stays off until you press `<leader>Cs`.
 
 In the editor, `:LspInfo` shows running servers and `:ConformInfo` the chosen
 formatter. Web files use Oxfmt, Biome or Prettier from the nearest project

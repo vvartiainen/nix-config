@@ -19,6 +19,15 @@ In T3 Code it toggles the right panel, and **Cmd+S** stashes the draft.
 | Globe (Fn), hold                                                     | Dictate with Wispr Flow (see [dictation](programs/dictation.md))                      |
 | Ctrl+1–9 / Left / Right                                              | Select Space / previous / next Space                                                  |
 | Ctrl+Alt+H/J/K/L                                                     | Focus window left/down/up/right                                                       |
+| Ctrl+Alt+Return                                                      | Zoom the window within the Space                                                      |
+| Ctrl+Alt+Down                                                        | Rotate the Space by 90 degrees                                                        |
+| Ctrl+Alt+Cmd+H/J/K/L                                                 | Swap window left/down/up/right                                                        |
+| Ctrl+Alt+Cmd+1–6 / Left / Right                                      | Move window to that / previous / next Space and follow it                             |
+| Ctrl+Alt+Cmd+Up / Down                                               | Move the Space to the next / previous position                                        |
+| Ctrl+Alt+Cmd+N / D                                                   | [Create](programs/desktop.md#create-spaces) / destroy a Space                         |
+| Ctrl+Alt+Cmd+S / B                                                   | Stack / BSP layout on this Space                                                      |
+| Ctrl+Alt+Cmd+F                                                       | Toggle zoom on every window in the Space                                              |
+| Ctrl+Alt+Cmd+R                                                       | Restart yabai                                                                         |
 | Ctrl+Alt+Cmd+C                                                       | Scroll layout on this Space ([layouts](programs/desktop.md#layouts))                  |
 | Ctrl+Alt+Cmd+A                                                       | Accordion layout on this Space ([layouts](programs/desktop.md#layouts))               |
 | Ctrl+Alt+Left / Right                                                | Look along the row in scroll layout                                                   |
@@ -52,8 +61,9 @@ Release the modifiers, then use:
 
 **Right Cmd+Right Option+R** (also Ctrl+Alt+R) enters resize mode: H/J/K/L
 resizes and W returns to window mode. Modes stay active until **Escape,
-Return or the entry chord**. SketchyBar shows the mode and key hints. Direct
-Ctrl+Alt+Cmd controls are in [the bindings](../dotfiles/skhd/yabai).
+Return, Ctrl+Alt+W or the Right Cmd+Right Option chord of the current mode**.
+SketchyBar shows the mode and key hints. All yabai shortcuts are in
+[the bindings](../dotfiles/skhd/yabai).
 
 ## App navigation modes
 
@@ -81,14 +91,18 @@ Outside mode:
 | ---------------------- | ------------------------------------------------------------------------------ |
 | Ctrl+Shift+G           | Collapse or expand all folders in the current Space                            |
 | Ctrl+Shift+P           | Collapse or show the current Space's pinned tabs and folder rows               |
+| Ctrl+Shift+J / K       | Next / previous tab                                                            |
 | Ctrl+Shift+H / L       | Previous / next Space                                                          |
 | Ctrl+Shift+Cmd+H / L   | Move the active or selected tabs to the previous / next Space and follow them  |
 | Cmd+Shift+Option+K / J | Move the active tab up / down within the current Space                         |
 | Cmd+0                  | Select the first regular tab in the Space, skipping Essentials and pinned tabs |
 | Cmd+9                  | Select the last visible tab                                                    |
 | Cmd+Option+0           | Reset page zoom                                                                |
+| Ctrl+Shift+D           | Add or remove the current site in Dark Reader                                  |
 
-Rebind the tab shortcuts under **Manage Extension Shortcuts** in `about:addons`.
+Rebind Ctrl+Shift+G, Ctrl+Shift+P and Cmd+0 under **Manage Extension
+Shortcuts** in `about:addons`. The tab move shortcuts are fixed in
+[the extension](../dotfiles/zen/tab-shortcuts/api.js).
 
 ### Kitty
 
@@ -109,15 +123,22 @@ Rebind the tab shortcuts under **Manage Extension Shortcuts** in `about:addons`.
 
 Outside mode:
 
-| Key                  | Action                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Ctrl+Shift+J / K     | Next / previous tab (in the current session; F7 → F reaches all)                                                    |
-| Ctrl+Shift+L / H     | Move tab down / up                                                                                                  |
-| Cmd+S                | Toggle the tab bar in the current OS window                                                                         |
-| Cmd+U / D            | Scroll up / down by one line                                                                                        |
-| Cmd+Shift+U / D      | Scroll up / down by half a page                                                                                     |
-| Cmd+Plus / Minus / 0 | Font size up / down / reset in the current OS window; add Shift for all windows                                     |
-| F7 → key             | Sessions and tools; F7 → R [restarts Kitty](programs/terminal.md#restore-and-restart-kitty), F7 → S saves a session |
+| Key                  | Action                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| Ctrl+Shift+J / K     | Next / previous tab (in the current session; F7 → F reaches all)                           |
+| Ctrl+Shift+L / H     | Move tab down / up                                                                         |
+| Cmd+S                | Toggle the tab bar in the current OS window                                                |
+| Cmd+Enter            | New window; add Shift to keep the current directory                                        |
+| Cmd+Shift+T          | New tab in the current directory                                                           |
+| Ctrl+Shift+T / W     | Detach the tab / window to another OS window or tab                                        |
+| Cmd+K / Cmd+Shift+K  | Clear the screen and keep / delete the scrollback                                          |
+| Ctrl+Shift+P → N     | Pick a path on screen and open it in Neovim                                                |
+| Cmd+U / D            | Scroll up / down by one line                                                               |
+| Cmd+Shift+U / D      | Scroll up / down by half a page                                                            |
+| Cmd+Plus / Minus / 0 | Font size up / down / reset in the current OS window; add Shift for all windows            |
+| F7 → F / G           | Switch tabs / CLI Toolbox sessions                                                         |
+| F7 → R / S / X       | [Restart Kitty](programs/terminal.md#restore-and-restart-kitty) / save / close the session |
+| F7 → T               | [Copy files](programs/terminal.md#remote-files) to or from an SSH window                   |
 
 ### Rex
 

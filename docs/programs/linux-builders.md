@@ -32,7 +32,12 @@ colima start --vm-type vz --vz-rosetta
 docker context use colima
 ```
 
-Stop it with `colima stop`. The knowledge base covers
+Stop it with `colima stop`.
+
+Activation creates the Podman machine `podman-machine-default` and removes any
+other Podman machine. It does not start it; use `podman machine start`.
+
+The knowledge base covers
 [running Podman beside it and which builder takes a build](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/containers.md),
 and [freeing disk space](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/disk-cleanup.md).
 

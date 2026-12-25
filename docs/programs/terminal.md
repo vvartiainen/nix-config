@@ -37,13 +37,33 @@ repository LazyGit has open. `Q` quits and stays in the starting directory.
 
 ## Remote files
 
-In Kitty, `ssh` runs `kitten ssh`, so nothing needs installing remotely:
+In Kitty, `ssh` runs `kitten ssh`, so nothing needs installing remotely. The
+`e` and `kt` commands exist in remote bash shells.
 
 - `e <file>` edits a remote file in local Neovim and saves it back.
 - Ctrl+Shift-click a file in `ls` or `rg` output to edit, open or save it.
-- `kt` or **F7 → T** copies files between local and remote.
+- `kt` or **F7 → T** copies files between local and remote. **F7 → T**
+  downloads into `/tmp/kcp`.
 - `yy sftp://<name>` browses hosts from `programs.yazi.vfs.sftp`
   ([host data](../design/host-data.md)); press `g U` to upload an edited file.
+
+## tmux
+
+The prefix is **Ctrl+A**. Plugins, including the theme, need
+[TPM](https://github.com/tmux-plugins/tpm), which Nix does not install:
+
+```sh
+git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+```
+
+Then start tmux and press **Ctrl+A**, then **Shift+I**.
+
+## Secrets in shell history
+
+```sh
+atuin-secrets          # list secrets found in Atuin and zsh history
+atuin-secrets --delete # delete them after you confirm
+```
 
 ## Restore and restart Kitty
 

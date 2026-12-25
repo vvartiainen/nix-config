@@ -20,9 +20,9 @@ checkout.
 
 ## Runtime tests
 
-The macOS runtime tests need Safehouse, a disposable directory outside
-`/tmp`, and an installed LazyVim plugin directory with `lazy.nvim`,
-`mason.nvim` and `conform.nvim`. Run them with synthetic data from a regular
+The macOS runtime tests need `nvim` on `PATH`, a disposable directory outside
+`/tmp`, and an installed lazy.nvim plugin directory with `lazy.nvim`,
+`LazyVim`, `mason.nvim` and `conform.nvim`. Run them with synthetic data from a regular
 terminal.
 
 ```sh
@@ -66,7 +66,8 @@ A zap can also remove shared files.
 Time Machine excludes the Nix store, VM disks, the Home Manager XDG cache
 directory (usually `~/.cache`), and rebuildable dependency caches such as the
 Go module cache, the aube and pnpm stores, Cursor agent versions and Steam
-game installs. Activation registers exclusions for paths that exist. Check
+game installs. It also excludes `~/Library/Developer`, which holds Xcode
+archives. Activation registers exclusions for paths that exist. Check
 the current status with
 `tmutil isexcluded /nix "${XDG_CACHE_HOME:-$HOME/.cache}"`.
 
