@@ -30,11 +30,7 @@ wk.add({
 })
 
 -- € to $ for easier access on Finnish layout
-vim.api.nvim_set_keymap("n", "€", "$", { silent = true, desc = "End of line" })
-vim.api.nvim_set_keymap("o", "€", "$", { silent = true, desc = "End of line" })
-vim.api.nvim_set_keymap("x", "€", "$", { silent = true, desc = "End of line" })
-vim.api.nvim_set_keymap("s", "€", "$", { silent = true, desc = "End of line" })
-vim.api.nvim_set_keymap("v", "€", "$", { silent = true, desc = "End of line" })
+vim.keymap.set({ "n", "o", "v" }, "€", "$", { silent = true, remap = true, desc = "End of line" })
 
 -- ä and ö for easier next function/method/etc navigation, Ä and Ö for } and {
 -- The key after [ or ] is read unmapped, so the pairs need their own mappings

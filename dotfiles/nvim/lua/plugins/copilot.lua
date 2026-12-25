@@ -29,6 +29,6 @@ return {
     },
   },
   config = function()
-    -- Manually setup and loaded via keymaps.lua
+    -- Set up on demand with <leader>Cs
   end,
 }
