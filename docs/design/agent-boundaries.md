@@ -78,3 +78,11 @@ What limits the agent CLIs and what a change to
   rule may sort before `*`.
 - Hook install replaces only handlers that match a `commandMarkers` entry.
   Give a new handler a marker and keep the markers of retired ones.
+- Hook and gateway sockets run one fixed command per connection, with no
+  TCP listener and no agent name or URL from the client. The gateway token
+  stays in the Keychain, out of client config and environments.
+- Agents can write Git hooks, and Git commands on the host run them.
+- Codex can reach loopback and private-network services, because
+  `allow_local_binding` opens them along with development servers.
+- Global cleanup parses and validates every file before it changes one. It
+  never replaces malformed config with defaults.
