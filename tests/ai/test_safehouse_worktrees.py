@@ -1,5 +1,6 @@
 """Verify Pi grants only the Git metadata needed by linked worktrees."""
 
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -8,11 +9,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from support import ROOT, load_script
 
-
-SCRIPT = ROOT / "nix/modules/home/programs/ai/sandbox/safehouse.py"
-launcher = load_script("pi_safehouse", SCRIPT)
+SCRIPT = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/sandbox/safehouse.py"
+spec = importlib.util.spec_from_file_location("pi_safehouse", SCRIPT)
+launcher = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(launcher)
 
 
 class PiWorktreeTests(unittest.TestCase):

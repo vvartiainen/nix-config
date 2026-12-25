@@ -1,5 +1,6 @@
 """Check agent hook installation."""
 
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -7,11 +8,11 @@ import sys
 import tempfile
 import unittest
 
-from support import ROOT, load_script
 
-
-SCRIPT = ROOT / "nix/modules/home/programs/ai/hooks/agent-hooks.py"
-hooks = load_script("agent_hooks", SCRIPT)
+SCRIPT = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/hooks/agent-hooks.py"
+spec = importlib.util.spec_from_file_location("agent_hooks", SCRIPT)
+hooks = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hooks)
 
 STATUS = "/bin/nix-config-terminal-status report "
 CHECK = "/bin/nix-config-check --hook "

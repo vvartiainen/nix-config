@@ -7,8 +7,6 @@ import subprocess
 import tempfile
 import unittest
 
-from support import bash
-
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "nix/modules/home/programs/ai/betterleaks/betterleaks.sh"
 
@@ -16,6 +14,14 @@ SCRIPT = ROOT / "nix/modules/home/programs/ai/betterleaks/betterleaks.sh"
 # (mktemp, rm, rmdir), as its runtimeInputs provide, plus touch for the fake
 # betterleaks. The rest is a shell builtin or an absolute path.
 COREUTILS = ("mktemp", "rm", "rmdir", "touch")
+
+
+def bash():
+    """Return the bash on PATH; the test process must have one."""
+    path = shutil.which("bash")
+    if path is None:
+        raise RuntimeError("bash must be on PATH to run the wrapper")
+    return path
 
 
 def coreutils_path(directory):

@@ -1,15 +1,19 @@
 """Check the hook that denies pipelines hiding a check's exit status."""
 
+import importlib.util
 import json
+from pathlib import Path
 import subprocess
 import sys
 import unittest
 
-from support import ROOT, load_script
 
-
-SCRIPT = ROOT / "nix/modules/home/programs/ai/hooks/pipeline-status.py"
-status = load_script("pipeline_status", SCRIPT)
+SCRIPT = (
+    Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/hooks/pipeline-status.py"
+)
+spec = importlib.util.spec_from_file_location("pipeline_status", SCRIPT)
+status = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(status)
 
 
 class HiddenCheckTests(unittest.TestCase):
