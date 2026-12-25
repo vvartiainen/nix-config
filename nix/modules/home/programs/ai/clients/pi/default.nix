@@ -25,11 +25,8 @@ in
       denials as blocked checks and include the denied operation.
     '';
 
-    # Pi installs configured npm packages on first launch. Make npm/npx
-    # available to both the package manager and extensions such as MCP.
     extraPackages = [ pkgs.nodejs ];
 
-    # MCP is built in. Projects list their servers in .pi/mcp.json.
     settings = defaults.settings // {
       skills = agentSkills.paths;
       inherit (agentSkills) extensions;
@@ -40,8 +37,6 @@ in
     inherit (defaults) keybindings;
   };
 
-  # Preserve provider keys and other user settings in the extension's mutable
-  # config.
   home.activation.piWebSearchConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
     name = "pi-web-search";
     path = "${config.programs.pi-coding-agent.configDir}/web-search.json";

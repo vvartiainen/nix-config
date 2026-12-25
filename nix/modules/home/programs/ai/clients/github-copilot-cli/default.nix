@@ -24,18 +24,14 @@ let
 
   commandString = lib.concatStringsSep " ";
 
-  # Copilot has no config file setting for tool rules or file tool paths,
-  # only the `--allow-tool` / `--deny-tool` / `--add-dir` CLI flags.
-  # It has no ask rule that overrides an allow, so drop any allow prefix that
-  # would also approve a reviewed command, notably `just switch`. Keep `just`
-  # recipes scoped.
+  # Copilot has no ask rule that overrides an allow, so drop prefixes that would
+  # approve a reviewed command.
   sandboxedDevelopment = lib.filter (
     cmd: !(lib.any (review: lib.take (lib.length cmd) review == cmd) commands.review)
   ) allowed.development;
   forgeReads = lib.filter (cmd: lib.head cmd != "fj") commands.hostReads;
   toolPermissions = {
-    # No blanket shell grant: host control, arbitrary runners and wrappers
-    # stay subject to approval.
+    # No blanket shell grant: host control and arbitrary runners stay subject to approval.
     allowTools =
       map (cmd: "shell(${commandString cmd}:*)") (
         allowed.inspection ++ sandboxedDevelopment ++ forgeReads ++ commands.hostInspection
@@ -50,10 +46,7 @@ let
       map (cmd: "shell(${commandString cmd}:*)") commands.denied
       ++ map (cmd: "shell(${commandString cmd})") commands.deniedExact
       ++ [ "write(.env)" ]
-      # Globs work in write().
       ++ map (path: "write(**/${path})") paths.gitProtected
-      # Linked live into the home directory; see link-dotfiles.nix. The sandbox
-      # keeps them read-only too.
       ++ [
         "write(${dotfiles})"
         "write(${dotfiles}/**)"
@@ -68,35 +61,20 @@ let
         "read(${pattern})"
         "write(${pattern})"
       ]) (paths.workspaceSecrets ++ paths.personalKeyPatterns);
-    # Reads there need no path prompt, like Claude's Read(//nix/store/**).
-    # File tools follow the sandbox policy on a best-effort basis; shell
-    # writes to these paths remain blocked by the OS sandbox.
-    # Added dirs also load repo settings, skills and agents; Homebrew's git
-    # checkout ships a .claude/settings.json Stop hook (`brew lgtm`), so it
-    # only gets the sandbox read grant.
+    # Added dirs also load repo settings and hooks, and Homebrew's checkout ships a
+    # Stop hook, so it is left out.
     addDirs = lib.remove "/opt/homebrew" paths.readonly;
   };
 
-  # Copilot CLI stores user-editable settings in settings.json and rewrites
-  # that file in place. A home-manager symlink into the Nix store gets
-  # replaced on the first CLI settings change, so keep the file writable and
-  # merge Nix settings on activation instead.
-  #
-  # The home-manager `settings` option still writes config.json, which the CLI
-  # now treats as runtime state (auth, plugins) and must remain writable.
   settings = {
     model = "gemini-4-neon";
     effortLevel = "medium";
     memory = false;
-    # Local sandboxing is experimental. PATH dirs are auto-granted read-only,
-    # but Nix binaries resolve into the store and mise shims into XDG dirs.
     experimental = true;
     sandbox = {
       enabled = true;
       userPolicy.filesystem = {
-        # Copilot resolves symlinks and fails to start a sandbox on a dangling
-        # one. ~/.nix-profile dangles when packages live in the per-user
-        # profile; its target under XDG state is granted on its own.
+        # Copilot fails to start a sandbox on a dangling symlink, as ~/.nix-profile can be.
         readonlyPaths = lib.unique (
           lib.subtractLists ([ "${config.home.homeDirectory}/.nix-profile" ] ++ codeRoots) (
             paths.readonly ++ paths.runtime ++ paths.readable
@@ -106,37 +84,26 @@ let
           ]
           ++ [ dotfiles ]
         );
-        # Connecting to a socket needs write. Nix builds run unprivileged
-        # through the daemon, outside the agent sandbox.
+        # Connecting to a socket needs write.
         readwritePaths = [
           paths.nixDaemonSocket
         ]
         ++ config.agentMcp.gatewaySockets
         ++ lib.optional (config.agentMcp.hookSockets ? copilot) config.agentMcp.hookSockets.copilot
         ++ codeRoots
-        # allowDevToolAccess grants a moved cache instead of its default
-        # location, but only to its own ecosystem; mise has none.
         ++ caches.writePaths
         ++ caches.writeFiles
         ++ paths.tmp;
-        # Copilot expands a denied glob into concrete paths for every policy
-        # and runs no sandboxed command once one matches more than 100,
-        # unreadable paths included. The personal key patterns make it walk
-        # the home, XDG config and state directories, so they stay out. The
-        # --deny-tool rules still cover them for file tools.
+        # Copilot runs no sandboxed command once a denied glob matches over 100 paths,
+        # so personal key globs are left to --deny-tool.
         deniedPaths = paths.denied ++ paths.workspaceSecrets;
         clearPolicyOnExit = true;
       };
-      # Like Claude, Codex and Pi: no host list, loopback open for dev servers,
-      # and the LAN reachable. Rex and the other host-control services use
-      # UNIX sockets, which a network setting does not grant; Copilot opens a
-      # socket only through a readwritePaths entry.
+      # Host-control services use UNIX sockets, which only a readwritePaths entry opens.
       userPolicy.network = {
         allowOutbound = true;
         allowLocalNetwork = true;
       };
-      # Git fetches, pulls and approved pushes to GitHub use HTTPS with a
-      # masked token (see gitConfig). `git push` asks: it has no allow rule.
       auth.git = true;
     };
     footer = {
@@ -182,10 +149,7 @@ let
     dir
   ]) toolPermissions.addDirs;
 
-  # The sandbox sends every connection through Copilot's HTTP proxy, so SSH
-  # remotes cannot connect. Send GitHub SSH remotes over HTTPS instead, where
-  # `sandbox.auth.git` has the proxy add the token and git sees only a
-  # placeholder. Keep the user's config, as Pi does for the forge.
+  # SSH cannot pass the sandbox proxy, which adds the token over HTTPS.
   gitConfig = pkgs.writeText "copilot.gitconfig" ''
     [include]
       path = "${config.home.homeDirectory}/.config/git/config"
@@ -204,7 +168,6 @@ in
   programs.github-copilot-cli = {
     enable = true;
     context = instructions.text;
-    # Generate the shell completions missing from the upstream package.
     package = pkgs.github-copilot-cli.overrideAttrs (old: {
       nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.installShellFiles ];
       postInstall = old.postInstall + ''
@@ -217,9 +180,7 @@ in
     });
   };
 
-  # The flags break subcommands, so only add them when starting a session.
-  # Sessions also get the agent caches and Git config; Copilot has no env
-  # setting.
+  # The flags break subcommands.
   programs.zsh.initContent = ''
     copilot() {
       case "$1" in

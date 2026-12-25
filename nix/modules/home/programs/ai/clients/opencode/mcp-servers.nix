@@ -1,4 +1,3 @@
-# Every server of programs.mcp.servers in OpenCode 2's form.
 { lib, config }:
 lib.mapAttrs (
   _: server:

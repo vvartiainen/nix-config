@@ -1,13 +1,9 @@
-# Copilot has no sandbox defaults for routine commands and takes explicit
-# `--allow-tool` prefixes and an allowed URL list. The other clients rely on
-# their sandboxes, so this data stays out of the shared policy.
 { lib }:
 let
   argv = map (lib.splitString " ");
 in
 {
   inspection = argv [
-    # Repository and toolchain inspection.
     "git blame"
     "git check-ignore"
     "git describe"
@@ -32,7 +28,6 @@ in
     "nix path-info"
     "nix why-depends"
 
-    # Local shell utilities.
     "base64"
     "basename"
     "cat"
@@ -64,7 +59,6 @@ in
   ];
 
   development = argv [
-    # Workspace edits and local Git operations.
     "cp"
     "git add"
     "git clean"
@@ -99,7 +93,7 @@ in
     "git show-ref"
     "git stash"
     "git tag"
-    # In-session worktrees; removal stays reviewed.
+    # Removal stays reviewed.
     "git worktree add"
     "mkdir"
     "mv"
@@ -107,7 +101,6 @@ in
     "rmdir"
     "touch"
 
-    # Local shell utilities.
     "chmod"
     "cmp"
     "column"
@@ -130,14 +123,12 @@ in
     "yq"
     "zip"
 
-    # Search and text processing can execute code through flags.
     "awk"
     "fd"
     "find"
     "rg"
     "sed"
 
-    # Development tools and project runners.
     "betterleaks"
     "black"
     "cargo add"
@@ -180,7 +171,6 @@ in
     "uv tree"
     "uv venv"
 
-    # Nix builds, environments and flake maintenance.
     "nix build"
     "nix develop"
     "nix flake check"
@@ -190,7 +180,6 @@ in
     "nix run"
     "nix shell"
 
-    # Language-specific runners and configuration checks.
     "node --test"
     "npm run"
     "npm test"
@@ -207,8 +196,6 @@ in
     "yarn run"
     "yarn test"
 
-    # Package installs and tool runners use the sandbox's filesystem and
-    # network policy.
     "cargo install"
     "go install"
     "mise install"
@@ -245,24 +232,20 @@ in
   ];
 
   fetch = [
-    # Source hosting and project sites
     "github.com"
     "*.github.com"
     "*.githubusercontent.com"
     "github.io"
     "*.github.io"
 
-    # Cloud documentation
     "docs.aws.amazon.com"
 
-    # Nix
     "nixos.org"
     "*.nixos.org"
     "nix.dev"
     "noogle.dev"
     "mynixos.com"
 
-    # Tooling
     "mise.jdx.dev"
     "neovim.io"
     "developer.hashicorp.com"
@@ -270,7 +253,6 @@ in
     "opentofu.org"
     "search.opentofu.org"
 
-    # Languages
     "developer.mozilla.org"
     "nodejs.org"
     "www.typescriptlang.org"
@@ -278,13 +260,11 @@ in
     "docs.rs"
     "pkg.go.dev"
 
-    # Registries
     "www.npmjs.com"
     "registry.npmjs.org"
     "pypi.org"
     "crates.io"
 
-    # Schemas
     "json.schemastore.org"
     "www.schemastore.org"
   ];

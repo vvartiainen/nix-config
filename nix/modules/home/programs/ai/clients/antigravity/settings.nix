@@ -1,7 +1,3 @@
-# Antigravity CLI settings derived from the shared policy, for the CLI's own
-# settings.json and for the profile T3 Code runs `agy acp` from.
-# Rule forms follow https://antigravity.google/docs/permissions (CLI tab):
-# `action(target)` in allow, ask and deny lists, deny > ask > allow.
 {
   lib,
   pkgs,
@@ -29,10 +25,7 @@ let
       "fj"
     ];
 
-  # `command(prefix)` matches whole words; `regex:` targets are anchored
-  # regular expressions. The shared patterns use `*` for any text, so a
-  # pattern with `*` becomes a regex and one without stays a prefix.
-  # Unverified against the binary: whether a regex `.*` spans several words.
+  # `regex:` targets are anchored. Unverified whether a regex `.*` spans several words.
   commandPattern =
     pattern:
     if lib.hasInfix "*" pattern then
@@ -41,8 +34,7 @@ let
       "command(${pattern})";
 
   rules = {
-    # A command allow rule runs the command outside the sandbox without a
-    # prompt, so keep these to the host reads Claude allows as well.
+    # A command allow rule runs it outside the sandbox without a prompt.
     allow =
       map command (
         commands.hostReads
@@ -57,18 +49,15 @@ let
       ++ lib.optionals (config.programs.mcp.servers ? agent-hub) (
         map (tool: "mcp(agent-hub/${tool})") forge.mcpReads
       )
-      # Granted read_file paths are mounted read-only in the sandbox and
-      # write_file paths read-write.
+      # read_file paths are mounted read-only in the sandbox, write_file paths read-write.
       ++ map (path: "read_file(${path})") (
         lib.unique (paths.readonly ++ paths.runtime ++ paths.readable ++ paths.knownHosts)
       )
       ++ map (path: "write_file(${path})") (
         lib.unique (codeRoots ++ caches.writePaths ++ caches.writeFiles ++ paths.tmp)
       )
-      # Granted domains form the sandbox's outbound allowlist; `*` matches any
-      # domain, like the other clients' open network.
+      # Granted domains form the sandbox's outbound allowlist.
       ++ [ "read_url(*)" ];
-    # `gh api` stays here, so its GET reads ask too, as in Codex and Copilot.
     ask =
       map command commands.review
       ++ map commandPattern commands.reviewPatterns
@@ -76,12 +65,10 @@ let
     deny =
       map command (commands.denied ++ commands.deniedExact)
       ++ map commandPattern commands.deniedPatterns
-      # Denying a read also denies the write. T3 runs Antigravity from its
-      # profile there, with the skills, plans and artifacts the agent's own
-      # file tools read and write, so that profile stays open to this client.
+      # Denying a read also denies the write, so T3's profile, where this client runs,
+      # stays open.
       ++ map (path: "read_file(${path})") (lib.filter (path: path != t3Profiles) paths.denied)
-      # Relative targets resolve against the workspace roots. Nested
-      # repositories and other checkouts cannot be named.
+      # Nested repositories and other checkouts cannot be named.
       ++ [
         "read_file(.env)"
         "write_file(${dotfiles})"
@@ -92,15 +79,12 @@ in
 {
   inherit rules;
 
-  # Keys applied in every Antigravity profile, including T3's, where T3 sets
-  # the mode per session.
+  # Applied in every Antigravity profile, including T3's.
   sandbox = {
     enableTerminalSandbox = true;
     permissions = rules;
   };
 
-  # Like Claude and Codex: workspace edits and sandboxed commands run without
-  # prompts; ask rules and commands outside the sandbox still prompt.
   cli = {
     agentMode = "accept-edits";
     toolPermission = "proceed-in-sandbox";

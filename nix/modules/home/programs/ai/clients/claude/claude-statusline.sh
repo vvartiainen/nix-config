@@ -20,7 +20,6 @@ IFS=$'\x1f' read -r model effort dir ctx five five_reset week week_reset cost ad
   ' <<<"$input"
 )"
 
-# Catppuccin Mocha
 reset=$'\033[0m'
 mauve=$'\033[38;2;203;166;247m'
 blue=$'\033[38;2;137;180;250m'

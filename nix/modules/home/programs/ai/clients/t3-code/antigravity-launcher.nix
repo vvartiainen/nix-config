@@ -1,11 +1,5 @@
-# T3 Code runs `agy acp --gemini-dir PROFILE --app-data-dir DIR` with its own
-# profile under its state directory, so the global hooks.json and the CLI's
-# permission settings do not reach those sessions. T3 itself links
-# ~/.gemini/{AGENTS.md,config/mcp_config.json} into the profile and writes
-# its sign-in settings to PROFILE/DIR/settings.json before each launch.
-# This launcher adds the managed hooks and sandbox permissions there, then
-# runs the Homebrew CLI. T3 accepts a custom path only when the file is named
-# `agy`. The mode stays T3's: it sets the ACP session mode per runtime mode.
+# T3's own profile bypasses the global hooks and permissions, so add them there.
+# T3 accepts a custom path only when the file is named `agy`.
 {
   lib,
   pkgs,
@@ -60,7 +54,6 @@ pkgs.writeShellScriptBin "agy" ''
         ${pkgs.coreutils}/bin/mkdir -p "$app_dir"
         temporary=$(${pkgs.coreutils}/bin/mktemp "$file.XXXXXX")
         trap '${pkgs.coreutils}/bin/rm -f "$temporary"' EXIT
-        # Keep T3's keys; the managed keys win.
         ${pkgs.jq}/bin/jq -n --slurpfile managed ${managed} \
           '([inputs] | .[0] // {}) * $managed[0]' "$current" > "$temporary"
         ${pkgs.coreutils}/bin/chmod 600 "$temporary"

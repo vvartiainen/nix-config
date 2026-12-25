@@ -1,6 +1,3 @@
-# Every server of programs.mcp.servers in Antigravity's mcp_config.json form.
-# https://antigravity.google/docs/mcp: `command` for stdio servers and
-# `serverUrl` for Streamable HTTP; `disabled` keeps a server configured.
 { lib, config }:
 lib.mapAttrs (
   _: server:

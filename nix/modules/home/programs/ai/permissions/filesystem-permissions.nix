@@ -3,17 +3,13 @@ let
   home = config.home.homeDirectory;
 in
 rec {
-  # Known credential locations, relative to home. Keep the Terraform directory
-  # readable so OpenTofu can probe it. ~/.npmrc links to a tracked file, and
-  # Claude would deny the link's target as well.
+  # Relative to home. Do not add all of `.terraform.d` (OpenTofu probes it) or `.npmrc`
+  # (Claude would also deny the tracked file it links to).
   homeSecrets = [
-    # Shell history and local shell secrets.
     ".bash_history"
     ".zsh_history"
     ".zsh_local"
 
-    # T3 provider settings, sign-in state, thread history and database sidecars.
-    # Settings can contain literal provider environment values.
     ".t3/service.env"
     ".t3/userdata/clerk/**"
     ".t3/userdata/client-settings.json"
@@ -24,10 +20,8 @@ rec {
     ".t3/userdata/statev2.sqlite-journal"
     ".t3/userdata/statev2.sqlite-shm"
     ".t3/userdata/statev2.sqlite-wal"
-    # T3's Antigravity profiles, which hold the ACP sign-in token.
     ".t3/userdata/providers/antigravity/**"
 
-    # Keychains and browser sessions.
     "Library/Application Support/BraveSoftware/**"
     "Library/Application Support/Firefox/**"
     "Library/Application Support/zen/**"
@@ -35,7 +29,6 @@ rec {
     "Library/Cookies/**"
     "Library/Keychains/**"
 
-    # Agent and application credentials, settings and state.
     ".claude/.credentials.json"
     ".codex/auth.json"
     ".codex/.credentials.json"
@@ -52,8 +45,6 @@ rec {
     ".config/github-copilot/**"
     ".config/nix-config-host/**"
     ".config/op/**"
-    # OpenCode's settings can hold provider keys, and its service file the
-    # background server's password.
     ".config/opencode/opencode.json"
     ".config/opencode/opencode.jsonc"
     ".config/opencode/opencode.json.pre-cleanup"
@@ -66,7 +57,6 @@ rec {
     ".local/share/containers/**"
     ".local/share/opencode/**"
     ".local/share/uv/credentials/**"
-    # Pi's provider login and MCP OAuth tokens. Pi refreshes both while running.
     ".pi/agent/auth.json"
     ".pi/agent/mcp-auth.json"
     ".local/state/.copilot/**"
@@ -75,12 +65,9 @@ rec {
     ".local/state/gh/**"
     ".local/state/nix-config/agent-config-backup/**"
     ".local/state/opencode/**"
-    # The user's own Forgejo login. Sandboxes use the agent token instead.
     "Library/Application Support/forgejo-cli.forgejo-cli/**"
 
-    # App caches under the granted ~/Library/Caches that hold clipboard
-    # history, browser data or account tokens. Developer tool caches there
-    # stay writable.
+    # These sit under the granted ~/Library/Caches and hold clipboard, browser data or tokens.
     "Library/Caches/com.raycast.macos.pasteboard/**"
     "Library/Caches/zen/**"
     "Library/Caches/BraveSoftware/**"
@@ -95,21 +82,19 @@ rec {
     "Library/Caches/com.hnc.Discord/**"
     "Library/Caches/docker-secrets-engine/**"
 
-    # Credential stores and tool login files.
     ".amplify/**"
     ".android/**"
     ".aws/**"
     ".azure/**"
-    # Cargo reads the legacy name too, and prefers it when both exist.
+    # Cargo reads the legacy name too, and prefers it.
     ".cargo/credentials"
     ".cargo/credentials.toml"
     ".config/age/**"
-    # Lima's SSH key for the Colima VM, which has no key suffix.
+    # Lima's SSH key for the Colima VM has no key suffix.
     ".config/colima/_lima/_config/**"
     ".config/gcloud/**"
     ".config/git/credentials"
-    # The client certificate key reaches the Incus API directly, which would
-    # bypass the incus command rules.
+    # This key reaches the Incus API directly, bypassing the incus command rules.
     ".config/incus/client.key"
     ".config/incus/oidctokens/**"
     ".config/sops/**"
@@ -131,8 +116,7 @@ rec {
     ".yarnrc"
   ];
 
-  # Dependencies and test fixtures can contain certificates and keys. Scope
-  # recursive matches to personal directories so worktrees stay outside them.
+  # Personal directories only: project fixtures contain certificates and keys.
   personalKeyPatterns =
     lib.concatMap
       (pattern: [
@@ -150,8 +134,7 @@ rec {
     "**/.env.*"
   ];
 
-  # Codex treats a recursive deny as a restriction on directory renames too.
-  # Keep those globs out of projects, worktrees and build scratch.
+  # Codex blocks directory renames under recursive denies: keep these out of projects and scratch.
   personalEnvPatterns =
     lib.concatMap
       (name: [
@@ -167,18 +150,12 @@ rec {
 
   denied = map (path: "${home}/${lib.removeSuffix "/**" path}") homeSecrets;
 
-  # Git config can make host Git commands run code with no user action, such
-  # as the shell prompt's `git status` through core.fsmonitor. It also gates
-  # per-worktree config through extensions.worktreeConfig. Hooks stay
-  # writable for routine hook setup, although host-run fetches and pulls can
-  # run them. Relative to any repository root.
+  # Git config can make host Git commands run code (core.fsmonitor).
+  # Paths are relative to any repository root.
   gitProtected = [ ".git/config" ];
 
-  # Extra home reads for clients that use this grant. Credential denies
-  # still apply inside these directories.
+  # Credential denies must still apply inside these directories.
   homeReadable = [
-    # Codex's managed worktrees, for inspecting them from other agents.
-    # Removing one still writes the main repository's Git metadata.
     ".codex/worktrees"
     ".config"
     ".local/bin"
@@ -186,14 +163,12 @@ rec {
     ".local/state"
     ".cache"
     "Library/Application Support/pipx"
-    # Home Manager links and shell startup files.
     ".gitconfig"
     ".zshenv"
     ".zprofile"
     ".zshrc"
     ".nix-profile"
     ".nix-defexpr"
-    # Toolchains.
     ".cargo"
     ".rustup"
     "go"
@@ -201,8 +176,7 @@ rec {
     "bin"
   ];
 
-  # Home Manager links these to credential-free files in dotfiles. The package
-  # managers' files hold the minimum release age and turn off install scripts.
+  # Only links to credential-free dotfiles belong here.
   dotfileLinks = [
     "${home}/.bunfig.toml"
     "${home}/.npmrc"
@@ -214,13 +188,11 @@ rec {
   ];
 
   hostShared = dotfileLinks ++ [
-    # Workers can receive absolute skill paths from a different client.
     "${home}/.agents"
     "${config.programs.claude-code.configDir}/plugins/cache"
     (import ../skills/pi-skills.nix { inherit config; }).root
     "${home}/.codex/plugins/cache"
     "${home}/.codex/.tmp/marketplaces/ville-skills/plugins"
-    # T3 injects Pi's extension and passes attachment and browser artifact paths.
     "${home}/.t3/caches"
     "${home}/.t3/userdata/attachments"
     "${home}/.t3/userdata/browser-artifacts"
@@ -229,14 +201,8 @@ rec {
 
   readable = map (path: "${home}/${path}") homeReadable ++ hostShared;
 
-  # SSH host keys the whole system trusts, for verifying a remote's host key
-  # from inside a sandbox. The private darwin module supplies them through
-  # `programs.ssh.knownHosts`, so this file holds public keys only and grants
-  # no key material: `~/.ssh` stays denied. macOS keeps /etc at /private/etc,
-  # and nix-darwin writes the file through /etc/static into the already
-  # readable store, so name what ssh opens and both resolved spellings of it.
-  # Clients that deny reads outside their grants take these explicitly; see
-  # docs/agents/permissions.md.
+  # Public host keys only; `~/.ssh` stays denied. These are symlinks into the store,
+  # so every spelling is named.
   knownHosts = [
     "/etc/ssh/ssh_known_hosts"
     "/private/etc/ssh/ssh_known_hosts"
@@ -249,24 +215,16 @@ rec {
     "/opt/homebrew"
     "${config.xdg.dataHome}/mise"
     "${config.xdg.configHome}/mise"
-    # Project node_modules symlink into aube's virtual store.
     "${config.xdg.cacheHome}/aube/virtual-store"
     "${config.xdg.configHome}/git"
   ];
 
-  # The TLS roots agent sessions use, from modules/darwin/agent-ca-bundle.nix.
   caBundle = "/etc/ssl/certs/agent-ca-bundle.crt";
 
-  # Paths git and Nix probe at startup, for sandboxes that deny reads outside
-  # their grants.
   runtime = [
-    # Git probes ~/.gitconfig even when Home Manager writes the config
-    # under ~/.config/git. A denied probe prevents all git commands.
+    # A denied ~/.gitconfig probe breaks every git command.
     "${home}/.gitconfig"
 
-    # PATH entries reach Nix tools through these profile symlinks. Current
-    # Home Manager releases link the profile under XDG state, and /run is a
-    # symlink to /private/var/run, so both spellings need a grant.
     "${home}/.nix-profile"
     "${config.xdg.stateHome}/nix/profiles"
     "/etc/profiles/per-user/${config.home.username}"
@@ -275,46 +233,27 @@ rec {
     "/nix/var/nix/profiles"
     "/etc/nix"
 
-    # Links into the store, which need a grant in every spelling, like
-    # knownHosts above.
     caBundle
     "/private${caBundle}"
     "/etc/static/ssl/certs/agent-ca-bundle.crt"
     "/private/etc/static/ssl/certs/agent-ca-bundle.crt"
 
-    # Startup reads that Pi's narrow grant misses: `agentctl` reads the hub
-    # config, which holds only the hub URL and a helper path, and direnv
-    # checks its allow list.
     "${config.xdg.configHome}/agent-hub/config.json"
     "${config.xdg.dataHome}/direnv/allow"
   ];
 
-  # Worktree roots that the clients write besides the projects directory.
-  # Agents work in each other's worktrees and in several repositories at
-  # once, so a fixed grant replaces per-session discovery. Claude's own
-  # worktrees live under the repository, inside the projects directory.
   worktreeRoots = [
     "${home}/.t3/worktrees"
     "${home}/.codex/worktrees"
   ];
 
-  # Shared scratch space, writable in every sandbox so agents can use
-  # literal temp paths. /tmp links to /private/tmp; sandboxes may match
-  # either spelling.
   tmp = [
     "/tmp"
     "/private/tmp"
   ];
 
-  # The macOS per-user temp directory, `getconf DARWIN_USER_TEMP_DIR`.
-  # BSD `mktemp` without a template or with `-t`, and xcrun, create files
-  # there before they read TMPDIR, so a sandbox that sets its own TMPDIR
-  # must grant it too. Its name derives from the user's UUID, so these are
-  # patterns for clients that take globs; launchers resolve it at runtime.
-  # Claude matches a glob grant exactly, not as a subtree, and drops a
-  # trailing `/**` first, so `T/**` would grant only T itself; `T/**/*`
-  # names everything inside it. The C and 0 siblings hold caches and system
-  # state and stay closed, and other users' directories are private to them.
+  # Claude drops a trailing `/**` and matches globs exactly, so end with `/**/*`.
+  # The sibling C and 0 directories stay closed.
   userTmp = [
     "/var/folders/*/*/T/**/*"
     "/private/var/folders/*/*/T/**/*"

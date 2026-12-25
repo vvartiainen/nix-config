@@ -39,9 +39,7 @@ let
   argv = map (lib.splitString " ");
 in
 {
-  # Forge reads need authentication. Adapters decide whether to allow a host run.
   hostReads = argv [
-    # Forgejo
     "fj issue search"
     "fj issue view"
     "fj pr search"
@@ -49,7 +47,6 @@ in
     "fj pr view"
     "fj repo view"
 
-    # GitHub
     "gh run list"
     "gh pr view"
     "gh pr diff"
@@ -69,11 +66,8 @@ in
     "gh search"
   ];
 
-  # Read-only GitHub API calls. With an explicit GET, gh sends `-f`/`-F`
-  # fields as query parameters, so the call cannot write. Only Claude and Pi
-  # can match mid-command, so only they allow these, and they ask again when a
-  # later flag changes the method. Codex and Copilot keep asking for `gh api`.
-  # Claude runs gh in its sandbox and asks only for the write flags below.
+  # With an explicit GET, gh sends `-f`/`-F` as query parameters, so these cannot write;
+  # adapters must ask again when a later flag changes the method.
   apiReads = argv [
     "gh api -X GET"
     "gh api --method GET"
@@ -98,14 +92,13 @@ in
     "--input"
   ];
 
-  # These invocations are allowed only where an adapter can match every argument.
+  # Allow only where an adapter can match every argument.
   exact = argv [
     "git branch --show-current"
     "git remote -v"
     "gh auth status"
   ];
 
-  # Listing host metadata is permitted where the adapter supports it.
   hostInspection = argv [
     "rex ls"
     "rex whoami"
@@ -143,11 +136,9 @@ in
       ]
     ];
 
-  # Executable spellings used by adapters when reviewing host commands.
   inherit rexExecutables hostExecutables;
 
   review = argv [
-    # Publishing Git changes and Nix store or profile changes.
     "git push"
     "git lfs push"
     "git subtree push"
@@ -155,7 +146,6 @@ in
     "nix profile"
     "nix store"
 
-    # Host package manager, tool trust and shell configuration.
     "brew"
     "mise trust"
     "pip config"
@@ -165,8 +155,7 @@ in
     "python3 -m pip config"
     "uv tool update-shell"
 
-    # Forge writes. The agent tokens can publish, so these prompts are what
-    # stops an unreviewed write.
+    # The agent tokens can publish, so these prompts are what stops an unreviewed write.
     "fj issue create"
     "fj issue edit"
     "fj issue comment"
@@ -259,8 +248,6 @@ in
     "gh repo rename"
     "gh repo sync"
     "gh repo unarchive"
-    # Only the release writes: the reads above run without a prompt in
-    # every client.
     "gh release create"
     "gh release delete"
     "gh release delete-asset"
@@ -298,8 +285,6 @@ in
     "podman image push"
     "podman manifest push"
 
-    # Credentials, host control, system changes and deployment. The 1Password
-    # CLI's secret reads are denied below; its other commands ask.
     "darwin-rebuild"
     "doas"
     "just bootstrap"
@@ -318,8 +303,7 @@ in
     "tofu apply"
     "tofu destroy"
   ];
-  # Pushes with a global Git option first. Only adapters that match
-  # mid-command take these; Codex cannot, so there such a push runs unasked.
+  # Only adapters that match mid-command take these; in Codex such a push runs unasked.
   reviewPatterns = [
     "git -C * push"
     "git -C * push *"
@@ -327,10 +311,7 @@ in
     "git -c * push *"
   ];
 
-  # Command rules guard against common mistakes. The filesystem and socket
-  # policy provide the boundary for sandboxed programs.
   denied = argv [
-    # Credential disclosure.
     "op read"
     "op item get"
     "op document get"
@@ -346,7 +327,6 @@ in
     "gh auth status --show-token"
     "gh auth status -t"
 
-    # Destructive Git operations.
     "git reset --hard"
     "git clean -f"
     "git clean -fd"
@@ -354,7 +334,6 @@ in
     "git clean -fdx"
     "git clean -xdf"
 
-    # Disk and root filesystem deletion.
     "diskutil eraseDisk"
     "diskutil eraseVolume"
     "diskutil partitionDisk"
@@ -366,8 +345,7 @@ in
     "newfs_hfs"
     "mkfs"
   ];
-  # Exact invocations that must not prefix-match longer absolute paths such as
-  # `rm -rf /tmp/agent.XXXXXX`.
+  # Exact only: a prefix rule would also match `rm -rf /tmp/agent.XXXXXX`.
   deniedExact = argv [
     "rm -rf /"
     "rm -fr /"

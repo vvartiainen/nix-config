@@ -8,12 +8,10 @@
 let
   jsonFormat = pkgs.formats.json { };
   piDefaults = (import ../defaults.nix).pi.settings;
-  # Pi's own default, so T3's Pi selections bill the same subscription.
   piModel = "${piDefaults.defaultProvider}/${piDefaults.defaultModel}";
   mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
   codexProfile = "t3-workspace";
   codexLauncher = pkgs.writeShellScript "t3-codex" ''
-    # Keep Codex as T3's direct child. Only filter app-server's stdin.
     if [[ "''${1-}" == app-server ]]; then
       exec /opt/homebrew/bin/codex "$@" < <(
         exec ${pkgs.python3}/bin/python3 -I ${./codex-turns.py} ${codexProfile}
@@ -98,8 +96,7 @@ let
     ' "$current" > "$temporary"
     ${pkgs.coreutils}/bin/mv "$temporary" "$destination"
   '';
-  # T3 publishes environment themes from regular files in this directory and
-  # skips symlinks, so activation copies the palette into place.
+  # T3 skips symlinked themes.
   themePath = "${config.home.homeDirectory}/.t3/userdata/themes/catppuccin-mocha.json";
   theme = jsonFormat.generate "t3-code-catppuccin-mocha.json" {
     version = 1;
@@ -107,7 +104,6 @@ let
     name = "Catppuccin Mocha";
     appearance = "dark";
     colors = {
-      # Base colors: base, mantle, crust, surface0-2, overlay0-1, subtext0-1.
       canvas = "#1e1e2e";
       chrome = "#181825";
       surface = "#1e1e2e";
@@ -124,7 +120,6 @@ let
       mutedForeground = "#a6adc8";
       secondary = "#45475a";
       secondaryForeground = "#cdd6f4";
-      # Accent: mauve, with lavender for hover states.
       focus = "#cba6f7";
       accent = "#cba6f7";
       accentForeground = "#1e1e2e";
@@ -133,7 +128,6 @@ let
       update = "#cba6f7";
       updateForeground = "#1e1e2e";
       updateSurface = "#cba6f7";
-      # Status: red, yellow and peach.
       error = "#f38ba8";
       errorForeground = "#1e1e2e";
       errorSurface = "#f38ba8";
@@ -144,7 +138,6 @@ let
       searchMatchForeground = "#1e1e2e";
       searchMatchActiveBackground = "#fab387";
       searchMatchActiveForeground = "#1e1e2e";
-      # Conversation and code surfaces.
       messageSurface = "#181825";
       messageForeground = "#cdd6f4";
       messageAction = "#cba6f7";
@@ -152,7 +145,6 @@ let
       messageActionHover = "#b4befe";
       codeBackground = "#181825";
       codeForeground = "#cdd6f4";
-      # Sidebar and toolbar.
       sidebar = "#11111b";
       sidebarForeground = "#cdd6f4";
       sidebarMutedForeground = "#a6adc8";
@@ -167,7 +159,6 @@ let
       toolbarControl = "#313244";
       toolbarControlForeground = "#cdd6f4";
       toolbarControlHover = "#45475a";
-      # Terminal.
       terminalBackground = "#11111b";
       terminalForeground = "#cdd6f4";
       terminalCursor = "#cba6f7";
@@ -197,8 +188,7 @@ let
         model = "claude-opus-5-6";
       };
       defaultThreadEnvMode = "worktree";
-      # Clients adopt the published Catppuccin Mocha theme once and keep their
-      # own later choice. Bump the timestamp to apply it again.
+      # Bump the timestamp to apply the theme again.
       defaultTheme = "catppuccin-mocha";
       defaultThemeSetAt = "2026-11-15T02:37:03.000Z";
       fallbackModelSelection = {
@@ -241,8 +231,6 @@ let
       idleCompaction = "beforeCacheExpires";
       newWorktreesStartFromOrigin = true;
       projectSettingsFolded = true;
-      # The forge allows rebase merges only, so every client rebases; this
-      # declares the intent and covers other hosts and projects.
       pullRequestMergeMethod = "rebase";
       removeAgentCreditsOnMerge = true;
       reviewGuideModelSelection = {
@@ -275,9 +263,6 @@ let
           ];
         };
       };
-      # Let provider automatic review handle routine approval requests. The
-      # `pi` launcher drops T3's per-call Pi bridge, which Auto would keep.
-      # T3 has no per-provider or per-instance permission default.
       defaultRuntimeMode = "auto";
       enableAgentDeviceAccess = true;
       enableDeviceSupport = true;
@@ -290,9 +275,6 @@ let
       requireConnectDeviceApproval = true;
       sidebarAutoSettleOnMerge = false;
       storageCleanup = {
-        # Remove worktrees whose pull request commits reached the remote
-        # default branch, including squash and rebase merges while the
-        # worktree still sits at the pull request's last commit.
         worktreeOnMerge = true;
         worktreeSettledAfterDays = 1;
         worktreeOnDelete = true;
@@ -304,8 +286,6 @@ let
           config = {
             setupMode = "existing";
             binaryPath = "${codexLauncher}";
-            # Supervised and custom-root turns still use legacy sandbox policies.
-            # A :root deny prevents the macOS sandbox helper from starting there.
             launchArgs = "-c 'default_permissions=\"${codexProfile}\"'";
           };
         };
@@ -319,10 +299,8 @@ let
         opencode = {
           driver = "opencode";
           enabled = true;
-          # The Safehouse launcher; see clients/opencode.
           config.binaryPath = "${config.home.profileDirectory}/bin/opencode";
         };
-        # Sign in from T3's Antigravity provider settings; see the launcher.
         antigravity = {
           enabled = true;
           driver = "antigravity";
@@ -346,7 +324,6 @@ in
   programs.zsh.initContent =
     lib.mkIf (config.programs.zsh.enable && config.programs.zsh.enableCompletion)
       ''
-        # Load completions from the desktop-installed launcher on first use.
         _t3_load_completion() {
           local completion
           if (( $+commands[t3] )) && completion=$(command t3 --completions zsh 2>/dev/null) &&

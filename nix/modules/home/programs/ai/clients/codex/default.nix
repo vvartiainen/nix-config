@@ -10,9 +10,7 @@ let
   mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
   permissions = import ../../permissions { inherit lib config repoRoot; };
   forge = import ../../forge { inherit config lib pkgs; };
-  # Codex keeps a profile's deny entries even for approved escalations and
-  # allow rules, so nothing reaches the host's SSH agent. Like Pi, forge Git
-  # goes over HTTPS with the agents' token instead.
+  # Deny entries survive approved escalations, so the agent forge home stays readable.
   denied = builtins.filter (path: path != forge.agentHome) paths.denied;
   instructions = import ../../instructions { inherit agentModelsMarkdown; };
   defaults = (import ../defaults.nix).codex;
@@ -28,8 +26,6 @@ let
     caches
     sandboxEnv
     ;
-  # Personal data that the other profiles never grant. The T3 profile reads
-  # the whole disk, so it names these to stay close to them.
   privateData = map (path: "${config.home.homeDirectory}/${path}") [
     "Desktop"
     "Documents"
@@ -44,15 +40,12 @@ let
     decision: cmd:
     ''prefix_rule(pattern = [${lib.concatMapStringsSep ", " quote cmd}], decision = "${decision}")'';
 
-  # Both profiles share workspace, cache and credential rules. Terminal Codex
-  # additionally restricts reads to the runtime and selected home directories.
   workspaceFilesystem = {
-    # The zsh launcher adds linked worktrees' shared Git directories.
     ":workspace_roots" = {
       "." = "write";
       ".git" = "write";
     };
-    # The main checkout's dotfiles are live-linked into the home directory.
+    # Live-linked into the home directory.
     ${dotfiles} = "read";
   }
   // lib.genAttrs (caches.writePaths ++ caches.writeFiles ++ codeRoots) (_: "write")
@@ -66,66 +59,45 @@ let
     default_permissions = "workspace-only";
     permissions = {
       workspace-only = {
-        # Built-in workspace writes; our :root deny replaces its whole-disk
-        # reads.
         extends = ":workspace";
         network = {
           enabled = true;
-          # Ordinary internet access is allowed. Keep filesystem restrictions
-          # and command review; "limited" also blocks non-GET methods.
           mode = "full";
           domains."*" = "allow";
-          # Dev servers listen on local ports; this also opens loopback and
-          # private-network services.
           allow_local_binding = true;
           allow_upstream_proxy = false;
           dangerously_allow_all_unix_sockets = false;
-          # Nix builds run through the daemon, outside the agent sandbox.
           unix_sockets = {
             ${paths.nixDaemonSocket} = "allow";
           }
           // lib.genAttrs (
-            caches.socketDirs
-            # playwright-cli's daemon sockets; the browser itself runs in the
-            # agent browser service.
-            ++ lib.optional config.agentBrowser.enable config.agentBrowser.socketsDir
+            caches.socketDirs ++ lib.optional config.agentBrowser.enable config.agentBrowser.socketsDir
           ) (_: "allow");
         };
 
         filesystem = {
           ":root" = "deny";
-          # Codex's platform runtime bundle, not just ordinary read paths.
-          # On macOS this includes /Applications reads and process scratch
-          # writes under /tmp and /var/tmp.
           ":minimal" = "read";
-          # `:workspace` grants these, but keep them explicit next to the
-          # `:root` deny.
           ":tmpdir" = "write";
           ":slash_tmp" = "write";
         }
-        # Reads.
         // lib.genAttrs (paths.readonly ++ paths.runtime ++ paths.readable) (_: "read")
-        # Host verification, not key access: this profile denies `:root`, so the
-        # system known-hosts file needs its own grant.
         // lib.genAttrs paths.knownHosts (_: "read")
         // {
-          # Node's OpenSSL startup probes this even for local commands.
+          # Node's OpenSSL startup probes this.
           "/System/Library/OpenSSL" = "read";
           "${config.home.homeDirectory}/.codex/skills" = "read";
-          # Allow inspecting installed lifecycle hooks without permitting edits
-          # to commands that execute outside the agent sandbox.
+          # Read only: hooks run outside the agent sandbox.
           "${config.home.homeDirectory}/.codex/hooks.json" = "read";
 
-          # Nix probes the socket before selecting the daemon store. The
-          # network allowlist above permits connecting, not filesystem probes.
+          # Nix probes the socket before selecting the daemon store.
           ${paths.nixDaemonSocket} = "read";
           ${forge.keystoreDir} = "read";
           ${forge.githubDir} = "read";
         }
         // workspaceFilesystem;
       };
-      # A :root deny also blocks the macOS helper on T3's legacy Supervised
-      # and extra-root turns. Keep :workspace reads with explicit private denies.
+      # A :root deny blocks the macOS helper on T3's legacy turns, so keep :workspace reads.
       t3-workspace = {
         extends = ":workspace";
         description = "T3 Code turns: built-in workspace plus caches, code roots and credential denies";
@@ -135,8 +107,6 @@ let
     };
   };
 
-  # Fetches, pulls and remote ref listings skip the prompt when Codex asks to
-  # escalate them; they still run in the sandbox over HTTPS.
   remoteReads = [
     [
       "git"
@@ -152,10 +122,7 @@ let
     ]
   ];
 
-  # Leave routine commands to the sandbox and on-request approval policy.
-  # Prompt rules ask even inside the sandbox; allow rules only skip the
-  # prompt. The profiles' deny entries keep every command sandboxed, approved
-  # escalations included, so host-only commands such as ssh fail in Codex.
+  # Allow rules only skip the prompt: the profiles' denies keep commands sandboxed.
   # Codex cannot express exact-only rules.
   commandRules = pkgs.writeText "codex-nix-config.rules" (
     lib.concatMapStringsSep "\n" (toCodexRule "prompt") (
@@ -171,7 +138,6 @@ let
   settings = lib.recursiveUpdate permissionSettings (
     baseSettings
     // {
-      # The Mac keeps Codex credentials in the login Keychain.
       cli_auth_credentials_store = "keyring";
       mcp_oauth_credentials_store = "keyring";
       mcp_servers =
@@ -181,12 +147,8 @@ let
         // config.agentMcp.codexOnlyServers;
       shell_environment_policy.set =
         forge.env sandboxEnv
-        # The sandbox cannot launch Chromium; Playwright Test and playwright-cli
-        # use the sandboxed browser service.
         // config.agentBrowser.clientEnv
         // {
-          # Avoid macOS trust-store lookups from sandboxed Node commands. Keep
-          # certificate verification and add the same Nix roots used by Go.
           NODE_USE_SYSTEM_CA = "0";
           NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
         };
@@ -210,8 +172,6 @@ in
     package = null;
   };
 
-  # Codex writes project trust to the active config. Keep the config and
-  # the rules directory outside the Nix store.
   home.activation.codexMutableConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
     mergeConfig {
       name = "codex-config";

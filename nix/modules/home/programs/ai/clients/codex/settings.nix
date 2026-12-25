@@ -1,4 +1,3 @@
-# Codex settings that are not permissions.
 {
   lib,
   homeDirectory,
@@ -6,17 +5,13 @@
 {
   web_search = "live";
   features = {
-    # Keep @ focused on files; plugins and skills remain available through $.
     mentions_v2 = false;
     apps = false;
     memories = false;
   };
   skills = {
-    # Keep $skill-name available without putting the catalog in context.
     include_instructions = false;
     bundled.enabled = false;
-    # Record the individual choices shown by /skills. Use paths so a
-    # project's skill with the same name is still available.
     config =
       map
         (name: {
@@ -49,13 +44,9 @@
         enabled = false;
       });
 
-  # Codex only supports built-in status line items (no custom command),
-  # so mirror claude-statusline.sh as closely as possible.
   tui = {
     theme = "catppuccin-mocha";
     resume_cwd = "current";
-    # `animations` is the master switch for every effect below; the composer
-    # starfield is named too so a future default cannot bring it back.
     animations = false;
     effects.starfield = false;
     presets = {

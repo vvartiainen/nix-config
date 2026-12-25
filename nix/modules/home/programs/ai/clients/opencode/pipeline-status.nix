@@ -1,5 +1,3 @@
-# The pipeline-status hook as an OpenCode plugin.
-# OpenCode loads plugins from this directory beside the user's own.
 { pkgs, ... }:
 {
   xdg.configFile."opencode/plugins/nix-config-pipeline-status.js".source =

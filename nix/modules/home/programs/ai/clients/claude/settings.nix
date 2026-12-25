@@ -1,5 +1,3 @@
-# Claude Code settings and files, apart from permissions, sandboxing and auto
-# mode.
 { lib, pkgs }:
 let
   jsonFormat = pkgs.formats.json { };
@@ -152,14 +150,8 @@ in
       pr = "";
     };
     cleanupPeriodDays = 365;
-    # Start EnterWorktree and `claude --worktree` checkouts from local HEAD,
-    # like codex-worktree, rather than origin's default branch.
     worktree.baseRef = "head";
     env = defaults.env // {
-      # Experimental: Claude writes JavaScript that calls its tools. On the
-      # Mac each call still goes through deny/ask rules, PreToolUse hooks and
-      # the sandbox. Interactive terminal sessions only; SDK hosts such as T3
-      # Code ignore it.
       CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
     };
     disableClaudeAiConnectors = true;
