@@ -1,5 +1,3 @@
-"""Exercise the agent browser broker without npm, the network or a real sandbox."""
-
 from concurrent.futures import ThreadPoolExecutor
 import http.client
 import json
@@ -109,7 +107,6 @@ class AgentBrowserTests(unittest.TestCase):
         self.fake.chmod(0o755)
         self.npm_cli = self.root / "npm-cli.js"
         self.npm_cli.write_text("// fake npm\n")
-        # Unblock any slow fake install still waiting when a test ends.
         self.addCleanup(lambda: (self.control / "slow-release").write_text(""))
         self.processes = []
 

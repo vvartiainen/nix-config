@@ -42,8 +42,6 @@ case "$owner" in
   ;;
 esac
 
-# App-specific capture follows its app. Events provide the app immediately;
-# polling also recovers if the bar restarted or missed an app-switch event.
 if [ "$mode" = kitty ] || [ "$mode" = zen ] || [ "$mode" = rex ]; then
   if [ "${SENDER:-}" = front_app_switched ]; then
     front_app="${INFO:-}"
@@ -54,7 +52,7 @@ if [ "$mode" = kitty ] || [ "$mode" = zen ] || [ "$mode" = rex ]; then
   case "$mode:$front_app" in
   *: | kitty:kitty | kitty:Kitty | kitty:kitty-quick-access | zen:zen | zen:Zen | zen:'Zen Browser' | zen:'Zen Browser (Beta)' | rex:Rex | rex:'Rex Beta') in_app=1 ;;
   esac
-  # A reload returns skhd to default; its native callback clears the state.
+  # A reload returns skhd to default; its callback clears the state.
   if [ -z "$in_app" ] && /opt/skhd/bin/skhd --reload >/dev/null 2>&1; then
     mode=default
   fi

@@ -1,10 +1,8 @@
 ctrl + shift - space : /bin/sh "$HOME/.config/kitty/quick-access.sh"
 
-# The quick-access window runs from Kitty's separate kitty-quick-access
-# bundle, so app-specific bindings list that name next to "kitty".
+# The quick-access window is a separate kitty-quick-access app.
 
-# Finnish ´ key (ANSI Equal position): sidebar/tab bar, retaining Cmd+S.
-# T3 Code stashes drafts with Cmd+S; Cmd+Option+B toggles its right panel.
+# 0x18 is the Finnish ´ key (ANSI Equal position).
 cmd - 0x18 [
   "zen" | cmd - s
   "kitty" | cmd - s
@@ -13,7 +11,6 @@ cmd - 0x18 [
   * ~
 ]
 
-# Open or focus apps by bundle ID; leave Ctrl+Cmd+F for fullscreen.
 $app - z : /usr/bin/open -b app.zen-browser.zen
 $app - k : /usr/bin/open -b net.kovidgoyal.kitty
 $app - c : /usr/bin/open -b com.apple.iCal
@@ -21,7 +18,6 @@ $app - o : /usr/bin/open -b md.obsidian
 $app - m : /usr/bin/open -b com.apple.mail
 $app - e : /usr/bin/open -b com.apple.finder
 
-# Next/previous tabs in Zen and conversations in Slack.
 ctrl + shift - j [
   "zen" | ctrl - tab
   "Slack" | alt - down
@@ -31,8 +27,7 @@ ctrl + shift - k [
   "Slack" | alt - up
 ]
 
-# Right Option+1–9 jumps to a Kitty (or its quick-access window) or Rex tab;
-# Left Option keeps layout characters, which Kitty mappings cannot tell apart.
+# Right Option only: Left Option keeps layout characters.
 ralt - 1 [
   "kitty" | ctrl + shift - 1
   "kitty-quick-access" | ctrl + shift - 1

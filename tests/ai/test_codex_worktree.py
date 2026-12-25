@@ -1,5 +1,3 @@
-"""Exercise the launcher with a real linked worktree and a stub Codex CLI."""
-
 import os
 from pathlib import Path
 import subprocess

@@ -1,5 +1,3 @@
-"""Check the git credential helper sandboxes use for the restricted forge token."""
-
 import json
 import os
 from pathlib import Path
@@ -16,7 +14,6 @@ HELPER = (
 
 
 def bash():
-    """Return the bash on PATH; the test process must have one."""
     path = shutil.which("bash")
     if path is None:
         raise RuntimeError("bash must be on PATH to run the credential helper")
@@ -83,7 +80,6 @@ class ForgejoCredentialTests(unittest.TestCase):
             with self.subTest(operation):
                 result = self.run_helper(operation, "forge.example")
                 self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
-        # The helper cannot be asked to persist or delete credentials.
         self.keystore.write_text(json.dumps({"hosts": {}, "aliases": {}, "default_ssh": []}))
         result = self.run_helper("store", "forge.example")
         self.assertEqual(json.loads(self.keystore.read_text())["hosts"], {})

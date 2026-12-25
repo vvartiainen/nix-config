@@ -1,11 +1,3 @@
-"""Run the built transcript archive and upload scripts against synthetic data.
-
-The scripts are built from commands.nix with a fake `ssh` that runs the remote
-side of rsync locally, so nothing contacts the homelab. The fake runs rsync
-into a directory named after the key file, as the homelab names a machine by
-its key.
-"""
-
 import os
 from pathlib import Path
 import shutil
@@ -16,9 +8,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Nixpkgs comes from the lock file so that the check needs no network beyond
-# the store cache. Home paths are baked into the scripts, hence one build
-# per scratch home.
 EXPR = """
 let
   env = builtins.getEnv;
@@ -40,7 +29,6 @@ in pkgs.linkFarm "agent-transcripts" {
 }
 """
 
-# Every host is an upload target that records the key it was reached with.
 FAKE_SSH = """#!/bin/sh
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -58,7 +46,6 @@ cd "$FAKE_UPLOAD_ROOT/$(basename "$key")" && exec sh -c "$*"
 """
 
 
-# What other_agents() leaves archived for Antigravity: no settings or scratch.
 ANTIGRAVITY = [
     "antigravity-cli/brain/c1/.system_generated/logs/transcript.jsonl",
     "antigravity-cli/brain/c1/plan.md",
@@ -73,7 +60,6 @@ ANTIGRAVITY = [
 ]
 
 
-# A reverted Codex thread adds the rollout's own ID to the name.
 ROLLOUT = "rollout-2026-12-24T00-26-02-01a2a502-efd0-7991-8366-82808c579bfd.jsonl"
 REVERTED = ROLLOUT.replace(".jsonl", "_01a2a502-efd0-7991-8366-82808c579bfe.jsonl")
 
@@ -123,14 +109,11 @@ class AgentTranscriptsTests(unittest.TestCase):
         (self.home / ".ssh").mkdir(parents=True)
         (self.home / ".config/agent-transcripts").mkdir(parents=True)
         (self.home / ".config/agent-transcripts/upload-host").write_text("history.example\n")
-        # sqlite3 settings that change its output must not break snapshots.
-        # sqlite3 finds ~ through the password database, so use its XDG path.
         self.write(self.home / ".config/sqlite3/sqliterc", ".headers on\n.mode column\n")
         self.write(self.home / ".claude/projects/p/mac.jsonl", "mac")
         self.write(self.home / ".claude/projects/p/ignored.txt", "no")
 
     def compress(self, path):
-        """Replace a rollout with its compressed form and time, as Codex does."""
         packed = path.with_name(path.name + ".zst")
         subprocess.run([self.zstd, "-q", path, "-o", packed], check=True)
         stat = path.stat()
@@ -148,7 +131,6 @@ class AgentTranscriptsTests(unittest.TestCase):
         path.write_text(text)
 
     def live_db(self, path, title):
-        """A live store: WAL mode, with the WAL not checkpointed."""
         path.parent.mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(path)
         db.execute("PRAGMA journal_mode=WAL")
@@ -164,7 +146,6 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.write(self.home / ".copilot/session-state/s1/workspace.yaml", "no")
         opencode = self.home / ".local/share/opencode"
         db = self.live_db(opencode / "opencode.db", "mac")
-        # What OpenCode keeps besides sessions must stay on the machine.
         db.execute("CREATE TABLE credential (secret TEXT)")
         db.execute("INSERT INTO credential VALUES ('opencode-secret')")
         db.execute("CREATE TABLE kv (key TEXT, value TEXT)")
@@ -186,8 +167,6 @@ class AgentTranscriptsTests(unittest.TestCase):
             "settings.json",
         ):
             self.write(agy / name, "mac")
-        # T3 Code's Antigravity ACP profile: session files merge in, but
-        # profile settings, tokens and index files stay out.
         t3_acp = self.home / ".t3/userdata/providers/antigravity/profile1/antigravity-acp"
         self.live_db(t3_acp / "conversations/t3c1.db", "t3")
         self.live_db(t3_acp / "conversation_summaries.db", "t3")
@@ -275,16 +254,13 @@ class AgentTranscriptsTests(unittest.TestCase):
 
         self.write(live, "1\n")
         check("1\n")
-        # Grown, then archived before the next run.
         self.write(live, "1\n2\n")
         moved.parent.mkdir()
         live.rename(moved)
         check("1\n2\n")
-        # Restored and continued.
         moved.rename(live)
         self.write(live, "1\n2\n3\n")
         check("1\n2\n3\n")
-        # A shorter file in either directory does not cut the copy.
         self.write(live, "1\n")
         check("1\n2\n3\n")
         live.rename(moved)
@@ -300,7 +276,6 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.assertIn(f"{archived}/notes.jsonl", result.stderr)
         self.assertIn(f"{archived}/notes.jsonl.zst", result.stderr)
         self.assertNotIn(".tmp", result.stderr)
-        # The valid session and the providers after Codex still arrive.
         self.assertEqual(
             self.archived("mac"),
             ["claude/p/mac.jsonl", f"codex/2026/12/24/{ROLLOUT}", "pi/s.jsonl"],
@@ -351,8 +326,6 @@ class AgentTranscriptsTests(unittest.TestCase):
                     packed.unlink()
 
     def test_unchanged_compressed_codex_sessions_are_not_read_again(self):
-        # One copied before Codex compressed it, one first seen compressed and
-        # one shorter than its copy.
         names = [ROLLOUT, REVERTED, ROLLOUT.replace("2026-12-24", "2025-01-02")]
         paths = [self.home / ".codex/archived_sessions" / name for name in names]
         self.write(paths[0], "plain")
@@ -361,7 +334,6 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.write(paths[2], "short")
         self.write(self.codex_copy(names[2]), "longer copy")
         packed = [self.compress(path) for path in paths]
-        # The first needs no reading even now, so it can already be unreadable.
         packed[0].chmod(0)
         self.assertEqual(self.run_script(self.archive).returncode, 0)
         before = [self.codex_copy(name).stat() for name in names]
@@ -388,7 +360,6 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(f"Cannot decompress {cut}", result.stderr)
         self.assertIn(f"Cannot decompress {empty}", result.stderr)
-        # The earlier copy stays, no partial file does and the rest arrives.
         self.assertEqual(self.codex_copy(names[0]).read_text(), "1\n")
         self.assertEqual(
             self.archived("mac"),
@@ -412,7 +383,6 @@ class AgentTranscriptsTests(unittest.TestCase):
             ("antigravity-cli/conversation_summaries.db", "mac"),
         ):
             store = base / path
-            # AgentsView reads uploads from a directory it cannot write.
             store.parent.chmod(0o500)
             self.addCleanup(store.parent.chmod, 0o700)
             db = sqlite3.connect(f"file:{store}?mode=ro", uri=True)
@@ -430,7 +400,6 @@ class AgentTranscriptsTests(unittest.TestCase):
         tables = db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         self.assertEqual(sorted(t for (t,) in tables), ["kv", "session"])
         self.assertEqual(db.execute("SELECT key FROM kv").fetchall(), [("migration.v1-v2",)])
-        # Not even in free pages.
         self.assertNotIn(b"opencode-secret", store.read_bytes())
 
     def test_unchanged_opencode_store_keeps_its_snapshot(self):
@@ -449,9 +418,7 @@ class AgentTranscriptsTests(unittest.TestCase):
         self.other_agents()
         self.write(self.home / ".codex/archived_sessions" / ROLLOUT, "codex")
         self.compress(self.home / ".codex/archived_sessions" / ROLLOUT)
-        # Left by a run that was killed while decompressing: never sent.
         self.write(self.home / ".local/share/agent-transcripts/mac/.codex.abc123", "partial")
-        # Archived before Copilot moved under session-state/: never sent.
         self.write(self.home / ".local/share/agent-transcripts/mac/copilot/s0/events.jsonl", "old")
         result = self.run_script(self.upload)
         self.assertEqual(result.returncode, 0, result.stderr)

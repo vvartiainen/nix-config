@@ -1,5 +1,3 @@
-"""Run with kitty +runpy 'import runpy; runpy.run_path("...", run_name="__main__")'."""
-
 import tempfile
 import unittest
 from pathlib import Path

@@ -1,9 +1,3 @@
-"""Drive OpenCode's pipeline-status plugin through its plugin interface.
-
-The plugin is loaded with Node the way OpenCode imports it, with a stand-in
-for the hook registration. pipeline-status.py decides, as for Claude.
-"""
-
 import json
 from pathlib import Path
 import shutil
@@ -16,8 +10,6 @@ ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "nix/modules/home/programs/ai/clients/opencode/pipeline-status.js"
 SCRIPT = ROOT / "nix/modules/home/programs/ai/hooks/pipeline-status.py"
 
-# Registers the plugin with a context that records its hook, then runs the
-# hook for each event on stdin. A rejected call reports its error message.
 DRIVER = """
 const plugin = (await import(process.argv[2])).default;
 const hooks = {};
@@ -68,7 +60,6 @@ class PipelineStatusPluginTests(unittest.TestCase):
                 "nix flake check 2>&1 | grep error",
             )
         ]
-        # Other tools carry no shell command, even with a command-like input.
         other = {"tool": "read", "input": {"command": "pytest | tail"}}
         output = self.run_hook([*shell, other])
         self.assertEqual(output["id"], "nix-config-pipeline-status")

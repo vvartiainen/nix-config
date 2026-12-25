@@ -1,5 +1,3 @@
-"""Toggle the tab bar in the current Kitty OS window."""
-
 from kittens.tui.handler import result_handler
 
 
@@ -17,8 +15,7 @@ def handle_result(args, answer, target_window_id, boss):
         return
     manager.tab_bar_hidden = not manager.tab_bar_hidden
     if manager.tab_bar_hidden:
-        # Kitty keeps drawing the tab bar's blank rects unless they are cleared;
-        # resize() rebuilds them when the bar is shown again.
+        # Kitty keeps drawing the hidden bar's blank rects unless cleared.
         manager.tab_bar.blank_rects = ()
     manager.mark_tab_bar_dirty()
     manager.resize()

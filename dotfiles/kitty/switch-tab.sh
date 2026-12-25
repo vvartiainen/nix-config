@@ -1,6 +1,4 @@
 #!/bin/sh
-# Runs in an overlay and fuzzy-finds a tab across all OS windows to focus,
-# previewing the screen of each tab's active window.
 set -eu
 
 tabs=$(kitten @ ls | jq -r --arg home "$HOME" '

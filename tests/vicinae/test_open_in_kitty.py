@@ -1,5 +1,3 @@
-"""Check clipboard paths without reading the pasteboard or opening a GUI."""
-
 import os
 from pathlib import Path
 import subprocess

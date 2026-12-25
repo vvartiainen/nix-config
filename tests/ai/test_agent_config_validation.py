@@ -1,5 +1,3 @@
-"""Run with the validator/cleanup package's Python interpreter."""
-
 import contextlib
 import importlib.util
 import io
@@ -23,8 +21,7 @@ spec = importlib.util.spec_from_file_location(
 )
 cleanup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cleanup)
-# Resolve repository fallbacks only when unset: build sandboxes copy tests
-# outside the checkout and provide explicit source paths instead.
+# Fall back only when unset: build sandboxes copy tests outside the checkout.
 MERGE = Path(
     os.environ.get("MERGE_CONFIG")
     or Path(__file__).resolve().parents[2] / "nix/lib/merge-config.py"
@@ -373,15 +370,12 @@ class ValidationTest(unittest.TestCase):
         self.assertFalse(self.state.exists())
 
     def test_opencode_user_file_and_layer_are_validated_without_writing(self):
-        # OpenCode loads the user's own file and then Home Manager's layer; a
-        # broken user file fails activation and is left for the user to fix.
         broken = self.write(self.home / ".config/opencode/opencode.jsonc", "broken {")
         layer = self.write(
             self.home / ".config/opencode/home-manager.json", '{"policies": "wrong"}'
         )
         valid = self.write(
             self.home / ".config/opencode/opencode.json",
-            # A key from an older release, which the current schema rejects.
             '// a comment\n{"plugins": ["./herdr-opencode"], "plugin": ["old"], "bogus": 1}',
         )
         with contextlib.redirect_stdout(io.StringIO()):

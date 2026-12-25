@@ -2,9 +2,8 @@ return {
   "mfussenegger/nvim-lint",
   opts = {
     linters = {
-      -- OpenTofu-only syntax (e.g. `encryption` blocks) fails `terraform validate`.
-      -- The built-in linter is a function, so wrap it: a table here would
-      -- replace it and drop its args and parser.
+      -- OpenTofu-only syntax fails `terraform validate`. Wrap the built-in function:
+      -- a table would replace it and drop its args and parser.
       terraform_validate = function()
         local linter = require("lint.linters.terraform_validate")()
         if vim.fn.executable("tofu") == 1 then

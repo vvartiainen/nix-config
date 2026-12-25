@@ -1,9 +1,3 @@
-"""macOS integration checks using a synthetic home; never uses real credentials.
-
-Run with SAFEHOUSE pointing to the pinned safehouse executable and
-PI_SANDBOX_TEST_ROOT pointing to a writable cache directory outside /tmp.
-"""
-
 import json
 import os
 from pathlib import Path
@@ -18,7 +12,6 @@ import unittest
 class SafehouseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # A nested sandbox can block both the probes and their fixtures.
         probe = subprocess.run(
             ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)", "/usr/bin/true"],
             capture_output=True,
@@ -37,15 +30,12 @@ class SafehouseTests(unittest.TestCase):
         cls.work = cls.home / "project"
         cls.agent = cls.home / ".pi/agent"
         cls.cache = cls.home / ".cache/npm-agent"
-        # Like production: writable Cargo caches and lock file beside a `bin`
-        # that is never granted.
         cls.cargo = cls.home / ".cargo"
         cls.cargo_bin = cls.cargo / "bin"
         cls.local_bin = cls.home / ".local/bin"
         cls.tools = cls.home / ".local/share/agent-tools"
-        # macOS limits UNIX socket paths to about 100 bytes, so the synthetic
-        # daemon and plugin sockets stay outside the long test root.
-        # Grants name canonical paths only, so use /private/tmp, which /tmp links to.
+        # UNIX socket paths are limited to about 100 bytes.
+        # Grants name canonical paths only, so use /private/tmp, not /tmp.
         cls.daemon_socket = f"/private/tmp/pi-nix-daemon-{os.getpid()}.sock"
         cls.host_socket = f"/private/tmp/pi-rex-{os.getpid()}.sock"
         cls.plugin_scratch = tempfile.TemporaryDirectory(prefix="pi-plugins-", dir="/private/tmp")
@@ -55,9 +45,6 @@ class SafehouseTests(unittest.TestCase):
             "GIT_CONFIG_GLOBAL": "/dev/null",
             "GIT_CONFIG_NOSYSTEM": "1",
         }
-        # Preparation and sandboxed Git must not load host config or overrides.
-        # Strip T3 session variables too, so a host app's inherited endpoint
-        # cannot decide which port a sandbox test may reach.
         cls.env = {
             key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "T3_"))
         }
@@ -98,7 +85,6 @@ class SafehouseTests(unittest.TestCase):
             check=True,
             capture_output=True,
         )
-        # A nix-darwin file with the same links as the agents' CA bundle.
         cls.system_links = [
             f"{root}/ssl/certs/ca-certificates.crt"
             for root in ("/etc", "/private/etc", "/etc/static", "/private/etc/static")
@@ -108,9 +94,6 @@ class SafehouseTests(unittest.TestCase):
             json.dumps(
                 {
                     "agentDir": str(cls.agent),
-                    # Match the production read-only toolchain grant. A Nix Python
-                    # environment wraps an interpreter whose dylibs live in other
-                    # store paths, so granting only its bin parent is insufficient.
                     "readable": [
                         "/nix/store",
                         str(Path(sys.executable).resolve().parent.parent),
@@ -241,8 +224,6 @@ class SafehouseTests(unittest.TestCase):
         self.assertEqual(git("show", "topic:change"), "fixture")
 
     def test_scratch_environment_files_are_writable(self):
-        # Test suites create `.env` fixtures in their own scratch directory,
-        # which the launcher exempts from the environment-file deny.
         scratch = self.cache / "env-scratch"
         scratch.mkdir()
         target = scratch / ".env"
@@ -271,8 +252,6 @@ class SafehouseTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_project_config_is_writable_only_in_scratch(self):
-        # The pre-commit hook checks out the index into scratch, and tests write
-        # fake homes there. The workspace's own client config stays read-only.
         scratch = self.cache / "config-scratch"
         scratch.mkdir()
         paths = ["opencode.json", ".opencode/plugins/check.js", ".pi/extensions/check.ts"]
@@ -305,7 +284,6 @@ class SafehouseTests(unittest.TestCase):
             "Path(os.environ['PI_CODING_AGENT_DIR'], 'session').write_text('ok')\n"
             "Path(os.environ['npm_config_cache'], 'cache').write_text('ok')\n"
             "assert 'SYNTHETIC_HOST_SECRET' not in os.environ\n"
-            # The launcher replaces T3's per-call bridge prompts with the rules.
             "assert os.environ['T3_PI_RUNTIME_MODE'] == 'full-access'\n"
             "assert Path('.env.example').read_text() == 'SYNTHETIC='"
         )
@@ -333,7 +311,6 @@ class SafehouseTests(unittest.TestCase):
             " try: Path(name).write_text('must fail')\n"
             " except PermissionError: pass\n"
             " else: raise AssertionError(name)\n"
-            # Safehouse adds its own entries after ours.
             f"assert {str(self.tools / 'bin')!r} not in os.environ['PATH'].split(':')"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -348,8 +325,6 @@ class SafehouseTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_key_files_are_unreadable_only_in_personal_directories(self):
-        # Projects keep their certificate fixtures; a key in a readable XDG
-        # config directory stays denied next to the settings beside it.
         result = self.run_probe(
             "from pathlib import Path\n"
             "assert Path('fixture.pem').read_text() == 'synthetic certificate'\n"
@@ -389,8 +364,6 @@ class SafehouseTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_personal_environment_file_is_protected_in_child_processes(self):
-        # An outer sandbox may deny fixture creation. Keep that failure local
-        # so unrelated Safehouse probes still run.
         target = self.home / ".config/app/.env"
         target.write_text("SYNTHETIC=1")
         self.addCleanup(target.unlink)
@@ -431,9 +404,6 @@ class SafehouseTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_nix_daemon_socket_connects_but_other_host_sockets_do_not(self):
-        # `nix build`, `nix develop` and `nix flake check` reach the daemon,
-        # which runs them outside the sandbox. The grant covers that socket
-        # only, so other host daemons stay unreachable.
         other_path = self.daemon_socket + ".other"
         for path in (self.daemon_socket, other_path):
             Path(path).unlink(missing_ok=True)
@@ -486,16 +456,12 @@ class SafehouseTests(unittest.TestCase):
                     Path(path).unlink(missing_ok=True)
 
     def test_plugin_socket_directory_connects_and_binds_but_nested_sockets_do_not(self):
-        # OpenTofu puts provider plugin sockets in an agent-owned directory, and
-        # the plugin binds and listens on its own socket there before `tofu`
-        # connects. The grant is that directory's own entries, not everything
-        # beneath it.
         nested_dir = self.plugin_dir / "nested"
         nested_dir.mkdir(exist_ok=True)
         plugin = str(self.plugin_dir / "plugin-1234.sock")
         owned = str(self.plugin_dir / "plugin-5678.sock")
         nested = str(nested_dir / "plugin.sock")
-        fresh = str(nested_dir / "fresh.sock")  # nothing occupies it, so only policy can refuse
+        fresh = str(nested_dir / "fresh.sock")
         for path in (plugin, owned, nested, fresh):
             Path(path).unlink(missing_ok=True)
         with socket.socket(socket.AF_UNIX) as first, socket.socket(socket.AF_UNIX) as second:
@@ -506,7 +472,6 @@ class SafehouseTests(unittest.TestCase):
                 second.listen(1)
                 result = self.run_probe(
                     "import socket\n"
-                    # A plugin binds and listens where `tofu` connects.
                     "with socket.socket(socket.AF_UNIX) as server:\n"
                     f" server.bind({owned!r})\n"
                     " server.listen(1)\n"
@@ -536,9 +501,6 @@ class SafehouseTests(unittest.TestCase):
                     Path(path).unlink(missing_ok=True)
 
     def test_test_servers_bind_sockets_in_the_private_tmpdir(self):
-        # A test that starts its own UNIX socket server in a temporary
-        # directory works: the sandbox's TMPDIR is a fresh directory no host
-        # process uses, not the inherited one.
         inherited = self.cache / "inherited-tmp"
         inherited.mkdir()
         try:
@@ -564,9 +526,7 @@ class SafehouseTests(unittest.TestCase):
             shutil.rmtree(inherited, ignore_errors=True)
 
     def test_host_unix_socket_is_blocked(self):
-        # macOS limits Unix socket paths to roughly 100 bytes; worktree paths
-        # can exceed that before the socket name. File access to /tmp is
-        # intentionally allowed, while the Unix socket network denial applies.
+        # UNIX socket paths are limited to about 100 bytes.
         with (
             tempfile.TemporaryDirectory(prefix="pi-socket-", dir="/tmp") as scratch,
             socket.socket(socket.AF_UNIX) as server,
@@ -603,9 +563,6 @@ class SafehouseTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_dev_server_on_loopback_is_reachable(self):
-        # A sandboxed command can listen on a local port and connect to it, as
-        # a dev server and its smoke test do, and reach a host listener such
-        # as T3's tool endpoint.
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as host:
             host.bind(("127.0.0.1", 0))
             host.listen(1)

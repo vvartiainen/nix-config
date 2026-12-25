@@ -1,8 +1,3 @@
-"""Exercise approvals against fixture-generated policy, without running commands.
-
-Set AI_PERMISSION_FIXTURE to the JSON from permission-fixture.nix.
-"""
-
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
@@ -28,14 +23,8 @@ PLUGIN_DIRS = (
 
 
 def sandbox_path_covers(entries, path):
-    """Whether a Claude sandbox allow list covers path, as on macOS.
-
-    Claude drops a trailing `/**` from each entry. What remains covers
-    itself and everything beneath it if it is literal. A glob matches
-    exactly: `*` within one name, `**/` any directories, `**` across names
-    and `[c]` that character, so `dir/*` covers a child of dir but not a
-    grandchild.
-    """
+    """Claude sandbox matching on macOS: a trailing `/**` is dropped, a literal covers its
+    subtree and a glob matches exactly (`*` one name, `**` across names)."""
     wildcards = {"**/": "(.*/)?", "**": ".*", "*": "[^/]*"}
     for entry in entries:
         entry = entry.removesuffix("/**") or "/"
@@ -58,8 +47,6 @@ class AgentPermissionTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("codex"), "requires Codex's native rule evaluator")
     def test_codex_native_rules(self):
-        # Build the fixture first so writeText outputs referenced by activation
-        # exist. No command under test is executed by execpolicy check.
         rules = re.search(r"install -m 0644 (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         self.assertTrue(Path(rules).exists(), "build the fixture system before native policy tests")
         for argv, expected in [
@@ -129,7 +116,6 @@ class AgentPermissionTests(unittest.TestCase):
             (["gh", "pr", "review", "13", "--approve"], "prompt"),
             (["gh", "issue", "edit", "13"], "prompt"),
             (["gh", "pr", "merge", "13"], "prompt"),
-            # Codex cannot match a later method flag, so `gh api` reads ask too.
             (["gh", "api", "-X", "GET", "repos/o/r/pulls"], "prompt"),
             (["gh", "auth", "status", "-t"], "forbidden"),
             (["gh", "auth", "token"], "forbidden"),
@@ -177,7 +163,6 @@ class AgentPermissionTests(unittest.TestCase):
                 "/Users/agent/.cache/agents/playwright": "allow",
             },
         )
-        # No profile opens the Rex or Kitty control sockets.
         self.assertNotIn("host-sockets", config["permissions"])
         for profile in config["permissions"].values():
             for path in profile.get("network", {}).get("unix_sockets", {}):
@@ -187,13 +172,10 @@ class AgentPermissionTests(unittest.TestCase):
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         config = json.loads(Path(settings).read_text())
         t3 = config["permissions"]["t3-workspace"]
-        # A `:root` deny under T3's legacy sandbox overlay aborts every shell.
         self.assertEqual(t3["extends"], ":workspace")
         self.assertNotIn(":root", t3["filesystem"])
         self.assertNotIn(":minimal", t3["filesystem"])
         self.assertEqual(t3["network"], config["permissions"]["workspace-only"]["network"])
-        # `:workspace` already reads the whole disk; carry over every write and
-        # deny from the terminal profile apart from its runtime baseline.
         terminal = config["permissions"]["workspace-only"]["filesystem"]
         for path, access in terminal.items():
             if access in ("write", "deny") and not path.startswith(":"):
@@ -292,8 +274,6 @@ class AgentPermissionTests(unittest.TestCase):
 
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         copilot_denied = copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"]
-        # Copilot expands denied globs and refuses large matches, so its
-        # sandbox takes none of the personal key patterns.
         self.assertFalse([path for path in copilot_denied if path.endswith(key_patterns)])
         copilot_rules = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertEqual(
@@ -371,7 +351,6 @@ class AgentPermissionTests(unittest.TestCase):
         for client in (claude, codex, pi, copilot):
             self.assertEqual(client["githits"]["url"], "https://mcp.githits.com")
         self.assertEqual(copilot["githits"]["type"], "http")
-        # Antigravity names a Streamable HTTP endpoint `serverUrl`.
         self.assertEqual(antigravity["githits"], {"serverUrl": "https://mcp.githits.com"})
         listener = self.fixture["gateway"]["Sockets"]["listener"]
         self.assertEqual(listener["SockPathMode"], 0o600)
@@ -449,7 +428,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertNotIn(f"{prefix}forgejo__issue_write", rules)
 
     def pi_spec(self, launcher=None):
-        """Pi's generated Safehouse spec, whose path its launcher embeds."""
         launcher = Path(launcher or self.fixture["piLauncher"])
         self.assertTrue(launcher.exists(), "build the fixture system before Pi spec tests")
         path = re.search(
@@ -458,7 +436,6 @@ echo '{"Authorization":"Bearer fixture"}'
         return json.loads(Path(path).read_text())
 
     def opencode_spec(self):
-        """OpenCode's generated Safehouse spec, whose path its launcher embeds."""
         launcher = Path(self.fixture["opencode"]["launcher"])
         self.assertTrue(launcher.exists(), "build the fixture system before OpenCode spec tests")
         path = re.search(r"(/nix/store/[^ ]+-opencode-safehouse\.json)", launcher.read_text())
@@ -466,9 +443,6 @@ echo '{"Authorization":"Bearer fixture"}'
         return json.loads(Path(path.group(1)).read_text())
 
     def test_agent_browser_endpoint_reaches_claude_and_codex_only(self):
-        # Claude's and Codex's sandboxes cannot launch Chromium, so Playwright
-        # Test and playwright-cli connect to the browser service. Pi and
-        # OpenCode launch Chromium inside Safehouse.
         endpoint = "ws://127.0.0.1:39217/"
         claude = self.settings_file("claude", "claude-code-settings")["env"]
         self.assertEqual(claude["PW_TEST_CONNECT_WS_ENDPOINT"], endpoint)
@@ -479,8 +453,6 @@ echo '{"Authorization":"Bearer fixture"}'
         )["shell_environment_policy"]["set"]
         self.assertEqual(codex["PW_TEST_CONNECT_WS_ENDPOINT"], endpoint)
         for env in (claude, codex):
-            # playwright-cli attaches to the service and keeps its daemon
-            # sockets in the directory both sandboxes allow.
             cli = json.loads(Path(env["PLAYWRIGHT_MCP_CONFIG"]).read_text())
             self.assertEqual(cli, {"browser": {"remoteEndpoint": endpoint + "?browser=chromium"}})
             self.assertEqual(env["PWTEST_SOCKETS_DIR"], "/Users/agent/.cache/agents/playwright")
@@ -514,8 +486,6 @@ echo '{"Authorization":"Bearer fixture"}'
         claude = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"]
         copilot = re.findall(r"--deny-tool '?([^' ]+)'?", self.fixture["launch"])
         self.assertTrue(copilot, "Copilot launch flags not found")
-        # A leading `**/` only matches under the working directory, so every
-        # writable code root is named as well, at any depth.
         self.assertEqual(
             [path for path in claude["denyWrite"] if re.search(r"/\.git(/|$)", path)],
             [
@@ -535,8 +505,6 @@ echo '{"Authorization":"Bearer fixture"}'
             [rule for rule in copilot if re.search(r"/\.git(/|\))", rule)],
             ["write(**/.git/config)"],
         )
-        # Copilot's OS sandbox cannot protect other repositories' Git config;
-        # only the file-tool rule above covers it.
         policy = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"][
             "userPolicy"
         ]["filesystem"]
@@ -556,10 +524,6 @@ echo '{"Authorization":"Bearer fixture"}'
                     self.assertIsNone(re.search(r"\*.*:\*\)$", rule))
 
     def test_claude_writes_the_per_user_temp_directory(self):
-        # Bare `mktemp`, `mktemp -t` and xcrun create files in the macOS
-        # per-user temp directory (`getconf DARWIN_USER_TEMP_DIR`) before they
-        # read TMPDIR, which Claude points elsewhere. Its caches (C) and
-        # system state (0) beside it stay closed.
         allow_write = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"][
             "allowWrite"
         ]
@@ -584,8 +548,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertEqual(socket_dirs, [f"{cache_root}/tofu"])
         claude = self.settings_file("claude", "claude-code-settings")
         self.assertTrue(claude["sandbox"]["enabled"])
-        # gh and fj run sandboxed with the agent logins, so reads need no
-        # allow rule. fj verifies certificates through trustd.
         for excluded in claude["sandbox"]["excludedCommands"]:
             self.assertFalse(excluded.startswith(("gh ", "fj ")), excluded)
         self.assertTrue(claude["sandbox"]["enableWeakerNetworkIsolation"])
@@ -597,9 +559,6 @@ echo '{"Authorization":"Bearer fixture"}'
             ]
         )
         self.assertIn("Bash(fj pr merge:*)", claude["permissions"]["ask"])
-        # A broad `gh api` ask would also catch the GET reads. Calls that
-        # name a write method or send fields or a body ask, in either flag
-        # position.
         self.assertNotIn("Bash(gh api:*)", claude["permissions"]["ask"])
         for rule in (
             "Bash(gh api -X GET * -X*)",
@@ -656,7 +615,6 @@ echo '{"Authorization":"Bearer fixture"}'
                     if rule.startswith(f"Bash({executable} ") or rule == f"Bash({executable}:*)"
                 ]
             )
-        # The control socket stays closed: it also accepts `rex send`.
         self.assertFalse(
             [
                 path
@@ -664,7 +622,6 @@ echo '{"Authorization":"Bearer fixture"}'
                 if "rex" in path.lower()
             ]
         )
-        # Normal Git reads use sandbox auto-approval. Pushes still ask.
         for command in ("git fetch", "git pull", "git ls-remote", "git push"):
             for pattern in (command, f"{command} *"):
                 self.assertNotIn(pattern, claude["sandbox"]["excludedCommands"])
@@ -679,8 +636,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["allow"])
         self.assertIn("Bash(git push:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(git push:*)", claude["permissions"]["deny"])
-        # Reviewed host commands ask once, then run on the host. Sandboxed,
-        # the approved run would fail and ask again for an escape.
         for command in (
             "ssh",
             "scp",
@@ -701,12 +656,10 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertIn(f"Bash({command}:*)", claude["permissions"]["ask"])
             self.assertNotIn(f"Bash({command}:*)", claude["permissions"]["allow"])
         self.assertIn("Bash(op read:*)", claude["permissions"]["deny"])
-        # Release reads run unprompted; only the release writes ask.
         self.assertNotIn("Bash(gh release:*)", claude["permissions"]["ask"])
         self.assertIn("Bash(gh release create:*)", claude["permissions"]["ask"])
         self.assertNotIn("Bash(git rebase:*)", claude["permissions"]["ask"])
         self.assertEqual(claude["env"]["GIT_CONFIG_KEY_0"], "branch.autoSetupMerge")
-        # Agent commits never wait on a 1Password signing prompt.
         overrides = {
             claude["env"][f"GIT_CONFIG_KEY_{i}"]: claude["env"][f"GIT_CONFIG_VALUE_{i}"]
             for i in range(int(claude["env"]["GIT_CONFIG_COUNT"]))
@@ -745,9 +698,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertIn("WebSearch", claude["permissions"]["allow"])
         self.assertIn("WebFetch", claude["permissions"]["allow"])
         self.assertIn("nix-config-web-approve-claude", self.fixture["hooks"]["commandMarkers"])
-        # Copilot also has no host list and opens loopback. Host-control
-        # services stay behind UNIX sockets, which only a readwritePaths entry
-        # grants.
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
         policy = copilot["sandbox"]["userPolicy"]
         self.assertTrue(copilot["sandbox"]["enabled"])
@@ -801,9 +751,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertNotIn(data_dir, self.fixture["agentCachesActivation"])
 
     def test_agent_hub_hooks_come_from_the_plugin(self):
-        # The agent-hub plugin supplies the Claude and Codex hooks, so the
-        # managed config installs none. The old command markers stay so the
-        # installer still removes the handlers earlier versions wrote.
         for agent in ("claude", "codex"):
             self.assertNotIn("agentctl", json.dumps(self.fixture["hooks"][agent]))
         for marker in (
@@ -815,9 +762,6 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
     def test_claude_reads_linked_package_manager_settings_and_saved_output(self):
-        # Claude resolves a literal grant for a link into the projects
-        # directory, which leaves the link itself unreadable, so npm missed
-        # `ignore-scripts`. Only a glob keeps the link's own path.
         allow_read = self.settings_file("claude", "claude-code-settings")["sandbox"]["filesystem"][
             "allowRead"
         ]
@@ -892,22 +836,18 @@ echo '{"Authorization":"Bearer fixture"}'
                 self.assertIn(path, pi["readable"])
 
     def test_pi_loads_the_agent_hub_extension_from_the_marketplace_checkout(self):
-        # Pi has no hook commands; the plugin's extension reports instead. It
-        # sits under the checkout that Pi's sandbox may read.
         extensions = self.fixture["piExtensions"]
         plugins = "/Users/agent/.claude/plugins/marketplaces/ville-skills/plugins"
         self.assertEqual(
             extensions,
             [
                 f"{plugins}/agent-hub/pi/agent-hub.ts",
-                # Repeats dev-workflow's reminder after a compaction.
                 f"{plugins}/dev-workflow/pi/compact-reminder.ts",
             ],
         )
         self.assertIn(plugins, self.pi_spec()["readable"])
 
     def test_agent_sessions_set_the_session_marker(self):
-        # Host tools tell agent sessions apart by the marker.
         marker = self.fixture["agentSessionMarker"]
         name, value = marker["name"], marker["value"]
         claude = self.settings_file("claude", "claude-code-settings")
@@ -922,10 +862,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertEqual(self.pi_spec()["env"][name], value)
 
     def test_agents_cannot_write_user_tool_dirs_or_live_linked_dotfiles(self):
-        # Host-run commands resolve through the user's install directories, and
-        # Home Manager links dotfiles live from the checkout, so a write to
-        # either runs outside the sandbox later. Grant only cache
-        # subdirectories and Cargo's lock files, never a parent.
         home = "/Users/agent"
         dotfiles = f"{home}/prog/nix-config/dotfiles"
         caches = [f"{home}/golang/pkg", f"{home}/.cargo/registry", f"{home}/.cargo/git"]
@@ -983,7 +919,6 @@ echo '{"Authorization":"Bearer fixture"}'
                 ]
                 self.assertEqual(overlaps, [])
         self.assertIn(dotfiles, claude["denyWrite"])
-        # Claude's Edit and Write tools ignore denyWrite and follow these rules.
         claude_deny = self.settings_file("claude", "claude-code-settings")["permissions"]["deny"]
         self.assertIn(f"Edit(/{dotfiles}/**)", claude_deny)
         self.assertIn("Edit(**/.git/config)", claude_deny)
@@ -1014,8 +949,6 @@ echo '{"Authorization":"Bearer fixture"}'
                 )
 
     def test_credentials_inside_broad_read_grants_stay_denied(self):
-        # These sit under whole-directory grants or the whole-disk reads of
-        # the T3 Codex profile, and no key or `.env` pattern matches them.
         denied = self.fixture["paths"]["denied"]
         settings = re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
         self.assertTrue(Path(settings).exists(), "build the fixture system before settings tests")
@@ -1036,14 +969,10 @@ echo '{"Authorization":"Bearer fixture"}'
             with self.subTest(path=path):
                 self.assertIn(f"/Users/agent/{path}", denied)
                 self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
-        # The T3 profile reads the whole disk, so it also names personal data
-        # that the allowlist profiles never grant.
         for path in ("Documents", "Library/Group Containers", "Library/Messages"):
             self.assertEqual(t3[f"/Users/agent/{path}"], "deny")
 
     def test_documented_pi_models_are_configured(self):
-        # The model table reaches every client's instructions, and workers
-        # pass its IDs to Pi verbatim.
         settings = self.fixture["piSettings"]
         known = {f"{settings['defaultProvider']}/{settings['defaultModel']}", *settings["models"]}
         root = Path(__file__).resolve().parents[2]
@@ -1058,8 +987,6 @@ echo '{"Authorization":"Bearer fixture"}'
                 self.assertLessEqual(set(models), known)
 
     def test_clients_protect_both_cargo_credential_files(self):
-        # Every sandbox can read ~/.cargo for its caches, and Cargo still
-        # reads plaintext tokens from either file name.
         spec = self.pi_spec()
         claude = self.settings_file("claude", "claude-code-settings")
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")
@@ -1072,7 +999,6 @@ echo '{"Authorization":"Bearer fixture"}'
         for name in ("credentials", "credentials.toml"):
             path = f"/Users/agent/.cargo/{name}"
             with self.subTest(name=name):
-                # Claude Code adds its Read deny rules to the sandbox.
                 self.assertIn(f"Read(~/.cargo/{name})", claude["permissions"]["deny"])
                 self.assertIn(path, copilot["sandbox"]["userPolicy"]["filesystem"]["deniedPaths"])
                 self.assertIn(path, spec["denied"])
@@ -1092,13 +1018,10 @@ echo '{"Authorization":"Bearer fixture"}'
             with self.subTest(name=name):
                 self.assertIn(f"Read(~/.pi/agent/{name})", claude["permissions"]["deny"])
                 self.assertIn(auth, blocked)
-                # Pi reads and refreshes both while it runs; its file tools
-                # still deny them through the permission extension.
                 self.assertNotIn(auth, spec["denied"])
                 self.assertEqual(self.fixture["pi"]["permission"]["path"][auth], "deny")
 
     def test_denied_paths_are_plain_paths(self):
-        # Sandboxes that take `denied` match it literally, not as a glob.
         for path in self.fixture["paths"]["denied"]:
             with self.subTest(path=path):
                 self.assertNotIn("*", path)
@@ -1107,8 +1030,6 @@ echo '{"Authorization":"Bearer fixture"}'
         denied = self.fixture["paths"]["denied"]
         self.assertIn("/Users/agent/.local/share/agent-forge", denied)
         self.assertIn("/Users/agent/.local/state/nix-config/agent-config-backup", denied)
-        # Pi reads the agent token inside Safehouse; its permission layer
-        # mirrors the OS deny list, so neither may deny the forge home.
         self.assertFalse(
             any(
                 "agent-forge" in rule
@@ -1121,8 +1042,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertIn(keystore, spec["readable"])
         self.assertFalse(any("agent-forge" in path for path in spec["denied"]))
         self.assertIn("/Users/agent/.t3/userdata/statev2.sqlite", spec["denied"])
-        # Codex escalations stay sandboxed, so it uses the same token and Git
-        # config instead of the SSH agent.
         codex = json.loads(
             Path(
                 re.search(r"--settings (/nix/store/[^ ]+)", self.fixture["codex"]).group(1)
@@ -1224,8 +1143,6 @@ echo '{"Authorization":"Bearer fixture"}'
                     self.assertTrue(helper.endswith("/bin/git-credential-forgejo"))
 
     def test_agent_ca_bundle_lists_each_tls_root_once(self):
-        # macOS's curl rejects the system bundle, which repeats every root as
-        # a TRUSTED CERTIFICATE.
         plain = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", re.S)
         system = Path(self.fixture["caBundles"]["system"]).read_text()
         agent = Path(self.fixture["caBundles"]["agent"]).read_text()
@@ -1244,10 +1161,6 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertIn(path, self.opencode_spec()["readable"])
 
     def test_system_known_hosts_are_readable_where_reads_are_denied(self):
-        # Host verification uses the public system file the private darwin
-        # module writes. Terminal Codex denies `:root`, so it needs the grant;
-        # Pi takes the same list for its launcher. Claude reads outside its home
-        # deny already, and Copilot sends SSH remotes over HTTPS.
         known = self.fixture["paths"]["knownHosts"]
         self.assertEqual(
             known,
@@ -1264,16 +1177,11 @@ echo '{"Authorization":"Bearer fixture"}'
         for path in known:
             with self.subTest(path=path):
                 self.assertEqual(filesystem[path], "read")
-        # Verification is not key access: the private subtree stays denied and
-        # no spelling of the grant points into a home directory.
         self.assertIn("/Users/agent/.ssh", self.fixture["paths"]["denied"])
         self.assertFalse([path for path in known if path.startswith("/Users/") or ".ssh/" in path])
         self.assertEqual(self.pi_spec()["knownHosts"], known)
 
     def test_pi_spec_grants_the_nix_daemon_and_code_roots(self):
-        # Evaluation and builds run in the daemon outside Safehouse, and the
-        # projects and worktrees are writable, like Claude and Codex. The
-        # launcher protects Git config in every code root.
         spec = self.pi_spec()
         self.assertEqual(spec["nixDaemonSocket"], self.fixture["paths"]["nixDaemonSocket"])
         self.assertEqual(spec["socketDirs"], self.fixture["socketDirs"])
@@ -1283,17 +1191,12 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertIn(root, spec["writable"])
 
     def test_pi_reaches_no_rex_socket(self):
-        # Rex serves reads and terminal input on one socket, so Pi gets only
-        # the gateway and its hook socket, and no launcher adds Rex.
         gateway = self.fixture["gateway"]["Sockets"]["listener"]["SockPathName"]
         hook = self.fixture["piHook"]["Sockets"]["listener"]["SockPathName"]
         self.assertEqual(self.pi_spec()["hostSockets"], [gateway, hook])
         self.assertNotIn("piRexLauncher", self.fixture)
 
     def test_codex_agent_hub_hooks_are_managed_system_hooks(self):
-        # Hooks in /etc/codex/config.toml are managed, so Codex runs them
-        # without a trust prompt. They run the store agentctl, which agents
-        # cannot replace, and record only shell commands.
         path = Path(self.fixture["codexSystemConfig"])
         self.assertTrue(path.exists(), "build the fixture system before settings tests")
         hooks = tomllib.loads(path.read_text())["hooks"]
@@ -1325,10 +1228,6 @@ echo '{"Authorization":"Bearer fixture"}'
                     self.assertNotIn("matcher", group)
 
     def test_pi_hook_socket_reports_only_pi_events(self):
-        # The Agent Hub extension runs inside Safehouse, which hides the
-        # Keychain that the hub's headers helper reads. The host answers its socket with a fixed
-        # `agentctl hook pi`: a sandboxed caller cannot name another agent,
-        # run a step or read the dashboard, and never sees the credential.
         hook = self.fixture["piHook"]
         program = hook["ProgramArguments"]
         self.assertRegex(program[0], r"^/nix/store/[^/]+-agent-hub-[^/]+/bin/agentctl$")
@@ -1344,9 +1243,7 @@ echo '{"Authorization":"Bearer fixture"}'
         spec = self.pi_spec()
         self.assertEqual(spec["env"]["AGENT_HUB_HOOK_SOCKET"], socket)
         self.assertIn(socket, spec["hostSockets"])
-        # The headers helper reads the token from here.
         self.assertIn("/Users/agent/Library/Keychains", spec["denied"])
-        # Clients whose hooks run on the host never get it.
         copilot = self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]
         self.assertNotIn(socket, copilot["userPolicy"]["filesystem"]["readwritePaths"])
 
@@ -1358,8 +1255,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertIn("shell(git pull:*)", launch)
         self.assertIn("shell(git merge:*)", launch)
         self.assertNotIn("shell(git push:*)", launch)
-        # The sandbox only proxies HTTP(S), so GitHub SSH remotes switch to
-        # HTTPS, where Copilot's proxy supplies the masked token.
         self.assertTrue(
             self.settings_file("copilot", "github-copilot-cli-settings")["sandbox"]["auth"]["git"]
         )
@@ -1410,8 +1305,6 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertNotIn(f"shell({command}:*)", launch)
         self.assertIn("read(**/.env)", launch)
         self.assertIn("read(/Users/agent/.ssh/**)", launch)
-        # Pipeline status is the only Bash hook; retired ones keep their
-        # markers so installs remove them.
         bash_hooks = [
             hook["command"]
             for group in self.fixture["hooks"]["claude"]["PreToolUse"]
@@ -1424,8 +1317,6 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertIn(marker, self.fixture["hooks"]["commandMarkers"])
 
     def test_repository_checks_are_not_global_hooks(self):
-        # The repository's project hook files run its checks; the global
-        # client config must not run them in every repository.
         hooks = self.fixture["hooks"]
         for client in ("claude", "codex", "copilot", "antigravity"):
             handlers = [
@@ -1442,7 +1333,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertEqual(settings["agentMode"], "accept-edits")
         self.assertEqual(settings["toolPermission"], "proceed-in-sandbox")
         rules = settings["permissions"]
-        # Only documented actions, as action(target) with no space before "(".
         grammar = re.compile(r"(command|read_file|write_file|read_url|mcp)\([^\s(].*\)")
         for rule in rules["allow"] + rules["ask"] + rules["deny"]:
             with self.subTest(rule=rule):
@@ -1463,12 +1353,9 @@ echo '{"Authorization":"Bearer fixture"}'
             "write_file(.git/config)",
         ):
             self.assertIn(rule, rules["deny"])
-        # T3's Antigravity sessions work inside their own profile, which the
-        # other clients may not read.
         profile = "/Users/agent/.t3/userdata/providers/antigravity"
         self.assertNotIn(f"read_file({profile})", rules["deny"])
         self.assertIn(profile, self.fixture["paths"]["denied"])
-        # Unverified against the binary: shared `*` globs become regexes.
         for rule in (
             "command(regex:git reset .* --hard)",
             "command(regex:git clean .*-f.*)",
@@ -1486,7 +1373,6 @@ echo '{"Authorization":"Bearer fixture"}'
         ):
             self.assertIn(rule, rules["allow"])
         self.assertNotIn("write_file(/Users/agent/.local/share/agent-hub)", rules["allow"])
-        # An allow rule runs a command outside the sandbox without a prompt.
         self.assertNotIn("command(gh api -X GET)", rules["allow"])
         self.assertFalse([rule for rule in rules["allow"] if rule.startswith("command(rex")])
 
@@ -1501,7 +1387,6 @@ echo '{"Authorization":"Bearer fixture"}'
         self.assertEqual(instance["driver"], "antigravity")
         self.assertTrue(instance["enabled"])
         launcher = Path(instance["config"]["binaryPath"])
-        # T3 accepts a custom executable only when it is named agy.
         self.assertEqual(launcher.name, "agy")
         expected = self.settings_file("antigravity", "antigravity-cli-settings")["permissions"]
         with tempfile.TemporaryDirectory() as tmp:
@@ -1519,7 +1404,6 @@ echo '{"Authorization":"Bearer fixture"}'
             profile = tmp / "profile"
             settings = profile / "antigravity-acp/settings.json"
             settings.parent.mkdir(parents=True)
-            # T3 writes its sign-in method here before each launch.
             settings.write_text('{"auth": {"type": "oauth-personal"}}\n')
             args = ["acp", "--gemini-dir", str(profile), "--app-data-dir", "antigravity-acp"]
             subprocess.run([str(script), *args], check=True)
@@ -1528,7 +1412,6 @@ echo '{"Authorization":"Bearer fixture"}'
             self.assertEqual(merged["auth"], {"type": "oauth-personal"})
             self.assertTrue(merged["enableTerminalSandbox"])
             self.assertEqual(merged["permissions"], expected)
-            # T3 sets the mode per session.
             self.assertNotIn("agentMode", merged)
             self.assertEqual(
                 (profile / "config/hooks.json").readlink(),
@@ -1549,8 +1432,6 @@ echo '{"Authorization":"Bearer fixture"}'
         )
 
     def test_copilot_reports_sessions_and_commands_through_its_own_socket(self):
-        # Copilot runs hooks inside its sandbox, which may write this socket
-        # to connect. The host answers with a fixed `agentctl hook copilot`.
         hook = self.fixture["copilotHook"]
         self.assertEqual(hook["ProgramArguments"][1:], ["hook", "copilot"])
         listener = hook["Sockets"]["listener"]
@@ -1569,12 +1450,9 @@ echo '{"Authorization":"Bearer fixture"}'
             with self.subTest(event=event):
                 self.assertEqual(group.get("matcher"), "Bash" if "Tool" in event else None)
                 [handler] = group["hooks"]
-                # Copilot denies a command whose hook fails.
                 self.assertEqual(handler["command"], f"/usr/bin/nc -U '{socket}' || true")
 
     def test_antigravity_reports_sessions_and_commands_to_agent_hub(self):
-        # Antigravity has hook commands but no plugin, and its hooks run on
-        # the host, outside its sandbox: the store agentctl reports directly.
         hooks = self.fixture["hooks"]["antigravity"]
         self.assertIn("/bin/agentctl hook antigravity", self.fixture["hooks"]["commandMarkers"])
         for event, matcher in [
@@ -1585,7 +1463,6 @@ echo '{"Authorization":"Bearer fixture"}'
             ("PostToolUse", "run_command"),
         ]:
             with self.subTest(event=event):
-                # Only tool events nest their handlers under a matcher.
                 handlers = [
                     handler
                     for entry in hooks[event]
@@ -1604,11 +1481,7 @@ echo '{"Authorization":"Bearer fixture"}'
 
 
 def opencode_match(value, pattern):
-    """OpenCode 2.5.0's Wildcard.match (packages/core/src/util/wildcard.ts).
-
-    `*` and `?` also match `/` and spaces, and a trailing ` *` matches the
-    bare command too.
-    """
+    """OpenCode's Wildcard.match: `*` also matches `/`; a trailing ` *` is optional."""
     escaped = re.sub(r"[.+^${}()|\[\]\\]", lambda m: "\\" + m.group(0), pattern.replace("\\", "/"))
     escaped = escaped.replace("*", ".*").replace("?", ".")
     if escaped.endswith(" .*"):
@@ -1617,7 +1490,6 @@ def opencode_match(value, pattern):
 
 
 def opencode_last(rules, action, resource):
-    """The effect of the last matching rule or statement, as OpenCode decides."""
     effects = [
         rule["effect"]
         for rule in rules
@@ -1627,11 +1499,6 @@ def opencode_last(rules, action, resource):
 
 
 def opencode_policy(policies, action, resource):
-    """ManagedPolicy.toolPolicy for one document: deny, ask or no decision.
-
-    A `tool.use` deny blocks the call; an `experimental.tool.auto` deny asks
-    even when the session allows everything (permission.ts evaluateInput).
-    """
     target = f"{action}:{resource}"
     statements = lambda kind: [p for p in policies if p["action"] == kind]  # noqa: E731
     if opencode_last(statements("tool.use"), "tool.use", target) == "deny":
@@ -1658,8 +1525,6 @@ class OpenCodePermissionTests(unittest.TestCase):
         return json.loads(Path(path.group(1)).read_text())
 
     def test_opencode_hook_socket_reports_only_opencode_events(self):
-        # The Agent Hub plugin runs inside Safehouse, so it sends its events
-        # to the host's socket instead of running agentctl there.
         hook = self.fixture["opencodeHook"]
         program = hook["ProgramArguments"]
         self.assertRegex(program[0], r"^/nix/store/[^/]+-agent-hub-[^/]+/bin/agentctl$")
@@ -1677,14 +1542,11 @@ class OpenCodePermissionTests(unittest.TestCase):
         self.assertEqual(spec["env"]["AGENT_HUB_HOOK_SOCKET"], socket)
         self.assertIn(socket, spec["hostSockets"])
         self.assertIn("/Users/agent/.agent-hub-mcp.sock", spec["hostSockets"])
-        # The plugin comes from the marketplace checkout, which the sandbox
-        # may read and no client may write.
         plugins = "/Users/agent/.claude/plugins/marketplaces/ville-skills/plugins"
         self.assertEqual(
             os.readlink(self.opencode["plugin"]), f"{plugins}/agent-hub/opencode/agent-hub.js"
         )
         self.assertIn(plugins, spec["readable"])
-        # Each socket runs only its own harness, not the other client's.
         self.assertEqual(self.fixture["piHook"]["ProgramArguments"][1:], ["hook", "pi"])
 
     def test_shell_policies_deny_review_and_allow_like_the_shared_policy(self):
@@ -1733,11 +1595,9 @@ class OpenCodePermissionTests(unittest.TestCase):
 
     def test_path_policies_keep_tools_off_secrets_and_protected_files(self):
         policies = self.opencode["policies"]
-        # Inside the project OpenCode names a path relative to it.
         for action, path, expected in [
             ("read", "/Users/agent/.ssh/id_ed25519", "deny"),
             ("read", "/Users/agent/.codex/auth.json", "deny"),
-            # OpenCode's own secrets, which its sandbox lets it read.
             ("read", "/Users/agent/.config/opencode/opencode.json", "deny"),
             ("read", "/Users/agent/.config/opencode/service.json", "deny"),
             ("read", "/Users/agent/.local/share/opencode/opencode.db", "deny"),
@@ -1752,7 +1612,6 @@ class OpenCodePermissionTests(unittest.TestCase):
             ("edit", ".git/config", "deny"),
             ("edit", "/Users/agent/prog/other/.git/config", "deny"),
             ("edit", ".git/hooks/pre-commit", None),
-            # Project hooks are ordinary files; Git config is not.
             ("edit", ".claude/settings.json", None),
             ("edit", ".github/hooks/hooks.json", None),
             ("edit", ".opencode/plugins/example.js", "deny"),
@@ -1771,7 +1630,6 @@ class OpenCodePermissionTests(unittest.TestCase):
                     opencode_policy(policies, f"{server}_pull_request_merge", "*"), "ask"
                 )
                 self.assertIsNone(opencode_policy(policies, f"{server}_read_issue", "*"))
-        # Rules follow OpenCode's agent defaults, which allow every tool.
         rules = [{"action": "*", "resource": "*", "effect": "allow"}, *self.opencode["permissions"]]
         for action, expected in [
             ("nixos_nix", "ask"),

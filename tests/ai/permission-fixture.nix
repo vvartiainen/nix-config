@@ -1,4 +1,3 @@
-# Apply to the fixture darwinConfiguration; all identity and paths are synthetic.
 darwin:
 let
   inherit (darwin) pkgs;
@@ -10,13 +9,11 @@ let
   };
   piPolicy =
     config.home.file."/Users/agent/.pi/agent/extensions/pi-permission-system/config.json".text;
-  # Match the configured extension pin; a version update must review the hash
-  # and rerun the native loader/schema/policy checks, not just our hook tests.
+  # Must match the configured extension pin.
   extension = pkgs.fetchurl {
     url = "https://registry.npmjs.org/@gotgenes/pi-permission-system/-/pi-permission-system-52.1.0.tgz";
     hash = "sha256-qhPYbWuk2nUOSxWBNU6IE5P1S/wYePsgnhDh5FIhYKs=";
   };
-  # The extension's runtime dependency that Pi does not ship itself.
   jsoncParser = pkgs.fetchurl {
     url = "https://registry.npmjs.org/jsonc-parser/-/jsonc-parser-3.3.1.tgz";
     hash = "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==";
@@ -35,9 +32,6 @@ let
       touch "$out"
     '';
   opencodeConfig = config.xdg.configFile."opencode/home-manager.json".source;
-  # Load the generated layer with the pinned OpenCode release, in a synthetic
-  # home: the schema check does not prove that OpenCode's loader accepts it.
-  # The check starts OpenCode's private server on loopback.
   opencodeCheck = pkgs.runCommand "opencode-config-check" { __darwinAllowLocalNetworking = true; } ''
     export HOME="$TMPDIR/home" XDG_CONFIG_HOME="$TMPDIR/home/.config"
     mkdir -p "$HOME/project" "$XDG_CONFIG_HOME/opencode"
@@ -53,13 +47,11 @@ let
 in
 {
   inherit (policy) commands agentSessionMarker;
-  # The Copilot-only allow lists, which live beside its module.
   copilotAllowed =
     import ../../nix/modules/home/programs/ai/clients/github-copilot-cli/allowed-commands.nix
       {
         inherit (darwin.pkgs) lib;
       };
-  # Export the path data the tests use. The policy also defines path builders.
   paths = {
     inherit (policy.paths)
       caBundle
@@ -83,8 +75,6 @@ in
       config.home.file."Library/Preferences/pnpm/config.yaml".source;
   };
 
-  # Every global skill link, so a test can assert each client reads the skill
-  # that ships with the binary.
   skillLinks = builtins.filter (name: pkgs.lib.hasInfix "/skills/" name) (
     builtins.attrNames config.home.file
   );
@@ -111,10 +101,7 @@ in
   gh = "${config.home.path}/bin/gh";
   fj = "${config.home.path}/bin/fj";
   pi = builtins.fromJSON piPolicy;
-  # The Safehouse launcher, which names Pi's generated sandbox spec.
   piLauncher = pkgs.lib.getExe config.programs.pi-coding-agent.package;
-  # Referencing this output makes the packaged full runner build the native
-  # extension loader/schema/policy check before it can run the Python suites.
   piCheckResult = piCheck;
   opencode = {
     inherit (config.programs.opencode.settings) permissions policies;

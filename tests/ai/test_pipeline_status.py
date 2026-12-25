@@ -1,5 +1,3 @@
-"""Check the hook that denies pipelines hiding a check's exit status."""
-
 import importlib.util
 import json
 from pathlib import Path
@@ -77,8 +75,6 @@ class HookProtocolTests(unittest.TestCase):
 
 
 class AntigravityProtocolTests(unittest.TestCase):
-    # https://antigravity.google/docs/hooks: camelCase input; a PreToolUse
-    # hook blocks with exit 0 and {"decision": "deny"}.
     def run_hook(self, command):
         event = {
             "hookEventName": "PreToolUse",
@@ -98,7 +94,6 @@ class AntigravityProtocolTests(unittest.TestCase):
         self.assertIn("pipefail", output["reason"])
 
     def test_allows_with_an_empty_decision(self):
-        # Empty output counts as a hook failure; {} allows the call.
         self.assertEqual(json.loads(self.run_hook("set -o pipefail; pytest | tail")), {})
 
 

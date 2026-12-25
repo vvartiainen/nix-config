@@ -1,5 +1,3 @@
-// Run the Pi and OpenCode extensions with a stub `just` and stubs of their
-// plugin APIs.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,8 +19,6 @@ try {
   const before = process.env.PATH;
   just("agent-tools) echo /a:/b ;;");
 
-  // OpenCode's server can hold several projects, so only the command's own
-  // environment changes.
   let createShell;
   await opencode.setup({
     location: { directory: scratch },
@@ -48,7 +44,6 @@ try {
   const notices = [];
   const ctx = { cwd: scratch, ui: { notify: (message) => notices.push(message) } };
 
-  // A second session in the same process does not add the tools again.
   await handlers.session_start({}, ctx);
   await handlers.session_start({}, ctx);
   assert.equal(process.env.PATH, `/a:/b:${before}`);
@@ -57,7 +52,6 @@ try {
   await handlers.session_start({}, ctx);
   assert.deepEqual(messages, ["setup failed"]);
 
-  // Feedback on an edit joins the tool's own result.
   just(
     'agent-edit) case $payload in *"/bad.sh"*) echo lint error >&2; exit 2 ;; esac ;;\n' +
       'agent-stop) case $payload in *\'"stop_hook_active":true\'*) echo \'{"systemMessage":"still failing"}\' ;; *) echo checks failed >&2; exit 2 ;; esac ;;',
@@ -69,7 +63,6 @@ try {
     content: ["edited", { type: "text", text: "lint error" }],
   });
 
-  // One corrective turn, then only the user hears of it.
   const settle = () => handlers.agent_before_settle({ entries: [] }, ctx);
   const continued = await settle();
   assert.equal(continued.continue, true);

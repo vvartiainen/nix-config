@@ -37,8 +37,6 @@ function firstPrompt(mode: Mode, source: string, question: string) {
   return question;
 }
 
-// Earlier turns are context for the next request, so each request carries its
-// own conversation history and the first message appears only once.
 export function buildPrompt(conversation: Conversation, question: string): string {
   const { mode, source, turns } = conversation;
   if (turns.length === 0) return firstPrompt(mode, source, question);
@@ -97,7 +95,6 @@ function killTree(child: ChildProcess) {
   }
 }
 
-// Spawns /bin/sh <helper> <selection>, writes prompt to stdin, decodes stdout.
 export function streamAnswer(options: StreamOptions): Promise<string> {
   const { selection, prompt, signal, onText } = options;
   const helper = options.helper ?? join(homedir(), ".local/libexec/vicinae-ai.sh");
@@ -105,9 +102,7 @@ export function streamAnswer(options: StreamOptions): Promise<string> {
   if (signal.aborted) return Promise.reject(new Error(CANCELLED));
 
   return new Promise((resolve, reject) => {
-    // The prompt is sent on stdin so it stays out of process arguments.
-    // Detached puts the shell and its child provider in their own process group
-    // so an abort or timeout stops the whole request.
+    // stdin keeps the prompt out of argv; detached lets abort kill the whole group.
     const child = spawn("/bin/sh", [helper, selection], {
       stdio: ["pipe", "pipe", "pipe"],
       detached: true,
@@ -188,8 +183,7 @@ export function streamAnswer(options: StreamOptions): Promise<string> {
       }
       if (record.type !== "result") return;
       if (record.is_error === true) {
-        // Success results carry the API error in `result`; error_* subtypes
-        // carry loop errors in `errors` and have no `result`.
+        // Success results carry API errors in `result`; error_* subtypes use `errors`.
         const subtype = typeof record.subtype === "string" ? record.subtype : "unknown";
         const errors = Array.isArray(record.errors)
           ? record.errors.filter((error: unknown) => typeof error === "string").join("\n")
@@ -200,13 +194,11 @@ export function streamAnswer(options: StreamOptions): Promise<string> {
         rejectOnce(reason, true);
         return;
       }
-      // Some CLI versions send an empty result; keep the streamed text then.
       if (typeof record.result === "string" && record.result) setAnswer(record.result);
     }
 
     function handleLine(line: string) {
       if (settled) return;
-      // Blank lines carry no record; Pi and Claude may end output with one.
       if (line.trim() === "") return;
       let record: any;
       try {

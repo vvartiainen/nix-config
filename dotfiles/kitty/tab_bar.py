@@ -19,7 +19,6 @@ def _git_root(path):
 
 
 def _git_dirs(root):
-    """Return the Git directory and shared directory for worktrees/submodules."""
     dotgit = os.path.join(root, ".git")
     if os.path.isdir(dotgit):
         return dotgit, dotgit
@@ -74,7 +73,6 @@ LINE_WIDTH = 20
 def _name(tab, data):
     if tab and tab.name:
         return tab.name
-    # The oldest foreground process, rather than a short-lived child command.
     wd = data["tab"].active_oldest_wd or ""
     if not wd:
         return data["title"]
@@ -85,7 +83,6 @@ def _name(tab, data):
 
 
 def _ssh(tab):
-    """Return (host, remote directory) when the active window runs ssh or kitten ssh."""
     w = tab.active_window if tab else None
     if w is None:
         return None
@@ -99,11 +96,9 @@ def _ssh(tab):
     conn = get_connection_data(cmd) if cmd else None
     if conn is None:
         return None
-    # The alias as typed, which names hosts from ~/.ssh/config better than FQDNs.
     host = conn.hostname.rpartition("@")[2]
     cwd = ""
-    # Shell integration on the remote reports its directory with its hostname;
-    # a local URL is the directory from before ssh started.
+    # A local URL is the directory from before ssh started.
     reported = w.screen.last_reported_cwd or ""
     if isinstance(reported, bytes):
         reported = reported.decode("utf-8", "replace")
@@ -133,13 +128,6 @@ def _is_active(tab):
 
 
 def draw_title(data):
-    """Two-line vertical tab: index, name and markers, then the foreground program.
-
-    SSH tabs show the host instead, then the remote directory.
-
-    Every line starts with the same gutter, which holds the accent bar of the
-    active tab, so both lines stay aligned.
-    """
     try:
         tab = get_boss().tab_for_id(data["tab_id"])
         fmt = data["fmt"]
@@ -159,7 +147,7 @@ def draw_title(data):
             if symbol
         ]
 
-        # Gutter, space, index, space; line 2 aligns with the name.
+        # Gutter, space, index, space.
         index = str(data["index"])
         name_col = len(index) + 3
         width = LINE_WIDTH - name_col - wcswidth(suffix) - 2 * len(markers)
@@ -169,7 +157,6 @@ def draw_title(data):
         except Exception:
             ssh = None
         if ssh:
-            # SSH tabs: host on line 1, the remote directory (if reported) on line 2.
             host, detail = ssh
             name = f"{getattr(fg, '_' + SSH[1:])}{SSH_ICON} {_fit(host, width - 2)}{fg.tab}"
         else:

@@ -1,5 +1,3 @@
-"""Check launch-path validation without credentials or a nested OS sandbox."""
-
 import importlib.util
 import io
 import json
@@ -22,12 +20,10 @@ module_spec.loader.exec_module(launcher)
 
 
 def option(command, name):
-    """Return the value of Safehouse's --name=value option."""
     return next(arg.split("=", 1)[1] for arg in command if arg.startswith(f"--{name}="))
 
 
 def granted(command):
-    """Return every directory granted with --add-dirs or --add-dirs-ro."""
     grants = []
     for arg in command:
         if arg.startswith(("--add-dirs=", "--add-dirs-ro=")):
@@ -36,22 +32,14 @@ def granted(command):
 
 
 def rule_matching(profile, fragment):
-    """Return the one-line profile rule that contains fragment."""
     return next(line for line in profile.splitlines() if fragment in line)
 
 
 def exemptions(rule):
-    """Return the directories a rule exempts with (require-not (subpath ...))."""
     return re.findall(r'\(require-not \(subpath "([^"]+)"\)\)', rule)
 
 
 def read_denied(rule, path):
-    """Evaluate a one-line regex deny rule, with its exemptions, for path.
-
-    Covers the forms the launcher writes: `(regex #"...")` conditions,
-    `(require-not (regex #"..."))` and `(require-not (subpath "..."))`.
-    Seatbelt regexes are POSIX extended; the launcher's use Python's syntax too.
-    """
     negated = re.findall(r'\(require-not \(regex #"([^"]+)"\)\)', rule)
     required = re.findall(r'(?<!require-not )\(regex #"([^"]+)"\)', rule)
     return (
@@ -73,12 +61,9 @@ class StartupTests(unittest.TestCase):
         self.root = Path(scratch.name).resolve()
         self.agent = self.root / "state"
         self.cache = self.root / "cache"
-        # The macOS per-user temp directory, as confstr reports it: outside
-        # the workspace, like the real one under /var/folders.
         self.user_tmp = self.root / "folders" / "T"
 
     def launch(self, *, cwd=None, env=(), args=("pi",), user_tmp=None, **spec):
-        """Run the launcher with a synthetic spec and return what reached Safehouse."""
         path = self.root / "spec.json"
         spec = {
             "agentDir": str(self.agent),
@@ -89,14 +74,12 @@ class StartupTests(unittest.TestCase):
             "env": {},
             **spec,
         }
-        # None drops a default key, as for a client without Pi's agent dir.
         path.write_text(
             json.dumps({key: value for key, value in spec.items() if value is not None})
         )
         captured = {}
 
         def call(command, env):
-            # The profile overlay is temporary, so read it during the call.
             profile = Path(option(command, "append-profile")).read_text()
             tmpdir_existed = Path(env.get("TMPDIR", "")).is_dir()
             captured.update(
@@ -104,9 +87,6 @@ class StartupTests(unittest.TestCase):
             )
             return 0
 
-        # Start from an empty environment: a test run inside a Pi or T3 session
-        # would otherwise hand its own agent variables to the launcher. Keep
-        # PATH so the launcher still finds git.
         host = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.root / "home")}
         with (
             patch.object(launcher.sys, "argv", ["launcher", str(path), "safehouse", *args]),
@@ -122,8 +102,6 @@ class StartupTests(unittest.TestCase):
     def test_generated_policy_expressions_are_balanced(self):
         spec = {"agentDir": "/tmp/agent", "writable": [], "denied": [], "protected": []}
         profile = launcher.make_profile(spec, "/tmp/project", ["/tmp"])
-        # Ignore quoted strings (including regexes): paths may
-        # contain parentheses and escaped quotes.
         depth = 0
         for token in re.findall(r'"(?:\\.|[^"\\])*"|[()]', profile):
             if token == "(":
@@ -162,8 +140,6 @@ class StartupTests(unittest.TestCase):
                 self.assertEqual(command[-2:], ["pi", "--version"])
 
     def test_home_and_root_do_not_grant_the_working_directory(self):
-        # Host apps probe the CLI from $HOME; that must start, but must not make
-        # the home directory (or /) the writable workspace.
         home = self.root / "home"
         home.mkdir()
         for cwd in (home, Path("/")):
@@ -177,8 +153,6 @@ class StartupTests(unittest.TestCase):
                 self.assertNotEqual(workdir, "/")
 
     def test_t3_session_variables_reach_the_sandboxed_process(self):
-        # T3 Code hands its MCP endpoint, runtime mode and injected extension to
-        # Pi through T3_* variables; unrelated host variables stay withheld.
         command = self.launch(
             env={
                 "T3_PI_RUNTIME_MODE": "approval-required",
@@ -192,9 +166,6 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("SYNTHETIC_HOST_SECRET", passed)
 
     def test_other_clients_get_their_own_config_rules_and_variables(self):
-        # OpenCode shares the launcher. It names no agent dir, so none of Pi's
-        # rules or variables apply; its project config is read-only in every
-        # directory, and only the host variables its spec lists pass.
         host = {
             "OPENCODE_CONFIG_CONTENT": "{}",
             "DEEPSEEK_API_KEY": "unset",
@@ -219,7 +190,6 @@ class StartupTests(unittest.TestCase):
             self.assertNotIn(withheld, passed)
         self.assertNotIn("PI_CODING_AGENT_DIR", launched["env"])
         self.assertEqual(command[-3:], ["opencode", "serve", "--port=4096"])
-        # Pi keeps its own rules and variables.
         pi = self.launch(passEnv=["DEEPSEEK_API_KEY"], env=host)
         self.assertIn(r"\.pi(/|$)", pi["profile"])
         self.assertEqual(pi["env"]["PI_CODING_AGENT_DIR"], str(self.agent))
@@ -228,8 +198,6 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("OPENCODE_CONFIG_CONTENT", pi_passed)
 
     def test_t3_bridge_prompts_give_way_to_the_sandbox_rules(self):
-        # T3 maps Auto to approval-required, where its bridge asks before every
-        # tool call; Safehouse and the permission extension decide instead.
         for mode, expected in (
             ("approval-required", "full-access"),
             ("auto-accept-edits", "full-access"),
@@ -241,11 +209,6 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("T3_PI_RUNTIME_MODE", self.launch()["env"])
 
     def test_key_files_are_denied_only_in_personal_directories(self):
-        # The shared policy protects `.pem` and `.key` files directly in the
-        # home directory and anywhere under XDG config and state. Projects,
-        # worktrees, scratch and the Nix store hold certificate and key
-        # fixtures that evaluation and tests read, such as nixpkgs' ACME test
-        # certificates.
         home = self.root / "home"
         config, state = home / ".config", home / ".local/state"
         patterns = [
@@ -290,10 +253,6 @@ class StartupTests(unittest.TestCase):
                 self.assertFalse(is_denied(path))
 
     def test_system_known_hosts_are_granted_by_literal(self):
-        # The system file the private darwin module writes is a symlink into the
-        # store, and Safehouse resolves what it grants, so a run that named it
-        # only through `readable` would grant the store file and leave the links
-        # unread. Grant each spelling by literal instead.
         paths = [
             "/etc/ssh/ssh_known_hosts",
             "/private/etc/ssh/ssh_known_hosts",
@@ -304,13 +263,9 @@ class StartupTests(unittest.TestCase):
         for path in paths:
             with self.subTest(path=path):
                 self.assertIn(f'(allow file-read* (literal "{path}"))', profile)
-        # Host verification is not key access: this grants no ~/.ssh path, and
-        # the nix-darwin symlink target keeps its traversal through /etc/static.
         self.assertIn('(allow file-read-metadata (literal "/private/etc/static"))', profile)
 
     def test_symlinked_readable_files_are_granted_by_literal(self):
-        # Home Manager links files such as the Agent Hub config into the store.
-        # Safehouse resolves what it grants, so the link itself needs a literal.
         target = self.root / "store-config.json"
         target.write_text("{}")
         link = self.root / "home/.config/agent-hub/config.json"
@@ -323,12 +278,9 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn(f'(literal "{plain}")', profile)
 
     def test_no_known_hosts_paths_grants_nothing_extra(self):
-        # A host without the private module has no system file to verify against.
         self.assertNotIn("ssh_known_hosts", self.launch()["profile"])
 
     def test_path_entries_resolve_away_from_profile_symlinks(self):
-        # Safehouse grants the store, not the profile symlinks PATH names, so a
-        # lookup of `mcp-nixos` under ~/.nix-profile/bin fails with EPERM.
         store_bin = self.root / "store" / "profile" / "bin"
         store_bin.mkdir(parents=True)
         profile = self.root / ".nix-profile"
@@ -343,10 +295,6 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(env["PATH"], f"{store_bin}:{plain}")
 
     def test_project_config_is_read_only_in_every_repository_but_scratch(self):
-        # The client loads this config in later sessions, so the workspace and
-        # the code roots keep it read-only. Scratch copies are the agent's
-        # own: the pre-commit hook checks out the index there, and tests write
-        # fake homes.
         work = self.root / "work"
         work.mkdir()
         scratch = self.root / "scratch"
@@ -362,8 +310,6 @@ class StartupTests(unittest.TestCase):
             with self.subTest(regex=regex):
                 rule = rule_matching(profile, regex)
                 self.assertTrue(rule.startswith("(deny file-write* "), rule)
-                # Worktree roots stay denied: `git worktree add` there writes
-                # the checkout's project config too.
                 self.assertCountEqual(
                     exemptions(rule), [str(scratch), str(self.user_tmp), "/tmp", "/private/tmp"]
                 )
@@ -375,8 +321,6 @@ class StartupTests(unittest.TestCase):
         )
 
     def test_host_loopback_stays_open_for_dev_servers(self):
-        # Agents start and probe their own dev servers, and T3's injected tools
-        # use a loopback port, so the profile adds no localhost deny.
         spec = {
             "agentDir": "/state",
             "readable": [],
@@ -387,14 +331,9 @@ class StartupTests(unittest.TestCase):
         }
         profile = launcher.make_profile(spec, "/work", ["/tmp"])
         self.assertNotIn('(remote ip "localhost', profile)
-        # UNIX sockets stay closed apart from the delegated ones.
         self.assertIn("(remote unix-socket)", profile)
 
     def test_existing_git_metadata_stays_read_only_but_new_repositories_work(self):
-        # `git init` and `git clone` are ordinary sandboxed work, so the blanket
-        # `.git/config` and `.git/hooks` deny is gone. The git directories of
-        # repositories that already exist keep their config protected, a linked
-        # worktree's pointer file cannot be repointed, and hooks stay writable.
         repo = self.root / "repo"
         repo.mkdir()
         pointer = repo / ".git"
@@ -410,8 +349,6 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn(r'(regex #"/\.git/(config$|hooks(/|$))")', profile)
 
     def test_existing_project_git_configs_stay_read_only(self):
-        # The code roots are writable, so protect each existing repository's
-        # config there, including grouped ones; a new clone still writes its own.
         projects = self.root / "prog"
         worktrees = self.root / "worktrees"
         configs = [
@@ -430,9 +367,6 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn(r"\.git/config", profile)
 
     def test_playwright_chromium_gets_narrow_mach_and_singleton_grants(self):
-        # Playwright's Chromium checks a pid-named Mach service into the
-        # bootstrap namespace so its children can find it, and the full Chrome
-        # build binds a ProcessSingleton socket in the per-user temp directory.
         profile = self.launch()["profile"]
         for operation in ("mach-register", "mach-lookup"):
             regexes = re.findall(
@@ -475,10 +409,6 @@ class StartupTests(unittest.TestCase):
                     self.assertFalse(any(re.search(regex, path) for regex in regexes))
 
     def test_nix_daemon_socket_is_reachable_without_opening_other_daemons(self):
-        # Nix builds run in the daemon outside the sandbox, so the daemon socket
-        # is the one extra host socket. OpenTofu plugin
-        # sockets stay inside an agent-owned directory, which needs an allow
-        # after the blanket deny to take effect.
         socket_path = "/nix/var/nix/daemon-socket/socket"
         plugins = self.root / "plugins"
         profile = self.launch(nixDaemonSocket=socket_path, socketDirs=[str(plugins)])["profile"]
@@ -488,7 +418,6 @@ class StartupTests(unittest.TestCase):
             profile,
         )
         self.assertIn(f'(require-not (literal "{socket_path}"))', profile)
-        # Traversal reaches the socket without reading its directory.
         self.assertIn('(literal "/nix/var/nix/daemon-socket")', profile)
         self.assertIn("(remote unix-socket)", profile)
         plugin_allow = (
@@ -502,10 +431,6 @@ class StartupTests(unittest.TestCase):
         )
 
     def test_plugin_socket_directory_grants_bind_and_accept_only_there(self):
-        # A provider plugin binds and listens on its own socket in the cache
-        # directory, and Safehouse allows bind only on local IP ports, so the
-        # directory needs network-bind and network-inbound as well as the
-        # connect grant. Each covers that directory's own entries only.
         plugins = self.root / "plugins"
         profile = self.launch(socketDirs=[str(plugins)])["profile"]
         entries = f'path-regex #"^{launcher.regex_path(plugins)}/[^/]+$"'
@@ -525,8 +450,6 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(launcher.socket_dir_grants([]), [])
 
     def test_socket_grants_fail_closed_on_symlinks(self):
-        # Seatbelt checks the resolved path, and the plugin socket directory is
-        # agent-writable, so a link must never be followed into a grant.
         with tempfile.TemporaryDirectory() as raw:
             real = Path(raw).resolve()
             outside = real / "host-sockets"
@@ -544,7 +467,6 @@ class StartupTests(unittest.TestCase):
                 ):
                     self.assertEqual(call([value]), [])
                     self.assertIn(value, err.getvalue())
-            # The deny's exemptions skip the same path, so nothing stays reachable.
             profile = self.launch(nixDaemonSocket=socket_path, socketDirs=[str(link)])["profile"]
             self.assertNotIn(str(outside), profile)
             self.assertNotIn(socket_path, profile)
@@ -562,10 +484,6 @@ class StartupTests(unittest.TestCase):
                 self.assertIn("not an absolute path", err.getvalue())
 
     def test_sessions_get_a_private_tmpdir_for_their_own_sockets(self):
-        # Test servers bind UNIX sockets in a temporary directory under
-        # $TMPDIR. Host daemons keep theirs in /tmp and the inherited TMPDIR,
-        # so the sandbox gets a fresh directory that no host process uses, and
-        # socket access beneath it only.
         inherited = self.root / "inherited"
         inherited.mkdir()
         launched = self.launch(env={"TMPDIR": str(inherited)})
@@ -574,12 +492,9 @@ class StartupTests(unittest.TestCase):
         self.assertFalse(Path(session).exists(), "removed when the session ends")
         self.assertFalse(launcher.contains(str(inherited), session))
         self.assertNotIn(session, ("/tmp", "/private/tmp"))
-        # macOS limits a socket path to 104 bytes; leave room for a
-        # tempfile directory and a descriptive socket name.
+        # macOS limits a socket path to 104 bytes.
         own = f"{session}/tmpabcdefgh/opencode-agent-hub-12345.sock"
         self.assertLess(len(own.encode()), 104)
-        # playwright-cli's sockets stay in the session directory even when a
-        # Nix shell later points TMPDIR back at /tmp.
         sockets_dir = launched["env"]["PWTEST_SOCKETS_DIR"]
         self.assertTrue(launcher.contains(session, sockets_dir))
         self.assertIn("PWTEST_SOCKETS_DIR", option(launched["command"], "env-pass").split(","))
@@ -634,10 +549,6 @@ class StartupTests(unittest.TestCase):
                     self.assertCountEqual(re.findall(exception, rule), scratch)
 
     def test_bare_mktemp_directory_is_writable_scratch(self):
-        # BSD mktemp without a template or with -t, and xcrun, create files
-        # in the per-user temp directory before they read TMPDIR, which the
-        # session replaces. macOS reports it through the /var -> /private/var
-        # link, and Seatbelt matches the resolved path.
         real = self.root / "private" / "folders" / "T"
         real.mkdir(parents=True)
         (self.root / "var").symlink_to(self.root / "private")
@@ -654,15 +565,12 @@ class StartupTests(unittest.TestCase):
         exception = r'\(require-not \(subpath "([^"]+)"\)\)'
         self.assertIn(str(real), re.findall(r"^  " + exception, profile, re.MULTILINE))
         self.assertNotIn(str(self.root / "var"), profile)
-        # The same scratch exceptions as the inherited TMPDIR.
         for pattern in (r"/\.env(", r"/\.opencode("):
             self.assertIn(str(real), exemptions(rule_matching(profile, pattern)))
-        # A per-user temp directory that holds the workspace adds nothing.
         profile = self.launch(cwd=work, user_tmp=self.root)["profile"]
         self.assertNotIn(str(self.root), re.findall(r"^  " + exception, profile, re.MULTILINE))
 
     def test_environment_fixtures_are_limited_to_code_roots_and_scratch(self):
-        # Arbitrary launch directories do not count as code roots.
         work = self.root / "work"
         work.mkdir()
         scratch = self.root / "scratch"
@@ -679,9 +587,6 @@ class StartupTests(unittest.TestCase):
         self.assertIn('(require-not (regex #"/\\.env\\.example$"))', rule)
 
     def test_ssh_agent_is_never_granted_or_passed(self):
-        # Pi holds no SSH key: an inherited agent socket gets no grant, is not
-        # passed through, and the ssh integration stays off so `~/.ssh` stays
-        # denied.
         socket_path = self.root / "agent" / "Listeners"
         socket_path.parent.mkdir()
         socket_path.write_text("")
@@ -695,9 +600,6 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("--enable=ssh", launched["command"])
 
     def test_sandbox_only_commands_go_first_on_path(self):
-        # A host app can prepend commands that must not exist outside the
-        # sandbox, such as a wrapper pointing a CLI at the sandbox's own
-        # credential store.
         wrapper = self.root / "wrapper" / "bin"
         wrapper.mkdir(parents=True)
         host_bin = self.root / "host-bin"
@@ -712,8 +614,6 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(env["PATH"], str(host_bin))
 
     def test_single_file_grants_need_no_existing_file(self):
-        # Cargo's lock files sit beside its read-only `bin`, and Safehouse's
-        # own grants require existing paths.
         lock = str(self.root / "cargo/.package-cache")
         launched = self.launch(writableFiles=[lock])
         profile = launched["profile"]
@@ -723,14 +623,12 @@ class StartupTests(unittest.TestCase):
         self.assertFalse(Path(lock).exists())
 
 
-# Escaping is portable, so it runs on every platform.
 class RegexPathTests(unittest.TestCase):
     def test_regex_path_matches_literally(self):
         self.assertEqual(launcher.regex_path("/a.b+c(d)[e]"), r"/a\.b\+c\(d\)\[e\]")
         self.assertEqual(launcher.regex_path("/plain/path"), "/plain/path")
 
     def test_unquotable_key_pattern_fails_closed(self):
-        # Dropping the pattern would leave those keys readable.
         with self.assertRaises(ValueError):
             launcher.glob_regex('/Users/a"b/*.key')
 

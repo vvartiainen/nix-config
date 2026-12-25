@@ -1,5 +1,3 @@
-"""Exercise the atuin-secrets history rewrite with synthetic data."""
-
 import json
 import os
 from pathlib import Path
@@ -16,8 +14,6 @@ SCRIPT = ROOT / "nix/modules/home/programs/atuin/atuin-secrets.sh"
 SECRET = "synthetic-token-2f7c"
 OTHER_SECRET = "synthetic-password-9ab1"
 
-# Stand-in for atuin: list the recorded commands, answer a search with the
-# recorded lines that contain the term, and accept deletions.
 ATUIN = """#!/bin/sh
 case "$1" in
   history) cat "$ATUIN_COMMANDS" ;;
@@ -33,7 +29,6 @@ case "$1" in
 esac
 """
 
-# Stand-in for gitleaks: hand over the report the test prepared.
 GITLEAKS = """#!/bin/sh
 while [ "$#" -gt 0 ]; do
   if [ "$1" = --report-path ]; then
@@ -45,7 +40,6 @@ done
 exit 0
 """
 
-# Real grep, except that the inverse filter fails the way a read error would.
 FAILING_FILTER = """#!/bin/sh
 case " $* " in
   *" -v "*) printf 'partial output\\n'; exit 2 ;;
@@ -53,7 +47,6 @@ esac
 exec "$REAL_GREP" "$@"
 """
 
-# grep that cannot read the history at all.
 FAILING_GREP = """#!/bin/sh
 echo 'grep: simulated read error' >&2
 exit 2
@@ -106,7 +99,6 @@ class SecretsScriptTest(unittest.TestCase):
         self.report.write_text(json.dumps(findings))
 
     def run_script(self, answer="y\n", extra_path=()):
-        """Run the script against the stubs with a throwaway home directory."""
         self.stub("atuin", ATUIN)
         self.stub("gitleaks", GITLEAKS)
         search = [str(p) for p in extra_path] + [str(self.stubs)]
@@ -143,7 +135,6 @@ class SecretsScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.history(), REDACTED)
         self.assertEqual(self.mode(), 0o640)
-        # The replacement is renamed into place, so no staging file is left.
         self.assertEqual(sorted(p.name for p in self.home.glob(".zsh_history.*")), [])
 
     def test_every_line_matches(self):

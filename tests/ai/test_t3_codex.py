@@ -1,5 +1,3 @@
-"""Feed T3 requests through the same stdin filter as the Codex launcher."""
-
 import json
 import os
 from pathlib import Path
@@ -83,12 +81,8 @@ class CodexTurnTests(unittest.TestCase):
             git_dir = str(main / ".git/worktrees/worktree")
             self.assertEqual(roots(worktree), [str(worktree), git_dir])
             self.assertEqual(roots(nested), [str(nested), git_dir])
-            # Main checkouts, other directories and missing ones need no grant,
-            # but replace the roots of an earlier turn.
             for cwd in (main, base, base / "absent"):
                 self.assertEqual(roots(cwd), [str(cwd)])
-            # An agent can rewrite the pointer, so it cannot name a directory
-            # that Git does not link back to this worktree.
             secret = base / "secret"
             secret.mkdir()
             for target in (secret, main / ".git", main / ".git/worktrees/sibling"):

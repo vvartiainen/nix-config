@@ -1,5 +1,3 @@
-"""Save this Kitty instance and reopen it after its process exits (Kitty 0.50+)."""
-
 import os
 from pathlib import Path
 import subprocess
@@ -56,8 +54,7 @@ def restart(confirmed, boss):
                 stderr=log,
                 start_new_session=True,
             )
-        # The confirmation above replaces the normal quit dialog. Keep quit
-        # watchers and Kitty's ordinary shutdown path, including their veto.
+        # Unlike a direct quit, this keeps quit watchers and their veto.
         boss.handle_quit_confirmation(True)
         if current_application_quit_request() != IMPERATIVE_CLOSE_REQUESTED:
             waiter.terminate()

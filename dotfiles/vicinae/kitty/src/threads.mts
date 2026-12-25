@@ -51,8 +51,6 @@ export async function loadThreads(
   const root = join(homedir(), ".t3/worktrees");
   const projects = (await directories(root)).values();
 
-  // Each CLI invocation starts a separate process. Keep a few projects in flight
-  // and display matches as they arrive, even if another project is unavailable.
   async function worker() {
     for (const { name: project } of projects) {
       if (signal.aborted) return;

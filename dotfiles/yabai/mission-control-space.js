@@ -1,4 +1,3 @@
-// Hierarchy/timing reference: vladdoster/hammerspoon-configuration PR #9.
 function run(argv) {
   if (argv.length !== 2 || !/^(create|diagnose)$/.test(argv[0]) || !/^\d+$/.test(argv[1])) {
     throw new Error("Usage: mission-control-space.js create|diagnose <CGDisplayID>");
@@ -24,7 +23,6 @@ function run(argv) {
     for (const name of ["WindowManager", "Dock"]) {
       const process = se.processes.byName(name);
       if (!process.exists()) continue;
-      // WindowManager exposes displays directly; Dock nests them inside mc.
       const root = name === "Dock" ? child(process, "mc") : process;
       for (const element of children(root)) {
         if (attribute(element, "AXIdentifier") === "mc.display") {
@@ -61,8 +59,7 @@ function run(argv) {
     return list ? children(list).length : 0;
   }
 
-  // Force permission errors before opening Mission Control. Permissions belong
-  // to the responsible launcher (skhd, or the terminal for a manual invocation).
+  // Surface permission errors before opening Mission Control.
   if (!se.uiElementsEnabled()) throw new Error("Accessibility UI scripting is disabled");
   displays();
   let attemptedOpen = false;
@@ -86,8 +83,7 @@ function run(argv) {
     }
     if (!control) throw new Error("Mission Control add button not found for display " + displayID);
     if (!diagnose) {
-      // AX can expose the button before the opening animation finishes. The
-      // reference also waits MCwaitTime before pressing; do not retry the press.
+      // AX exposes the button before the animation ends; do not retry the press.
       delay(0.3);
       const before = count(control.spaces);
       if (!before) throw new Error("Mission Control Space thumbnails not available");
@@ -105,8 +101,7 @@ function run(argv) {
   } catch (error) {
     failure = error;
   } finally {
-    // Escape closes without toggling Mission Control back open. Also send it
-    // after a failed open: the UI may still be animating or missing from AX.
+    // Escape cannot reopen Mission Control; send it after a failed open too.
     try {
       if (attemptedOpen || displays().length) {
         se.keyCode(53);

@@ -1,7 +1,6 @@
 #!/bin/sh
 
-# Make the focused window narrower or wider. The scroll layout ignores window
-# resizes and gives every column the same width, so change that width there.
+# The scroll layout ignores window resizes, so change its column width.
 
 case "${1:-}" in
 narrower) sign=- ;;
@@ -22,8 +21,7 @@ layout=$(yabai -m query --spaces --space | jq -r '.type')
 
 if [ "$layout" = "scroll" ]; then
   width=$(yabai -m config scroll_column_width)
-  # yabai needs a decimal point, which awk takes from the locale. Its own limits
-  # are 0.1 and 0.9.
+  # yabai needs a decimal point, whatever the locale; it accepts 0.1 to 0.9.
   width=$(LC_ALL=C awk -v width="$width" -v step="$sign$ratio" 'BEGIN {
     width += step
     if (width < 0.1) width = 0.1

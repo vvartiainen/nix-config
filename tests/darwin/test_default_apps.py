@@ -1,5 +1,3 @@
-"""Exercise activation error handling without changing macOS associations."""
-
 import os
 from pathlib import Path
 import subprocess

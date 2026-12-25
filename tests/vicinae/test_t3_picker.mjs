@@ -17,7 +17,6 @@ const load = (signal) =>
     (project, error) => failures.push({ project, error }),
   );
 
-// The fixture only accepts metadata requests, never conversation history.
 function fakeT3() {
   const assert = require("node:assert/strict");
   const [command, method, ...args] = process.argv.slice(2);

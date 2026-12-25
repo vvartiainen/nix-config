@@ -11,7 +11,6 @@ return {
       diagnostics = {
         virtual_text = {
           format = function(diagnostic)
-            -- Keep Markdown line-length warnings in floats/lists without inline text.
             if
               diagnostic.source == "markdownlint"
               and (diagnostic.code == "MD013" or diagnostic.message:match("%f[%w]MD013[/%s]"))
@@ -34,7 +33,6 @@ return {
         marksman = {},
       },
     })
-    -- Applied after LazyVim's language extras, including TypeScript/Python.
     for name, server in pairs(opts.servers) do
       if server == true then
         opts.servers[name] = { mason = false }

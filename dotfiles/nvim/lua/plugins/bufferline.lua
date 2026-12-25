@@ -9,8 +9,7 @@ local function pin_rank(buf)
   end
 end
 
--- Normalize bufferline's custom order: drop closed buffers, append new ones by
--- id (bufferline's own merge is an unstable sort) and move pinned files first.
+-- Replaces bufferline's own merge, an unstable sort.
 local function normalize()
   if not package.loaded["bufferline"] then
     return

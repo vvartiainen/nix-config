@@ -1,7 +1,6 @@
-# H/L follows horizontal workspaces; J/K follows vertical tabs.
 :: zen_mode @ : /bin/bash "$HOME/.config/skhd/mode-indicator.sh" zen
 
-# Finnish ´ key (ANSI Equal position), without Shift; keep native Cmd+S too.
+# 0x18 is the Finnish ´ key (ANSI Equal position).
 zen_mode < cmd - 0x18 [
   "zen" | cmd - s
   * ~
@@ -12,7 +11,6 @@ zen_mode < l | ctrl + shift - l
 zen_mode < j | ctrl - tab
 zen_mode < k | ctrl + shift - tab
 
-# Leave capture before opening anything that accepts typed text.
 zen_mode < n ; default : skhd --key "cmd - t"
 zen_mode < o ; default : skhd --key "cmd - l"
 zen_mode < f ; default : skhd --key "cmd - f"

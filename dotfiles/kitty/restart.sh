@@ -1,5 +1,4 @@
 #!/bin/sh
-# Detached from Kitty: wait for shutdown before creating the replacement.
 set -eu
 old_pid=$1
 kitty=$2

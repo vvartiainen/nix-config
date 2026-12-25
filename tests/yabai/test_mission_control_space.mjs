@@ -1,4 +1,3 @@
-// Synthetic System Events objects: never sends Apple Events or opens UI.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -45,7 +44,6 @@ function scenario({
     ...(missing ? [] : [add]),
   ]);
   const display = element("mc.display", [spaces], { AXDisplayID: 42 });
-  // Put another display first to ensure we never press its add button.
   const other = element("mc.display", [], { AXDisplayID: 99 });
   const process = element("", () =>
     !open ? [] : owner === "Dock" ? [element("mc", [other, display])] : [other, display],

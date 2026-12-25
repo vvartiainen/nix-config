@@ -1,5 +1,3 @@
-"""Check when dev-shell.sh evaluates the flake, with a stub Nix."""
-
 import os
 from pathlib import Path
 import shutil
@@ -9,8 +7,6 @@ import unittest
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/dev-shell.sh"
-# Logs each call. Recording a shell links the profile and prints a Bash script
-# that loads the environment, as Nix does.
 NIX = """#!/bin/sh
 echo "$*" >>"$NIX_LOG"
 if [ "$1" = print-dev-env ]; then
@@ -56,7 +52,6 @@ class DevShellTest(unittest.TestCase):
         return root
 
     def nix_calls(self, checkout, loaded="yes", **env):
-        """Run a command through the script and return the Nix calls it made."""
         self.log.write_text("")
         result = subprocess.run(
             [checkout / "scripts/dev-shell.sh", "sh", "-c", SHOW, "sh", "two words"],
@@ -75,7 +70,6 @@ class DevShellTest(unittest.TestCase):
             check=True,
         )
         self.assertEqual(result.stdout, f"two words {loaded}\n")
-        # The command keeps the caller's temporary directory.
         self.assertEqual((self.root / "tmpdir").read_text(), f"{self.root}\n")
         return [line.split()[0] for line in self.log.read_text().splitlines()]
 

@@ -1,7 +1,4 @@
 #!/bin/sh
-# Runs locally in an overlay and types a `kitten transfer` command into the
-# kitten ssh session of window $1, so nothing needs to be installed remotely.
-# Downloads are staged in /tmp/kcp so they can be uploaded to another host.
 set -eu
 
 wid=${1:?usage: transfer.sh <kitty-window-id>}

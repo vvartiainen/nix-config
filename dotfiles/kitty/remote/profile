@@ -1,8 +1,7 @@
-# Login profile for bash on kitten ssh hosts, see ssh.conf.
-# kitty's bash integration sources this in place of /etc/profile.
+# Sourced in place of /etc/profile, see ssh.conf.
 [ -r /etc/profile ] && . /etc/profile
 
-# Deferred to the first prompt so these win over aliases from the remote ~/.bashrc.
+# Deferred to the first prompt to win over ~/.bashrc aliases.
 _kssh_rc() {
     [ -n "${_kssh_rc_done-}" ] && return
     _kssh_rc_done=1

@@ -38,7 +38,7 @@ export function AIForm({ mode }: { mode: Mode }) {
       open("");
       return false;
     }
-    // Reading the clipboard is async; keep the form open until it resolves.
+    // false keeps the form open until the clipboard read resolves.
     readClipboard()
       .then((text) => {
         // Send the text as copied; indentation matters for code and logs.

@@ -33,8 +33,7 @@ case "$selection" in
   ;;
 esac
 
-# Keep project instructions out of the conversation and pass questions as
-# stdin so leading flags and @file references stay literal.
+# An empty cwd keeps project instructions out; stdin keeps flags and @file literal.
 workdir=$(mktemp -d "${TMPDIR:-/tmp}/ask-ai.XXXXXX")
 trap 'rm -rf "$workdir"' EXIT
 cd "$workdir"

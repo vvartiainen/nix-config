@@ -1,5 +1,3 @@
-"""Exercise the private host known-host writer against temporary host directories."""
-
 import contextlib
 import importlib.util
 import io

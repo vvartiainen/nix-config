@@ -9,8 +9,7 @@
 set -eu
 
 defaults=/usr/bin/defaults
-# Private helper macOS uses to push stored keyboard preferences to the running
-# HID system; a bare `defaults write` would only apply at the next login.
+# Applies the preference now; `defaults write` alone waits for the next login.
 activate_settings=/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings
 
 current=$("$defaults" read NSGlobalDomain com.apple.keyboard.fnState 2>/dev/null || echo 0)

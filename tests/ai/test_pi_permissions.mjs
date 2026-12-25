@@ -1,5 +1,3 @@
-// Run against the pinned extension and fixture-generated policy, without auth.
-// Arguments: Pi package directory, unpacked permission package, policy JSON.
 import assert from "node:assert/strict";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,8 +9,7 @@ const [piDir, extensionDir, policyFile] = process.argv.slice(2);
 const scratch = mkdtempSync(join(tmpdir(), "pi-permissions-test-"));
 process.env.PI_CODING_AGENT_DIR = scratch;
 try {
-  // Nix ships Pi's CLI as a bundle. Test its real extension loader through RPC;
-  // its unbundled SDK files are not a supported runtime entry point here.
+  // Pi ships as a bundle, so load the extension through RPC, not the SDK.
   const loaded = spawnSync(
     process.execPath,
     [
@@ -41,8 +38,6 @@ try {
   );
   const jiti = createJiti(import.meta.url, {
     fsCache: false,
-    // The policy module only imports getAgentDir. Use Pi's actual config module
-    // to avoid importing the unsupported unbundled SDK entry point.
     alias: { "@earendil-works/pi-coding-agent": join(piDir, "dist/config.js") },
   });
   const { loadUnifiedConfig } = await jiti.import(
@@ -56,7 +51,6 @@ try {
   const { PermissionManager } = await jiti.import(
     join(extensionDir, "src/policy/permission-manager.ts"),
   );
-  // The manager reads the policy from its fixed place in Pi's agent directory.
   const configDir = join(scratch, "extensions/pi-permission-system");
   mkdirSync(configDir, { recursive: true });
   copyFileSync(policyFile, join(configDir, "config.json"));
@@ -206,8 +200,6 @@ try {
       assert.equal(manager.getToolPermission(`mcp__${server}__${tool}`), "allow", tool);
     }
   }
-  // T3's bridge registers its tools under both server spellings. Its tools
-  // run without T3's per-call prompt, so the irreversible ones still ask.
   for (const server of ["t3-code", "t3_code"]) {
     assert.equal(manager.getToolPermission(`mcp__${server}__t3_thread_read`), "allow", server);
     for (const tool of [
@@ -228,8 +220,6 @@ try {
       );
     }
   }
-  // Tools run inside Safehouse, which denies secret files; only Pi's own
-  // credentials, in its writable state, need a rule here.
   for (const tool of [
     "read",
     "tool_search",

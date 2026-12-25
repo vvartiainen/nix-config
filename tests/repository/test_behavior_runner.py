@@ -1,5 +1,3 @@
-"""Check suite selection and failure propagation without launching applications."""
-
 from contextlib import redirect_stdout
 import fnmatch
 import importlib.util
@@ -28,7 +26,6 @@ class BehaviorRunnerTests(unittest.TestCase):
         ):
             self.assertEqual(runner.main(), 0)
         commands = [call.args[0] for call in run.call_args_list]
-        # One unittest command per fast pattern, plus the Node checks.
         patterns = sum(len(names) for names in runner.FAST.values())
         self.assertEqual(sum("unittest" in command for command in commands), patterns)
         self.assertEqual(len(commands), patterns + 5)
@@ -74,13 +71,11 @@ class BehaviorRunnerTests(unittest.TestCase):
                         return True
             return False
 
-        # The Pi extension check runs inside the permission fixture build.
         fixture_only = {ROOT / "tests/ai/test_pi_permissions.mjs"}
         for path in sorted((ROOT / "tests").rglob("test*")):
             if path.suffix not in {".py", ".mjs", ".lua"} or path in fixture_only:
                 continue
             with self.subTest(path=path.relative_to(ROOT)):
-                # unittest discovery skips modules that are not identifiers.
                 self.assertTrue(path.suffix != ".py" or path.stem.isidentifier())
                 self.assertTrue(covered(path))
 
@@ -108,7 +103,6 @@ class BehaviorRunnerTests(unittest.TestCase):
             "test_b (ai.test_x.Class.test_b) ... skipped 'macOS: native service'\n"
             "test_c (darwin.test_y.Class.test_c) ... skipped 'macOS: native service'\n"
             "test_d (darwin.test_y.Class.test_d) ... ok\n"
-            # repr() switches quotes for a reason holding a single quote.
             'test_e (ai.test_x.Class.test_e) [case] ... skipped "macOS: the app\'s \\\\ spool"\n'
         )
 

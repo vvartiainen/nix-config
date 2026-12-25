@@ -1,5 +1,3 @@
-"""Run with the cleanup package's Python interpreter."""
-
 import contextlib
 import importlib.util
 import io
@@ -176,8 +174,6 @@ command = "other"
         self.assertFalse(self.state.exists())
 
     def test_opencode_mcp_servers_go_and_user_settings_and_plugins_stay(self):
-        # Home Manager's layer declares the managed servers, so registrations
-        # in the user's file go, in both the current and the legacy form.
         current = self.write(
             self.home / ".config/opencode/opencode.jsonc",
             """{

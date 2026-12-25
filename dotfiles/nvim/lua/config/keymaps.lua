@@ -3,7 +3,6 @@ wk.add({
   { "<leader><space>", LazyVim.pick("files", { hidden = true }), desc = "Find Files (Root Dir)" },
 })
 
--- Yank the current file path, e.g. for referring to it in AI agents
 local function yank_path(modifier, with_lines)
   return function()
     local path = vim.fn.expand("%" .. modifier)
@@ -29,11 +28,9 @@ wk.add({
   { "<leader>yl", yank_path(":.", true), mode = { "n", "x" }, desc = "Yank Relative Path:Line(s)" },
 })
 
--- € to $ for easier access on Finnish layout
 vim.keymap.set({ "n", "o", "v" }, "€", "$", { silent = true, remap = true, desc = "End of line" })
 
--- ä and ö for easier next function/method/etc navigation, Ä and Ö for } and {
--- The key after [ or ] is read unmapped, so the pairs need their own mappings
+-- The key after [ or ] is read unmapped, so the pairs need their own mappings.
 for lhs, rhs in pairs({
   ["ä"] = "]",
   ["ö"] = "[",

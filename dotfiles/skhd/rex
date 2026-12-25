@@ -1,4 +1,3 @@
-# Forward aliases to the focused Rex client, including remote sessions.
 :: rex_mode @ : /bin/bash "$HOME/.config/skhd/mode-indicator.sh" rex
 
 rex_mode < h | ctrl + alt - h
@@ -34,12 +33,10 @@ rex_mode < 7 | ctrl + alt - 7
 rex_mode < 8 | ctrl + alt - 8
 rex_mode < 9 | ctrl + alt - 9
 
-# Keep closes repeatable, like tab creation and pane splitting above.
 rex_mode < ctrl - t | ctrl + alt + shift - t
 rex_mode < ctrl - n | ctrl + alt - x
 rex_mode < ctrl - v | ctrl + alt - x
 
-# Release capture before pickers accept search text.
 rex_mode < g ; default : skhd --key "ctrl + alt - f"
 rex_mode < f ; default : skhd --key "ctrl + alt - f"
 rex_mode < s ; default : skhd --key "ctrl + alt - s"

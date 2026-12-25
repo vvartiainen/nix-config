@@ -1,5 +1,3 @@
-"""Verify Pi grants only the Git metadata needed by linked worktrees."""
-
 import importlib.util
 import json
 from pathlib import Path

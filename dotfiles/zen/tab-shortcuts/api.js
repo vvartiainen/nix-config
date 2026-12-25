@@ -48,8 +48,6 @@ async function moveTabsToAdjacentSpace(window, offset) {
   await workspaces.changeWorkspace(destination);
 }
 
-// Firefox moves the tab past the next visible tab with the same pinned state. Zen hides the
-// tabs of other Spaces, so the tab stays in its Space and section.
 function moveTabWithinSpace(window, offset) {
   const browser = window.gBrowser;
   const tab = browser.selectedTab;

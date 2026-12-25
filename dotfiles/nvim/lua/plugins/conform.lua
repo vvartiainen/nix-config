@@ -39,7 +39,6 @@ return {
   "stevearc/conform.nvim",
   --- @param opts conform.setupOpts
   opts = function(_, opts)
-    -- Override after language extras so they don't chain competing formatters.
     local formatters = {
       bash = { "shfmt" },
       sh = { "shfmt" },

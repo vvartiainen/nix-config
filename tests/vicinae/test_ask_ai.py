@@ -1,5 +1,3 @@
-"""Exercise the Vicinae provider router without logins or network calls."""
-
 import os
 from pathlib import Path
 import subprocess

@@ -1,5 +1,3 @@
-"""Run with Kitty's Python; never closes or launches a real Kitty instance."""
-
 import importlib.util
 import os
 from pathlib import Path

@@ -9,7 +9,6 @@ local nix_provided = {
 }
 
 return {
-  -- Nix provides the LSP baseline; projects can override it on PATH.
   { "mason-org/mason-lspconfig.nvim", enabled = false },
   {
     "mason-org/mason.nvim",
@@ -17,7 +16,6 @@ return {
     keys = { { "<leader>cm", "<cmd>Mason<cr>", desc = "Mason" } },
     build = ":MasonUpdate",
     opts = function(_, opts)
-      -- Project tools win; keep Mason as a formatter/debugger fallback.
       opts.PATH = "append"
       opts.ensure_installed = opts.ensure_installed or {}
       vim.list_extend(opts.ensure_installed, {

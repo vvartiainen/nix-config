@@ -1,5 +1,3 @@
-"""Test the betterleaks wrapper with a fake betterleaks; no real scan."""
-
 import os
 from pathlib import Path
 import shutil
@@ -10,14 +8,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "nix/modules/home/programs/ai/betterleaks/betterleaks.sh"
 
-# The wrapper runs under a PATH holding only links to the coreutils it uses
-# (mktemp, rm, rmdir), as its runtimeInputs provide, plus touch for the fake
-# betterleaks. The rest is a shell builtin or an absolute path.
 COREUTILS = ("mktemp", "rm", "rmdir", "touch")
 
 
 def bash():
-    """Return the bash on PATH; the test process must have one."""
     path = shutil.which("bash")
     if path is None:
         raise RuntimeError("bash must be on PATH to run the wrapper")
@@ -25,7 +19,6 @@ def bash():
 
 
 def coreutils_path(directory):
-    """Link the wrapper's coreutils into DIRECTORY and return it as PATH."""
     directory.mkdir()
     for name in COREUTILS:
         path = shutil.which(name)
@@ -72,7 +65,6 @@ class BetterleaksTests(unittest.TestCase):
         )
 
     def block_cache(self):
-        # Stands in for a sandbox that denies writes under ~/Library/Caches.
         self.caches.chmod(0o555)
         self.addCleanup(self.caches.chmod, 0o755)
 

@@ -1,9 +1,3 @@
-"""Run the Agent Hub MCP bridge against a fake gateway that forgets sessions.
-
-Set AI_PERMISSION_FIXTURE to the JSON from permission-fixture.nix; the test
-runs the bridge with the Python environment that launchd gets.
-"""
-
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import itertools
 import json
@@ -25,8 +19,6 @@ INITIALIZE = {
 
 
 class FakeGateway(BaseHTTPRequestHandler):
-    """Streamable HTTP with sessions, like the gateway: an unknown session gets 404."""
-
     def do_POST(self):
         message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         session = self.headers.get("Mcp-Session-Id")
@@ -148,8 +140,6 @@ class AgentHubGatewayTests(unittest.TestCase):
             self.call(3, "tools/list"),
             {"jsonrpc": "2.0", "id": 3, "result": {"session": "session-2"}},
         )
-        # The next reply answers the next request: the client sees nothing of
-        # the new session's handshake.
         self.assertEqual(
             self.call(4, "ping"), {"jsonrpc": "2.0", "id": 4, "result": {"session": "session-2"}}
         )

@@ -1,5 +1,3 @@
-"""Exercise Kitty tab labels against isolated Git repositories and worktrees."""
-
 import importlib.util
 import os
 from pathlib import Path
@@ -99,7 +97,6 @@ class TabTitleTests(unittest.TestCase):
         self.assertEqual(self.title(self.worktree()), "checkout:task 42")
 
     def test_submodule_git_file_does_not_add_worktree_suffix(self):
-        # Submodules have a .git file but no commondir marker.
         gitdir = self.root / "module-metadata"
         (self.repo / ".git").rename(gitdir)
         (self.repo / ".git").write_text("gitdir: ../module-metadata\n")

@@ -1,5 +1,3 @@
-"""Agent audit report from synthetic transcripts, repositories and install directories."""
-
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
@@ -85,7 +83,6 @@ class ReportTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name).resolve() / "home"
-        # The temporary home is itself under a scratch root.
         self.scratch = Path(temp.name).resolve() / "scratch"
         scratch = mock.patch.object(audit, "SCRATCH", (str(self.scratch),))
         scratch.start()
@@ -206,9 +203,6 @@ class ReportTest(unittest.TestCase):
                 },
             ],
         )
-        # Pi's sandbox denies writes to any `.pi` directory but its own, so
-        # the fixture keeps Pi transcripts elsewhere; the audit reads the
-        # configured path.
         jsonl(
             self.home / "pi-agent/sessions/app/one.jsonl",
             [
@@ -257,7 +251,6 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn("linked", attention)
         self.assertNotIn("`~/.local/bin/old`", attention)
         self.assertIn("edited `~/.zshrc` outside the code roots", attention)
-        # Edits in other repositories and scratch space are expected.
         self.assertNotIn("README.md", attention)
         self.assertNotIn("scratch.txt", attention)
         self.assertIn("core.fsmonitor=/tmp/watch.sh", attention)

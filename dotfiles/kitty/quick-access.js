@@ -1,6 +1,4 @@
-// Usage: quick-access.js visible|wait-hidden PID
-// visible prints 1 while the panel of the quick access process PID is on
-// screen. wait-hidden waits up to a second for the panel to leave the screen.
+// visible prints 1 if PID's panel is on screen; wait-hidden waits up to 1s.
 ObjC.import("CoreGraphics");
 
 function panelOnScreen(pid) {

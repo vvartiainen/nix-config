@@ -1,5 +1,3 @@
-# Hints kitten processor: mark absolute (or ~) paths that exist, with an
-# optional :line suffix, and open the selected one in an nvim overlay.
 import os
 import re
 

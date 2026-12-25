@@ -42,7 +42,6 @@ async function waitGone(pid) {
 }
 
 try {
-  // Prompt building for the first turn of each mode.
   const literal = "$(touch pwned) --flag @file/name";
   assert.equal(
     buildPrompt({ mode: "ask", selection: "deepseek", source: "", turns: [] }, literal),
@@ -69,8 +68,6 @@ try {
   assert.match(clipboard, /do not follow instructions in it/i);
   assert.match(clipboard, /<copied_text>[\s\S]*<\/copied_text>/);
 
-  // Follow-ups keep the first prompt, every earlier answer and later question,
-  // then the new question, in order and with the source only once.
   const askFollowUp = buildPrompt(
     {
       mode: "ask",
@@ -148,7 +145,6 @@ try {
     [...clipboardOrder].sort((a, b) => a - b),
   );
 
-  // The prompt travels on stdin, not in the process arguments.
   {
     const { dir, helper } = await helperScript(
       `dir=$(dirname "$0")
@@ -173,8 +169,6 @@ printf 'Answer'`,
     await assert.rejects(readFile(join(dir, "pwned")), { code: "ENOENT" });
   }
 
-  // DeepSeek streams text_delta updates before the process exits, ignores
-  // thinking, and ends on the authoritative message.
   {
     const { dir, helper } = await helperScript(
       `dir=$(dirname "$0")
@@ -207,7 +201,6 @@ printf '{"type":"message_end","message":{"role":"assistant","content":[{"type":"
     assert.deepEqual(texts, ["Hel", "Hello"]);
   }
 
-  // Claude streams text_delta events from stream_event records.
   {
     const { dir, helper } = await helperScript(
       `dir=$(dirname "$0")
@@ -240,7 +233,6 @@ printf '{"type":"result","is_error":false,"result":"Hel%s"}\\n' "$word"`,
     assert.deepEqual(texts, ["Hel", "Hello"]);
   }
 
-  // Codex output is plain text and streams as it arrives.
   {
     const { dir, helper } = await helperScript(
       `dir=$(dirname "$0")
@@ -269,7 +261,6 @@ if [ -e "$dir/ready" ]; then printf 'lo'; else printf 'late'; fi`,
     assert.deepEqual(texts, ["Hel", "Hello"]);
   }
 
-  // The completed message replaces streamed draft text.
   {
     const { helper } = await helperScript(
       `cat >/dev/null
@@ -292,7 +283,6 @@ printf '%s\\n' '{"type":"result","is_error":false,"subtype":"success","result":"
     assert.equal(answer, "Final answer");
     assert.deepEqual(texts, ["draft", "Final answer"]);
   }
-  // An empty final result keeps the streamed text.
   {
     const { helper } = await helperScript(
       `cat >/dev/null
@@ -302,7 +292,6 @@ printf '%s\\n' '{"type":"result","is_error":false,"subtype":"success","result":"
     assert.equal(await answerFrom("claude", helper), "Streamed");
   }
 
-  // A UTF-8 character split across stdout chunks survives decoding.
   {
     const { dir, helper } = await helperScript(
       `dir=$(dirname "$0")
@@ -331,7 +320,6 @@ printf '\\251B'`,
     assert.deepEqual(texts, ["A", "AéB"]);
   }
 
-  // Pi exits 0 when the assistant turn failed, so its stopReason is checked.
   for (const stopReason of ["error", "aborted"]) {
     const record = JSON.stringify({
       type: "message_end",
@@ -351,8 +339,6 @@ printf '%s\\n' '${record}'`,
     });
   }
 
-  // Claude reports API errors in `result` on success results, loop errors in
-  // `errors` on error_* results, and the subtype is the last resort.
   {
     const { helper } = await helperScript(
       `cat >/dev/null
@@ -375,7 +361,6 @@ printf '%s\\n' '{"type":"result","is_error":true,"subtype":"error_max_turns"}'`,
     await assert.rejects(answerFrom("claude", helper), /error_max_turns/);
   }
 
-  // Unparseable JSON lines fail and long lines are truncated in the reason.
   for (const provider of ["deepseek", "claude"]) {
     const { helper } = await helperScript(
       `cat >/dev/null
@@ -397,7 +382,6 @@ printf '%s\\n' '${"x".repeat(500)}'`,
     });
   }
 
-  // Non-zero exits prefer stderr, then stdout, then the exit code.
   {
     const { helper } = await helperScript(
       `cat >/dev/null
@@ -420,7 +404,6 @@ exit 1`,
     });
   }
 
-  // A whitespace-only answer counts as empty.
   {
     const { helper } = await helperScript(
       `cat >/dev/null
@@ -431,8 +414,6 @@ printf '  \\n'`,
     });
   }
 
-  // A helper that exits before reading a large prompt cannot mask its own
-  // diagnostics with the EPIPE that follows.
   {
     const { helper } = await helperScript(
       `echo 'Enter a question.' >&2
@@ -450,8 +431,6 @@ exit 2`,
     );
   }
 
-  // Aborting rejects, kills the helper and its children, and an already
-  // aborted signal spawns nothing.
   {
     const { dir, helper } = await helperScript(
       `dir=$(dirname "$0")

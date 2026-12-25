@@ -1,7 +1,6 @@
 #!/bin/sh
 
-# Space indexes shift when a display is added or removed, so label by index
-# only while a label is missing, and place Spaces by label.
+# Space indexes shift with displays, so label by index only if unlabelled.
 setup_space() {
   spaces=$(yabai -m query --spaces) || return 0
   if ! printf '%s' "$spaces" | jq -e --arg label "$2" 'any(.label == $label)' >/dev/null; then

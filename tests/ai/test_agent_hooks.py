@@ -1,5 +1,3 @@
-"""Check agent hook installation."""
-
 import importlib.util
 import json
 from pathlib import Path
@@ -100,7 +98,6 @@ class AgentHooksTests(unittest.TestCase):
         self.assertEqual(json.loads(self.target.read_text())["hooks"]["Stop"][0], foreign)
 
     def test_named_table_keeps_other_hook_entries_and_user_handlers(self):
-        # Antigravity's hooks.json maps hook names to events.
         user = {"type": "command", "command": "user-lint"}
         rulesync = {"PreToolUse": [{"matcher": "run_command", "hooks": [user]}]}
         old = {"type": "command", "command": "/old" + CHECK + "pre"}
@@ -111,7 +108,6 @@ class AgentHooksTests(unittest.TestCase):
                     "rulesync": rulesync,
                     "nix-config": {
                         "PreToolUse": [{"matcher": "run_command", "hooks": [old, user]}],
-                        # Flat, and nested as earlier versions wrote it.
                         "Stop": [old, {"hooks": [old]}],
                     },
                 }

@@ -1,4 +1,3 @@
--- Catppuccin Macchiato palette
 return {
 	BASE = 0xff24273a,
 	MANTLE = 0xff1e2030,

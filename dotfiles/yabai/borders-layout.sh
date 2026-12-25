@@ -1,11 +1,8 @@
 #!/usr/bin/env sh
 
-# yabai stacks every window of a Space at the same frame, and JankyBorders
-# redraws their borders while Spaces change, which flashes. Show the borders in
-# bsp and scroll layouts only, and hide them before leaving those so the target
-# Space does not draw a border for a frame.
+# JankyBorders flashes when Spaces change with stacked windows, so show borders
+# only in bsp and scroll, and hide them before leaving those.
 
-# yabairc runs this with --reset after a restart.
 state_file="/tmp/yabai-borders-layout-$(id -u)"
 bordersrc="${XDG_CONFIG_HOME:-$HOME/.config}/borders/bordersrc"
 mode=${1:-}
@@ -18,9 +15,6 @@ hide_borders() {
   borders width=0.0 active_color=0x00000000 inactive_color=0x00000000
 }
 
-# Called by the skhd Space bindings: hide before switching away from a layout
-# with borders unless the target Space has them too. The space_changed signal then applies the target
-# layout.
 if [ "$mode" = "--focus" ]; then
   target=${2:?usage: borders-layout.sh --focus <space selector>}
 

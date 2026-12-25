@@ -8,6 +8,5 @@
 
 set -eu
 
-# Return once macOS accepts the request; a backup can take hours.
 /usr/bin/tmutil startbackup --rotation
 echo "Time Machine backup requested. Use Time Machine Backup Status to check progress."

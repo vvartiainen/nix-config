@@ -1,10 +1,6 @@
 #!/bin/sh
-# Usage: quick-access.sh [kitten quick-access-terminal options and command]
-#
-# The first time Kitty hides a freshly started quick access panel, it keeps
-# keyboard focus with no window on screen. Hiding the whole app, like Cmd+H,
-# makes macOS return focus to the previous app. macOS refuses to hide the
-# accessory app from outside, so ask Kitty through its remote control socket.
+# Kitty's first hide of the panel keeps keyboard focus, so hide the whole app.
+# macOS refuses that from outside, hence Kitty's remote control socket.
 
 group=quick-access
 previous=

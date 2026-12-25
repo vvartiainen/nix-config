@@ -1,7 +1,6 @@
 #!/usr/bin/env sh
 
-# The scripting addition needs SIP partially disabled; with SIP fully enabled,
-# space focus falls back to synthesized gestures.
+# load-sa needs SIP partially disabled.
 if ! /usr/bin/csrutil status | grep -q 'status: enabled'; then
   yabai -m signal --add label=load_sa event=dock_did_restart action="sudo -n yabai --load-sa"
   sudo -n yabai --load-sa
@@ -28,8 +27,6 @@ yabai -m config external_bar all:49:0 \
   right_padding 10 \
   window_gap 8
 
-# Label existing Spaces; only move them when the target display is connected.
-# Re-run when a display connects, since the startup run could not place them.
 setup_spaces="$HOME/.config/yabai/setup-spaces.sh"
 "$setup_spaces"
 yabai -m signal --add label=setup_spaces event=display_added action="$setup_spaces"
@@ -39,23 +36,19 @@ assign_app() {
   yabai -m rule --add label="assign_$1" app="$1" space="$2"
 }
 
-# Start
 assign_app "Slack" "Start"
 assign_app "Safari" "Start"
 assign_app "Zen" "Start"
 
-# Notes
 assign_app "Notion" "Notes"
 assign_app "Obsidian" "Notes"
 assign_app "Linear" "Notes"
 assign_app "Notes" "Notes"
 assign_app "^Rex$" "Notes"
 
-# Mail and calendar
 assign_app "Mail" "Mail"
 assign_app "Calendar" "Mail"
 
-# Misc
 assign_app "Spotify" "Misc"
 assign_app "Discord" "Misc"
 assign_app "Whatsapp" "Misc"
@@ -66,7 +59,6 @@ yabai -m rule --add label="Finder" app="^Finder$" title="(Co(py|nnect)|Move|Info
 yabai -m rule --add label="Safari" app="^Safari$" title="^(General|(Tab|Password|Website|Extension)s|AutoFill|Se(arch|curity)|Privacy|Advance)$" manage=off
 yabai -m rule --add label="About This Mac" app="System Information" title="About This Mac" manage=off
 
-# Catch 1Password's specific extension helpers and system level unlock overlays
 yabai -m rule --add label="ControlCenter" app="^ControlCenter$" manage=off sub-layer=above
 yabai -m rule --add label="1Password" app="^1Password.*$" manage=off sub-layer=above
 yabai -m rule --add label="1Password Extension" app="^1Password Extension$" manage=off sub-layer=above
@@ -75,8 +67,6 @@ focus_auth_prompt="osascript -l JavaScript $HOME/.config/yabai/focus-auth-prompt
 yabai -m signal --add label=focus_auth_prompt_space event=space_changed action="$focus_auth_prompt"
 yabai -m signal --add label=focus_auth_prompt_display event=display_changed action="$focus_auth_prompt"
 
-# JankyBorders flashes while Spaces change with stacked windows, so keep
-# borders for bsp and scroll layouts only. The layout bindings in skhd re-run this too.
 borders_layout="$HOME/.config/yabai/borders-layout.sh"
 yabai -m signal --add label=borders_layout_space event=space_changed action="$borders_layout"
 yabai -m signal --add label=borders_layout_display event=display_changed action="$borders_layout"
@@ -90,6 +80,4 @@ yabai -m config layout stack
 
 yabai -m rule --apply
 
-# A restart has to re-apply the cached border state. The launchd border
-# service may still be starting; the next change retries.
 "$borders_layout" --reset || true

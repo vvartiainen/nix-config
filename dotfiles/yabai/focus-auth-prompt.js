@@ -1,6 +1,4 @@
-// Auth prompts (1Password unlock/sudo, Touch ID, keychain) live above the
-// normal window layer, where yabai does not track them, so find them through
-// the window server and activate the owning app instead.
+// yabai does not track windows above the normal layer, such as auth prompts.
 ObjC.import("AppKit");
 ObjC.import("CoreGraphics");
 

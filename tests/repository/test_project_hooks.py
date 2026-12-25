@@ -1,5 +1,3 @@
-"""Check that every client gets the hooks that .claude/settings.json declares."""
-
 import json
 from pathlib import Path
 import unittest
@@ -10,7 +8,6 @@ EVENTS = {"SessionStart": "agent-start", "PostToolUse": "agent-edit", "Stop": "a
 
 
 def commands(hooks):
-    """Map each event to its commands, whether or not they are in matcher groups."""
     return {
         event: [handler["command"] for group in groups for handler in group.get("hooks", [group])]
         for event, groups in hooks.items()
@@ -27,7 +24,6 @@ class ProjectHookTest(unittest.TestCase):
         for event, recipe in EVENTS.items():
             [command] = self.declared[event]
             self.assertIn(f"just {recipe}", command)
-            # Rulesync escapes it for OpenCode, whose hook then fails silently.
             self.assertNotIn("${", command)
 
     def test_generated_files_run_the_declared_commands(self):
@@ -41,7 +37,6 @@ class ProjectHookTest(unittest.TestCase):
             self.assertIn(json.dumps(command), opencode, regenerate)
 
     def test_no_client_runs_the_hooks_twice(self):
-        # Copilot runs .claude/settings.json itself, and Pi has repo-checks.ts.
         self.assertEqual(list((ROOT / ".github").glob("hooks/*.json")), [])
         extensions = [path.name for path in (ROOT / ".pi/extensions").iterdir()]
         self.assertEqual(extensions, ["repo-checks.ts"])

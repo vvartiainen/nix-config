@@ -1,5 +1,3 @@
--- Run from the repository root with NVIM_TEST_PLUGINS pointing to an existing
--- lazy.nvim plugin directory. Reads plugin sources; never installs anything.
 local root = assert(vim.uv.cwd())
 local plugins = assert(vim.env.NVIM_TEST_PLUGINS, "Set NVIM_TEST_PLUGINS to an existing lazy plugin directory")
 local scratch = vim.fn.tempname()
@@ -16,8 +14,6 @@ for _, name in ipairs({ "lazy.nvim", "LazyVim", "mason.nvim", "conform.nvim" }) 
 end
 vim.opt.rtp:append(root .. "/dotfiles/nvim")
 
--- Merge actual LazyVim LSP, language/formatter/debugger extras and user specs
--- without starting plugins, resolving a registry, or touching live state.
 local Config = require("lazy.core.config")
 Config.options = vim.deepcopy(Config.defaults)
 Config.options.root = plugins
@@ -45,8 +41,6 @@ for _, notification in ipairs(Config.spec.notifs) do
 end
 assert(not Config.plugins["mason-lspconfig.nvim"], "Mason must not install or auto-enable LSPs")
 local lsp = Plugin.values(Config.plugins["nvim-lspconfig"], "opts", false)
--- Markdownlint can prefix its rule with "error". Hide only MD013 inline,
--- preserving the diagnostic for floats/lists and other rules' inline text.
 vim.diagnostic.config(lsp.diagnostics)
 local diagnostic_buf = vim.api.nvim_create_buf(false, true)
 vim.api.nvim_buf_set_lines(diagnostic_buf, 0, -1, false, { string.rep("x", 89) })
@@ -99,7 +93,6 @@ for _, name in ipairs({
 end
 assert(mason.PATH == "append")
 
--- Check the final Conform policy after extras, not just the local spec.
 local formatting = Plugin.values(Config.plugins["conform.nvim"], "opts", false)
 local by_ft = formatting.formatters_by_ft
 for ft, expected in pairs({
@@ -149,8 +142,6 @@ for _, name in ipairs({ "ruff_format", "gofmt", "rustfmt", "nixfmt", "terraform_
 	assert(require("conform").get_formatter_config(name), "Unknown Conform formatter: " .. name)
 end
 
--- Exercise real Mason PATH setup against executable files representing project
--- tools and old Mason installs, including the intentional transitional fallback.
 local project_bin = scratch .. "/project/bin"
 local mason_root = scratch .. "/mason"
 local function executable(dir, name)
@@ -169,7 +160,6 @@ for _, name in ipairs(names) do
 end
 local debugger = executable(mason_root .. "/bin", "codelldb")
 local legacy = executable(mason_root .. "/bin", "legacy-language-server")
--- Keep the synthetic case independent of debuggers already in a dev shell.
 vim.env.PATH = project_bin .. ":" .. baseline_bin
 require("mason").setup(vim.tbl_extend("force", mason, { install_root_dir = mason_root }))
 for _, name in ipairs(names) do
@@ -177,7 +167,6 @@ for _, name in ipairs(names) do
 end
 assert(vim.fn.exepath("codelldb") == debugger, "Mason debugger fallback unavailable")
 assert(vim.fn.exepath("legacy-language-server") == legacy, "Legacy fallback changed unexpectedly")
--- With no project overrides, the shared Nix baseline still precedes Mason.
 vim.env.PATH = baseline_bin .. ":" .. mason_root .. "/bin"
 for _, name in ipairs(names) do
 	assert(vim.fn.exepath(name) == baseline_bin .. "/" .. name, "Missing baseline " .. name)

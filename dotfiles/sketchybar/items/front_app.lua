@@ -32,8 +32,7 @@ end)
 front_app:subscribe("forced", function()
 	revision = revision + 1
 	local request = revision
-	-- A forced update has no app name. Ignore the result if the user switches
-	-- apps while lsappinfo runs.
+	-- A forced update has no app name; drop the result if apps switched meanwhile.
 	sbar.exec([=[lsappinfo info "$(lsappinfo front)" | sed -n '1s/^"\(.*\)" ASN:.*/\1/p']=], function(output, status)
 		if request == revision and status == 0 and type(output) == "string" then
 			local app = output:match("^[^\r\n]+")
