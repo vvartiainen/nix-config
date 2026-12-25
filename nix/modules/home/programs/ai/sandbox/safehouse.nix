@@ -37,7 +37,6 @@ in
     {
       ownSecrets ? [ ],
       hookSocket ? null,
-      hostSockets ? [ ],
       writable ? [ ],
       readable ? [ ],
       protected ? [ ],
@@ -47,8 +46,7 @@ in
     pkgs.writeText fileName (
       builtins.toJSON (
         {
-          hostSockets =
-            config.agentMcp.gatewaySockets ++ lib.optional (hookSocket != null) hookSocket ++ hostSockets;
+          hostSockets = config.agentMcp.gatewaySockets ++ lib.optional (hookSocket != null) hookSocket;
           # Nix replies with the daemon's store, so a readable socket path is what
           # makes evaluation and builds work; the agent never writes the store.
           nixDaemonSocket = policy.paths.nixDaemonSocket;
