@@ -302,6 +302,7 @@ agent-ping:
       exit 1
     fi
 
+# Plain `git pull` uses your Forgejo login; Claude's updater would use the agents'.
 # Update ville-skills and its plugins in Claude Code and Codex.
 [group('agents')]
 update-agent-plugins:
