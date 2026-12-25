@@ -3,8 +3,8 @@
 # `betterleaks_scan` and `failed`.
 # shellcheck disable=SC2034
 #
-# Sourced by the tier scripts lint.sh and unit.sh, by check.sh and by the
-# pre-commit recipe, from the repository root.
+# Sourced by the tier scripts lint.sh and unit.sh, by check.sh and by
+# pre-commit.sh, from the repository root.
 #
 # A tier script takes targets: a part of the repository or, for lint, a file.
 # Without one it takes every part. It runs everything it selected and then
