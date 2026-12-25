@@ -16,9 +16,13 @@ let
       ;
   };
   inherit (safehouse) policy forge;
-  inherit (policy) commands paths;
-  # The Agent Hub plugin reports through the host's hook socket, as Pi's
-  # extension does; null when Agent Hub is off.
+  inherit (policy)
+    commands
+    paths
+    commandString
+    spellings
+    t3Code
+    ;
   hookSocket = config.agentMcp.hookSockets.opencode or null;
   clients = import ../../agent-hub/clients.nix;
   mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
@@ -49,7 +53,6 @@ let
     "opencode.jsonc"
   ];
 
-  commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rule = action: resource: effect: { inherit action resource effect; };
   # A shell resource is one simple command as written; `*` also matches `/`
   # and spaces, and a trailing ` *` matches the bare command too.
@@ -61,34 +64,9 @@ let
     "*/${path}"
   ];
   tree = path: anywhere path ++ anywhere "${path}/*";
-  # Commands named by a path with spaces, e.g. Rex's app-bundled CLI, also
-  # appear quoted or escaped; `?` stands for either quote.
-  spellings =
-    exe:
-    [ exe ]
-    ++ lib.optionals (lib.hasInfix " " exe) [
-      "?${exe}?"
-      (lib.replaceStrings [ " " ] [ "\\ " ] exe)
-    ];
-  # T3 Code's irreversible tools, which ask as they do for Pi. T3 names the
-  # server it injects; both spellings are covered.
-  t3Asks =
-    lib.concatMap
-      (server: [
-        "${server}_create_issue:*"
-        "${server}_comment_on_issue:*"
-        "${server}_set_issue_state:*"
-        "${server}_pull_request_create:*"
-        "${server}_pull_request_update:*"
-        "${server}_pull_request_review:*"
-        "${server}_pull_request_respond:*"
-        "${server}_pull_request_merge:*"
-        "${server}_t3_project_delete:*"
-      ])
-      [
-        "t3-code"
-        "t3_code"
-      ];
+  t3Asks = lib.concatMap (
+    server: map (tool: "${server}_${tool}:*") t3Code.irreversibleTools
+  ) t3Code.servers;
 
   # Policies hold against project config and against the rules a T3 session
   # adds, which come later and win over `permissions`; the earliest-loaded
@@ -183,7 +161,7 @@ let
 
   spec = safehouse.mkSpec "opencode-safehouse.json" {
     inherit ownSecrets;
-    hostSockets = lib.optional (hookSocket != null) hookSocket;
+    inherit hookSocket;
     writable = [
       "${home}/.local/share/opencode"
       "${home}/.local/state/opencode"
@@ -193,10 +171,6 @@ let
     readable = [ configDir ];
     env = {
       OPENCODE_CONFIG = "${managedConfig}";
-    }
-    // lib.optionalAttrs (hookSocket != null) {
-      # The Agent Hub plugin reports through the host's hook socket.
-      AGENT_HUB_HOOK_SOCKET = hookSocket;
     };
     extra = {
       name = "opencode";

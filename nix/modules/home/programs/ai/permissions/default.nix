@@ -28,6 +28,37 @@ in
 {
   inherit agentSessionMarker projects paths;
 
+  # A command as the one string that permission rules match against.
+  commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
+  # Commands named by a path with spaces, e.g. Rex's app-bundled CLI, also
+  # appear quoted or escaped; `?` stands for either quote.
+  spellings =
+    exe:
+    [ exe ]
+    ++ lib.optionals (lib.hasInfix " " exe) [
+      "?${exe}?"
+      (lib.replaceStrings [ " " ] [ "\\ " ] exe)
+    ];
+  # T3 Code's irreversible tools ask in every client that cannot rely on
+  # T3's own prompt. T3 names the server it injects; both spellings are covered.
+  t3Code = {
+    servers = [
+      "t3-code"
+      "t3_code"
+    ];
+    irreversibleTools = [
+      "create_issue"
+      "comment_on_issue"
+      "set_issue_state"
+      "pull_request_create"
+      "pull_request_update"
+      "pull_request_review"
+      "pull_request_respond"
+      "pull_request_merge"
+      "t3_project_delete"
+    ];
+  };
+
   # Where the agents may write code: the projects and every worktree root.
   codeRoots = [ projects ] ++ paths.worktreeRoots;
   # The live-linked dotfiles, the same root link-dotfiles.nix links from.

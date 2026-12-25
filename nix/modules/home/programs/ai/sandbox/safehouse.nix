@@ -28,6 +28,7 @@ in
       '';
     };
 
+  # hookSocket: the host socket the client's Agent Hub extension reports to.
   # ownSecrets: the client's own login and state, which it reads at startup
   # and refreshes while running. Its permission rules keep model tools away
   # from them; a shell command can still read them.
@@ -35,6 +36,7 @@ in
     fileName:
     {
       ownSecrets ? [ ],
+      hookSocket ? null,
       hostSockets ? [ ],
       writable ? [ ],
       readable ? [ ],
@@ -45,7 +47,8 @@ in
     pkgs.writeText fileName (
       builtins.toJSON (
         {
-          hostSockets = config.agentMcp.gatewaySockets ++ hostSockets;
+          hostSockets =
+            config.agentMcp.gatewaySockets ++ lib.optional (hookSocket != null) hookSocket ++ hostSockets;
           # Nix replies with the daemon's store, so a readable socket path is what
           # makes evaluation and builds work; the agent never writes the store.
           nixDaemonSocket = policy.paths.nixDaemonSocket;
@@ -98,6 +101,9 @@ in
               # Codex run Playwright outside their sandbox and keep it enabled.
               PLAYWRIGHT_MCP_SANDBOX = "false";
             }
+            # Agent Hub's extension or plugin reports through the host's hook
+            # socket; null when Agent Hub is off.
+            // lib.optionalAttrs (hookSocket != null) { AGENT_HUB_HOOK_SOCKET = hookSocket; }
             // env;
         }
         // extra

@@ -15,8 +15,8 @@ let
       ;
   };
   inherit (safehouse) policy;
+  inherit (policy) commandString spellings t3Code;
   agentDir = config.programs.pi-coding-agent.configDir;
-  hookSocket = config.agentMcp.hookSockets.pi or null;
   # Pi and Codex use the agent forge token, through the keystore grant below.
   # Pi needs its own login and MCP sign-in state at startup and refreshes them
   # while running. The path rules below block file tools.
@@ -25,19 +25,7 @@ let
     "${agentDir}/mcp-auth.json"
   ];
   permissionFile = "${agentDir}/extensions/pi-permission-system/config.json";
-  commandString = cmd: builtins.unsafeDiscardStringContext (lib.concatStringsSep " " cmd);
   rules = value: commands: lib.genAttrs (map (cmd: "${commandString cmd} *") commands) (_: value);
-  # Pi matches the command name as typed, so a path with spaces also needs
-  # its quoted and escaped spellings, e.g. Rex's app-bundled CLI. Rules are
-  # last-match-wins and toJSON sorts keys, so a key must not sort before the
-  # "*" catch-all: `?` stands for either quote.
-  spellings =
-    exe:
-    [ exe ]
-    ++ lib.optionals (lib.hasInfix " " exe) [
-      "?${exe}?"
-      (lib.replaceStrings [ " " ] [ "\\ " ] exe)
-    ];
   mkLauncher = name: spec: safehouse.mkLauncher name spec (lib.getExe pkgs.pi-coding-agent);
   permissionSettings = {
     yoloMode = false;
@@ -53,33 +41,20 @@ let
       external_directory = "allow";
       # The gateway filters its upstream tools. T3 injects its own server
       # directly, so keep review for its writes under both bridge spellings.
-      mcp =
-        let
-          t3Servers = [
-            "t3-code"
-            "t3_code"
-          ];
-        in
-        {
-          "*" = "allow";
-        }
-        // lib.genAttrs (lib.concatMap (server: [
-          "${server}:create_issue"
-          "${server}:comment_on_issue"
-          "${server}:set_issue_state"
-          "${server}:pull_request_create"
-          "${server}:pull_request_update"
-          "${server}:pull_request_review"
-          "${server}:pull_request_respond"
-          "${server}:pull_request_merge"
-          "${server}:t3_project_delete"
-        ]) t3Servers) (_: "ask");
+      mcp = {
+        "*" = "allow";
+      }
+      // lib.genAttrs (lib.concatMap (
+        server: map (tool: "${server}:${tool}") t3Code.irreversibleTools
+      ) t3Code.servers) (_: "ask");
       # builds reach the granted daemon socket and run outside the sandbox.
       # The extension still floors `sh -c`/`eval`, indirection wrappers
       # (`sudo`, `xargs`, `find -exec`) and unparseable input to ask.
       bash = {
         "*" = "allow";
       }
+      # Rules are last-match-wins and toJSON sorts keys, so a spelling key
+      # must not sort before the "*" catch-all.
       // rules "ask" (
         policy.commands.review
         ++ map (exe: [ exe ]) (lib.concatMap spellings policy.commands.hostExecutables)
@@ -111,7 +86,7 @@ let
   # terminal input.
   sandboxSpec = safehouse.mkSpec "pi-safehouse.json" {
     ownSecrets = authFiles;
-    hostSockets = lib.optional (hookSocket != null) hookSocket;
+    hookSocket = config.agentMcp.hookSockets.pi or null;
     writable = [ agentDir ];
     protected = [
       permissionFile
@@ -122,10 +97,6 @@ let
       # Persisting an MCP server would run its command in later sessions.
       "${agentDir}/mcp.json"
     ];
-    env = lib.optionalAttrs (hookSocket != null) {
-      # The Agent Hub extension reports through the host's hook socket.
-      AGENT_HUB_HOOK_SOCKET = hookSocket;
-    };
     extra = {
       inherit agentDir;
       # Provider keys set in the environment instead of `/login`.
