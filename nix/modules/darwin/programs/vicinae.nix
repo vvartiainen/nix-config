@@ -6,8 +6,9 @@
   homebrew.casks = [ "vicinae" ];
 
   home-manager.users.${userName} =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     let
+      dotfiles = ../../../../dotfiles/vicinae;
       buildExtension =
         src:
         let
@@ -17,7 +18,7 @@
         pkgs.runCommandLocal "vicinae-${manifest.name}" { } ''
           cd ${src}
           # Vicinae supplies React and its API at runtime, as in vici build.
-          ${pkgs.esbuild}/bin/esbuild ${pkgs.lib.escapeShellArgs entries} \
+          ${pkgs.esbuild}/bin/esbuild ${lib.escapeShellArgs entries} \
             --bundle --platform=node --format=cjs --jsx=automatic \
             --external:react --external:@vicinae/api --outdir="$out"
           cp -R package.json assets "$out/"
@@ -48,20 +49,15 @@
     in
     {
       xdg.dataFile = {
-        "vicinae/extensions/local-ai".source = buildExtension ../../../../dotfiles/vicinae/ai;
-        "vicinae/extensions/kitty-worktrees".source = buildExtension ../../../../dotfiles/vicinae/kitty;
-        "vicinae/scripts/open-in-kitty.sh".source = ../../../../dotfiles/vicinae/scripts/open-in-kitty.sh;
-        "vicinae/scripts/eject-all-disks.sh".source =
-          ../../../../dotfiles/vicinae/scripts/eject-all-disks.sh;
-        "vicinae/scripts/toggle-fn-keys.sh".source = ../../../../dotfiles/vicinae/scripts/toggle-fn-keys.sh;
-        "vicinae/scripts/start-time-machine-backup.sh".source =
-          ../../../../dotfiles/vicinae/scripts/start-time-machine-backup.sh;
-        "vicinae/scripts/time-machine-backup-status.sh".source =
-          ../../../../dotfiles/vicinae/scripts/time-machine-backup-status.sh;
-      };
+        "vicinae/extensions/local-ai".source = buildExtension (dotfiles + "/ai");
+        "vicinae/extensions/kitty-worktrees".source = buildExtension (dotfiles + "/kitty");
+      }
+      // lib.mapAttrs' (
+        name: _: lib.nameValuePair "vicinae/scripts/${name}" { source = dotfiles + "/scripts/${name}"; }
+      ) (builtins.readDir (dotfiles + "/scripts"));
 
       home.file = {
-        ".local/libexec/vicinae-ai.sh".source = ../../../../dotfiles/vicinae/ai.sh;
+        ".local/libexec/vicinae-ai.sh".source = dotfiles + "/ai.sh";
 
         # Vicinae registers itself as a login item unless this marker exists. That
         # would start a second server beside the launchd agent, and the two steal

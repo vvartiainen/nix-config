@@ -29,7 +29,8 @@
     config = {
       virtualisation = {
         # Real /dev/kvm in the guest for nixos tests. Needs M3 or newer and
-        # macOS 15+, otherwise the VM refuses to start (see README).
+        # macOS 15+, otherwise the VM refuses to start (see
+        # docs/programs/linux-builders.md).
         vz.nestedVirtualization = hardware.nestedVirtualization;
         darwin-builder = {
           diskSize = 30 * 1024;

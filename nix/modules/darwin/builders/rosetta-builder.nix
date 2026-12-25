@@ -28,11 +28,11 @@
     onDemandLingerMinutes = 10;
     # Held only while the VM runs; cores also sets maxJobs. About half of
     # the Mac's 11 cores and a third of its memory, so a build leaves the
-    # desktop and the agent VM usable.
+    # desktop usable.
     cores = 6;
     memory = "12GiB";
     # Sparse, so it costs only what the store holds. 50GiB was too little for
-    # the agent VM images: the builder's own GC deleted paths mid-build.
+    # large image builds: the builder's own GC deleted paths mid-build.
     diskSize = "100GiB";
     # Preferred over a linux-builder without nested virtualization (1).
     speedFactor = 2;
