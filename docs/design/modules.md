@@ -12,6 +12,8 @@ Compose the machine in `nix/hosts/mbp/` using
 | `nix/packages/`, `nix/validation/` | Packages the flake exports; the config validator and test runner                                                                           |
 
 - Keep individual program modules importable: import helpers explicitly.
+- Read [agent boundaries](agent-boundaries.md) before changing what `ai/`
+  modules share.
 - A program is `name.nix`, with its own files in `name/`. Under `ai/`, a
   directory's entry is `default.nix`, unless it holds several modules, as
   `clients/claude/` and `config/` do.

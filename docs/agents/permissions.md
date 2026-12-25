@@ -1,6 +1,7 @@
 # Agent permissions and sandboxes
 
-Use the sandbox for routine repository work. The knowledge base has
+Use the sandbox for routine repository work. To change what enforces it, read
+[agent boundaries](../design/agent-boundaries.md). The knowledge base has
 [each client's limits](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/agent-sandboxes.md),
 [the reasons for the policy](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/agent-permission-policy.md)
 and [help with blocked commands](https://git.lab.vartiainen.io/ville/knowledge/src/branch/main/nix-config/agent-troubleshooting.md).
@@ -23,9 +24,10 @@ and [help with blocked commands](https://git.lab.vartiainen.io/ville/knowledge/s
 - Use the project's pinned shell first. For one-off tools use `nix shell`,
   `uvx`, `npx` or `go run`. Manage persistent tools through Nix.
 - Homebrew, host shell setup, SSH and publishing need review.
-- Start `codex` and `copilot` from zsh, which adds their worktree and command
-  rules. Start `pi` from the project root and use a regular terminal for host
-  commands, because Pi cannot leave its sandbox.
+- Start `codex` and `copilot` from zsh. It grants Codex a linked worktree's Git
+  directories and gives Copilot its sandbox and tool rules.
+- Start `pi` from the project root. Run host commands such as `ssh` from a
+  regular terminal, because Codex, Pi and OpenCode cannot leave their sandbox.
 
 ## Git and the forge
 
@@ -36,9 +38,11 @@ for SSH remotes.
 - Run remote Git commands, `gh` and `fj` separately. Use
   `git push origin <branch>`.
 - Pushes and `gh` and `fj` writes ask first, even in Claude's auto mode.
-  Prompts match command text, so a script can publish without asking. Token
-  permissions and branch protection are the real limits.
-- For reads, use `gh api -X GET <path>` and Agent Hub's Forgejo tools.
+  Prompts match command text, so a script can publish without asking, as can
+  `git -C <dir> push` in Codex. Token permissions and branch protection are the
+  real limits.
+- For reads, use `gh api -X GET <path>` and Agent Hub's Forgejo tools. Claude,
+  Pi and OpenCode run that form without asking.
 - With several remotes and no upstream, name the repository, as in
   `fj pr search -r '<forge-host>/<owner>/<repo>'`.
 - After a first push, `unable to write upstream branch configuration` means
@@ -77,6 +81,8 @@ and `@cert-authority` records.
 Edit the [command rules](../../nix/modules/home/programs/ai/permissions/command-permissions.nix)
 or [filesystem rules](../../nix/modules/home/programs/ai/permissions/filesystem-permissions.nix)
 for all clients, then check [each affected client](../../nix/modules/home/programs/ai/clients/).
+Copilot's allow list is separate, in
+[allowed-commands.nix](../../nix/modules/home/programs/ai/clients/github-copilot-cli/allowed-commands.nix).
 Add new credential locations to the filesystem exclusions.
 
 Apply, restart T3 and start a fresh session before testing. In Copilot, run

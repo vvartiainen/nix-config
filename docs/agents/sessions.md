@@ -18,7 +18,8 @@ themselves.
 
 Sessions of all six CLIs are copied hourly into
 `~/.local/share/agent-transcripts/<host>/`. Uploads to the homelab start once
-an upload host is set.
+`~/.config/agent-transcripts/upload-host` names the host. They sign in with the
+SSH key `~/.ssh/agent-transcripts`.
 
 ```sh
 agent-transcripts-archive              # sync now

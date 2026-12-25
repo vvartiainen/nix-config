@@ -86,12 +86,13 @@ to Agent Hub without it, and a copy in Codex reports each event twice.
 
 ## MCP servers
 
-All six Mac CLIs and Claude Desktop register Playwright, `nixos` and the
-`lsp-nix`, `lsp-python` and `lsp-typescript` servers. Start agents in the
+All six Mac CLIs register Playwright, `nixos`, `githits` and the `lsp-nix`,
+`lsp-python` and `lsp-typescript` servers. Claude Desktop gets the same without
+`githits`, with language tools scoped to this repository. Start agents in the
 project or worktree so language tools find its settings, and restart clients
 after `just switch`.
 
-With `agentHub` on, they also register the `agent-hub` gateway. Keep its token
+With `agentHub` on, all of them also register the `agent-hub` gateway. Keep its token
 in 1Password and copy it into the Keychain on setup and after each rotation.
 Then check the connection with `agentctl hub status`.
 
@@ -112,6 +113,9 @@ it changes. Project MCP settings, skills, and plugins stay in place.
 just cleanup-agent-config --dry-run
 just cleanup-agent-config
 ```
+
+A manual run also removes the declared servers. Run `just switch` to restore
+them.
 
 The latest backup is under `~/.local/state/nix-config/agent-config-backup/`.
 
