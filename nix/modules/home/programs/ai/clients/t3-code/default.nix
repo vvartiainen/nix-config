@@ -12,6 +12,7 @@ let
   mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
   codexProfile = "t3-workspace";
   codexLauncher = pkgs.writeShellScript "t3-codex" ''
+    # Codex must stay T3's direct child, so filter stdin without a pipe.
     if [[ "''${1-}" == app-server ]]; then
       exec /opt/homebrew/bin/codex "$@" < <(
         exec ${pkgs.python3}/bin/python3 -I ${./codex-turns.py} ${codexProfile}
