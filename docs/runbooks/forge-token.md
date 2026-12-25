@@ -2,8 +2,7 @@
 
 Create one GitHub and one Forgejo token for agents, separate from your own
 logins. Claude Code, Codex, Pi and OpenCode share them. Sandboxed commands can
-read them and publish as you
-even if a [prompt](../agents/permissions.md#git-and-the-forge) is missed.
+read them and publish as you even if a [prompt](../agents/permissions.md#git-and-the-forge) is missed.
 Limit repository access and protect branches against force pushes and
 deletion. Replace tokens with read-only ones to disable writes.
 Agent Hub and T3 integrations use separate credentials.
