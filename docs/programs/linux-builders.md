@@ -17,7 +17,9 @@ Rosetta builder's `rosetta-builder-*`. Reset stops the VM and deletes its
 disk; the next start creates a fresh one. Resetting the Rosetta builder also
 regenerates its SSH keys.
 
-Stopped VZ builders can cause KVM tests to fall back to slow emulation.
+While the VZ builder is stopped, Nix refuses builds that need KVM, such as NixOS
+VM tests, with "missing system features" and `kvm` in the message. Start the
+builder, or test on a Linux host. Updating the Rosetta image needs it too.
 Nested virtualization requires M3+ and macOS 15+; only aarch64 guests are
 accelerated.
 
@@ -70,5 +72,6 @@ The Rosetta VM image uses `nixpkgs-stable` rather than the main unstable
 `nixpkgs`. Update it intentionally:
 
 ```sh
+just builder-start
 just up nixpkgs-stable nix-rosetta-builder
 ```

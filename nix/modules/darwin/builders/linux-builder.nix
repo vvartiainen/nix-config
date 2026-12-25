@@ -22,9 +22,8 @@
       "kvm"
     ]
     ++ lib.optionals hardware.nestedVirtualization [ "nixos-test" ];
-    # Take only builds that need /dev/kvm. The rosetta-builder also advertises
-    # kvm without having it, so win ties against its speedFactor; Nix falls
-    # back to it when this builder is stopped.
+    # Take only builds that need /dev/kvm. While this builder is stopped, Nix
+    # refuses them, since the rosetta-builder does not offer kvm.
     mandatoryFeatures = lib.optionals hardware.nestedVirtualization [ "kvm" ];
     speedFactor = if hardware.nestedVirtualization then 4 else 1;
     config = {

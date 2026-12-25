@@ -1,6 +1,22 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
 {
-  imports = [ inputs.nix-rosetta-builder.darwinModules.default ];
+  imports = [
+    inputs.nix-rosetta-builder.darwinModules.default
+    {
+      # The module claims kvm for a VM that has no /dev/kvm. A NixOS VM test
+      # then came here while the linux-builder was stopped, and qemu emulated
+      # its machine for as long as it took. Without it Nix refuses such a test.
+      options.nix.buildMachines = lib.mkOption {
+        apply = map (
+          machine:
+          if machine.hostName == "rosetta-builder" then
+            machine // { supportedFeatures = lib.remove "kvm" machine.supportedFeatures; }
+          else
+            machine
+        );
+      };
+    }
+  ];
 
   # Lima VM for aarch64-linux and x86_64-linux (Rosetta) builds without
   # nested virtualization. A build starts it through its launchd socket and it
@@ -18,8 +34,7 @@
     # Sparse, so it costs only what the store holds. 50GiB was too little for
     # the agent VM images: the builder's own GC deleted paths mid-build.
     diskSize = "100GiB";
-    # Preferred over a linux-builder without nested virtualization (1), below
-    # one with it (4) for kvm builds.
+    # Preferred over a linux-builder without nested virtualization (1).
     speedFactor = 2;
   };
 }
