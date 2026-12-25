@@ -7,14 +7,14 @@
   ...
 }:
 let
-  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  permissions = import ../../permissions/default.nix { inherit lib config repoRoot; };
-  forge = import ../../forge/default.nix { inherit config lib pkgs; };
+  mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
+  permissions = import ../../permissions { inherit lib config repoRoot; };
+  forge = import ../../forge { inherit config lib pkgs; };
   # Codex keeps a profile's deny entries even for approved escalations and
   # allow rules, so nothing reaches the host's SSH agent. Like Pi, forge Git
   # goes over HTTPS with the agents' token instead.
   denied = builtins.filter (path: path != forge.agentHome) paths.denied;
-  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
+  instructions = import ../../instructions { inherit agentModelsMarkdown; };
   defaults = (import ../defaults.nix).codex;
   baseSettings = import ./settings.nix {
     inherit lib;

@@ -6,27 +6,27 @@
   ...
 }:
 let
-  permissions = import ./permissions/default.nix { inherit lib config repoRoot; };
+  permissions = import ./permissions { inherit lib config repoRoot; };
 in
 {
   imports = [
-    ./hooks/agent-hooks.nix
-    ./clients/antigravity/antigravity.nix
+    ./hooks
+    ./clients/antigravity
     ./clients/claude/claude-desktop.nix
     ./clients/claude/claude-code.nix
-    ./agent-audit/default.nix
-    ./agent-browser/agent-browser.nix
-    ./agent-hub/agent-hub.nix
+    ./agent-audit
+    ./agent-browser
+    ./agent-hub
     ./config/cleanup-agent-config.nix
     ./skills/agent-skills.nix
     ./config/validate-agent-config.nix
-    ./clients/codex/codex.nix
-    ./clients/github-copilot-cli/github-copilot-cli.nix
-    ./mcp/mcp.nix
-    ./betterleaks/default.nix
-    ./clients/pi/pi-coding-agent.nix
-    ./clients/opencode/opencode.nix
-    ./clients/t3-code/t3-code.nix
+    ./clients/codex
+    ./clients/github-copilot-cli
+    ./mcp
+    ./betterleaks
+    ./clients/pi
+    ./clients/opencode
+    ./clients/t3-code
   ];
 
   home.packages = [ (import ../../../../packages/convert-claude-hooks.nix { inherit pkgs; }) ];

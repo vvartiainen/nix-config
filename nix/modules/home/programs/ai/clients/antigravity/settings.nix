@@ -9,7 +9,7 @@
   repoRoot,
 }:
 let
-  permissions = import ../../permissions/default.nix { inherit lib config repoRoot; };
+  permissions = import ../../permissions { inherit lib config repoRoot; };
   forge = import ../../forge { inherit config lib pkgs; };
   inherit (permissions)
     commands

@@ -10,7 +10,7 @@
   home-manager.users.${userName} =
     { config, lib, ... }:
     let
-      inherit (import ../../home/link-dotfiles.nix { inherit lib config repoRoot; }) linkTree;
+      inherit (import ../../../lib/link-dotfiles.nix { inherit lib config repoRoot; }) linkTree;
     in
     {
       programs.sketchybar = {

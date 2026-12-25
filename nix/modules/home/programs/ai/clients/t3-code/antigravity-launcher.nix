@@ -13,14 +13,14 @@
   repoRoot,
 }:
 let
-  permissions = import ../../permissions/default.nix {
+  permissions = import ../../permissions {
     inherit
       lib
       config
       repoRoot
       ;
   };
-  settings = import ./settings.nix {
+  settings = import ../antigravity/settings.nix {
     inherit
       lib
       pkgs

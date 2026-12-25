@@ -162,7 +162,7 @@ class SafehouseTests(unittest.TestCase):
                 sys.executable,
                 str(
                     Path(__file__).resolve().parents[2]
-                    / "nix/modules/home/programs/ai/clients/pi/pi-safehouse.py"
+                    / "nix/modules/home/programs/ai/sandbox/safehouse.py"
                 ),
                 str(self.spec),
                 os.environ["SAFEHOUSE"],

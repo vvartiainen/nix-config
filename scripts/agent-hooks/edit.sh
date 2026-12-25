@@ -2,8 +2,8 @@
 # The agent client's hook after it edits files: format them in place, then
 # lint them.
 set -euo pipefail
-# shellcheck source=scripts/agent-hook-lib.sh
-. scripts/agent-hook-lib.sh
+# shellcheck source=scripts/agent-hooks/lib.sh
+. scripts/agent-hooks/lib.sh
 
 root=$(git rev-parse --show-toplevel)
 cd "$root"

@@ -14,11 +14,9 @@ import sys
 
 FAST = {
     "repository": ["test_*.py"],
-    "darwin": [
-        "test_ask_ai.py",
-        "test_default_apps.py",
-        "test_open_in_kitty.py",
-    ],
+    "atuin": ["test_*.py"],
+    "darwin": ["test_*.py"],
+    "vicinae": ["test_*.py"],
     "kitty": ["test_kitty_tab_bar.py"],
     "ai": [
         "test_agent_audit.py",
@@ -29,8 +27,8 @@ FAST = {
         "test_git_credential_forgejo.py",
         "test_opencode_plugin.py",
         "test_pipeline_status.py",
-        "test_pi_safehouse_startup.py",
-        "test_pi_worktrees.py",
+        "test_safehouse_startup.py",
+        "test_safehouse_worktrees.py",
         "test_t3_codex.py",
     ],
     "yabai": ["test_resize.py"],
@@ -104,7 +102,7 @@ def main():
                 )
         if sys.platform != "darwin":
             parser.error("Safehouse integration tests require macOS")
-        suite("ai", "test_pi_safehouse.py")
+        suite("ai", "test_safehouse.py")
         commands.append(
             ["nvim", "--headless", "-u", "NONE", "-i", "NONE", "-l", "tests/neovim/test-tools.lua"]
         )
@@ -117,8 +115,8 @@ def main():
         for directory, patterns in FAST.items():
             for pattern in patterns:
                 suite(directory, pattern)
-        commands.append(["node", "tests/darwin/test_t3_picker.mjs"])
-        commands.append(["node", "tests/darwin/test_ai_chat.mjs"])
+        commands.append(["node", "tests/vicinae/test_t3_picker.mjs"])
+        commands.append(["node", "tests/vicinae/test_ai_chat.mjs"])
         # Synthetic System Events objects; never sends Apple Events.
         commands.append(["node", "tests/yabai/test_mission_control_space.mjs"])
         commands.append(["node", "tests/zen/test_zen_tab_shortcuts.mjs"])
@@ -134,7 +132,7 @@ def main():
                 suite("ai", pattern)
             # Builds its scripts with Nix, which is too slow for the parallel
             # fast tier's time limit.
-            suite("darwin", "test_agent_transcripts.py")
+            suite("ai", "test_agent_transcripts.py")
             for name in ("test_kitty_open_actions.py", "test_kitty_restart.py"):
                 serial.append(
                     [

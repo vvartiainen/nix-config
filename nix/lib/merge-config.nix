@@ -6,7 +6,7 @@
   config,
 }:
 let
-  validation = import ../../validation/agent-config-validation.nix { inherit pkgs; };
+  validation = import ../validation/agent-config-validation.nix { inherit pkgs; };
 in
 {
   name,

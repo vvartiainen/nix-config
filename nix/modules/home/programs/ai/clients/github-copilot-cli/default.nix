@@ -7,10 +7,10 @@
   ...
 }:
 let
-  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
   developerServers = import ../../mcp/developer-servers.nix { inherit lib pkgs; };
-  permissions = import ../../permissions/default.nix { inherit lib config repoRoot; };
-  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
+  permissions = import ../../permissions { inherit lib config repoRoot; };
+  instructions = import ../../instructions { inherit agentModelsMarkdown; };
   inherit (permissions)
     commands
     dotfiles

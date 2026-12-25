@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).resolve().parents[2] / "nix/scripts/known-host.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts/host/known-host.py"
 spec = importlib.util.spec_from_file_location("known_host", SCRIPT)
 known_host = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(known_host)

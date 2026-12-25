@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by the agent-*-hook.sh scripts. .claude/settings.json declares the
+# Sourced by the hook scripts beside it. .claude/settings.json declares the
 # hooks. Copilot reads that file itself, and `convert-claude-hooks` generates
 # the other clients' files from it. The clients send and accept different JSON,
 # which is handled here.

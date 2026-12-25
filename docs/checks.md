@@ -38,7 +38,7 @@ Omit `PART` to check both parts.
 
 - `config` covers `dotfiles/`, `nix/`, `tests/`, `flake.nix` and `flake.lock`.
   It includes TypeScript checks and [behavior tests](../scripts/behavior-tests.py).
-- `repo` covers everything else. It adds [hook tests](../scripts/test-hooks.sh),
+- `repo` covers everything else. It adds [hook tests](../tests/repository/test-hooks.sh),
   `git diff --check` and a betterleaks scan of branch changes, including
   untracked files. Diff diagnostics omit source lines to keep secrets out of
   agent messages.
@@ -52,12 +52,12 @@ a `# shellcheck shell=` directive and list the file in `treefmt.toml`.
 
 ## Hooks
 
-| Hook       | Script                                             | Runs                                                                                                                                     |
-| ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| start      | `scripts/agent-start-hook.sh` (`just agent-start`) | `just setup`                                                                                                                             |
-| edit       | `scripts/agent-edit-hook.sh` (`just agent-edit`)   | `treefmt FILE`, then `scripts/lint.sh FILE`                                                                                              |
-| Stop       | `scripts/agent-stop-hook.sh` (`just agent-stop`)   | `scripts/check.sh changed`                                                                                                               |
-| pre-commit | `scripts/git-hooks/pre-commit` (`just pre-commit`) | `git diff --cached --check`, the staged betterleaks scan, and `scripts/lint.sh` and `treefmt` on the staged files in a copy of the index |
+| Hook       | Script                                              | Runs                                                                                                                                     |
+| ---------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| start      | `scripts/agent-hooks/start.sh` (`just agent-start`) | `just setup`                                                                                                                             |
+| edit       | `scripts/agent-hooks/edit.sh` (`just agent-edit`)   | `treefmt FILE`, then `scripts/lint.sh FILE`                                                                                              |
+| Stop       | `scripts/agent-hooks/stop.sh` (`just agent-stop`)   | `scripts/check.sh changed`                                                                                                               |
+| pre-commit | `scripts/git-hooks/pre-commit` (`just pre-commit`)  | `git diff --cached --check`, the staged betterleaks scan, and `scripts/lint.sh` and `treefmt` on the staged files in a copy of the index |
 
 All six CLIs run the start, edit and Stop hooks. [.claude/settings.json](../.claude/settings.json)
 declares them. Copilot reads that file itself. After changing it, run
@@ -65,7 +65,7 @@ declares them. Copilot reads that file itself. After changing it, run
 files for Codex, OpenCode and Antigravity. Pi runs the same recipes from
 [repo-checks.ts](../.pi/extensions/repo-checks.ts).
 
-- [agent-hook-lib.sh](../scripts/agent-hook-lib.sh) translates between the
+- [agent-hooks/lib.sh](../scripts/agent-hooks/lib.sh) translates between the
   clients' JSON formats.
 - Claude, Pi and OpenCode sessions have the pinned tools on `PATH`.
 

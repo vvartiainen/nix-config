@@ -5,7 +5,7 @@
   ...
 }:
 let
-  mergeConfig = import ../../../merge-config.nix { inherit lib config pkgs; };
+  mergeConfig = import ../../../../../lib/merge-config.nix { inherit lib config pkgs; };
   typedMcpServers = lib.mapAttrs (
     _: server:
     lib.hm.mcp.transformMcpServer {

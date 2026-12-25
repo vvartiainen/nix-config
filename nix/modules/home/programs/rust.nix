@@ -6,7 +6,7 @@
 }:
 let
   cargoBin = "${config.home.homeDirectory}/.cargo/bin";
-  mergeConfig = import ../merge-config.nix { inherit lib pkgs config; };
+  mergeConfig = import ../../../lib/merge-config.nix { inherit lib pkgs config; };
 in
 {
   home = {

@@ -40,7 +40,7 @@ let
     zip -X "$out" manifest.json background.js api.js schema.json
   '';
 
-  mergeConfig = import ../merge-config.nix { inherit lib pkgs config; };
+  mergeConfig = import ../../../lib/merge-config.nix { inherit lib pkgs config; };
 in
 {
   imports = [

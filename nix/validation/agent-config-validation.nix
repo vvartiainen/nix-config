@@ -77,7 +77,7 @@ let
       cp ${../../tests/ai/test_agent_config_validation.py} test_agent_config_validation.py
       export PYTHONPATH="$PWD''${PYTHONPATH:+:$PYTHONPATH}"
       export CLEANUP_AGENT_CONFIG="$PWD/cleanup-agent-config.py"
-      export MERGE_CONFIG=${../modules/home/merge-config.py}
+      export MERGE_CONFIG=${../lib/merge-config.py}
       ${pkgs.python3.interpreter} -m unittest discover -v
     '';
     pythonImportsCheck = [ "agent_config_validation" ];

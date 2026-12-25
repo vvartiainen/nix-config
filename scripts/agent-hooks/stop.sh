@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The agent client's hook when a turn ends: check what the branch changed.
 set -euo pipefail
-# shellcheck source=scripts/agent-hook-lib.sh
-. scripts/agent-hook-lib.sh
+# shellcheck source=scripts/agent-hooks/lib.sh
+. scripts/agent-hooks/lib.sh
 
 cd "$(git rev-parse --show-toplevel)"
 export NO_COLOR=1

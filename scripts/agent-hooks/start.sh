@@ -2,8 +2,8 @@
 # The agent client's hook when a session starts: prepare the worktree, and
 # tell the agent only if that fails.
 set -euo pipefail
-# shellcheck source=scripts/agent-hook-lib.sh
-. scripts/agent-hook-lib.sh
+# shellcheck source=scripts/agent-hooks/lib.sh
+. scripts/agent-hooks/lib.sh
 
 # Claude runs this file before each of the session's shell commands. Extensions
 # for Pi and OpenCode run `just agent-tools` instead.

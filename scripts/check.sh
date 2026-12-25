@@ -20,7 +20,7 @@ if [[ ${1:-} == changed ]]; then
   # The behavior suites test the configuration and read the justfile and
   # ruff.toml; vendored Yazi files have no tests.
   if grep -v -E '^dotfiles/yazi/(flavors|plugins)/' <<<"$changed" |
-    grep -q -E '^(dotfiles|nix|tests)/|^(flake\.nix|flake\.lock|justfile|ruff\.toml|package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.json|scripts/behavior-tests\.py)$'; then
+    grep -q -E '^(dotfiles|nix|tests|scripts/host)/|^(flake\.nix|flake\.lock|justfile|ruff\.toml|package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.json|scripts/behavior-tests\.py)$'; then
     tested+=(config)
   fi
   # The repository-wide linters are fast, so they always run. The hook tests

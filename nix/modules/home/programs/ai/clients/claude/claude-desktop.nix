@@ -12,7 +12,7 @@ let
     inherit lib pkgs;
     workspace = repoRoot;
   };
-  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
 in
 {
   # The desktop app is installed by the Darwin Homebrew module. Keep its

@@ -26,7 +26,7 @@ let
   node = lock.nodes.${lock.nodes.root.inputs.nixpkgs}.locked;
   pkgs = import (builtins.fetchTree node) { system = builtins.currentSystem; };
   home = env "T_HOME";
-  commands = import (env "T_ROOT" + "/nix/modules/home/programs/agent-transcripts/commands.nix") {
+  commands = import (env "T_ROOT" + "/nix/modules/home/programs/darwin/agent-transcripts/commands.nix") {
     inherit (pkgs) lib;
     inherit pkgs home;
     xdg = { dataHome = home + "/.local/share"; configHome = home + "/.config"; };

@@ -47,7 +47,7 @@ Write hooks that every client can run:
   Just finds the repository from any directory in it.
 - Avoid `${`, which Rulesync breaks for OpenCode.
 - Copilot and Antigravity accept feedback only as their own JSON.
-  [agent-hook-lib.sh](../../scripts/agent-hook-lib.sh) handles both.
+  [agent-hooks/lib.sh](../../scripts/agent-hooks/lib.sh) handles both.
 
 ## Model and effort policy
 
@@ -118,7 +118,7 @@ The latest backup is under `~/.local/state/nix-config/agent-config-backup/`.
 ## T3 Code settings
 
 Close T3 before switching. Activation merges the
-[declared settings](../../nix/modules/home/programs/ai/clients/t3-code/t3-code.nix)
+[declared settings](../../nix/modules/home/programs/ai/clients/t3-code/default.nix)
 with T3's settings and keybindings. Change managed values in the module
 and set project-specific overrides in T3.
 

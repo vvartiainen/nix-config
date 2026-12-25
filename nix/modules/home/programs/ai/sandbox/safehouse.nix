@@ -1,4 +1,4 @@
-# The Safehouse launcher Pi and OpenCode share: pi-safehouse.py with a spec
+# The Safehouse launcher Pi and OpenCode share: safehouse.py with a spec
 # built from the shared policy. Clients add their own state, secrets and
 # environment; see docs/agents/permissions.md.
 {
@@ -8,8 +8,8 @@
   repoRoot,
 }:
 let
-  policy = import ../../permissions/default.nix { inherit lib config repoRoot; };
-  forge = import ../../forge/default.nix { inherit config lib pkgs; };
+  policy = import ../permissions { inherit lib config repoRoot; };
+  forge = import ../forge { inherit config lib pkgs; };
 in
 {
   inherit policy forge;
@@ -23,7 +23,7 @@ in
         pkgs.python3
       ];
       text = ''
-        exec python3 -I ${./pi-safehouse.py} ${spec} ${lib.getExe pkgs.agent-safehouse} \
+        exec python3 -I ${./safehouse.py} ${spec} ${lib.getExe pkgs.agent-safehouse} \
           ${program} "$@"
       '';
     };

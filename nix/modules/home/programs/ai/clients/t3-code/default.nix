@@ -10,7 +10,7 @@ let
   piDefaults = (import ../defaults.nix).pi.settings;
   # Pi's own default, so T3's Pi selections bill the same subscription.
   piModel = "${piDefaults.defaultProvider}/${piDefaults.defaultModel}";
-  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
+  mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
   codexProfile = "t3-workspace";
   codexLauncher = pkgs.writeShellScript "t3-codex" ''
     # Keep Codex as T3's direct child. Only filter app-server's stdin.
@@ -21,7 +21,7 @@ let
     fi
     exec /opt/homebrew/bin/codex "$@"
   '';
-  antigravityLauncher = import ../antigravity/t3-launcher.nix {
+  antigravityLauncher = import ./antigravity-launcher.nix {
     inherit
       lib
       pkgs
@@ -319,7 +319,7 @@ let
         opencode = {
           driver = "opencode";
           enabled = true;
-          # The Safehouse launcher; see clients/opencode/opencode.nix.
+          # The Safehouse launcher; see clients/opencode.
           config.binaryPath = "${config.home.profileDirectory}/bin/opencode";
         };
         # Sign in from T3's Antigravity provider settings; see the launcher.

@@ -7,7 +7,7 @@ let
   # List files from the flake tree so gitignored runtime dirs (node_modules,
   # etc.) are not linked. Symlink targets still use repoRoot so edits apply
   # without a rebuild.
-  dotfilesSrc = ../../../dotfiles;
+  dotfilesSrc = ../../dotfiles;
 
   skipNames = [
     "node_modules"

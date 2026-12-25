@@ -27,7 +27,7 @@ spec.loader.exec_module(cleanup)
 # outside the checkout and provide explicit source paths instead.
 MERGE = Path(
     os.environ.get("MERGE_CONFIG")
-    or Path(__file__).resolve().parents[2] / "nix/modules/home/merge-config.py"
+    or Path(__file__).resolve().parents[2] / "nix/lib/merge-config.py"
 )
 
 

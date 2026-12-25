@@ -11,7 +11,7 @@ let
   # their own tool directories such as ~/.cargo/bin, and the Agent Hub TUI
   # only runs user steps from an immutable /nix/store executable.
   agentctl = inputs.agent-hub.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  clients = import ./agent-hub-clients.nix;
+  clients = import ./clients.nix;
 
   # Prints the MCP gateway's Authorization header from the login Keychain,
   # for Claude Code and Codex. The clients run it when they connect, so the
@@ -139,7 +139,7 @@ lib.mkIf agentHub {
     # The hooks that register agents and record their commands come from the
     # `agent-hub` plugin of the ville-skills marketplace (install it in
     # Claude Code), and the Pi extension and OpenCode plugin from the same
-    # checkout (see skills/pi-skills.nix and clients/opencode/opencode.nix).
+    # checkout (see skills/pi-skills.nix and clients/opencode).
     # This marker removes the handlers that earlier versions installed in the
     # global Claude config.
     inherit (clients) commandMarkers;

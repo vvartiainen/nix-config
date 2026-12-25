@@ -12,7 +12,7 @@ let
   stateDir = "${config.xdg.stateHome}/agents/browser";
   logFile = "${home}/Library/Logs/agent-browser.log";
 
-  safehouse = import ../clients/pi/safehouse.nix {
+  safehouse = import ../sandbox/safehouse.nix {
     inherit
       lib
       pkgs
@@ -20,7 +20,7 @@ let
       repoRoot
       ;
   };
-  policy = import ../permissions/default.nix { inherit lib config repoRoot; };
+  policy = import ../permissions { inherit lib config repoRoot; };
 
   # Unlike client specs, the browser service grants no projects or host
   # reads: only its own installs and Playwright's browser cache. The shared

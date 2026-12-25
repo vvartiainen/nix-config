@@ -63,7 +63,7 @@ bootstrap host=host: (init-host host)
 # Trust a remote SSH host key in the private host config (see docs/agents/permissions.md).
 [group('setup')]
 known-host *args:
-    python3 nix/scripts/known-host.py --host-dir {{ quote(host_dir) }} {{ args }}
+    python3 scripts/host/known-host.py --host-dir {{ quote(host_dir) }} {{ args }}
 
 # Prepare a worktree: activate Git hooks and install TypeScript dependencies.
 [group('setup')]
@@ -109,7 +109,7 @@ check *part:
 [private]
 [script]
 agent-start:
-    scripts/agent-start-hook.sh
+    scripts/agent-hooks/start.sh
 
 # The pinned tools' directories, for clients that extend their own PATH.
 [private]
@@ -120,12 +120,12 @@ agent-tools:
 [private]
 [script]
 agent-stop:
-    scripts/agent-stop-hook.sh
+    scripts/agent-hooks/stop.sh
 
 [private]
 [script]
 agent-edit:
-    scripts/agent-edit-hook.sh
+    scripts/agent-hooks/edit.sh
 
 # Whitespace errors, secrets, lint findings and formatting in what the commit
 # records. Unformatted files are formatted in the worktree for review; the
@@ -232,7 +232,7 @@ up *inputs: require-host
     if [ ${#inputs[@]} -eq 0 ]; then
       # Input names never contain spaces, so word splitting is safe here.
       inputs=($(HOST_DIR='{{ host_dir }}' nix eval --raw --impure \
-        --file nix/scripts/update-inputs.nix))
+        --file scripts/host/update-inputs.nix))
     fi
     nix flake update "${inputs[@]}"
 

@@ -6,7 +6,7 @@
   ...
 }:
 let
-  inherit (import ../link-dotfiles.nix { inherit lib config repoRoot; }) linkTree;
+  inherit (import ../../../lib/link-dotfiles.nix { inherit lib config repoRoot; }) linkTree;
   miseDir = "${config.xdg.configHome}/mise";
   stateDir = "${config.xdg.stateHome}/nix-config/mise";
 in

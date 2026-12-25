@@ -7,7 +7,7 @@
 let
   home = config.home.homeDirectory;
   inherit
-    (import ../agent-transcripts/commands.nix {
+    (import ./agent-transcripts/commands.nix {
       inherit lib pkgs home;
       inherit (config) xdg;
       localHostName = "/usr/sbin/scutil --get LocalHostName 2>/dev/null || hostname -s";

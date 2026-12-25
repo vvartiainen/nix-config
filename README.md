@@ -29,7 +29,8 @@ Agents follow [AGENTS.md](AGENTS.md).
 - `flake.nix` / `flake.lock`: entrypoint and pinned inputs
 - `nix/hosts/`: host identity and composition roots
 - `scripts/`: format, lint and test tiers, agent and Git hooks (see
-  [checks](docs/checks.md))
+  [checks](docs/checks.md)), and host data tools in `scripts/host/`
+- `nix/lib/`: helpers that Home Manager and nix-darwin modules share
 - `nix/validation/`: the packaged test runner and the agent config validator
 - `nix/modules/home/` contains Home Manager modules. See the
   [AI module guide](docs/agents/config.md#where-to-make-changes) for client

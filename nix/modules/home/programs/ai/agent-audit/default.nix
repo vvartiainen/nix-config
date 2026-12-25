@@ -7,7 +7,7 @@
 }:
 let
   home = config.home.homeDirectory;
-  policy = import ../permissions/default.nix { inherit lib config repoRoot; };
+  policy = import ../permissions { inherit lib config repoRoot; };
   spec = pkgs.writeText "agent-audit.json" (
     builtins.toJSON {
       inherit (policy) codeRoots;

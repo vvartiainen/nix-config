@@ -11,6 +11,7 @@
 }:
 {
   imports = [
+    ../../modules/darwin/agent-ca-bundle.nix
     ../../modules/darwin/nix.nix
     ../../modules/darwin/system-settings.nix
     ../../modules/darwin/default-apps.nix
@@ -19,6 +20,7 @@
     ../../modules/darwin/builders/linux-builder.nix
     ../../modules/darwin/builders/rosetta-builder.nix
     ../../modules/darwin/signed-binaries.nix
+    ../../modules/darwin/ssh-known-hosts.nix
     ../../modules/darwin/programs/amphetamine.nix
     ../../modules/darwin/programs/codexbar.nix
     ../../modules/darwin/programs/dictation.nix

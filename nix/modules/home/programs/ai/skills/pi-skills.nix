@@ -9,7 +9,7 @@ let
   # only through the explicit skill paths below.
   root = "${config.programs.claude-code.configDir}/plugins/marketplaces/ville-skills/plugins";
   selection = import ./marketplace-skills.nix;
-  clients = import ../agent-hub/agent-hub-clients.nix;
+  clients = import ../agent-hub/clients.nix;
 in
 {
   # Shared sandbox read grant for the checkout.

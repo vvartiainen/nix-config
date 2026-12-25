@@ -6,7 +6,7 @@
   ...
 }:
 let
-  safehouse = import ./safehouse.nix {
+  safehouse = import ../../sandbox/safehouse.nix {
     inherit
       lib
       pkgs

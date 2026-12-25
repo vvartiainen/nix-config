@@ -12,8 +12,8 @@
   ...
 }:
 let
-  mergeConfig = import ../../../../merge-config.nix { inherit lib pkgs config; };
-  instructions = import ../../instructions/instructions.nix { inherit agentModelsMarkdown; };
+  mergeConfig = import ../../../../../../lib/merge-config.nix { inherit lib pkgs config; };
+  instructions = import ../../instructions { inherit agentModelsMarkdown; };
   settings = import ./settings.nix {
     inherit
       lib

@@ -7,7 +7,7 @@
 let
   machine = "podman-machine-default";
   podman = config.services.podman.package;
-  mergeConfig = import ../../merge-config.nix { inherit lib pkgs config; };
+  mergeConfig = import ../../../../lib/merge-config.nix { inherit lib pkgs config; };
 in
 {
   # Machine sizes apply only when activation creates the machine; recreate it
