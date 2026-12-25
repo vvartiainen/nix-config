@@ -6,6 +6,7 @@
 }:
 let
   mergeConfig = import ../../../../../lib/merge-config.nix { inherit lib config pkgs; };
+  inherit (import ./developer-servers.nix { inherit lib pkgs; }) mcpServers;
   typedMcpServers = lib.mapAttrs (
     _: server:
     lib.hm.mcp.transformMcpServer {
@@ -15,8 +16,6 @@ let
   ) config.programs.mcp.servers;
 in
 {
-  imports = [ ./mcp-servers.nix ];
-
   options.agentMcp = {
     gatewaySockets = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -49,8 +48,14 @@ in
   };
 
   config = {
-    programs.mcp.servers.nixos.command = lib.getExe pkgs.mcp-nixos;
-    home.packages = [ pkgs.mcp-nixos ];
+    programs.mcp.servers = mcpServers // {
+      githits.url = "https://mcp.githits.com";
+      nixos.command = lib.getExe pkgs.mcp-nixos;
+    };
+    home.packages = [
+      pkgs.mcp-nixos
+      pkgs.playwright-mcp
+    ];
 
     # Claude and Pi update their own MCP files. Restore the declared servers
     # after the workstation's global cleanup and Claude state migration.
