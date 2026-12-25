@@ -10,7 +10,6 @@ let
       hash = "sha256-H7fVciYosxxgjKXC+GpD/7CSz+4yqbhzv6eAxuC4aT0=";
     };
     antigravity-hooks = ./antigravity-hooks.schema.json;
-    # The schema the installed OpenCode release ships.
     opencode = pkgs.opencode.passthru.jsonschema.config;
   }
   // builtins.listToAttrs (
@@ -26,16 +25,12 @@ let
         "theme"
       ]
   );
-  # Keep only schema JSON in the validator's runtime closure, rather than
-  # pulling the Pi executable into every merge helper.
   bundle = pkgs.runCommandLocal "agent-config-schemas" { nativeBuildInputs = [ pkgs.jq ]; } ''
     mkdir -p "$out"
     ${builtins.concatStringsSep "\n" (
       map (name: ''cp ${schemas.${name}} "$out/${name}.json"'') (builtins.attrNames schemas)
     )}
-    # Fill gaps in SchemaStore for Homebrew Claude Code 2.1.326.
     jq '
-        # 2.1.251 added hooks around model switches.
         .properties.hooks.properties.PreModelSwitch //= {
             type: "array",
             items: {"$ref": "#/$defs/hookMatcher"}
@@ -44,7 +39,6 @@ let
             type: "array",
             items: {"$ref": "#/$defs/hookMatcher"}
           }
-        # 2.1.281 added attribution: false alongside the object form.
         | .properties.attribution |= if .type == "object"
           then {anyOf: [., {const: false}]}
           else . end
@@ -81,7 +75,6 @@ let
       ${pkgs.python3.interpreter} -m unittest discover -v
     '';
     pythonImportsCheck = [ "agent_config_validation" ];
-    # Copy a generated JSON file, failing the build if it breaks the schema.
     passthru.checkedJson =
       {
         name,

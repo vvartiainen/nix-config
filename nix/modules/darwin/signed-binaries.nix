@@ -6,8 +6,7 @@
 }:
 let
   cfg = config.signedBinaries;
-  # Only root can read the key, so user processes can't sign code that
-  # inherits the grants.
+  # Only root can read the key, so user processes can't sign code that inherits grants.
   keyDir = "/var/db/nix-config/code-signing";
   openssl = lib.getExe pkgs.openssl;
   rcodesign = lib.getExe pkgs.rcodesign;
@@ -57,8 +56,7 @@ in
   };
 
   config = lib.mkIf (cfg != { }) {
-    # extraActivation runs before launchd agents are reloaded, so restarted
-    # services start from the new copies.
+    # Runs before launchd agents reload, so services start from the new copies.
     system.activationScripts.extraActivation.text = ''
       echo >&2 "installing signed binaries..."
 
@@ -87,7 +85,6 @@ in
         local name=$1 source=$2 target=$3 restart=$4 identifier=$5 executable=$6
         local stamp="$keyDir/$name.source" staged stagingDir output requirement signed=1
 
-        # Every signature has new bytes, so compare sources instead.
         if [[ -e "$target" && "$(cat "$stamp" 2>/dev/null)" == "$source" ]]; then
           return 0
         fi
@@ -95,11 +92,8 @@ in
         mkdir -p "$(dirname "$target")"
         stagingDir=$(mktemp -d "$(dirname "$target")/.signed.XXXXXX")
         staged="$stagingDir/$(basename "$target")"
-        # rcodesign falls back to an ad-hoc signature when it can't load the
-        # key, so check that the copy's designated requirement, which privacy
-        # grants record, names the certificate. `codesign --verify` would reject
-        # it because the certificate isn't trusted. A local certificate needs
-        # no timestamp, so activation works offline.
+        # rcodesign can fall back to ad-hoc signing, so check the designated requirement.
+        # `codesign --verify` would reject the untrusted certificate.
         if ! output=$(${rcodesign} sign \
             --pem-file "$keyDir/key.pem" \
             --pem-file "$keyDir/cert.pem" \
@@ -121,10 +115,7 @@ in
           signed=
         fi
         chmod 755 "$staged$executable"
-        # Rename instead of writing in place: the new file gets a fresh inode,
-        # so the kernel doesn't check it against the old copy's cached signature.
-        # Directory renames cannot replace a nonempty app bundle. Keep the old
-        # bundle alongside the staged copy until the new one is installed.
+        # Rename, don't overwrite: a new inode avoids the old cached signature.
         if [[ -d "$target" ]]; then
           mv "$target" "$stagingDir/previous.app"
         fi
@@ -142,9 +133,6 @@ in
           rm -f "$stamp"
         fi
 
-        # A process still running the old copy can fail its privacy check
-        # against the new file, and an event tap that loses access blocks
-        # input. Stop it so launchd starts the new copy.
         [[ -n $restart ]] || return 0
         /bin/ps -axo pid=,comm= | while read -r pid command; do
           if [[ $command == "$target$executable" ]]; then

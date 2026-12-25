@@ -2,7 +2,6 @@
 {
   userName = "agent";
   hostName = "agent-fixture";
-  # Used for generated dotfile links; this path does not need to exist.
   repoRoot = "/Users/agent/prog/nix-config";
   nestedVirtualization = false;
   agentHub = true;
@@ -20,8 +19,7 @@
   '';
   homeModules = [
     {
-      # Evaluates 1Password signing and agent.toml. The private half of this
-      # key was discarded when it was generated.
+      # The private half of this key does not exist.
       programs.onepassword = {
         signingKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIkoc19e0snmF+frEBHm+4xJ6TnRYFy2oEswawCHd0ci";
         sshAgent.keys = [

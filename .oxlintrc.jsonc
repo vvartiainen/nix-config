@@ -1,5 +1,4 @@
 {
-  // Oxlint's default plugins, plus React's rules for the Vicinae extensions.
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "react"],
   "overrides": [
     {

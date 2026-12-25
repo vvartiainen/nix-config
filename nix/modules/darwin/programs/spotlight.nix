@@ -4,8 +4,7 @@ let
   option = 524288;
   shift = 131072;
 
-  # Parameters are the character code, virtual key code and modifier mask;
-  # 32 and 49 are Space.
+  # Character code, virtual key code, modifier mask; 32 and 49 are Space.
   spaceHotkey = enabled: modifiers: {
     inherit enabled;
     value = {
@@ -25,8 +24,7 @@ in
     "com.apple.Spotlight" = {
       PasteboardHistoryEnabled = true;
       DisabledUTTypes = [ ];
-      # Enabled exclusion rules: keep related content, files, folders,
-      # iPhone apps and menu items out of results.
+      # Enabled exclusion rules.
       EnabledPreferenceRules = [
         "Custom.relatedContents"
         "System.files"
@@ -37,19 +35,16 @@ in
     };
 
     "com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
-      # Show Spotlight search: Cmd+Option+Space.
+      # Spotlight search: Cmd+Option+Space.
       "64" = spaceHotkey true (cmd + option);
-      # Show Finder search window: off.
+      # Finder search window: off.
       "65" = spaceHotkey false (cmd + shift);
     };
   };
 
   system.activationScripts.postActivation.text = lib.mkAfter ''
-    # mdutil controls whole volumes, not folders. Only target /nix when it is
-    # mounted separately so a plain directory cannot disable the Data index.
+    # mdutil acts on whole volumes: touch /nix only when it is mounted separately.
     if /sbin/mount | /usr/bin/grep -q ' on /nix ('; then
-      # Standard Nix volumes may report "unknown indexing state" (-400).
-      # Only change a volume Spotlight explicitly reports as indexing.
       if LC_ALL=C /usr/bin/mdutil -s /nix 2>/dev/null \
         | /usr/bin/grep -Fq 'Indexing enabled.'; then
         /usr/bin/mdutil -i off /nix \
@@ -57,8 +52,6 @@ in
       fi
     fi
 
-    # The menu bar item lives in the per-host domain, which
-    # CustomUserPreferences cannot write.
     ${asUser} defaults -currentHost write com.apple.Spotlight MenuItemHidden -bool true
     ${asUser} /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
   '';

@@ -44,7 +44,6 @@ def preference(public_key):
 
 
 def parse_keys(text):
-    """Read plain public keys or unmarked known_hosts records."""
     keys = []
     for line in text.splitlines():
         fields = line.split()
@@ -62,7 +61,6 @@ def parse_keys(text):
 
 
 def fingerprint(public_key):
-    """The SHA256 fingerprint `ssh-keygen -lf` prints."""
     blob = base64.b64decode(public_key.split()[1])
     digest = base64.b64encode(hashlib.sha256(blob).digest()).decode().rstrip("=")
     return "SHA256:" + digest
@@ -89,7 +87,6 @@ def load_state(path):
 
 
 def local_keys(names):
-    """Keys the user's terminal already trusts for these host names."""
     keys = []
     for path in (Path.home() / ".ssh/known_hosts", Path.home() / ".ssh/known_hosts2"):
         if not path.is_file():

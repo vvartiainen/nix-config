@@ -1,7 +1,5 @@
-# The flake inputs that a bare `just up` updates: all of them except the
-# private Forgejo inputs that the host data leaves off, which a Mac without
-# Forgejo access cannot fetch. Reads the host directory from HOST_DIR, so it
-# needs `nix eval --impure`.
+# Inputs for a bare `just up`: skips private ones the host data leaves off.
+# Reads HOST_DIR, so it needs `nix eval --impure`.
 let
   host = import (/. + builtins.getEnv "HOST_DIR");
   enabled = {

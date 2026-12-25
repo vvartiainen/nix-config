@@ -5,10 +5,7 @@
   ...
 }:
 let
-  # The .iinaplgz bundle carries a prebuilt Go helper and an LGPL ffmpeg, all
-  # ad-hoc signed and not notarized. IINA runs them because it never applies
-  # com.apple.quarantine when installing, and Nix adds none either, so the
-  # contents must stay byte-identical: no strip, no shebang patching.
+  # Keep byte-identical (no strip or shebang patching): ad-hoc signed binaries run unquarantined.
   airplayPlugin = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "iina-airplay";
     version = "0.4.2";
@@ -47,15 +44,10 @@ in
 {
   environment.systemPackages = [ pkgs.iina ];
 
-  # Sparkle cannot replace an app inside the read-only store; new versions come
-  # from `just up`.
   system.defaults.CustomUserPreferences."com.colliderli.iina".SUEnableAutomaticChecks = false;
 
   home-manager.users.${userName} = { lib, ... }: {
-    # IINA only scans its Application Support plugins directory, where installed
-    # plugins are <identifier>.iinaplugin. Copy the declared release in place
-    # instead of linking it, so IINA can write plugin data and the next switch
-    # replaces a copy it updated itself.
+    # Copied, not linked, so IINA can write plugin data.
     home.activation.iinaAirPlayPlugin = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       plugins="$HOME/Library/Application Support/com.colliderli.iina/plugins"
       plugin="$plugins/dev.faruk.iina-airplay.iinaplugin"

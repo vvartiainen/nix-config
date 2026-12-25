@@ -36,16 +36,13 @@ FAST = {
 
 
 def skipped(output):
-    """Yield the reason of each test that unittest reported as skipped."""
     for line in output.splitlines():
-        # unittest prints the reason with repr(), so it may use either quote.
         match = re.search(r"\.\.\. skipped ('.*'|\".*\")$", line.rstrip())
         if match:
             yield ast.literal_eval(match.group(1))
 
 
 def report_skips(outputs):
-    """Print why tests were skipped, so that no suite passes silently."""
     counts = Counter(reason for output in outputs for reason in skipped(output))
     if not counts:
         return
@@ -74,7 +71,6 @@ def main():
         GIT_CONFIG_NOSYSTEM="1",
     )
     commands = []
-    # Unit suites run in parallel; runtime suites that launch apps run alone.
     serial = []
 
     def suite(directory, pattern):
@@ -117,7 +113,6 @@ def main():
                 suite(directory, pattern)
         commands.append(["node", "tests/vicinae/test_t3_picker.mjs"])
         commands.append(["node", "tests/vicinae/test_ai_chat.mjs"])
-        # Synthetic System Events objects; never sends Apple Events.
         commands.append(["node", "tests/yabai/test_mission_control_space.mjs"])
         commands.append(["node", "tests/zen/test_zen_tab_shortcuts.mjs"])
         commands.append(["node", "tests/repository/test_agent_extensions.mjs"])
@@ -130,8 +125,6 @@ def main():
                 "test_agent_skills.py",
             ):
                 suite("ai", pattern)
-            # Builds its scripts with Nix, which is too slow for the parallel
-            # fast tier's time limit.
             suite("ai", "test_agent_transcripts.py")
             for name in ("test_kitty_open_actions.py", "test_kitty_restart.py"):
                 serial.append(

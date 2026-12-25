@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# The agent client's hook after it edits files: format them in place, then
-# lint them.
 set -euo pipefail
 # shellcheck source=scripts/agent-hooks/lib.sh
 . scripts/agent-hooks/lib.sh
@@ -9,7 +7,6 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 export NO_COLOR=1
 
-# A tool names one path, or lists its files in the headers of a patch.
 edited=$(jq -r '
   (.tool_input // .toolCall.args // .toolArgs // {})
   | if type == "string" then (fromjson? // {patchText: .}) else . end

@@ -5,8 +5,6 @@
   ...
 }:
 let
-  # Neovim is a terminal program: macOS opens its host app, whose launch rules
-  # start the editor. Change the app here to change defaults across macOS.
   editor = "net.kovidgoyal.kitty";
   editorExtensions = [
     "md"
@@ -45,8 +43,6 @@ let
     "hpp"
     "swift"
   ];
-  # Specific handlers take precedence over generic source-code/plain-text
-  # defaults. Include the source and script types claimed by Xcode explicitly.
   editorTypes = [
     "public.plain-text"
     "public.source-code"
@@ -87,13 +83,9 @@ let
   );
 in
 {
-  # Launch Services defaults are per user, even when managed by nix-darwin.
   home-manager.users.${userName} = { lib, ... }: {
     home = {
       packages = [ pkgs.duti ];
-      # Use Launch Services rather than replacing its preference array. Individual
-      # commands propagate failures, except rejected dynamic extension types.
-      # Homebrew installs the apps before Home Manager; dry runs do not apply.
       activation.defaultApplications = lib.hm.dag.entryAfter [ "writeBoundary" ] (
         lib.concatStringsSep "\n" (
           lib.mapAttrsToList (

@@ -7,8 +7,6 @@
   ...
 }:
 let
-  # Signed copy outside the store, so Accessibility approval survives yabai
-  # updates and the sudoers rule has a fixed binary to pin.
   yabaiBin = "/opt/yabai/bin/yabai";
   servicePath = "${builtins.dirOf yabaiBin}:/etc/profiles/per-user/${userName}/bin:/run/current-system/sw/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin";
   label = "org.nixos.yabai";
@@ -24,8 +22,7 @@ in
           in
           "${part "MAJOR"}.${part "MINOR"}.${part "PATCH"}";
         src = inputs.yabai-src;
-        # `--load-sa` runs these as root through a shell, and sudo can keep the
-        # caller's PATH. Use full paths so PATH cannot choose what root runs.
+        # `--load-sa` runs these as root and may keep the caller's PATH: use full paths.
         postPatch = (old.postPatch or "") + ''
           substituteInPlace src/sa.m \
             --replace-fail '"chmod +x"' '"/bin/chmod +x"' \
@@ -47,9 +44,7 @@ in
 
   environment.systemPath = lib.mkBefore [ (builtins.dirOf yabaiBin) ];
 
-  # Reads ~/.config/yabai/yabairc. The scripting addition is managed by the
-  # activation script below, not by enableScriptingAddition, so the sudoers
-  # rule pins the stable binary instead of the store path.
+  # No enableScriptingAddition: the sudoers rule must pin the stable binary.
   services.yabai = {
     enable = true;
     package = pkgs.yabai;
@@ -57,8 +52,7 @@ in
 
   launchd.user.agents.yabai.serviceConfig = {
     ProgramArguments = lib.mkForce [ yabaiBin ];
-    # yabairc resolves `yabai` through PATH; keep the stable binary first so
-    # `sudo yabai --load-sa` matches the sudoers rule.
+    # Stable binary first, so `sudo yabai --load-sa` matches the sudoers rule.
     EnvironmentVariables.PATH = lib.mkForce servicePath;
     KeepAlive = lib.mkForce {
       PathState.${yabaiBin} = true;
@@ -69,26 +63,7 @@ in
     StandardErrorPath = "/tmp/yabai_${userName}.err.log";
   };
 
-  # signed-binaries.nix installs the signed binary to /opt/yabai/bin earlier in
-  # activation. Keep the Dock scripting addition and launchd service in sync:
-  #
-  # 1. Write /etc/sudoers.d/yabai so `sudo yabai --load-sa` needs no password,
-  #    pinned to the binary's sha256. The file is rewritten only when it differs
-  #    and is validated before it's installed.
-  # 2. The remaining steps run only if the user is logged into a GUI session:
-  #    a. If the binary's hash differs from the one recorded in the installed
-  #       scripting addition, reinstall the addition. This restarts Dock.
-  #    b. Stop the nix-darwin agent so KeepAlive restarts it. Its plist doesn't
-  #       change when only the binary does, so launchd wouldn't restart it otherwise.
-  #
-  # `--load-rfs` (real fullscreen) injects a library into an app as root, so it
-  # deliberately has no passwordless rule. Never add the unpinned one the fork
-  # documents.
-  #
-  # Steps 1 and 2a are skipped while SIP is fully enabled, because the addition
-  # can't be injected then. yabairc makes the same check at runtime.
-  #
-  # Accessibility approval stays manual, once per signing key.
+  # Never add a passwordless `--load-rfs` rule: it injects a library into an app as root.
   system.activationScripts.postActivation.text = lib.mkAfter ''
     yabaiBin="${yabaiBin}"
     sudoersDir="/private/etc/sudoers.d"
@@ -100,14 +75,9 @@ in
     fi
 
     yabaiHash=$(shasum -a 256 "$yabaiBin" | cut -d " " -f 1)
-    # `sha256:<digest>` makes sudo allow the command only if the binary's hash
-    # still matches, so replacing the binary makes the rule stop working until
-    # the next activation rewrites it.
     sudoersRule="${userName} ALL=(root) NOPASSWD: sha256:$yabaiHash $yabaiBin --load-sa"
 
-    # Endpoint security tools may kill processes that write to sudoers.d, so
-    # only touch it when the rule, owner or mode differs. sudo refuses sudoers
-    # files that aren't root-owned or are writable by others.
+    # Write only on change: endpoint security tools may kill writers to sudoers.d.
     if [[ -z "$yabaiUseSa" ]]; then
       :
     elif [[ -f "$sudoersFile" && ! -L "$sudoersFile" ]] \
@@ -116,9 +86,7 @@ in
       :
     else
       mkdir -p "$sudoersDir"
-      # Create the temp file in sudoers.d itself so the final `mv` is a rename on
-      # the same filesystem. sudo ignores names containing a dot, so it never
-      # reads the partly written temp file. The trap removes it if a later step fails.
+      # sudo ignores names containing a dot, so it never reads the partial file.
       sudoersTemp=$(mktemp "$sudoersDir/.yabai.XXXXXX")
       trap 'rm -f "$sudoersTemp"' EXIT
 
@@ -131,27 +99,19 @@ in
       trap - EXIT
     fi
 
-    # Run in the user's GUI session, after installing the binary and sudo rule.
-    # The gui/<uid> launchd domain exists only while the user is logged in at
-    # the console, so this is skipped during boot-time or SSH-only activations.
     yabaiUid=$(/usr/bin/id -u ${lib.escapeShellArg userName})
     if /bin/launchctl print "gui/$yabaiUid" >/dev/null 2>&1; then
-      # Forks can share OSAX_VERSION with upstream, so --load-sa alone may
-      # reuse an incompatible payload. Track the binary that installed it.
+      # Forks can share OSAX_VERSION, so --load-sa alone may reuse an incompatible payload.
       saHashFile=/Library/ScriptingAdditions/yabai.osax/Contents/nix-binary-sha256
       if [[ -n "$yabaiUseSa" ]] \
         && { [[ ! -f "$saHashFile" ]] || [[ "$(cat "$saHashFile")" != "$yabaiHash" ]]; }; then
         "$yabaiBin" --uninstall-sa
-        # `asuser` runs the command, still as root, inside the user's per-login
-        # bootstrap namespace. --load-sa needs root to write under /Library, and
-        # it needs the user's session to find the Dock process and inject into it.
+        # asuser: --load-sa needs root and the user's session to reach Dock.
         /bin/launchctl asuser "$yabaiUid" "$yabaiBin" --load-sa
         printf '%s\n' "$yabaiHash" > "$saHashFile"
       fi
 
-      # Stop a running instance and let KeepAlive start the new binary.
-      # `kickstart -k` would block activation while yabai can't start, for
-      # example before its Accessibility approval.
+      # Not `kickstart -k`: it blocks activation while yabai cannot start.
       /bin/launchctl kill SIGTERM "gui/$yabaiUid/${label}" 2>/dev/null || true
     fi
   '';

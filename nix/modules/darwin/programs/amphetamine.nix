@@ -9,7 +9,6 @@ let
     pname = "amphetamine-power-protect";
     version = "2023-12-07";
 
-    # Upstream distributes the compiled AppleScript only inside this installer.
     src = pkgs.fetchurl {
       url = "https://raw.githubusercontent.com/x74353/Amphetamine-Power-Protect/4937590499c5504f9623dcf290c099349cf8e8fd/DMG/Power%20Protect%20for%20Amphetamine.dmg";
       sha256 = "f5627906d61f141c73743ca37c4588fc79fcf2a163ef5f8f562fb7e0e85eb2ca";
@@ -57,8 +56,7 @@ in
   };
 
   home-manager.users.${userName} = { lib, ... }: {
-    # Copy into the sandbox's permitted Application Scripts directory rather
-    # than making Amphetamine follow a symlink into the Nix store.
+    # Copy, not symlink: Amphetamine must not follow a link into the Nix store.
     home.activation.amphetaminePowerProtect = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       scripts="$HOME/Library/Application Scripts/com.if.Amphetamine"
       run mkdir -p "$scripts"

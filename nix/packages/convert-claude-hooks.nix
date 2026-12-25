@@ -28,28 +28,24 @@ pkgs.writeShellApplication {
       exit 1
     fi
 
-    # shellcheck disable=SC2016 # The literal text to look for.
+    # shellcheck disable=SC2016
     if jq -e '[.hooks[]?[]?.hooks[]?.command? // empty] | any(contains("''${"))' \
       .claude/settings.json >/dev/null; then
       echo 'Rulesync breaks "''${" for OpenCode, whose hook then fails silently. Use $VAR.' >&2
       exit 1
     fi
 
-    # Copilot runs .claude/settings.json itself, so it needs no file. A
-    # hand-written Pi extension also gives the agent feedback on edits, which
-    # Rulesync's does not, and hooks from both would run twice.
+    # Skip Pi when the hand-written extension exists, or hooks run twice.
     targets=opencode,codexcli,antigravity-ide,antigravity-cli
     if [[ ! -e .pi/extensions/repo-checks.ts ]]; then
       targets+=,pi
     fi
 
-    # Rulesync splits --output-roots on commas.
     if [[ "$project" == *,* ]]; then
       echo "Rulesync cannot handle commas in the project path" >&2
       exit 1
     fi
 
-    # Isolate the import from any Rulesync sources or config in the project.
     work=$(mktemp -d)
     trap 'rm -rf -- "$work"' EXIT
     cd "$work"

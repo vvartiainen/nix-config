@@ -1,14 +1,9 @@
 # shellcheck shell=bash
-# Sourced by the hook scripts beside it. .claude/settings.json declares the
-# hooks. Copilot reads that file itself, and `convert-claude-hooks` generates
-# the other clients' files from it. The clients send and accept different JSON,
-# which is handled here.
 
 payload='{}'
 [[ -t 0 ]] || payload=$(cat)
 payload=${payload:-'{}'}
 
-# Pi, OpenCode and Codex hooks follow Claude's conventions.
 client=claude
 if [[ -n ${COPILOT_PROJECT_DIR:-} ]]; then
   client=copilot
@@ -16,11 +11,9 @@ elif jq -e 'has("conversationId")' <<<"$payload" >/dev/null 2>&1; then
   client=antigravity
 fi
 
-# answer start|edit|stop [MESSAGE]
-# End the hook, giving the agent the message. A message from the Stop hook
-# also makes the agent continue. Start with what to do, since some clients cut
-# long messages.
-# shellcheck disable=SC2016 # jq expands $message.
+# answer start|edit|stop [MESSAGE]: exit the hook. A stop message makes the agent continue.
+# Start messages with what to do: some clients cut long ones.
+# shellcheck disable=SC2016
 answer() {
   local filter='{}'
   case $client:$1:${2:+message} in

@@ -1,8 +1,6 @@
 { userName, ... }:
 {
-  # The Homebrew build is properly signed, so macOS privacy permissions match
-  # the running server and survive updates. The Nix build's Qt launcher breaks
-  # permission checks.
+  # Cask, not the Nix build, whose Qt launcher breaks macOS permission checks.
   homebrew.casks = [ "vicinae" ];
 
   home-manager.users.${userName} =
@@ -17,7 +15,6 @@
         in
         pkgs.runCommandLocal "vicinae-${manifest.name}" { } ''
           cd ${src}
-          # Vicinae supplies React and its API at runtime, as in vici build.
           ${pkgs.esbuild}/bin/esbuild ${lib.escapeShellArgs entries} \
             --bundle --platform=node --format=cjs --jsx=automatic \
             --external:react --external:@vicinae/api --outdir="$out"
@@ -59,16 +56,13 @@
       home.file = {
         ".local/libexec/vicinae-ai.sh".source = dotfiles + "/ai.sh";
 
-        # Vicinae registers itself as a login item unless this marker exists. That
-        # would start a second server beside the launchd agent, and the two steal
-        # keyboard focus from each other. The path ignores XDG_STATE_HOME on macOS.
+        # Stops a login item starting a second server. macOS ignores XDG_STATE_HOME here.
         ".local/state/vicinae/login-item-registered" = {
           text = "";
           force = true;
         };
       };
 
-      # Declared settings take precedence over the writable settings.json.
       home.sessionVariables.VICINAE_OVERRIDES = overrides;
 
       # Start the app bundle's CLI directly so permissions belong to Vicinae.

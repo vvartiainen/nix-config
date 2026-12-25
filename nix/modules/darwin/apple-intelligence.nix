@@ -1,12 +1,9 @@
 { lib, ... }:
 let
-  # macOS 27 has no Apple Intelligence switch, and nix-darwin cannot install
-  # configuration profiles. This builds one for manual approval; see
-  # docs/runbooks/new-mac.md. Keys and asset types follow RemoveMacAI
-  # (github.com/omlahore/RemoveMacAI, MIT), which credits pared.
+  # Keys and asset types from github.com/omlahore/RemoveMacAI (MIT).
   identifier = "nix-config.apple-intelligence";
 
-  # A stable UUID per payload, so installing a new version replaces the old one.
+  # Keep UUIDs stable: a new profile version then replaces the old one.
   uuid =
     name:
     let
@@ -26,14 +23,14 @@ let
   blockedModelAssets = [
     "com.apple.MobileAsset.UAF.FM.GenerativeModels"
     "com.apple.MobileAsset.UAF.FM.Visual"
-    "com.apple.MobileAsset.UAF.FM.CodeLM" # Xcode predictive code completion
+    "com.apple.MobileAsset.UAF.FM.CodeLM"
     "com.apple.MobileAsset.UAF.Photos.MagicCleanup"
     "com.apple.MobileAsset.UAF.Photos.SpatialPhotosRelive"
   ];
 
   restrictions = lib.genAttrs [
-    "allowAssistant" # Siri
-    "allowExternalIntelligenceIntegrations" # ChatGPT
+    "allowAssistant"
+    "allowExternalIntelligenceIntegrations"
     "allowExternalIntelligenceIntegrationsSignIn"
     "allowWritingTools"
     "allowGenmoji"
@@ -42,7 +39,7 @@ let
     "allowMailSmartReplies"
     "allowSafariSummary"
     "allowNotesTranscriptionSummary"
-    "allowDiagnosticSubmission" # Mac Analytics
+    "allowDiagnosticSubmission"
     "allowApplePersonalizedAdvertising"
     "allowSpotlightInternetResults"
   ] (_: false);

@@ -14,23 +14,17 @@
     ];
     ephemeral = false;
     maxJobs = 4;
-    # kvm even without nested virtualization: the rosetta-builder image build
-    # requires it, and qemu falls back to emulation without /dev/kvm.
+    # The rosetta-builder image build requires kvm, even without nested virtualization.
     supportedFeatures = [
       "benchmark"
       "big-parallel"
       "kvm"
     ]
     ++ lib.optionals hardware.nestedVirtualization [ "nixos-test" ];
-    # Take only builds that need /dev/kvm. While this builder is stopped, Nix
-    # refuses them, since the rosetta-builder does not offer kvm.
     mandatoryFeatures = lib.optionals hardware.nestedVirtualization [ "kvm" ];
     speedFactor = if hardware.nestedVirtualization then 4 else 1;
     config = {
       virtualisation = {
-        # Real /dev/kvm in the guest for nixos tests. Needs M3 or newer and
-        # macOS 15+, otherwise the VM refuses to start (see
-        # docs/programs/linux-builders.md).
         vz.nestedVirtualization = hardware.nestedVirtualization;
         darwin-builder = {
           diskSize = 30 * 1024;
@@ -41,8 +35,7 @@
     };
   };
 
-  # Start the builder on demand (`just builder-start`). An always-on VM sits
-  # through host sleep/wake cycles and can spin the host CPU afterwards.
+  # Started on demand: an always-on VM can spin the host CPU after sleep.
   launchd.daemons.linux-builder.serviceConfig = {
     KeepAlive = lib.mkForce false;
     RunAtLoad = lib.mkForce false;

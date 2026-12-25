@@ -4,9 +4,7 @@
   repoRoot,
 }:
 let
-  # List files from the flake tree so gitignored runtime dirs (node_modules,
-  # etc.) are not linked. Symlink targets still use repoRoot so edits apply
-  # without a rebuild.
+  # Listed from the flake tree to skip gitignored files; targets use repoRoot.
   dotfilesSrc = ../../dotfiles;
 
   skipNames = [
@@ -19,8 +17,7 @@ let
 
   link = rel: config.lib.file.mkOutOfStoreSymlink "${root}/${rel}";
 
-  # Per-file links so ~/.config/<app> stays a real directory that programs
-  # can write into at runtime.
+  # Links each file, so ~/.config/<app> stays a writable directory.
   linkTree =
     rel:
     let

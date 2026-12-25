@@ -10,17 +10,14 @@ in
 {
   imports = [ inputs.spicetify-nix.darwinModules.spicetify ];
 
-  # Installs the spiced Spotify.app to /Applications/Nix Apps; do not install
-  # pkgs.spotify or the Spotify cask as well.
+  # Do not also install pkgs.spotify or the Spotify cask.
   programs.spicetify = {
     enable = true;
     theme = spicePkgs.themes.catppuccin;
     colorScheme = "mocha";
   };
 
-  # Spotify updates itself on launch, which replaces the spiced store copy with
-  # an unpatched download. Lock its update cache so only the Nix build runs.
-  # https://github.com/NixOS/nixpkgs/issues/404502
+  # Lock the update cache, or Spotify replaces the spiced app with an unpatched one.
   home-manager.users.${userName} = { lib, ... }: {
     home.activation.disableSpotifyUpdates = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       updateDir="$HOME/Library/Application Support/Spotify/PersistentCache/Update"

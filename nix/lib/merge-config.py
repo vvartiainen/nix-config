@@ -20,7 +20,6 @@ MOZLZ4_MAGIC = b"mozLz40\0"
 
 
 def prune(current, old, new):
-    """Drop keys that were in the old settings but are not in the new."""
     if not (isinstance(current, dict) and isinstance(old, dict)):
         return current
     result = dict(current)
@@ -33,7 +32,6 @@ def prune(current, old, new):
 
 
 def merge(current, new):
-    """Recursively apply the new settings on top of the current config."""
     if not (isinstance(current, dict) and isinstance(new, dict)):
         return new
     result = dict(current)
@@ -77,7 +75,6 @@ def merge_string_list(current, old, new):
 
 
 def load(path, fmt, default):
-    """Read a config file; a missing or empty file gives the default."""
     try:
         with open(path, "rb") as f:
             data = f.read()
@@ -111,7 +108,6 @@ def dump(value, fmt):
 
 
 def write(path, data, mode):
-    """Replace the file atomically, keeping its permissions."""
     directory = os.path.dirname(path) or "."
     fd, tmp = tempfile.mkstemp(prefix=".merge-config-", dir=directory)
     try:
@@ -150,7 +146,6 @@ def main():
     args = parser.parse_args()
 
     path = args.config
-    # Keep the file's permissions, but not those of a read-only store link.
     mode = 0o600
     if os.path.isfile(path) and not os.path.islink(path):
         mode = os.stat(path).st_mode & 0o777 | 0o200
@@ -180,8 +175,7 @@ def main():
         validate(merged, args.schema, path)
     except ValueError as error:
         sys.exit(f"merge-config: {error}")
-    # A link from an older Home Manager generation is replaced with a
-    # regular file instead of being written through into the Nix store.
+    # A store symlink is replaced, never written through.
     write(path, dump(merged, args.format), mode)
 
     os.makedirs(os.path.dirname(args.state), exist_ok=True)

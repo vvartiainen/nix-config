@@ -38,8 +38,7 @@ def schema_validator(name):
     schema = json.loads(Path(schemas[name]).read_text())
     cls = validator_for(schema)
     cls.check_schema(schema)
-    # No network retrieval, including for external $refs. Schemas must be
-    # self-contained; a config's own $schema never selects executable policy.
+    # Never fetch schemas; a config's own $schema never selects executable policy.
     return cls(schema, registry=Registry())
 
 
@@ -48,10 +47,6 @@ def location(path):
 
 
 def codex_filesystem_errors(data):
-    """Codex rejects globs outside deny rules, which its schema can't express.
-
-    Only a trailing `/**` subtree is accepted for other access levels.
-    """
     details = []
     profiles = data.get("permissions")
     if not isinstance(profiles, dict):
@@ -99,7 +94,6 @@ def config_files(home):
     """Default locations managed by this repository; never auth or history."""
     files = [
         (home / ".codex/config.toml", "toml", "codex"),
-        # The same `hooks` table as in config.toml.
         (home / ".codex/hooks.json", "json", "codex"),
         (home / ".claude/settings.json", "json", "claude"),
         (home / ".claude.json", "json", None),
@@ -119,10 +113,7 @@ def config_files(home):
     for name in ["settings", "keybindings", "models"]:
         files.append((home / f".pi/agent/{name}.json", "json", f"pi-{name}"))
     files.append((home / ".pi/agent/themes/catppuccin-mocha.json", "json", "pi-theme"))
-    # OpenCode loads the user's file and then Home Manager's layer. The user's
-    # file is theirs and may predate the installed release, whose schema
-    # rejects unknown keys that OpenCode itself migrates, so only its syntax
-    # is checked.
+    # OpenCode's user file may hold keys its schema rejects: check syntax only.
     for name, schema in [
         ("opencode.json", None),
         ("opencode.jsonc", None),

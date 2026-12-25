@@ -1,26 +1,12 @@
 # shellcheck shell=bash
-# The scripts that source this read `parts`, `config_paths`,
-# `betterleaks_scan` and `failed`.
 # shellcheck disable=SC2034
-#
-# Sourced by the tier scripts lint.sh and unit.sh, by check.sh and by
-# pre-commit.sh, from the repository root.
-#
-# A tier script takes targets: a part of the repository or, for lint, a file.
-# Without one it takes every part. It runs everything it selected and then
-# exits non-zero if anything failed, so one run shows every failure.
-# Diagnostics go to stderr.
-#
-# The part `config` is the configuration this repository deploys and its
-# tests: the paths in config_paths. The part `repo` is everything else: the
-# tooling, the documentation and repository-wide checks.
+# Sourced from the repository root. Sourcers use `parts`, `config_paths`,
+# `betterleaks_scan` and `failed`.
 
 parts=(config repo)
 config_paths=(dotfiles nix tests flake.nix flake.lock)
 
-# betterleaks needs the stdlib regex engine in the agent sandbox; re2 wants a
-# writable cache directory. --verbose names the file and line of a finding,
-# --redact keeps the secret out of the output.
+# stdlib regex: re2 wants a writable cache directory, which the agent sandbox lacks.
 betterleaks_scan=(--redact --verbose --no-color --no-banner --log-level warn
   --regex-engine stdlib)
 
@@ -34,7 +20,6 @@ fail() {
   failed=1
 }
 
-# A missing tool fails the check: a skipped one would look clean.
 need() {
   local tool status=0
   for tool; do
@@ -46,9 +31,7 @@ need() {
   return "$status"
 }
 
-# git diff --check with the given arguments. Git echoes each offending source
-# line after its diagnostic; that line may hold a secret and the hooks send
-# this output to an agent, so only the `file:line: problem` lines are kept.
+# Drop the echoed source lines: they may hold secrets and reach agents.
 diff_check() {
   local out status=0
   out=$(git diff --check "$@") || status=$?
@@ -64,7 +47,6 @@ diff_check() {
   fi
 }
 
-# Where the branch left main, so work an agent committed is still checked.
 merge_base() {
   git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD
 }

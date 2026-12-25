@@ -4,7 +4,6 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
-    # Keep the Rosetta VM image independent of desktop package updates.
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
 
     neovim-nightly.url = "github:nix-community/neovim-nightly-overlay";
@@ -24,18 +23,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Private Forgejo input, fetched over SSH. Nix fetches a locked input only
-    # when evaluation uses it, so only hosts whose data sets `agentHub` need
-    # access. See docs/design/host-data.md.
     agent-hub = {
       url = "git+ssh://git@git.lab.vartiainen.io:2222/ville/agent-hub.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Track the preview channel; Nix locks the immutable release URL that it
-    # redirects to, so `nix flake update rex` moves to the newest preview.
-    # The CLI and the GUI build in nix/modules/darwin/programs/rex.nix share an
-    # API revision, so bump that app pin together with this input.
+    # Bump the app pin in nix/modules/darwin/programs/rex.nix together with this input.
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -59,8 +52,7 @@
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
-    # asmvik/yabai fork with macOS 27 support. Pinned to a reviewed commit: the
-    # scripting addition from this source is injected into Dock as root. v7.12.0.
+    # Reviewed commit only (v7.12.0): its scripting addition is injected into Dock as root.
     yabai-src = {
       url = "github:Christian-SC26/yabai/cff28413335516ff76ac8b3d6e14c90b81f9fa21";
       flake = false;
@@ -93,7 +85,6 @@
 
       agentHub = host.agentHub or false;
 
-      # Nested virtualization needs an M3 or newer and macOS 15+.
       hardware = {
         inherit (host) nestedVirtualization;
       };

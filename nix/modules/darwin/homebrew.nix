@@ -99,7 +99,6 @@
     onActivation = {
       autoUpdate = false;
       upgrade = false;
-      # Remove undeclared apps, preserving their settings and data for manual cleanup.
       cleanup = "uninstall";
     };
   };
@@ -122,7 +121,6 @@
   home-manager.users.${userName} = {
     home = {
       sessionPath = [
-        # libpq is not on PATH without this when installed from homebrew
         "/opt/homebrew/opt/libpq/bin"
       ];
     };

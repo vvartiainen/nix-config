@@ -1,11 +1,5 @@
-# One formatter per file type, for `just fmt`, `just check` and the agent's
-# edit hook. The tools come from the dev shell.
-
-# Files no formatter claims are not worth a log line.
 on-unmatched = "debug"
 
-# Vendored Yazi flavours and plugins stay as upstream ships them, and generated
-# hook files as convert-claude-hooks writes them.
 excludes = [
   "dotfiles/yazi/flavors/**",
   "dotfiles/yazi/plugins/**",
@@ -16,24 +10,20 @@ excludes = [
 command = "nixfmt"
 includes = ["*.nix"]
 
-# Configured in ruff.toml.
 [formatter.ruff]
 command = "ruff"
 options = ["format", "--no-cache"]
 includes = ["*.py"]
 
-# JavaScript, TypeScript and Markdown. Configured in .oxfmtrc.jsonc.
 [formatter.oxfmt]
 command = "oxfmt"
 includes = ["*.js", "*.mjs", "*.cjs", "*.ts", "*.tsx", "*.mts", "*.cts", "*.md"]
 
-# Neovim's files read dotfiles/nvim/stylua.toml.
 [formatter.stylua]
 command = "stylua"
 options = ["--search-parent-directories"]
 includes = ["*.lua"]
 
-# zsh has no formatter. Shell scripts without an extension are listed by name.
 [formatter.shfmt]
 command = "shfmt"
 options = ["-i", "2", "-w"]

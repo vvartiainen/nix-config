@@ -1,11 +1,5 @@
-# The system CA bundle without its OpenSSL trust rules, for agent sessions.
-#
-# ca-certificates.crt lists each root twice, plain and as a TRUSTED
-# CERTIFICATE. macOS's /usr/bin/curl refuses the file with "cert already in
-# hash table" once SSL_CERT_FILE names it. The plain entries are the roots
-# trusted for TLS servers. Filter the system file instead of using nixpkgs'
-# ca-no-trust-rules-bundle.crt, which lacks the certificates from
-# `security.pki` and still holds the roots nix-darwin removes.
+# System CA bundle without TRUSTED CERTIFICATE duplicates, which macOS curl refuses.
+# nixpkgs' ca-no-trust-rules bundle lacks security.pki certs and keeps removed roots.
 { config, pkgs, ... }:
 {
   environment.etc."ssl/certs/agent-ca-bundle.crt".source =

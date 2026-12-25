@@ -1,3 +1,2 @@
-# Shell scripts and Nix files need LF endings, also from a Windows checkout.
 * text=auto eol=lf
 *.cmd text eol=crlf

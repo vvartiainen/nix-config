@@ -30,8 +30,7 @@ in
   environment.systemPath = lib.mkBefore [ (builtins.dirOf skhdBin) ];
 
   launchd.user.agents.skhd.serviceConfig = {
-    # Launch the signed app directly: a shell wrapper can make macOS ask for
-    # the shell's Accessibility permission even if it execs into skhd.
+    # No shell wrapper: macOS may then ask for the shell's Accessibility permission.
     ProgramArguments = [ "${skhdApp}/Contents/MacOS/skhd" ];
     EnvironmentVariables.PATH =
       lib.replaceStrings [ "$HOME" "$USER" ] [ homeDir userName ]
@@ -57,9 +56,8 @@ in
     {
       xdg.configFile = linkTree "skhd";
 
-      # skhd's hotloader can reload mid-relink and silently drop bindings from `.load`ed files.
-      # macOS cleans old files from /tmp, so a long-running skhd can lose the
-      # PID file --reload needs; restarting the agent recreates it.
+      # skhd's hotloader can silently drop `.load`ed bindings mid-relink.
+      # macOS may delete the PID file --reload needs; restarting recreates it.
       home.activation.reloadSkhd = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         if [ -x ${skhdBin} ] && /usr/bin/pgrep -x skhd >/dev/null; then
           if [ -f "/tmp/skhd_''${USER:-$(/usr/bin/id -un)}.pid" ]; then

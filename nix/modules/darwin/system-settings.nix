@@ -21,8 +21,6 @@ let
     };
   };
 
-  # Caches, toolchains, VM disks and game installs that can be rebuilt or
-  # downloaded again.
   timeMachineExcludedPaths = [
     "/var/lib/linux-builder"
     "/var/lib/rosetta-builder"
@@ -45,17 +43,12 @@ let
 in
 {
   system.activationScripts.postActivation.text = lib.mkAfter ''
-    # nix-darwin has no Time Machine options. The store can be rebuilt from this
-    # flake, so keep its volume out of backups too. A failure only warns, so it
-    # never stops activation.
     if ! /usr/bin/tmutil isexcluded /nix | /usr/bin/grep -q '^\[Excluded\]'; then
       /usr/bin/tmutil addexclusion -v /nix \
         || echo "warning: failed to exclude /nix from Time Machine" >&2
     fi
 
-    # -p excludes the path itself, so the exclusion survives the directory
-    # being deleted and recreated. Paths that don't exist yet are skipped
-    # until a later activation.
+    # -p: path-based exclusion that survives the directory being recreated.
     for path in ${lib.escapeShellArgs timeMachineExcludedPaths}; do
       if [[ -e "$path" ]] \
         && ! /usr/bin/tmutil isexcluded "$path" | /usr/bin/grep -q '^\[Excluded\]'; then
@@ -68,7 +61,6 @@ in
   security.pam.services.sudo_local = {
     enable = true;
     touchIdAuth = true;
-    # Lets Touch ID work for sudo inside tmux.
     reattach = true;
   };
 
@@ -167,14 +159,14 @@ in
 
         "com.apple.keyboard.fnState" = false;
         AppleInterfaceStyle = "Dark";
-        AppleKeyboardUIMode = 3; # preserve current Tab/Shift-Tab keyboard navigation
+        AppleKeyboardUIMode = 3; # Tab/Shift-Tab navigation
         ApplePressAndHoldEnabled = false;
         AppleShowAllExtensions = true;
         AppleShowScrollBars = "Automatic";
         AppleSpacesSwitchOnActivate = true;
 
-        InitialKeyRepeat = 15; # normal minimum is 15 (225 ms), maximum is 120 (1800 ms)
-        KeyRepeat = 2; # normal minimum is 2 (30 ms), maximum is 120 (1800 ms)
+        InitialKeyRepeat = 15; # 225 ms
+        KeyRepeat = 2; # 30 ms
 
         NSAutomaticCapitalizationEnabled = false;
         NSAutomaticDashSubstitutionEnabled = false;
@@ -188,7 +180,7 @@ in
       };
 
       CustomUserPreferences = {
-        # Spotlight adds entries 64/65 through Nix's attribute-set merging.
+        # spotlight.nix adds entries 64 and 65.
         "com.apple.symbolichotkeys".AppleSymbolicHotKeys =
           lib.genAttrs (map toString (lib.range 15 26)) (_: {
             enabled = false;
@@ -231,7 +223,6 @@ in
           WebKitDeveloperExtras = true;
         };
         "com.apple.AppleMultitouchTrackpad" = {
-          # nix-darwin's trackpad options write to both trackpad domains.
           ActuateDetents = true;
           FirstClickThreshold = 1;
           ForceSuppressed = false;
@@ -257,7 +248,7 @@ in
         "com.apple.AdLib" = {
           allowApplePersonalizedAdvertising = false;
         };
-        "com.apple.ImageCapture".disableHotPlug = true; # Do not open Photos when plugging in device
+        "com.apple.ImageCapture".disableHotPlug = true;
       };
 
       loginwindow = {

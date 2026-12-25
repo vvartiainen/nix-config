@@ -1,5 +1,4 @@
-# Shell snippet that merges Nix settings into a config file the app also
-# writes, and removes settings dropped from Nix. See merge-config.py.
+# Shell snippet that merges settings into an app-written config and drops keys removed from Nix.
 {
   lib,
   pkgs,
@@ -19,7 +18,6 @@ in
 }:
 let
   mergeConfig = pkgs.writers.writePython3Bin "merge-config" {
-    # ruff (ruff.toml) sets the line length.
     flakeIgnore = [ "E501" ];
     libraries = [
       pkgs.python3Packages.tomli-w

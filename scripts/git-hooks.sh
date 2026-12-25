@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# A relative hooksPath follows the active worktree. Another path is kept and
-# reported.
 set -euo pipefail
 hooks=scripts/git-hooks
 if [[ ! -x $hooks/pre-commit ]]; then

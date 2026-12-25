@@ -1,6 +1,3 @@
-# Only development recipes use [script]: they run in one pinned shell, and
-# nested calls reuse this worktree's shell. Host administration keeps the
-# caller's environment, including when bootstrapping or rolling back.
 set positional-arguments
 set script-interpreter := ["sh", "-c", 'exec scripts/dev-shell.sh bash -euo pipefail "$@"', "just"]
 
@@ -73,7 +70,6 @@ setup:
     pnpm install --frozen-lockfile
     echo "Worktree ready"
 
-# treefmt.toml lists the formatters.
 [doc('Format in place: the whole tree, or the named files and directories.')]
 [group('check')]
 [script]
@@ -86,7 +82,6 @@ fmt *path:
 typecheck:
     pnpm run typecheck
 
-# A part is config or repo.
 [doc('Linters and syntax checks: every part, or the named parts and files.')]
 [group('check')]
 [script]
@@ -99,7 +94,6 @@ lint *target:
 test *part:
     scripts/unit.sh "$@"
 
-# The Stop hook runs `just check changed`.
 [doc('Format check, lint, type checking and unit tests: every part, the named ones, or `changed`.')]
 [group('check')]
 [script]
@@ -111,7 +105,6 @@ check *part:
 agent-start:
     scripts/agent-hooks/start.sh
 
-# The pinned tools' directories, for clients that extend their own PATH.
 [private]
 [script]
 agent-tools:
@@ -127,8 +120,6 @@ agent-stop:
 agent-edit:
     scripts/agent-hooks/edit.sh
 
-# Whitespace errors, secrets, lint findings and formatting in what the commit
-# records; see scripts/pre-commit.sh.
 [private]
 [script]
 pre-commit:
@@ -207,7 +198,6 @@ up *inputs: require-host
     fi
     nix flake update "${inputs[@]}"
 
-# Weekly automatic gc runs as root only and keeps user (Home Manager) generations.
 # Remove system and user generations older than 7 days (keeping at least 3), then collect garbage.
 [group('maintenance')]
 clean:
@@ -290,8 +280,6 @@ cleanup-agent-config *args:
     cleanup-agent-config {{ args }}
     just validate-agent-config
 
-# Send "yo" to Claude Code, Codex and Antigravity, each on its cheapest model.
-# An empty directory keeps this repository's instructions and hooks out of it.
 [doc('Send "yo" to Claude Code, Codex and Antigravity to check that they work.')]
 [group('agents')]
 agent-ping:
@@ -315,8 +303,6 @@ agent-ping:
     fi
 
 # Update ville-skills and its plugins in Claude Code and Codex.
-# Claude Code applies its settings' env, which points Git at the agents'
-# Forgejo login. Pull its marketplace checkout with your own login instead.
 [group('agents')]
 update-agent-plugins:
     git -C "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/marketplaces/ville-skills" pull --ff-only

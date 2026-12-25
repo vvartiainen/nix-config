@@ -1,9 +1,5 @@
-# Codex's Agent Hub hooks, from the system config instead of the agent-hub
-# plugin. Codex treats hooks in /etc/codex/config.toml as managed: they run
-# without the trust prompt that plugin hooks need again after every plugin
-# change, and agents cannot edit this root-owned file. Uninstall the plugin
-# from Codex on this Mac, or each event is reported twice; it stays in the
-# marketplace for other machines. See docs/agents/config.md.
+# Root-owned managed hooks: no trust prompt, and agents cannot edit them.
+# Uninstall the agent-hub plugin from Codex on this Mac, or events are reported twice.
 {
   inputs,
   lib,
@@ -23,15 +19,13 @@ let
       }
     ];
   };
-  # Only shell commands are recorded.
   bash = timeout: hook timeout // { matcher = "^Bash$"; };
 in
 {
   environment.etc."codex/config.toml".source =
     (pkgs.formats.toml { }).generate "codex-system-config.toml"
       {
-        # The events of the agent-hub plugin's hooks/codex.json. Interrupt
-        # marks the agent idle like Stop; Codex allows it at most 3 seconds.
+        # Codex allows Interrupt hooks at most 3 seconds.
         hooks = {
           SessionStart = [ (hook 10) ];
           SessionEnd = [ (hook 3) ];

@@ -1,19 +1,11 @@
 #!/usr/bin/env bash
-# lint.sh [config|repo|FILE]...
-# Static checks that run no tests and change no files. See lib.sh for
-# targets.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . scripts/lib.sh
 
-# Vendored Yazi flavours and plugins stay as upstream ships them, and
-# generated hook files as convert-claude-hooks writes them.
 vendored=(dotfiles/yazi/flavors dotfiles/yazi/plugins
   .opencode/plugins/rulesync-hooks.js)
 
-# The shell a file runs in, in `kind`: from a `# shellcheck shell=` directive
-# or a shebang on its first line, else from its extension. Empty for other
-# files.
 shell_kind() {
   local first=
   kind=
@@ -31,13 +23,12 @@ shell_kind() {
   fi
 }
 
-# The linters for each kind of file; other files pass.
 lint_files() {
   local f kind
   local -a nix=() python=() lua=() js=() ecma=() data=() yaml=() markdown=() zsh=() shell=()
   for f; do
     case ${f##*/} in
-    # Keys and environment files may hold secrets and are not ours to lint.
+    # Keys and environment files may hold secrets.
     *.key | *.pem | .env | .env.*) continue ;;
     *.nix) nix+=("$f") ;;
     *.py) python+=("$f") ;;
@@ -74,7 +65,6 @@ lint_files() {
       run node --check "$f"
     done
   fi
-  # .oxlintrc.jsonc configures the rules. A warning fails the check too.
   if ((${#ecma[@]})) && need oxlint; then
     run oxlint --deny-warnings "${ecma[@]}"
   fi
@@ -112,8 +102,6 @@ sys.exit(failed)' "${data[@]}"
   fi
 }
 
-# The files of a part, untracked ones included, without the vendored ones
-# and symbolic links.
 part_files() {
   local -a spec=() files
   local p f
@@ -129,7 +117,6 @@ part_files() {
     spec+=(":!$p")
   done
   mapfile -d '' -t files < <(git ls-files -z --cached --others --exclude-standard -- "${spec[@]}")
-  # A deleted file is still in the index.
   for f in "${files[@]}"; do
     [[ -f $f && ! -L $f ]] && printf '%s\0' "$f"
   done
@@ -142,8 +129,6 @@ lint_part() {
   lint_files "${files[@]}"
 }
 
-# Besides its own files: whitespace errors and secrets in what the branch
-# changed, untracked files included.
 lint_repo() {
   local f base
   local -a untracked=() scanned=()

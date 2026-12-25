@@ -70,11 +70,11 @@
       home = {
         username = userName;
         homeDirectory = "/Users/${userName}";
-        stateVersion = "25.11"; # This should not be changed even when flakes are updated!
+        stateVersion = "25.11"; # Do not change on updates.
       };
     };
   };
 
-  system.stateVersion = 6; # This should not be changed even when flakes are updated!
+  system.stateVersion = 6; # Do not change on updates.
   nixpkgs.hostPlatform = "aarch64-darwin";
 }

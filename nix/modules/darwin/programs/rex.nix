@@ -4,7 +4,6 @@ let
     pname = "rex-app";
     version = "1.0.2-2490";
 
-    # Pin the signed GUI release from Rex's official preview appcast.
     # https://blob.superlogical.com/public/rex-app/preview/appcast.xml
     src = pkgs.fetchurl {
       url = "https://blob.superlogical.com/public/rex-app/preview/Rex-${finalAttrs.version}.dmg";
@@ -35,7 +34,6 @@ in
 {
   environment.systemPackages = [ rexApp ];
 
-  # GUI preferences are separate from the server's init.lua configuration.
   system.defaults.CustomUserPreferences."com.superlogical.rex" = {
     "Workspace.appearance" = "dark";
     "Workspace.animationStyle" = "off";
@@ -51,8 +49,6 @@ in
     "Workspace.terminalFontName" = "JetBrainsMono Nerd Font Mono";
     "Workspace.terminalOptionKeyBehavior" = "rightActsAsAlt";
     "Workspace.sshAgentChoice" = "1password";
-    # Native macOS notifications for program activity (agents waiting or
-    # finished) and OSC 9/777. macOS still asks once for permission.
     "Workspace.showsProgramActivityNotifications" = true;
     "Workspace.allowsTerminalNotifications" = true;
     "Workspace.notificationPosition" = "top-right";

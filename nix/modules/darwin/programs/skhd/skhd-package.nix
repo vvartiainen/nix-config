@@ -16,7 +16,6 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-dAKWDumL5XJylObmTBqhjK8Nbb6v52nRxtpRfzfl+Ts=";
   };
 
-  # Reset visual mode state on startup/reload without a launchd shell wrapper.
   patches = [ ../../../../../patches/skhd-default-mode.patch ];
 
   zigDeps = zig_0_17.fetchDeps {

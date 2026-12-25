@@ -1,5 +1,3 @@
-// Give OpenCode's shell commands the pinned tools. The hooks are in
-// rulesync-hooks.js.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
