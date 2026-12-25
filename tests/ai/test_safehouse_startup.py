@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 
 module_spec = importlib.util.spec_from_file_location(
-    "pi_safehouse",
+    "safehouse",
     Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/sandbox/safehouse.py",
 )
 launcher = importlib.util.module_from_spec(module_spec)

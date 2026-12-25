@@ -13,7 +13,8 @@ Compose the machine in `nix/hosts/mbp/` using
 
 - Keep individual program modules importable: import helpers explicitly.
 - A program is `name.nix`, with its own files in `name/`. Under `ai/`, a
-  directory's entry module is `default.nix`.
+  directory's entry is `default.nix`, unless it holds several modules, as
+  `clients/claude/` and `config/` do.
 - What several agent clients use belongs beside `clients/`, not in one of them.
 
 Declare Homebrew packages in the [bundle](../../nix/modules/darwin/homebrew.nix)

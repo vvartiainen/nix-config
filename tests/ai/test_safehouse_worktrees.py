@@ -11,12 +11,12 @@ from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / "nix/modules/home/programs/ai/sandbox/safehouse.py"
-spec = importlib.util.spec_from_file_location("pi_safehouse", SCRIPT)
+spec = importlib.util.spec_from_file_location("safehouse", SCRIPT)
 launcher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(launcher)
 
 
-class PiWorktreeTests(unittest.TestCase):
+class SafehouseWorktreeTests(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
         self.addCleanup(self.scratch.cleanup)

@@ -1,7 +1,7 @@
 { config }:
 let
   # Source: Claude Code's git checkout of the ville-skills marketplace.
-  # Activation (agent-skills.nix) already refreshes it, so Pi follows without
+  # Activation (default.nix) already refreshes it, so Pi follows without
   # a second copy, flake input or manual step, and the path is stable (Claude
   # and Codex cache plugins under versioned directories). Claude's sandbox
   # denies writes to its plugin directory and the shared grant is read-only,

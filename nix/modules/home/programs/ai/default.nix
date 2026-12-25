@@ -18,7 +18,7 @@ in
     ./agent-browser
     ./agent-hub
     ./config/cleanup-agent-config.nix
-    ./skills/agent-skills.nix
+    ./skills
     ./config/validate-agent-config.nix
     ./clients/codex
     ./clients/github-copilot-cli

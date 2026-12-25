@@ -38,7 +38,7 @@ Omit `PART` to check both parts.
 
 - `config` covers `dotfiles/`, `nix/`, `tests/`, `flake.nix` and `flake.lock`.
   It includes TypeScript checks and [behavior tests](../scripts/behavior-tests.py).
-- `repo` covers everything else. It adds [hook tests](../tests/repository/test-hooks.sh),
+- `repo` covers everything else. It adds [hook tests](../scripts/test-hooks.sh),
   `git diff --check` and a betterleaks scan of branch changes, including
   untracked files. Diff diagnostics omit source lines to keep secrets out of
   agent messages.

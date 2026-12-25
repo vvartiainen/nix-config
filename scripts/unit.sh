@@ -17,7 +17,7 @@ for target; do
     fi
     ;;
   # The Git and agent hooks, in a disposable checkout.
-  repo) run tests/repository/test-hooks.sh ;;
+  repo) run scripts/test-hooks.sh ;;
   *) usage "just test [config|repo]..." ;;
   esac
 done

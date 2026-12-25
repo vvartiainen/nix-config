@@ -12,7 +12,7 @@ let
   stateDir = "${config.xdg.stateHome}/agents/browser";
   logFile = "${home}/Library/Logs/agent-browser.log";
 
-  safehouse = import ../sandbox/safehouse.nix {
+  safehouse = import ../sandbox {
     inherit
       lib
       pkgs
