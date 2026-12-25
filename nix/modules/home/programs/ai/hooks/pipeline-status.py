@@ -1,11 +1,4 @@
-"""Deny shell pipelines that hide a check's exit status.
-
-A pipeline reports the status of its last command, so `pytest | tail` exits 0
-even when tests fail, and an agent once committed on that false success. This
-PreToolUse hook denies such a pipeline unless an earlier `set` command in the
-same shell enables `pipefail`. It is a guard against a mistake, not a security
-boundary, so commands it cannot parse pass through.
-"""
+"""A guard against a mistake, not a security boundary: unparsable commands pass."""
 
 import json
 from pathlib import PurePath
@@ -28,8 +21,6 @@ CHECKS = {
     "tsc",
     "vitest",
 }
-# Tools that run a check when their subcommand is one of these words, as in
-# `go test`, `python3 -m unittest` or `nix flake check`.
 TOOLS = {
     "bun",
     "cargo",
@@ -67,7 +58,6 @@ PIPES = {"|", "|&"}
 OPENERS = {"(", "{", "then", "do", "else"}
 WRAPPERS = {"command", "env", "exec", "nice", "nohup", "sudo", "time", "timeout"}
 WRAPPER_ARGUMENT = re.compile(r"-.*|[0-9.]+[smhd]?")
-# Words that lead to the subcommand, as in `npm run test` or `nix flake check`.
 RUNNERS = {"exec", "flake", "run"}
 
 
@@ -80,7 +70,6 @@ def tokens(command):
 
 
 def pipelines(words):
-    """Split tokens into pipelines of stages, keeping groups in one stage."""
     stages, stage, depth = [], [], 0
     for word in words:
         if word in {"(", "{"}:
@@ -99,7 +88,6 @@ def pipelines(words):
 
 
 def commands(stage):
-    """Yield each simple command in a stage as a list of words."""
     command = []
     for word in stage:
         if word in SEPARATORS or word in PIPES or word in OPENERS:
@@ -111,7 +99,6 @@ def commands(stage):
 
 
 def check_in(command):
-    """Return the check a simple command runs, or None."""
     while command and (
         command[0] in WRAPPERS or WRAPPER_ARGUMENT.fullmatch(command[0]) or "=" in command[0]
     ):
@@ -136,7 +123,6 @@ def sets_pipefail(command):
 
 
 def hidden_check(command):
-    """Return a check whose status a pipeline in `command` hides, or None."""
     try:
         words = tokens(command)
     except ValueError:
@@ -157,8 +143,7 @@ def hidden_check(command):
 
 
 def main(argv=None):
-    # Antigravity sends camelCase fields and reads a decision from stdout.
-    # It treats empty or invalid output as an error and fails open.
+    # Antigravity treats empty or invalid output as an error and fails open.
     antigravity = (sys.argv[1:] if argv is None else argv) == ["--antigravity"]
     event = json.load(sys.stdin)
     if antigravity:

@@ -11,7 +11,6 @@ let
     exec ${pkgs.python3}/bin/python3 ${./agent-hooks.py} "$@"
   '';
   validation = import ../../../../../validation/agent-config-validation.nix { inherit pkgs; };
-  # `table` is the key that holds the events in the client's own file.
   generate =
     {
       agent,
@@ -64,8 +63,6 @@ in
   );
 
   config.agentHooks.commandMarkers = [
-    # Removes hooks left by the retired terminal status reporter; agents now
-    # report terminal status natively.
     "/bin/nix-config-terminal-status report "
   ];
 
@@ -79,8 +76,6 @@ in
           };
         };
 
-    # Integrations reconcile their own hooks first; preserve those and all
-    # user hooks while replacing the handlers registered through agentHooks.
     activation.agentHooks =
       lib.hm.dag.entryAfter
         [
@@ -98,7 +93,6 @@ in
             agent = "codex";
             destination = "${config.home.homeDirectory}/.codex/hooks.json";
           }
-          # Antigravity keys hooks.json by hook name; ours is one named entry.
           + install {
             agent = "antigravity";
             destination = "${config.home.homeDirectory}/.gemini/config/hooks.json";

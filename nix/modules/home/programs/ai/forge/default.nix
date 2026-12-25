@@ -5,18 +5,11 @@
   ...
 }:
 let
-  # Self-hosted Forgejo. Repositories clone over its SSH port, which sandboxes
-  # cannot use, and reach the same instance over HTTPS with a token.
   inherit (import ./host.nix) host sshPort;
-  # `fj` reads its token from a data directory below the home directory and has
-  # no override, so sandboxes get their own home with an agent-only token. The
-  # user's own login under `~/Library/Application Support` stays untouched.
   relativeHome = ".local/share/agent-forge";
   agentHome = "${config.home.homeDirectory}/${relativeHome}";
   sshPrefix = "ssh://git@${host}:${toString sshPort}/";
   keystore = "${agentHome}/Library/Application Support/forgejo-cli.forgejo-cli/keys.json";
-  # Answers git's credential requests from that key file, so sandboxed git needs
-  # neither the keychain nor an SSH key.
   credentialHelper = pkgs.writeShellApplication {
     name = "git-credential-forgejo";
     runtimeInputs = [
@@ -69,7 +62,7 @@ let
   '';
 in
 {
-  # Exact gateway tool names. New operations need review before auto-approval.
+  # Exact gateway tool names; new operations need review before auto-approval.
   mcpReads = map (name: "forgejo__${name}") [
     "actions_run_read"
     "branch_read"
@@ -96,8 +89,7 @@ in
   inherit agentHome host keystore;
   keystoreDir = builtins.dirOf keystore;
   inherit gh githubDir;
-  # Load after repository config so a local helper cannot supply a personal
-  # login before the agent helper or when an agent token is missing.
+  # Must load after repository config, so a local helper cannot supply a personal login first.
   env =
     base:
     let
@@ -118,8 +110,7 @@ in
       GITHUB_TOKEN = "";
     };
 
-  # fj locates its login relative to HOME. Change it only in the child
-  # process so Git and the rest of the session keep their normal home.
+  # fj finds its login under HOME; override it for this child only.
   fj = pkgs.writeShellApplication {
     name = "fj";
     text = ''

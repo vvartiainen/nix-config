@@ -22,7 +22,6 @@ in
       go-tools
       gotools
     ];
-    # Prefer the pinned tools when a previous go install left a copy behind.
     sessionVariablesExtra = ''
       export PATH="$PATH:${goBin}"
     '';

@@ -122,8 +122,6 @@ let
     "plenary.nvim" = pkgs.vimPlugins.plenary-nvim;
     "refactoring.nvim" = pkgs.vimPlugins.refactoring-nvim;
     "render-markdown.nvim" = pkgs.vimPlugins.render-markdown-nvim;
-    # Upstream integration tests need a working rust-analyzer workspace and
-    # fail in the Nix build sandbox.
     "rustaceanvim" = pkgs.neovimUtils.buildNeovimPlugin {
       luaAttr = pkgs.luajitPackages.rustaceanvim.overrideAttrs { doCheck = false; };
     };
@@ -154,14 +152,12 @@ let
   neovim = pkgs.writeShellScriptBin "nvim-nightly" ''
     export NVIM_APPNAME=nvim-nightly
     export NVIM_NIX_PLUGINS=${pluginPaths}
-    # Keep project overrides ahead of the shared Nix language-tool baseline.
     exec ${lib.getExe nightly} --cmd 'set runtimepath^=${configSnapshot}' -u ${configSnapshot}/init.lua "$@"
   '';
 in
 {
   home.packages = [
     neovim
-    # Treesitter parser builds in the live editor; Mason would fetch it otherwise.
     pkgs.tree-sitter
   ];
 }

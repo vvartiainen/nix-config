@@ -5,7 +5,6 @@
   delta,
 }:
 
-# Git can start this pager directly, without a shell to supply the flags.
 runCommand "lazygit-delta"
   {
     nativeBuildInputs = [ makeBinaryWrapper ];

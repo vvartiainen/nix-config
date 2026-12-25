@@ -1,5 +1,3 @@
-# Copy live SQLite session stores, such as OpenCode's opencode.db, into the
-# transcript archive.
 { pkgs }:
 pkgs.writeShellApplication {
   name = "agent-transcripts-sqlite-snapshot";
@@ -23,13 +21,11 @@ pkgs.writeShellApplication {
     umask 077
     shopt -s nullglob
 
-    # Plain output whatever the user's ~/.sqliterc sets, such as headers.
     sql() {
       sqlite3 -init /dev/null -batch -noheader -list "$@"
     }
 
-    # Drops what KEEP leaves out and runs SQL, then rebuilds the file so no
-    # dropped or deleted data stays in its free pages.
+    # Rebuild the file so no dropped data stays in its free pages.
     trim() {
       local drops=""
       if [ -n "$keep" ]; then
@@ -45,14 +41,11 @@ pkgs.writeShellApplication {
       sql "$1" "PRAGMA foreign_keys=OFF; $drops $scrub VACUUM;"
     }
 
-    # $1 is the source database, $2 its snapshot.
     snapshot() {
       mkdir -p "$dest_dir"
       # Hidden, so an upload running meanwhile skips it.
       tmp=$(mktemp "$dest_dir/.$(basename "$2").XXXXXX")
-      # The backup API gives a consistent copy while the agent writes. The
-      # copy leaves WAL mode, because AgentsView opens stores read-only in a
-      # directory it cannot write, where it cannot read a WAL database.
+      # Leave WAL mode: AgentsView cannot read a WAL database in a directory it cannot write.
       # sqlite3 takes the target from a dot command, so pass a bare name.
       if ! (cd "$dest_dir" && sql -cmd ".timeout 5000" "$1" ".backup $(basename "$tmp")") ||
         ! sql "$tmp" "PRAGMA journal_mode=DELETE" >/dev/null ||
@@ -60,7 +53,6 @@ pkgs.writeShellApplication {
         rm -f "$tmp" "$tmp-journal"
         return 1
       fi
-      # An unchanged store keeps its file, so rsync has nothing to send.
       if cmp -s "$tmp" "$2"; then
         rm -f "$tmp"
       else

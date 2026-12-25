@@ -2,8 +2,6 @@
 {
   services.jankyborders = {
     enable = true;
-    # Keep logs directly under Library/Logs; launchd does not create parent
-    # directories for StandardOutPath and StandardErrorPath.
     outLogFile = "${config.home.homeDirectory}/Library/Logs/borders.out.log";
     errorLogFile = "${config.home.homeDirectory}/Library/Logs/borders.err.log";
     settings = {

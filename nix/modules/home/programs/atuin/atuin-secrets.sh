@@ -34,8 +34,7 @@ staged=""
 trap 'rm -rf "$work"; [ -z "$staged" ] || rm -f "$staged"' EXIT
 mkdir "$work/scan"
 
-# Rewrite the file a symlinked history points to, instead of replacing the
-# link with a regular file and leaving the real history untouched.
+# Follow a symlinked history, so the link is not replaced.
 history_file="$HOME/.zsh_history"
 if [ -f "$history_file" ]; then
   history_file=$(realpath "$history_file")
@@ -71,9 +70,7 @@ fi
 # An empty pattern in 'grep -f' matches every line, so never carry one over.
 jq -r '.[].Secret | select(length > 0)' "$work/report.json" | sort -u >"$work/secrets"
 
-# Only delete a secret from Atuin when every command the search matches
-# really contains it, since full-text search treats some characters as
-# operators.
+# Full-text search treats some characters as operators: delete only if every match has the secret.
 : >"$work/atuin-secrets"
 atuin_entries=0
 while IFS= read -r secret; do
@@ -99,8 +96,7 @@ while IFS= read -r secret; do
   atuin_entries=$((atuin_entries + matched))
 done <"$work/secrets"
 
-# grep exits 1 when no line matches, which is a valid result. Anything else
-# means the history could not be read, so nothing is deleted.
+# grep exits 1 on no match; any other failure must delete nothing.
 zsh_lines=0
 if [ -f "$history_file" ]; then
   status=0
@@ -126,9 +122,7 @@ y | Y) ;;
 esac
 
 if [ "$zsh_lines" -gt 0 ]; then
-  # Filter into a file next to the history, so the replacement is one rename.
-  # It starts as a copy of the history, which keeps the mode, owner and ACLs.
-  # A failed or interrupted filter leaves the old history untouched.
+  # Staged copy (keeps mode, owner, ACLs) beside the history, so replacement is one rename.
   staged=$(mktemp "${history_file%/*}/.zsh_history.XXXXXX")
   cp -p "$history_file" "$staged"
   exec 3>"$staged"

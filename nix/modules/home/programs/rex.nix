@@ -6,8 +6,6 @@
   ...
 }:
 let
-  # Generate the vendor's bootstrap skill with the pinned CLI, away from HOME.
-  # Its guide is read from the running Rex CLI, including the app's CLI in Rex.
   skill = pkgs.runCommand "rex-skill" { } ''
     export HOME="$TMPDIR/home"
     export XDG_CONFIG_HOME="$HOME/.config"
@@ -19,7 +17,6 @@ let
     cmp "$HOME/.claude/skills/rex/SKILL.md" "$out/SKILL.md"
   '';
 
-  # The package ships no completions; the generated script supports autoload.
   zshCompletion = pkgs.runCommand "rex-zsh-completion" { } ''
     mkdir -p "$out/share/zsh/site-functions"
     ${lib.getExe config.programs.rex.package} --autostart=false completion zsh \
@@ -32,14 +29,11 @@ in
   home = {
     packages = [ zshCompletion ];
 
-    # Codex and Pi share .agents/skills; Claude uses its own directory.
     file = lib.genAttrs [ ".agents/skills/rex" ".claude/skills/rex" ] (_: {
       source = skill;
       force = true;
     });
 
-    # The pinned CLI recognizes the identical linked skills as unchanged and
-    # reconciles only its hooks, preserving other integrations and settings.
     activation.rexAgentHooks =
       lib.hm.dag.entryAfter
         [
@@ -53,14 +47,10 @@ in
         '';
   };
 
-  # The GUI package runs the macOS server; this flake supplies CLI and terminfo.
   programs.rex = {
     enable = true;
-    # SSH is managed outside Home Manager. Run `rex terminfo setup` once
-    # to add the fallback to that configuration (see docs/programs/rex.md).
     sshGuard = false;
     config = ''
-      -- GUI themes use client actions rather than server configuration fields.
       rex.action{
         name = "catppuccin_mocha",
         title = "Apply Catppuccin Mocha",
@@ -113,8 +103,6 @@ in
         end,
       }
 
-      -- Kitty-style direct navigation: Ctrl+Shift (kitty_mod) for vertical
-      -- tabs and side-by-side panes, Cmd+1–9 for panes.
       rex.bind("ctrl+shift+k", "client.tab.previous")
       rex.bind("ctrl+shift+j", "client.tab.next")
       rex.bind("ctrl+shift+h", "pane.focus_previous")
@@ -131,7 +119,6 @@ in
       rex.bind("cmd+enter", "pane.split", { direction = "right" })
       rex.bind("cmd+shift+enter", "pane.split", { direction = "down" })
 
-      -- Aliases forwarded by skhd's Rex mode to the focused client.
       rex.bind("ctrl+alt+h", "pane.focus_previous")
       rex.bind("ctrl+alt+l", "pane.focus_next")
       rex.bind("ctrl+alt+j", "client.tab.next")
@@ -155,7 +142,6 @@ in
     '';
   };
 
-  # Keep the app's matching CLI first inside Rex terminals, after Nix's PATH setup.
   programs.zsh.initContent = lib.mkAfter ''
     if [[ -n "$REX_BIN_DIR" ]]; then
       export PATH="$REX_BIN_DIR:$PATH"

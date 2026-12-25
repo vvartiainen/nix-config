@@ -4,7 +4,7 @@ marketplace=ville-skills
 codex=/opt/homebrew/bin/codex
 claude=/opt/homebrew/bin/claude
 
-# Use global client settings and keep Git from prompting on the terminal.
+# Use global client settings, not a repository's.
 cd /
 export PATH="$PATH:/usr/bin:/bin"
 export GIT_TERMINAL_PROMPT=0
@@ -22,7 +22,6 @@ refresh_codex() {
       'any(.marketplaces[]; .name == $name and .marketplaceSource.sourceType == "git")') || return 1
   [[ $registered == true ]] || return 0
 
-  # Codex also refreshes the cache for installed plugins during upgrade.
   client "$codex" plugin marketplace upgrade "$marketplace" >/dev/null
 }
 
@@ -41,8 +40,6 @@ refresh_claude() {
     }
   [[ $registered == true ]] || return 0
 
-  # Activation exports the agents' Git config, so the pull uses the same
-  # read-only HTTPS login as Claude Code itself.
   client git -C "$CLAUDE_CONFIG_DIR/plugins/marketplaces/$marketplace" pull --ff-only --quiet ||
     {
       claude_warning "pull the marketplace checkout" "$?"; return

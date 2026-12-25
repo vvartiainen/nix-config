@@ -10,29 +10,22 @@ let
   mergeConfig = import ../../../../lib/merge-config.nix { inherit lib pkgs config; };
 in
 {
-  # Machine sizes apply only when activation creates the machine; recreate it
-  # with `podman machine rm` to resize. Activation also removes any machine
-  # not declared here.
+  # Activation removes undeclared machines; sizes apply only when a machine is created.
   services.podman = {
     enable = true;
     useDefaultMachine = false;
     machines.${machine} = {
-      # vCPUs are not reserved; memory is held by the VM while it runs.
       cpus = 4;
       memory = 4096;
       diskSize = 50;
-      # The watchdog would restart the VM after every `podman machine stop`.
       autoStart = false;
     };
-    # Pin podman 6's macOS default; applies only when the machine is created.
     settings.containers.machine.provider = "libkrun";
   };
 
   home = {
     packages = [ pkgs.docker-compose ];
 
-    # Podman Desktop (Homebrew cask) gets no Nix PATH when launched from the
-    # Dock, so point it at the store binary. The app keeps its other settings.
     activation.podmanDesktopSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
       name = "podman-desktop-settings";
       path = "${config.xdg.dataHome}/containers/podman-desktop/configuration/settings.json";

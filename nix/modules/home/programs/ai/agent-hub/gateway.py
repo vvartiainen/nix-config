@@ -1,15 +1,4 @@
-"""One launchd socket connection per MCP client, with a fixed upstream.
-
-The gateway forgets a session that stays idle for too long and answers its
-requests with 404, which the SDK reports as a "Session terminated" error.
-The bridge then opens a new session, replays the client's handshake on it
-and resends the request once, so the client keeps working.
-
-Newer clients first ask for `server/discover`. This SDK and the gateway only
-know the older `initialize` handshake, and the gateway answers anything else
-without a session with 400. The bridge refuses the method itself, which tells
-the client to fall back to `initialize`.
-"""
+"""Refuses `server/discover`, so newer clients fall back to `initialize`."""
 
 import json
 import subprocess
@@ -32,7 +21,7 @@ HANDSHAKE = ("initialize", "notifications/initialized")
 
 
 def session_terminated(root):
-    """Whether this is the SDK's answer to a request that got HTTP 404."""
+    """The SDK reports an upstream HTTP 404 as "Session terminated"."""
     return isinstance(root, JSONRPCError) and root.error.message == "Session terminated"
 
 
@@ -47,8 +36,6 @@ class Bridge:
         self.replies = replies
         self.tasks = tasks
         self.handshake = []
-        # The current session's writer and its requests without an answer,
-        # each with whether it is a retry. The lock covers a session change.
         self.lock = anyio.Lock()
         self.upstream = None
         self.unanswered = None
@@ -73,7 +60,6 @@ class Bridge:
                 await self.send(message)
 
     async def session(self, retries=(), *, task_status=anyio.TASK_STATUS_IGNORED):
-        """Serve one gateway session until it is replaced and has no request left."""
         async with streamable_http_client("@url@", http_client=self.client) as (
             responses,
             upstream,
@@ -91,7 +77,6 @@ class Bridge:
                     break
 
     async def replay(self, responses, upstream):
-        """Open a new session as the client opened the first one."""
         for message in self.handshake:
             await upstream.send(message)
             if isinstance(message.message.root, JSONRPCRequest):
@@ -108,11 +93,8 @@ class Bridge:
         root = message.message.root
         if isinstance(root, JSONRPCResponse | JSONRPCError):
             request, retried = unanswered.pop(root.id, (None, True))
-            # A retry that fails again reaches the client, so a gateway that
-            # keeps refusing sessions cannot loop the bridge.
             if session_terminated(root) and not retried:
-                # A request that got 404 never ran. Other requests may have
-                # failed on the same session: only the first one replaces it.
+                # A request that got 404 never ran; only the first failure replaces the session.
                 async with self.lock:
                     if upstream is self.upstream:
                         await self.tasks.start(self.session, [request])

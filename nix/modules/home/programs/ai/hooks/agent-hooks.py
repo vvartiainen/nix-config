@@ -8,12 +8,6 @@ import tempfile
 
 
 def install(source, destination, *markers, table="hooks"):
-    """Merge the source's events into the destination's `table` key.
-
-    Claude, Codex and Copilot keep events under "hooks". Antigravity keys its
-    hooks.json by hook name, so its events go under one named entry. The
-    source has the same layout as the destination.
-    """
     if not markers or any(not marker for marker in markers):
         raise ValueError("managed hook command markers are required")
     path = Path(destination)
@@ -22,7 +16,6 @@ def install(source, destination, *markers, table="hooks"):
     if "version" in desired:
         current.setdefault("version", desired["version"])
     hooks = current.setdefault(table, {})
-    # Store paths change on upgrades; identify our commands by stable fragments.
     for event, groups in hooks.items():
         kept = []
         for group in groups:
@@ -39,7 +32,6 @@ def install(source, destination, *markers, table="hooks"):
         hooks[event] = kept
     for event, groups in desired[table].items():
         hooks.setdefault(event, []).extend(groups)
-    # Drop events left without handlers, such as one whose hooks were retired.
     current[table] = {event: groups for event, groups in hooks.items() if groups}
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".agent-hooks-")

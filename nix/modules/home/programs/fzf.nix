@@ -8,9 +8,7 @@ let
   clipboard = if pkgs.stdenv.hostPlatform.isDarwin then "pbcopy" else "wl-copy";
 in
 {
-  # fzf-tab takes over Tab when sourced. Give Tab back to fzf's own widget and
-  # open the picker with Shift+Tab. Load it after fzf's completion (order 910)
-  # and before fast-syntax-highlighting, which wraps existing widgets.
+  # Order 950: after fzf's completion (910), before fast-syntax-highlighting wraps widgets.
   programs.zsh.initContent = lib.mkOrder 950 ''
     if [[ $options[zle] = on ]]; then
       source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
@@ -19,10 +17,8 @@ in
         bindkey -M $keymap '^[[Z' fzf-tab-complete
       done
       unset keymap
-      # fzf-tab turns grouping off for all completion. Limit that to the picker.
       zstyle -e ':completion:*' list-grouped \
         '(( IN_FZF_TAB )) && reply=(false) || reply=(true)'
-      # Use the colors below in the picker too.
       zstyle ':fzf-tab:*' use-fzf-default-opts yes
     fi
   '';
@@ -50,8 +46,7 @@ in
       "hl+" = "#f38ba8";
     };
   }
-  # Home Manager releases up to 26.05 use flat widget option names. There
-  # fzf binds Ctrl+R unconditionally; Atuin initializes later and wins.
+  # Home Manager up to 26.05 uses flat widget option names.
   // (
     if options.programs.fzf ? fileWidget then
       {

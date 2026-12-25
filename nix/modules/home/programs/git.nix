@@ -16,11 +16,9 @@
       "Icon\r"
       ".Spotlight-V100"
       ".Trashes"
-      # Claude Code local state
       "**/.claude/.cc-writes/"
       "**/.claude/settings.local.json"
       "**/.claude/worktrees"
-      # Older agent-managed worktree directories.
       ".agent-worktrees/"
     ];
 
@@ -45,7 +43,6 @@
         algorithm = "histogram";
         tool = "nvimdiff";
       };
-      # nvim.difftool also handles `git difftool --dir-diff` (lazygit ctrl+t on commits)
       difftool.nvimdiff.cmd = ''nvim -c "packadd nvim.difftool" -d "$LOCAL" "$REMOTE"'';
 
       merge = {
@@ -61,7 +58,6 @@
       pull.rebase = true;
       rebase.autoStash = true;
     }
-    # Linux hosts have no keychain.
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       credential.helper = "osxkeychain";
     };

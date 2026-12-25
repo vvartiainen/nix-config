@@ -1,7 +1,5 @@
 { pkgs, ... }:
 let
-  # Release binary; a source build needs CGO and a separate Node frontend
-  # build.
   agentsview = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "agentsview";
     version = "0.46.1";
@@ -12,8 +10,6 @@ let
     sourceRoot = ".";
     nativeBuildInputs = [ pkgs.makeWrapper ];
     dontStrip = true;
-    # The daemon is a detached child of the CLI and inherits these. Nix
-    # handles updates, so the GitHub release check is off too.
     installPhase = ''
       install -Dm755 agentsview $out/libexec/agentsview
       makeWrapper $out/libexec/agentsview $out/bin/agentsview \

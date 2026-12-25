@@ -12,8 +12,7 @@ let
       inherit (config) xdg;
       localHostName = "/usr/sbin/scutil --get LocalHostName 2>/dev/null || hostname -s";
       probeHost = "/usr/bin/nc -z -G 5 -w 5";
-      # Apple's ssh is exempt from the Local Network privacy restriction that
-      # affects unsigned binaries such as Nix's openssh in launchd jobs.
+      # Apple's ssh is exempt from the Local Network restriction that blocks Nix's ssh in launchd.
       sshProgram = "/usr/bin/ssh";
     })
     archive

@@ -32,8 +32,7 @@ in
       };
       ".yarnrc.yml".source = link ".yarnrc.yml";
       ".rgignore".source = link ".rgignore";
-      # TPM treats ~/.config/tmux/tmux.conf as an XDG install and then loads
-      # plugins from ~/.config/tmux/plugins, not ~/.tmux/plugins.
+      # TPM treats ~/.config/tmux/tmux.conf as XDG and then looks for plugins there.
       ".tmux.conf".source = link "tmux/tmux.conf";
     };
 

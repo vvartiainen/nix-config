@@ -59,8 +59,7 @@ DEPENDENCY_FILES = LOCK_FILES | {
     "requirements.txt",
     "requirements-dev.txt",
 }
-# (command prefix, kind). A kind ending in "?" needs a package argument;
-# without one the command only installs what the project already declares.
+# (command prefix, kind); a kind ending in "?" needs a package argument.
 PACKAGE_COMMANDS = [
     (("npm", "install"), "dependency?"),
     (("npm", "i"), "dependency?"),
@@ -123,8 +122,6 @@ WRAPPERS = {"sudo", "env", "command", "time", "nohup", "exec"}
 SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", ";;", "|&"}
 REDIRECT = re.compile(r"(>>?|<|>&|&>>?|<&|>\||<<-?|<<<)")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\s|$)", re.S)
-# Keywords that precede a command in the same segment, segments that hold no
-# command, and builtins too common to name the activity.
 LEADING_KEYWORDS = {"if", "then", "else", "elif", "while", "until", "do", "!", "{"}
 NON_COMMANDS = {"for", "select", "case", "function"}
 SHELL_WORDS = {
@@ -146,7 +143,6 @@ SHELL_WORDS = {
     "test",
 }
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=.*")
-# Git config keys that make host Git run a program.
 RISKY_GIT_CONFIG = re.compile(
     r"(core\.(fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy)"
     r"|alias\..*|filter\..*\.(clean|smudge|process)|diff\..*\.(textconv|command)"
@@ -207,7 +203,6 @@ def clip(text, width=140):
 
 
 def records(path):
-    """JSON objects in a JSONL file; other lines are skipped."""
     try:
         with open(path, encoding="utf-8", errors="replace") as handle:
             for line in handle:
@@ -266,8 +261,7 @@ def read_claude(path, since, events):
     return session
 
 
-# Codex runs tools from JavaScript; an escalated call carries
-# `sandbox_permissions: "require_escalated"` next to its command.
+# A Codex escalated call: `exec_command({cmd: ...})` with `sandbox_permissions: "require_escalated"`.
 ESCALATED_CALL = re.compile(
     r"exec_command\(\{\s*cmd\s*:\s*(\"(?:\\.|[^\"\\])*\"|`[^`]*`|'(?:\\.|[^'\\])*')"
     r"[^{}]*?sandbox_permissions\s*:\s*[\"']require_escalated"
@@ -304,7 +298,6 @@ def read_codex(path, since, events):
             continue
         if item.get("type") == "CommandExecution" and isinstance(item.get("command"), list):
             command = item["command"]
-            # Codex wraps a script as [shell, "-lc", script].
             text = (
                 command[-1]
                 if len(command) == 3 and command[1] in ("-lc", "-c")
@@ -365,7 +358,6 @@ def read_transcripts(spec, since):
 
 
 def segments(command):
-    """Simple commands in a shell string, without wrappers, assignments or redirections."""
     text = HEREDOC.sub(lambda m: f"<< heredoc {m.group(3)}", command)
     text = text.replace("\\\n", " ").replace("\n", " ; ")
     try:
@@ -405,7 +397,6 @@ def positional(tokens):
 
 
 def package_activity(command):
-    """(kind, packages, command) for each package install or one-off package run."""
     for tokens in segments(command):
         tokens = [os.path.basename(tokens[0]), *tokens[1:]]
         for prefix, kind in PACKAGE_COMMANDS:
@@ -424,7 +415,6 @@ def package_activity(command):
 
 
 def split_version(spec):
-    """(name, version) for npm, Go and Cargo `name@version` and pip `name==version` specs."""
     at = spec.rfind("@")
     if at > 0 and at > spec.rfind("/"):
         return spec[:at], spec[at + 1 :]
@@ -463,7 +453,6 @@ def git(repo, *args):
 
 
 def checkouts(roots):
-    """Directories holding a `.git` entry, up to REPO_DEPTH below each root."""
     found = set()
     for root in map(Path, roots):
         pending = [(root, 0)]
@@ -496,7 +485,6 @@ class Repo:
     path: Path
     commits: list = field(default_factory=list)
     uncommitted: list = field(default_factory=list)
-    # File -> added manifest lines, from commits and uncommitted changes.
     dependencies: dict = field(default_factory=lambda: defaultdict(list))
     attention: list = field(default_factory=list)
     config_changed: bool = False
@@ -583,7 +571,7 @@ def scan_worktree(repo, checkout, cutoff):
             if (checkout / name).lstat().st_mtime < cutoff:
                 continue
         except OSError:
-            pass  # deleted
+            pass
         recent.append(name)
     if not recent:
         return
@@ -595,7 +583,6 @@ def scan_worktree(repo, checkout, cutoff):
 
 
 def scan_installs(dirs, since):
-    """Entries in tool install directories created or changed since the cutoff."""
     cutoff = since.timestamp()
     found = []
     for spec in dirs:
@@ -620,7 +607,6 @@ def scan_installs(dirs, since):
 
 
 def install_cause(path, activity):
-    """What most likely created an install directory entry, if anything."""
     try:
         if path.is_symlink() and os.readlink(path).startswith("/nix/store/"):
             return "Nix-managed link"
@@ -736,8 +722,6 @@ def render(spec, since, now, details=False, home=None):
         "Dependencies added, tools and packages installed, and packages run without "
         "installing (npx, uvx and similar).",
     )
-    # One row per package: versions of the same package merge, and a command
-    # that names several packages adds a row for each.
     grouped = {}
     for event, kind, packages, command in activity:
         for spec in packages.split():

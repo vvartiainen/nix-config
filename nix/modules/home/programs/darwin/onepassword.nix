@@ -8,8 +8,7 @@ let
   cfg = config.programs.onepassword;
   git = config.programs.git;
 
-  # The app reads ~/.config/1Password/ssh/agent.toml; launchd gives it no
-  # XDG_CONFIG_HOME.
+  # The app reads this exact path; launchd gives it no XDG_CONFIG_HOME.
   agentConfigPath = "${config.home.homeDirectory}/.config/1Password/ssh/agent.toml";
   agentConfig = (pkgs.formats.toml { }).generate "agent.toml" {
     ssh-keys = map (lib.filterAttrs (_: value: value != null)) cfg.sshAgent.keys;
@@ -68,8 +67,7 @@ in
         key = cfg.signingKey;
         signer = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign";
         signByDefault = true;
-        # Lets `git log --show-signature` verify own commits locally; any
-        # principal when no Git email is set.
+        # `*` allows any principal when no Git email is set.
         allowedSigners = "${git.settings.user.email or "*"} ${cfg.signingKey}\n";
       };
     })
@@ -82,9 +80,7 @@ in
         }
       ];
 
-      # A regular file, not a store link: the app writes this file from its
-      # "Configure for SSH Agent" action. Edits made there last until the next
-      # switch.
+      # A regular file, not a store link: the app writes to it.
       home.activation.onepasswordAgentConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         target=${lib.escapeShellArg agentConfigPath}
         if ! cmp -s ${agentConfig} "$target"; then

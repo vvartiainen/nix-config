@@ -44,9 +44,7 @@ in
         "--headless"
         "--isolated"
       ];
-      # Claude hands its session environment to MCP servers. Keep the
-      # playwright-cli config for the browser service out of this server,
-      # which launches its own browser outside the sandbox.
+      # Empty: this server launches its own browser instead of using the browser service.
       env.PLAYWRIGHT_MCP_CONFIG = "";
     };
   }
@@ -54,7 +52,6 @@ in
     name: server:
     lib.nameValuePair "lsp-${name}" {
       command = lib.getExe pkgs.mcp-language-server;
-      # Use the session's project directory, including linked worktrees.
       args = [
         "--workspace"
         workspace

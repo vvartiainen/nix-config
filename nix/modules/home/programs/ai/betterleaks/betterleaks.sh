@@ -1,9 +1,5 @@
 # shellcheck shell=bash
-# Run betterleaks ($BETTERLEAKS) with a throwaway HOME when its cache is not
-# writable. Its regex engine caches compiled native code under
-# ~/Library/Caches, which the sandboxes block; a per-run cache can't be
-# poisoned for later runs outside the sandbox. Outside a sandbox, the user's
-# own cache stays in use.
+# The cache holds native code, so a sandboxed run gets a throwaway HOME, never a shared cache.
 if probe=$(mktemp -d "$HOME/Library/Caches/betterleaks-probe.XXXXXX" 2>/dev/null); then
   rmdir "$probe"
   exec "$BETTERLEAKS" "$@"

@@ -1,4 +1,3 @@
-# The pipeline-status PreToolUse hook for Claude Code and Antigravity CLI.
 { pkgs, ... }:
 let
   hook = client: flags: matcher: {

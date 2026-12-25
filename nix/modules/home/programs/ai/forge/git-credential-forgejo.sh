@@ -1,15 +1,9 @@
 # shellcheck shell=bash
-# Answer git credential requests from the Forgejo token file the sandbox can
-# read. `fj` keeps its token in that 0600 JSON file, so an agent token gives
-# sandboxes pushes and forge calls without an SSH key, SSH agent or keychain.
-#
-# `FORGE_KEYSTORE` names the file; the packaged wrapper sets it.
 set -eu
 
 keystore=${FORGE_KEYSTORE:-}
 operation=${1:-get}
-# Only answer lookups. Storing or erasing would rewrite the user's token file
-# from a sandboxed process, so both do nothing.
+# Lookups only: store and erase would let a sandboxed process rewrite the token file.
 case $operation in
 get) ;;
 store | erase) exit 0 ;;

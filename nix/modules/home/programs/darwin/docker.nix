@@ -17,8 +17,6 @@ in
       ".docker/cli-plugins/docker-compose".source = lib.getExe pkgs.docker-compose;
     };
 
-    # Docker writes its own config. Set only the credential store so registry
-    # helpers and other mutable settings stay in the live file.
     activation.dockerConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (mergeConfig {
       name = "docker";
       path = "${config.home.homeDirectory}/.docker/config.json";

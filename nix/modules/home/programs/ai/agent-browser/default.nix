@@ -8,7 +8,6 @@
 let
   cfg = config.agentBrowser;
   home = config.home.homeDirectory;
-  # The broker keeps its installs and npm cache under the agents' state area.
   stateDir = "${config.xdg.stateHome}/agents/browser";
   logFile = "${home}/Library/Logs/agent-browser.log";
 
@@ -22,9 +21,6 @@ let
   };
   policy = import ../permissions { inherit lib config repoRoot; };
 
-  # Unlike client specs, the browser service grants no projects or host
-  # reads: only its own installs and Playwright's browser cache. The shared
-  # policy still denies credentials inside those writable roots.
   spec = pkgs.writeText "agent-browser-safehouse.json" (
     builtins.toJSON {
       name = "agent-browser";
@@ -41,8 +37,7 @@ let
       };
     }
   );
-  # playwright-cli attaches to the service instead of launching a browser. The
-  # broker passes the query on, and the server needs the browser named there.
+  # The broker passes the query on, and the server needs the browser named there.
   cliConfig = pkgs.writeText "agent-browser-cli.json" (
     builtins.toJSON { browser.remoteEndpoint = "${cfg.endpoint}?browser=chromium"; }
   );
@@ -99,8 +94,7 @@ in
   };
 
   config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isDarwin) {
-    # launchd refuses a missing WorkingDirectory, and Codex only matches a
-    # socket directory that exists, so create both at activation. The launcher and broker start nothing at evaluation time.
+    # launchd refuses a missing WorkingDirectory; Codex only matches an existing socket directory.
     home.activation.agentBrowserState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       run mkdir -p -m 0700 ${lib.escapeShellArg stateDir} ${lib.escapeShellArg cfg.socketsDir}
     '';

@@ -6,6 +6,5 @@ _: {
     config.global.hide_env_diff = true;
   };
 
-  # nix-direnv's per-project cache and GC roots.
   programs.git.ignores = [ ".direnv/" ];
 }

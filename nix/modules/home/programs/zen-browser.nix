@@ -10,10 +10,8 @@ let
   extensionSettings = "${zen.profilesPath}/${zen.profiles.default.path}/extension-settings.json";
   customKeys = "${zen.profilesPath}/${zen.profiles.default.path}/customKeys.json";
 
-  # Since Zen 1.24, shortcuts are Firefox's custom keys (about:keyboard, stored in customKeys.json);
-  # Zen deletes the zen-keyboard-shortcuts.json that the flake's keyboardShortcuts option edits.
-  # "control" is the Ctrl key and "accel" is Cmd; an empty entry clears a key. No macOS default
-  # uses Ctrl+Shift+H/L, and compact mode's default is already Cmd+S.
+  # Not the flake's keyboardShortcuts: Zen 1.24+ deletes that file and uses customKeys.json.
+  # "control" is Ctrl, "accel" is Cmd; an empty entry clears a key.
   keys = {
     key_fullZoomReset = {
       modifiers = "accel,alt";
@@ -30,7 +28,7 @@ let
     "zen-new-little-window" = { };
   };
 
-  # Policies cannot set extension shortcuts. "MacCtrl" is the Control key; "Ctrl" means Cmd on macOS.
+  # "MacCtrl" is the Control key; "Ctrl" means Cmd on macOS.
   extensionShortcuts = {
     "addon@darkreader.org".addSite = "MacCtrl+Shift+D";
   };
@@ -50,7 +48,6 @@ in
   programs.zen-browser = {
     enable = true;
 
-    # Zen rewrites extension-settings.json from memory, so this is skipped while it is running.
     activationFragments.default = [
       {
         requiresLock = true;
@@ -80,8 +77,6 @@ in
           fi
         '';
       }
-      # Merged into customKeys.json, keeping keys changed in about:keyboard. Zen keeps the file in
-      # memory and saves over it, so this also waits until Zen is closed.
       {
         requiresLock = true;
         skipSubject = "keyboard shortcuts";
@@ -137,13 +132,13 @@ in
           };
         };
 
-      # Tracking protection blocks Outlook Web's background sign-in, which signs it out right after login.
+      # Tracking protection breaks Outlook Web's sign-in.
       EnableTrackingProtection.Exceptions = [
         "https://outlook.office.com"
         "https://outlook.cloud.microsoft"
       ];
 
-      # Cookie protection drops the session cookies set during the Microsoft SSO redirects, causing the same login loop.
+      # Cookie protection breaks the Microsoft SSO login.
       Cookies.Allow = [
         "https://login.microsoftonline.com"
         "https://login.live.com"
@@ -166,11 +161,11 @@ in
       settings = {
         "browser.ctrlTab.sortByRecentlyUsed" = false;
         "browser.translations.automaticallyPopup" = false;
-        # The policy-installed local XPI is unsigned and provides a WebExtension Experiment.
+        # Needed by the unsigned local XPI and its WebExtension Experiment.
         "xpinstall.signatures.required" = false;
         "extensions.experiments.enabled" = true;
         "zen.tabs.ctrl-tab.ignore-essential-tabs" = true;
-        # SketchyBar counts the transparent stand-in as a Zen window on every Space.
+        # SketchyBar counts the stand-in as a window.
         "zen.widget.macos.activation-stand-in" = false;
       };
 
@@ -183,7 +178,6 @@ in
         };
       };
 
-      # Essentials are shown in every space that shares their container.
       pins = {
         "Gmail" = {
           url = "https://mail.google.com/";

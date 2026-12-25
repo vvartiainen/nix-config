@@ -38,10 +38,6 @@ def clear_mcp_servers(data, key, managed):
 
 
 def opencode_tools(data):
-    """Drop OpenCode's MCP servers, in its current and legacy forms.
-
-    Home Manager's layer declares the managed servers; timeouts stay.
-    """
     mcp = data.get("mcp")
     if not isinstance(mcp, dict):
         return
@@ -73,8 +69,6 @@ class Cleanup:
             if self.backup.exists():
                 shutil.rmtree(self.backup)
             self.backup.mkdir(parents=True, mode=0o700)
-        # Paths may live outside HOME through XDG. Mirror their absolute
-        # location to avoid collisions without following directory symlinks.
         target = self.backup / str(path).lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         return target
@@ -97,7 +91,6 @@ class Cleanup:
         if self.dry_run:
             return
         backup = self.backup_path(path)
-        # Back up the contents, including those of a former Nix store link.
         shutil.copyfile(path, backup)
         backup.chmod(0o600)
         output = (
@@ -139,8 +132,6 @@ class Cleanup:
             (home / ".config/opencode/opencode.json", opencode_tools),
             (home / ".config/opencode/opencode.jsonc", opencode_tools),
         ]
-        # Parse and validate every file before making any changes. A malformed
-        # config must never be replaced by defaults or silently ignored.
         for path, transform in edits:
             self.edit(path, transform, check_only=True)
         for path, transform in edits:

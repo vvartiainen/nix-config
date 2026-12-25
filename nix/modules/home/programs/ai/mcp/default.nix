@@ -32,8 +32,6 @@ in
       description = "Agent Hub sockets by harness: each runs `agentctl hook <harness>` for a sandboxed client's plugin.";
     };
 
-    # For servers in Claude Code's own format that the other clients cannot
-    # read, such as one that takes its headers from a `headersHelper`.
     claudeOnlyServers = lib.mkOption {
       type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
       default = { };
@@ -57,8 +55,6 @@ in
       pkgs.playwright-mcp
     ];
 
-    # Claude and Pi update their own MCP files. Restore the declared servers
-    # after the workstation's global cleanup and Claude state migration.
     home.activation.developerMcp = lib.hm.dag.entryAfter [ "linkGeneration" ] (
       mergeConfig {
         name = "claude-code-mcp";

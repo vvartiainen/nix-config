@@ -19,7 +19,6 @@ let
         { path = "${config.xdg.dataHome}/uv/tools"; }
         { path = "${home}/Library/Application Support/pipx/venvs"; }
         {
-          # Tool and version.
           path = "${config.xdg.dataHome}/mise/installs";
           depth = 2;
         }

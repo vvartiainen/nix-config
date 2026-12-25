@@ -6,8 +6,7 @@
 }:
 let
   deltaRenderer = pkgs.callPackage ./lazygit/lazygit-delta.nix { };
-  # The generated script only registers itself with compdef, so an autoloaded
-  # copy also has to complete the first call.
+  # The script only calls compdef, so an autoloaded copy must also complete the first call.
   zshCompletion = pkgs.runCommand "lazygit-zsh-completion" { } ''
     mkdir -p "$out/share/zsh/site-functions"
     {
@@ -24,8 +23,6 @@ in
 
   programs.lazygit = {
     enable = true;
-    # The `lg` wrapper changes the shell to the repository open when
-    # LazyGit quits, such as a worktree selected in it.
     enableZshIntegration = true;
 
     settings = {
@@ -101,7 +98,6 @@ in
             "Ä"
           ];
         };
-        # Files panel defaults would shadow the ctrl+f/ctrl+b scrolling above
         files = {
           findBaseCommitForFixup = "<ctrl+x>";
           openStatusFilter = "F";
