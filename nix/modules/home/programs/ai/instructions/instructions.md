@@ -196,8 +196,11 @@ Within the OS sandbox, you can usually do the following without approval.
   for separate top-level MCP servers.
 - Use Agent Hub's `hub__*` tools to track tasks and progress, ask questions
   through the Inbox and provide commands only I can run.
-- In T3 Code, omit `target.projectId` from a local `delegate_task`. It always
-  runs in this thread's project.
+- In T3 Code, pass `target.projectId` to `delegate_task` only together with the
+  `target.environmentId` of another machine. A local task always runs in this
+  thread's project, whatever the access mode, and `isolation: "worktree"`
+  copies that project. For work in another local repository, use `shared` and
+  give its absolute path in the assignment.
 - In T3 Code, prefer its native wait tools for long-running background commands.
   - Use the integrated preview browser when UI previews or browser verification
     are requested, and the integrated simulator device for mobile work.
