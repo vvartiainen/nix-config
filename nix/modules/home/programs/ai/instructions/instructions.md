@@ -152,6 +152,8 @@ available, read its full version in `principles/`, such as
 - Push with plain `git push origin <branch>`, without `git -C` or `-c`, so the
   prompt appears. An "unable to write upstream branch configuration" error
   after the push is harmless because `.git/config` is protected.
+- Merge pull requests in my Forgejo repositories with the `rebase` style. They
+  allow no other.
 - Check the push remote and PR base independently. Search open and closed
   issues before filing. Follow issue and PR templates and verify each write.
 - Check third-party repository size before cloning. Ask for approval if
@@ -194,8 +196,10 @@ Within the OS sandbox, you can usually do the following without approval.
   for separate top-level MCP servers.
 - Use Agent Hub's `hub__*` tools to track tasks and progress, ask questions
   through the Inbox and provide commands only I can run.
+- In T3 Code, omit `target.projectId` from a local `delegate_task`. It always
+  runs in this thread's project.
 - In T3 Code, prefer its native wait tools for long-running background commands.
   - Use the integrated preview browser when UI previews or browser verification
     are requested, and the integrated simulator device for mobile work.
 - Use GitHits MCP if available and logged in for researching code and libraries
-  you are unsure of.
+  you are unsure of. Its `grep` takes a `targets` list, not `target`.
