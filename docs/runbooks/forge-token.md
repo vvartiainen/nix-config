@@ -68,7 +68,7 @@ Revoke the old token after checking the new one. Avoid `gh auth login` and
    against these examples.
 
    - `ville/homelab`, `ville/nix-config`, `ville/agent-server`
-   - `ville/agent-hub`, `ville/agent-secret-proxy`, `ville/agent-sandbox`
+   - `ville/agent-hub`, `ville/agent-secret-proxy`
    - `ville/agent-skills`, `ville/platform-ui`, `ville/e2e-temporal-smoke`
 
    Repeat the selection when adding a repository. **All** also covers unrelated
