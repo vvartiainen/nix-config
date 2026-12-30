@@ -61,7 +61,6 @@ rec {
     ".pi/agent/mcp-auth.json"
     ".local/state/.copilot/**"
     ".local/state/agent-proxy/**"
-    ".local/state/agent-sandbox/**"
     ".local/state/gh/**"
     ".local/state/nix-config/agent-config-backup/**"
     ".local/state/opencode/**"
